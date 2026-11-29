@@ -12,7 +12,7 @@ order: 10
 | Tên tiếng Việt | Lập và phát hành hợp đồng                                                                            |
 | Actor          | Consultant                                                                                           |
 | Goal           | Chốt nội dung, giá các bữa thành một hợp đồng chung chờ khách xác nhận và cọc.                       |
-| Trigger        | Đơn vừa được nhận (UC-DT-05).                                                                        |
+| Trigger        | Tư vấn xác nhận nhận đơn (UC-DT-05); hệ thống phát hành ngay trong cùng thao tác.                    |
 | Preconditions  | Đơn ACCEPTED, giữ tạm còn hạn.                                                                       |
 | Postconditions | Hợp đồng AWAITING_CONFIRMATION_AND_DEPOSIT với bản chốt nội dung/giá, hạn 24 giờ, mức cọc tối thiểu. |
 | Relationships  | Sau UC-DT-05; tiếp theo UC-HD-02, UC-HD-03/UC-HD-04.                                                 |
@@ -21,9 +21,9 @@ order: 10
 **Luồng chính**
 
 1. Hệ thống sinh hợp đồng từ đơn: bên A, khách, từng bữa (thời gian, địa điểm, bàn ăn, bàn bố trí, món, dịch vụ, phụ thu), điều khoản cọc/sửa/hủy/bồi thường.
-2. Tư vấn kiểm tra, chỉnh phụ thu thỏa thuận nếu có.
+2. Phụ thu thỏa thuận và phí vận chuyển đã nhập lúc khảo sát (UC-DT-03), trước khi nhận đơn.
 3. Hệ thống tính tổng từng bữa, tổng hợp đồng, cọc tối thiểu 50% (TS02), hạn cọc = hạn giữ tạm 24 giờ (TS06). Hiệu lực báo giá 7 ngày (TS05) không gia hạn giữ chỗ hoặc thời hạn ký/cọc TS06.
-4. Tư vấn phát hành.
+4. Hệ thống phát hành tự động cùng lúc nhận đơn; không có bước phát hành riêng.
 5. Hệ thống lưu bản chốt (tên, lượng, đơn giá, thuế, phụ thu, giá bồi thường dụng cụ), không đổi theo danh mục sau này.
 6. Hợp đồng hiện trong hồ sơ khách (UC-DT-06); tư vấn báo khách qua Zalo/điện thoại.
 
@@ -198,6 +198,7 @@ order: 10
 **Luồng thay thế**
 
 - 1a. Hủy cả hợp đồng: chọn tất cả bữa chưa thực hiện; bữa đã thực hiện giữ quyết toán.
+- 1b. Đến giờ tiệc khách vắng mặt: tư vấn ghi trên cùng màn hủy, chọn trường hợp "Khách vắng mặt"; cọc bắt buộc hoàn 0%, phần trả trước vượt căn cứ vẫn hoàn đủ (BR10).
 - 3a. Chưa cọc: hủy miễn phí; nếu là toàn bộ đơn thì đơn CANCELLED.
 - 6a. Đã xuất dụng cụ: vẫn phải thu hồi, kiểm đếm (UC-KHO-07).
 
@@ -259,7 +260,8 @@ order: 10
 
 **Luồng thay thế**
 
-- 1a. Bữa CANCELLED: dùng nghĩa vụ sau hủy thay giá trị bữa; chốt quyết toán không đổi trạng thái CANCELLED và không mở đánh giá.
+- 1a. Bữa CANCELLED: dùng nghĩa vụ sau hủy thay giá trị bữa; khi số dư về 0 (và đã kiểm đếm nếu có xuất dụng cụ) hệ thống tự đóng quyết toán, không cần kế toán xác nhận; bữa giữ CANCELLED và không mở đánh giá.
+- 1b. Tiền về sau khi quyết toán đã đóng (ví dụ thông báo thanh toán đến muộn): số dư khác 0 thì quyết toán mở lại để thu hoặc hoàn tiếp.
 - 4a. Số dư dương: thu phần còn lại qua UC-HD-03/UC-HD-04, rồi bước 4.
 - 4b. Số dư âm: ghi hoàn qua UC-HD-07, rồi bước 4.
 - 5a. Còn bữa tương lai: hợp đồng giữ ACTIVE.

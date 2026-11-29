@@ -154,7 +154,7 @@ order: 10
 2. Hệ thống chạy UC-DT-04 cho toàn đơn.
 3. Tư vấn chọn nhận.
 4. Hệ thống kiểm tra lại tài nguyên và ghi giữ tạm cho mọi bữa trong cùng một giao dịch, hạn 24 giờ (TS06).
-5. Hệ thống chuyển đơn ACCEPTED, mở UC-HD-01.
+5. Hệ thống chuyển đơn ACCEPTED và phát hành ngay hợp đồng (UC-HD-01), hạn ký và cọc trùng hạn giữ tạm.
 
 **Luồng thay thế**
 
