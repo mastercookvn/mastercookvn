@@ -11,7 +11,7 @@ const ROWS = [
 export function RefundPolicyTable() {
   return (
     <div className="l-stack">
-      <h3 className="text-17 font-semibold">Hoàn cọc khi hủy bữa</h3>
+      <h3 className="text-body-lg font-semibold">Hoàn cọc khi hủy bữa</h3>
       <DataTable
         columns={["Thời điểm hủy", "Hoàn phần cọc bắt buộc"]}
         rows={ROWS}

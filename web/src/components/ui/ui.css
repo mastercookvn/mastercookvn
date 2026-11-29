@@ -38,7 +38,7 @@
 
   .l-grid {
     display: grid;
-    gap: 20px;
+    gap: var(--space-5);
   }
 
   .l-grid-2 {
@@ -63,7 +63,7 @@
   }
 
   .text-small {
-    font-size: var(--text-14);
+    font-size: var(--text-body-sm);
   }
 
   .text-code {
@@ -71,9 +71,10 @@
   }
 
   .eyebrow {
-    font-size: var(--text-12-5);
+    font-size: var(--text-caption);
+    line-height: var(--text-caption--line-height);
     font-weight: 600;
-    letter-spacing: 0.18em;
+    letter-spacing: var(--tracking-caps);
     text-transform: uppercase;
     color: var(--color-gold-dark);
   }
@@ -114,12 +115,12 @@
     align-items: center;
     justify-content: center;
     gap: 10px;
-    padding: 11px 22px;
+    padding: var(--space-3) var(--space-5);
     border-radius: var(--radius-control);
     border: 1px solid var(--color-line-strong);
     background: transparent;
     font-weight: 600;
-    font-size: var(--text-14-5);
+    font-size: var(--text-body-sm);
     letter-spacing: 0.005em;
     text-decoration: none;
     white-space: nowrap;
@@ -178,13 +179,13 @@
   }
 
   .btn-lg {
-    padding: 15px 30px;
-    font-size: var(--text-16);
+    padding: var(--space-4) var(--space-6);
+    font-size: var(--text-body);
   }
 
   .btn-sm {
-    padding: 6px 14px;
-    font-size: var(--text-13-5);
+    padding: var(--space-1) var(--space-3);
+    font-size: var(--text-body-sm);
   }
 
   .btn[disabled] {
@@ -212,7 +213,7 @@
     align-items: center;
     padding: 3px 10px;
     border-radius: var(--radius-control);
-    font-size: var(--text-13);
+    font-size: var(--text-caption);
     font-weight: 600;
     white-space: nowrap;
     line-height: 1.4;
@@ -247,20 +248,20 @@
     background: var(--color-surface);
     border: 1px solid var(--color-line);
     border-radius: var(--radius-card);
-    padding: 24px;
+    padding: var(--space-5);
     min-width: 0;
   }
 
   .card-title {
-    font-size: var(--text-17);
+    font-size: var(--text-body-lg);
     font-weight: 600;
     line-height: 1.35;
-    letter-spacing: -0.01em;
+    letter-spacing: var(--tracking-snug);
     color: var(--color-navy-900);
   }
 
   [data-surface="site"] .l-between > .card-title {
-    font-size: 1.17em;
+    font-size: var(--text-title-sm);
   }
 
   .card > .card-title:first-child:not(.card-title-flush) {
@@ -277,13 +278,14 @@
   .table {
     border-collapse: collapse;
     width: 100%;
-    font-size: var(--text-14-5);
+    font-size: var(--text-body-sm);
+    font-variant-numeric: tabular-nums;
   }
 
   .table th {
     text-align: left;
     font-weight: 600;
-    font-size: var(--text-13-5);
+    font-size: var(--text-body-sm);
     color: var(--color-ink-muted);
     background: var(--color-surface);
     padding: 11px 14px;
@@ -332,26 +334,26 @@
   .field > label,
   .field-legend,
   .search-picker-label {
-    font-size: var(--text-14);
+    font-size: var(--text-body-sm);
     font-weight: 600;
     color: var(--color-ink);
   }
 
   .field-hint {
-    font-size: var(--text-13);
+    font-size: var(--text-body-sm);
     line-height: 1.5;
     color: var(--color-ink-muted);
   }
 
   .field-error {
-    font-size: var(--text-13);
+    font-size: var(--text-body-sm);
     color: var(--color-error);
     font-weight: 400;
   }
 
   .input {
     width: 100%;
-    padding: 10px 12px;
+    padding: var(--space-2) var(--space-3);
     border: 1px solid var(--color-line-strong);
     border-radius: var(--radius-control);
     background: var(--color-surface);
@@ -465,7 +467,7 @@
     gap: 12px;
     padding: 8px 10px;
     border-radius: var(--radius-control);
-    font-size: var(--text-14);
+    font-size: var(--text-body-sm);
     color: var(--color-ink);
     cursor: pointer;
     outline: 0;
@@ -513,7 +515,7 @@
 
   .tabs {
     display: flex;
-    gap: 26px;
+    gap: var(--space-5);
     overflow-x: auto;
     border-bottom: 1px solid var(--color-line-strong);
     scrollbar-width: none;
@@ -559,9 +561,9 @@
   }
 
   .alert {
-    padding: 13px 16px;
+    padding: var(--space-3) var(--space-4);
     border-radius: var(--radius-control);
-    font-size: var(--text-13-5);
+    font-size: var(--text-body-sm);
     display: flex;
     gap: 12px;
     align-items: flex-start;
@@ -591,27 +593,31 @@
   .money-row {
     display: flex;
     justify-content: space-between;
-    gap: 12px;
-    padding: 6px 0;
-    font-size: var(--text-13-5);
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+    font-size: var(--text-body-sm);
+    font-variant-numeric: tabular-nums;
   }
 
   .money-row.is-total {
     border-top: 1px solid var(--color-line-strong);
-    margin-top: 8px;
-    padding-top: 12px;
+    margin-top: var(--space-2);
+    padding-top: var(--space-3);
     font-weight: 600;
-    font-size: var(--text-15-5);
+    font-size: var(--text-body);
   }
 
   .amount-lg {
-    font-size: var(--text-27);
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
     font-weight: 600;
-    letter-spacing: -0.02em;
+    letter-spacing: var(--tracking-tight);
+    font-variant-numeric: tabular-nums;
   }
 
   .price {
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
     color: var(--color-primary);
     position: relative;
   }
@@ -627,7 +633,7 @@
     gap: 12px;
     align-items: center;
     text-align: center;
-    padding: 48px 28px;
+    padding: var(--space-7) var(--space-6);
   }
 
   .empty-state > .icon {
@@ -637,7 +643,7 @@
   .dialog-backdrop {
     position: fixed;
     inset: 0;
-    background: rgb(11 26 51 / 0.55);
+    background: color-mix(in srgb, var(--color-navy-950) 55%, transparent);
     z-index: 20;
     animation: backdrop-in 0.2s var(--ease-in-out-soft);
   }
@@ -650,7 +656,7 @@
     z-index: 21;
     background: var(--color-surface);
     border-radius: var(--radius-card);
-    padding: 30px;
+    padding: var(--space-6);
     width: min(500px, calc(100% - 32px));
     display: flex;
     flex-direction: column;
@@ -661,9 +667,10 @@
   }
 
   .dialog-title {
-    font-size: var(--text-20);
+    font-size: var(--text-title-sm);
+    line-height: var(--text-title-sm--line-height);
     font-weight: 600;
-    letter-spacing: -0.01em;
+    letter-spacing: var(--tracking-snug);
   }
 
   .toast {
@@ -719,7 +726,7 @@
     border: 1px solid var(--color-line);
     border-left: 3px solid var(--toast-accent);
     border-radius: var(--radius-card);
-    font-size: var(--text-13-5);
+    font-size: var(--text-body-sm);
     line-height: 1.45;
   }
 
@@ -788,7 +795,7 @@
       grid-template-columns: minmax(0, 1fr);
     }
     .card {
-      padding: 18px;
+      padding: var(--space-4);
     }
   }
 
@@ -811,8 +818,46 @@
     margin: auto;
   }
 
+  [data-surface="site"] .btn {
+    min-height: 48px;
+    line-height: var(--text-body-sm--line-height);
+  }
+
+  [data-surface="site"] .btn-sm {
+    min-height: 36px;
+  }
+
+  [data-surface="site"] .btn-lg {
+    min-height: 56px;
+    line-height: var(--text-body--line-height);
+  }
+
+  [data-surface="site"] .btn-text {
+    min-height: 0;
+  }
+
+  [data-surface="site"] .input:not(textarea) {
+    min-height: 48px;
+  }
+
+  [data-surface="site"] .input:disabled {
+    background: var(--color-ivory-deep);
+    color: var(--color-ink-subtle);
+    cursor: not-allowed;
+  }
+
   [data-surface="workspace"] .text-small {
     font-size: var(--text-14);
+  }
+
+  [data-surface="workspace"] .badge {
+    font-size: var(--text-13);
+  }
+
+  [data-surface="workspace"] .amount-lg {
+    font-size: var(--text-27);
+    line-height: inherit;
+    letter-spacing: -0.02em;
   }
 
   [data-surface="workspace"] .field-hint,
@@ -1033,7 +1078,7 @@
     height: 28px;
     border: 0;
     border-radius: 50%;
-    background: rgb(11 26 51 / 0.72);
+    background: color-mix(in srgb, var(--color-navy-950) 72%, transparent);
     color: var(--color-surface);
   }
 
@@ -1232,7 +1277,6 @@
       grid-template-columns: minmax(0, 1fr);
     }
 
-    .btn,
     [data-surface="workspace"] .btn {
       min-height: 44px;
     }
@@ -1246,7 +1290,6 @@
       min-height: 0;
     }
 
-    .card-title,
     [data-surface="workspace"] .card-title {
       font-size: var(--text-17);
     }
@@ -1257,7 +1300,7 @@
     }
 
     .dialog {
-      padding: 22px;
+      padding: var(--space-5);
     }
   }
 

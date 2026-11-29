@@ -1,11 +1,20 @@
 import { type ClassValue, clsx } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 
-// tailwind-merge would otherwise read text-14-5 as a colour.
+// tailwind-merge would otherwise read text-14-5 or text-body as a colour.
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
       text: [
+        "caption",
+        "body-sm",
+        "body",
+        "body-lg",
+        "title-sm",
+        "title",
+        "headline",
+        "display",
+        "hero",
         "10-5",
         "11",
         "11-5",
@@ -17,22 +26,12 @@ const twMerge = extendTailwindMerge({
         "14-5",
         "15",
         "15-5",
-        "16",
-        "16-5",
         "17",
         "18",
         "20",
         "22",
-        "23",
         "24",
         "27",
-        "30",
-        "32",
-        "34",
-        "39",
-        "44",
-        "56",
-        "70",
       ],
     },
   },

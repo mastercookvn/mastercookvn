@@ -14,7 +14,7 @@ export function CancelledState({
   return (
     <EmptyState>
       <RefundIcon size={44} />
-      <h3 className="text-18 font-semibold">Đã hủy bữa {meal.date}</h3>
+      <h3 className="text-body-lg font-semibold">Đã hủy bữa {meal.date}</h3>
       <p className="text-soft">
         Kế toán sẽ hoàn {formatMoney(result.refund)} và ghi nhận trên hồ sơ của
         bạn.

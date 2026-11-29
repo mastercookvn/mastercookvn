@@ -12,6 +12,10 @@ describe("cn", () => {
   });
 
   it("merges custom text sizes with each other", () => {
-    expect(cn("text-display", "text-heading")).toBe("text-heading");
+    expect(cn("text-display", "text-headline")).toBe("text-headline");
+  });
+
+  it("keeps a semantic text size alongside a text colour", () => {
+    expect(cn("text-body", "text-ink")).toBe("text-body text-ink");
   });
 });

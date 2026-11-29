@@ -22,7 +22,7 @@ export function ReviewForm() {
     return (
       <EmptyState>
         <StarIcon size={44} />
-        <h3 className="text-18 font-semibold">Cảm ơn bạn đã đánh giá!</h3>
+        <h3 className="text-body-lg font-semibold">Cảm ơn bạn đã đánh giá!</h3>
       </EmptyState>
     );
   }

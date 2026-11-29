@@ -22,13 +22,13 @@
     display: flex;
     flex: 1;
     flex-direction: column;
-    gap: 12px;
-    padding: 24px;
+    gap: var(--space-3);
+    padding: var(--space-5);
   }
 
   @media (max-width: 760px) {
     .service-card-body {
-      padding: 18px;
+      padding: var(--space-4);
     }
   }
 }

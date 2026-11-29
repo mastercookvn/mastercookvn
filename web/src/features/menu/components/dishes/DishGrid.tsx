@@ -24,7 +24,7 @@ export function DishGrid() {
     <>
       <DishCategoryFilter active={category} onChange={setValue} />
       {dishes.length ? (
-        <div className="l-grid l-grid-4">
+        <div className="dish-grid">
           {dishes.map((dish, index) => (
             <DishCard key={dish.id} dish={dish} index={index % 4} />
           ))}

@@ -17,7 +17,7 @@ export function OrderCard({
       <div>
         <div className="l-between">
           <div className="l-row">
-            <span className="text-code text-15">{order.orderCode}</span>
+            <span className="text-code text-body">{order.orderCode}</span>
             <span className="text-soft text-small">
               {order.contractNumber ?? "Chưa có hợp đồng"}
             </span>
@@ -31,7 +31,7 @@ export function OrderCard({
           {order.note ? ` · ${order.note}` : null}
         </p>
         <div className="l-between">
-          <span className="price text-16">{formatMoney(order.total)}</span>
+          <span className="price text-body">{formatMoney(order.total)}</span>
           <div className="l-row gap-2">{actions}</div>
         </div>
       </div>

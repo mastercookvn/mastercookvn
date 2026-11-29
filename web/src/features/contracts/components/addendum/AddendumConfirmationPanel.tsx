@@ -28,7 +28,9 @@ export function AddendumConfirmationPanel({
   return (
     <div className="l-stack">
       <div className="l-between">
-        <h3 className="text-17 font-semibold">Phụ lục {addendum.number}</h3>
+        <h3 className="text-body-lg font-semibold">
+          Phụ lục {addendum.number}
+        </h3>
         <StatusBadge
           domain="addendum"
           status={

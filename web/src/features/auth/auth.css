@@ -7,7 +7,7 @@
     overflow: hidden;
     background: var(--color-surface);
     max-width: 1040px;
-    margin: 8px auto;
+    margin: var(--space-2) auto;
     width: 100%;
   }
 
@@ -19,8 +19,8 @@
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    gap: 8px;
-    padding: 36px;
+    gap: var(--space-2);
+    padding: var(--space-6);
   }
 
   .auth-media .media {
@@ -35,8 +35,8 @@
     inset: 0;
     background: linear-gradient(
       0deg,
-      rgb(11 26 51 / 0.98) 24%,
-      rgb(11 26 51 / 0) 62%
+      color-mix(in srgb, var(--color-navy-950) 98%, transparent) 24%,
+      transparent 62%
     );
   }
 
@@ -48,31 +48,32 @@
   }
 
   .auth-media h2 {
-    font-size: var(--text-30);
+    font-size: var(--text-headline);
+    line-height: var(--text-headline--line-height);
     font-weight: 600;
-    letter-spacing: -0.02em;
+    letter-spacing: var(--tracking-tight);
   }
 
   .auth-media p {
-    color: var(--color-blue-100);
-    font-weight: 400;
-    font-size: var(--text-14);
+    font-size: var(--text-body-sm);
+    line-height: var(--text-body-sm--line-height);
   }
 
   .auth-flow {
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    margin: 6px 0 4px;
+    gap: var(--space-2);
+    margin: var(--space-2) 0 var(--space-1);
     list-style: none;
-    font-size: var(--text-14);
+    font-size: var(--text-body-sm);
+    line-height: var(--text-body-sm--line-height);
     color: var(--color-blue-100);
   }
 
   .auth-flow li {
     display: flex;
-    gap: 10px;
+    gap: var(--space-2);
     align-items: flex-start;
   }
 
@@ -84,15 +85,15 @@
   .auth-steps {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
+    gap: var(--space-2);
     list-style: none;
   }
 
   .auth-steps li {
     display: flex;
-    gap: 10px;
+    gap: var(--space-2);
     align-items: flex-start;
-    padding-top: 10px;
+    padding-top: var(--space-2);
     border-top: 2px solid var(--color-line);
     color: var(--color-ink-muted);
   }
@@ -114,8 +115,9 @@
     flex: none;
     border-radius: 50%;
     border: 1px solid var(--color-line-strong);
-    font-size: var(--text-12-5);
+    font-size: var(--text-caption);
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
 
   .auth-steps li.is-active .auth-step-mark {
@@ -130,21 +132,36 @@
   }
 
   .auth-steps b {
-    font-size: var(--text-13-5);
+    font-size: var(--text-body-sm);
+    line-height: var(--text-body-sm--line-height);
     font-weight: 600;
   }
 
   .auth-steps small {
-    font-size: var(--text-12);
-    line-height: 1.4;
+    font-size: var(--text-caption);
+    line-height: var(--text-caption--line-height);
   }
 
   .auth-form {
-    padding: 44px;
+    padding: var(--space-7);
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: var(--space-4);
     justify-content: center;
+  }
+
+  .auth-title {
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+    font-weight: 600;
+  }
+
+  .dev-account {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-line);
   }
 
   @media (max-width: 760px) {
@@ -156,7 +173,7 @@
     }
     .auth-media {
       min-height: 0;
-      padding: 200px 22px 22px;
+      padding: 200px var(--space-5) var(--space-5);
       background: var(--color-navy-950);
     }
     .auth-media .media {
@@ -164,28 +181,11 @@
       height: 260px;
     }
     .auth-media h2 {
-      font-size: var(--text-24);
-      font-weight: 600;
+      font-size: var(--text-title);
+      line-height: var(--text-title--line-height);
     }
     .auth-form {
-      padding: 24px;
+      padding: var(--space-5);
     }
-  }
-}
-
-@layer components {
-  .dev-account {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding-top: 16px;
-    border-top: 1px solid var(--color-line);
-  }
-}
-
-@layer components {
-  .auth-title {
-    font-size: var(--text-24);
-    font-weight: 600;
   }
 }

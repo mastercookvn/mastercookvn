@@ -4,7 +4,7 @@ import { Reveal } from "@/components/motion/Reveal";
 import { formatMoney } from "@/lib/format";
 import type { Dish } from "@/models/catalog";
 
-const SIZES = "(max-width: 760px) 50vw, (max-width: 1080px) 50vw, 25vw";
+const SIZES = "(max-width: 760px) 100vw, (max-width: 1080px) 50vw, 25vw";
 
 export function DishCard({ dish, index = 0 }: { dish: Dish; index?: number }) {
   return (

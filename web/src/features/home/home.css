@@ -38,25 +38,26 @@
       linear-gradient(
         90deg,
         var(--color-navy-900) 6%,
-        rgb(15 36 68 / 0.82) 26%,
-        rgb(15 36 68 / 0) 56%
+        color-mix(in srgb, var(--color-navy-900) 82%, transparent) 26%,
+        transparent 56%
       ),
-      linear-gradient(0deg, rgb(15 36 68 / 0.55), rgb(15 36 68 / 0) 30%);
+      linear-gradient(
+        0deg,
+        color-mix(in srgb, var(--color-navy-900) 55%, transparent),
+        transparent 30%
+      );
   }
 
   .hero-inner {
     position: relative;
-    max-width: var(--container-content);
-    width: 100%;
-    margin: auto;
-    padding: 88px var(--gutter-right) 96px var(--gutter-left);
+    padding-block: var(--space-9);
   }
 
   .hero-copy {
     max-width: 600px;
     display: flex;
     flex-direction: column;
-    gap: 26px;
+    gap: var(--space-5);
   }
 
   .hero .eyebrow,
@@ -64,23 +65,29 @@
     color: var(--color-gold-light);
   }
 
+  .hero .eyebrow {
+    font-size: var(--text-body-sm);
+    line-height: var(--text-body-sm--line-height);
+  }
+
   .hero h1 {
-    font-size: var(--text-56);
+    font-size: var(--text-hero);
+    line-height: var(--text-hero--line-height);
     font-weight: 600;
-    line-height: 1.1;
-    letter-spacing: -0.015em;
+    letter-spacing: var(--tracking-tight);
   }
 
   .hero-lead {
-    font-size: var(--text-18);
+    font-size: var(--text-body-lg);
+    line-height: var(--text-body-lg--line-height);
     max-width: 46ch;
     color: var(--color-blue-100);
     font-weight: 400;
-    line-height: 1.7;
   }
 
   .hero-note {
-    font-size: var(--text-12-5);
+    font-size: var(--text-caption);
+    line-height: var(--text-caption--line-height);
     color: var(--color-on-navy-muted);
   }
 
@@ -90,19 +97,16 @@
   }
 
   .facts-inner {
-    max-width: var(--container-content);
-    margin: auto;
-    padding: 0 var(--gutter-right) 0 var(--gutter-left);
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 
   .fact {
-    padding: 24px 22px;
+    padding: var(--space-5);
     border-left: 1px solid var(--color-navy-line);
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--space-1);
   }
 
   .fact:first-child {
@@ -111,42 +115,40 @@
   }
 
   .fact b {
-    font-size: var(--text-20);
+    font-size: var(--text-title-sm);
+    line-height: var(--text-title-sm--line-height);
     font-weight: 600;
-    letter-spacing: -0.01em;
-    line-height: 1.3;
+    letter-spacing: var(--tracking-snug);
   }
 
   .fact span {
-    font-size: var(--text-12-5);
+    font-size: var(--text-caption);
+    line-height: var(--text-caption--line-height);
     color: var(--color-on-navy-muted);
   }
 
   .band {
-    padding: 96px 0;
+    padding-block: var(--space-9);
   }
 
   .block-inner {
-    max-width: var(--container-content);
-    margin: auto;
-    padding: 0 var(--gutter-right) 0 var(--gutter-left);
     display: flex;
     flex-direction: column;
-    gap: 40px;
+    gap: var(--space-7);
   }
 
   .block-head {
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
-    gap: 24px;
+    gap: var(--space-5);
     flex-wrap: wrap;
   }
 
   .block-head > div {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--space-3);
     max-width: 640px;
   }
 
@@ -158,12 +160,12 @@
   .journey-grid {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    gap: 72px;
+    gap: var(--space-8);
   }
 
   .journey-stage {
     position: sticky;
-    top: 96px;
+    top: calc(var(--nav-height) + var(--space-6));
     height: 560px;
     overflow: hidden;
     border-radius: var(--radius-card);
@@ -191,7 +193,7 @@
 
   .journey-steps {
     position: relative;
-    padding-left: 28px;
+    padding-left: var(--space-5);
     border-left: 1px solid var(--color-navy-line);
     display: flex;
     flex-direction: column;
@@ -212,7 +214,7 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 12px;
+    gap: var(--space-3);
     transition: opacity 0.6s var(--ease-in-out-soft);
   }
 
@@ -226,23 +228,24 @@
 
   .journey-step i {
     font-style: normal;
-    font-size: var(--text-12);
-    letter-spacing: 0.2em;
+    font-size: var(--text-caption);
+    line-height: var(--text-caption--line-height);
+    letter-spacing: var(--tracking-caps);
+    font-variant-numeric: tabular-nums;
     color: var(--color-gold-light);
     font-weight: 600;
   }
 
   .journey-step h3 {
-    font-size: var(--text-30);
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
     font-weight: 600;
-    letter-spacing: -0.02em;
-    line-height: 1.22;
+    letter-spacing: var(--tracking-snug);
   }
 
   .journey-step p {
     color: var(--color-blue-100);
     font-weight: 400;
-    font-size: var(--text-15-5);
     max-width: 42ch;
   }
 
@@ -250,7 +253,7 @@
     display: none;
     aspect-ratio: 4 / 3;
     border-radius: var(--radius-card);
-    margin-bottom: 10px;
+    margin-bottom: var(--space-2);
   }
 
   .steps {
@@ -260,11 +263,11 @@
   }
 
   .step {
-    padding: 26px 26px 6px;
+    padding: var(--space-5) var(--space-5) 0;
     border-left: 1px solid var(--color-line);
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--space-2);
   }
 
   .step:first-child {
@@ -274,15 +277,16 @@
 
   .step i {
     font-style: normal;
-    line-height: normal;
-    font-size: var(--text-30);
+    font-size: var(--text-headline);
+    line-height: var(--text-headline--line-height);
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
     color: var(--color-gold-dark);
-    letter-spacing: -0.02em;
+    letter-spacing: var(--tracking-tight);
   }
 
   .step b {
-    font-size: var(--text-15-5);
+    font-size: var(--text-body);
     font-weight: 600;
   }
 
@@ -294,12 +298,13 @@
   }
 
   .event-type {
-    padding: 26px 8px 26px 20px;
+    padding: var(--space-5) var(--space-2) var(--space-5) var(--space-5);
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--space-3);
     align-items: flex-start;
-    font-size: var(--text-14-5);
+    font-size: var(--text-body-sm);
+    line-height: var(--text-body-sm--line-height);
     border-left: 1px solid var(--color-line);
     color: var(--color-ink);
     font-weight: 600;
@@ -330,27 +335,25 @@
     background: linear-gradient(
       90deg,
       var(--color-navy-900) 22%,
-      rgb(15 36 68 / 0.35) 70%,
-      rgb(15 36 68 / 0.1)
+      color-mix(in srgb, var(--color-navy-900) 35%, transparent) 70%,
+      color-mix(in srgb, var(--color-navy-900) 10%, transparent)
     );
   }
 
   .cta-inner {
     position: relative;
-    max-width: var(--container-content);
-    margin: auto;
-    padding: 96px var(--gutter-right) 96px var(--gutter-left);
+    padding-block: var(--space-9);
     display: flex;
     flex-direction: column;
-    gap: 22px;
+    gap: var(--space-5);
     align-items: flex-start;
   }
 
   .cta h2 {
-    font-size: var(--text-34);
+    font-size: var(--text-headline);
+    line-height: var(--text-headline--line-height);
     font-weight: 600;
-    letter-spacing: -0.01em;
-    line-height: 1.16;
+    letter-spacing: var(--tracking-snug);
     max-width: 16em;
   }
 
@@ -361,11 +364,11 @@
 
   @media (max-width: 1080px) {
     .hero h1 {
-      font-size: var(--text-44);
-      font-weight: 600;
+      font-size: var(--text-display);
+      line-height: var(--text-display--line-height);
     }
     .journey-grid {
-      gap: 40px;
+      gap: var(--space-7);
     }
     .event-types {
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -393,30 +396,28 @@
       background: linear-gradient(
         0deg,
         var(--color-navy-900) 0%,
-        rgb(15 36 68 / 0) 42%
+        transparent 42%
       );
     }
     .hero-inner {
-      padding-top: 10px;
-      padding-bottom: 52px;
+      padding-block: var(--space-2) var(--space-7);
     }
     .hero h1 {
-      font-size: var(--text-34);
-      font-weight: 600;
+      font-size: var(--text-headline);
+      line-height: var(--text-headline--line-height);
     }
     .hero-lead {
-      font-size: var(--text-16);
-      font-weight: 400;
-      color: var(--color-blue-100);
+      font-size: var(--text-body);
+      line-height: var(--text-body--line-height);
     }
     .hero-copy {
-      gap: 20px;
+      gap: var(--space-4);
     }
     .facts-inner {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .fact {
-      padding: 16px;
+      padding: var(--space-4);
       border-left: 1px solid var(--color-navy-line);
       border-top: 1px solid var(--color-navy-line);
     }
@@ -425,10 +426,10 @@
       padding-left: 0;
     }
     .band {
-      padding: 60px 0;
+      padding-block: var(--space-8);
     }
     .block-inner {
-      gap: 28px;
+      gap: var(--space-6);
     }
     .journey-grid {
       grid-template-columns: minmax(0, 1fr);
@@ -437,8 +438,8 @@
       display: none;
     }
     .journey-steps {
-      padding-left: 18px;
-      gap: 32px;
+      padding-left: var(--space-4);
+      gap: var(--space-6);
     }
     .journey-step,
     .motion-live .journey-step {
@@ -449,23 +450,22 @@
       display: block;
     }
     .journey-step h3 {
-      font-size: var(--text-24);
-      font-weight: 600;
+      font-size: var(--text-title-sm);
+      line-height: var(--text-title-sm--line-height);
     }
     .steps {
       grid-template-columns: minmax(0, 1fr);
     }
     .step {
       border-left: 0;
-      padding: 18px 0;
+      padding: var(--space-4) 0;
       border-bottom: 1px solid var(--color-line);
     }
     .event-types {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .event-type {
-      padding: 16px 0 16px 16px;
-      font-weight: 600;
+      padding: var(--space-4) 0 var(--space-4) var(--space-4);
     }
     .event-type:nth-child(odd) {
       border-left: 0;
@@ -473,18 +473,17 @@
     }
     .event-type:nth-child(4) {
       border-left: 1px solid var(--color-line);
-      padding-left: 16px;
+      padding-left: var(--space-4);
     }
     .cta-inner {
-      padding-top: 64px;
-      padding-bottom: 64px;
+      padding-block: var(--space-8);
     }
     .cta h2 {
-      font-size: var(--text-27);
-      font-weight: 600;
+      font-size: var(--text-title);
+      line-height: var(--text-title--line-height);
     }
     .cta-media::after {
-      background: rgb(15 36 68 / 0.72);
+      background: color-mix(in srgb, var(--color-navy-900) 72%, transparent);
     }
   }
 
@@ -509,7 +508,7 @@
     padding-left: 0;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 28px;
+    gap: var(--space-6);
   }
 
   .motion-still .journey-progress {

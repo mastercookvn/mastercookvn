@@ -20,7 +20,7 @@ export function HeroSection() {
             variant="fade"
             immediate
             delayMs={200}
-            className="eyebrow text-20"
+            className="eyebrow"
           >
             Tiệc nấu sẵn, giao tận nơi
           </Reveal>
