@@ -373,9 +373,9 @@
 
   .booking-guide-grid {
     display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: var(--space-7);
-    align-items: center;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: var(--space-8);
+    align-items: stretch;
   }
 
   .booking-guide-host {
@@ -422,9 +422,9 @@
   .booking-guide-steps {
     --progress: 0;
     position: relative;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
     list-style: none;
   }
 
@@ -432,17 +432,17 @@
   .booking-guide-steps::after {
     content: "";
     position: absolute;
-    top: calc(var(--space-5) + 20px);
-    left: calc(var(--space-5) + 20px);
-    right: calc(var(--space-5) + 20px);
-    height: 2px;
+    top: var(--space-7);
+    bottom: var(--space-7);
+    left: calc(var(--space-5) + 19px);
+    width: 2px;
     background: var(--color-line-strong);
   }
 
   .booking-guide-steps::after {
     background: var(--color-gold);
-    transform-origin: left;
-    scale: var(--progress) 1;
+    transform-origin: top;
+    scale: 1 var(--progress);
     transition: scale 0.6s var(--ease-out-soft);
   }
 
@@ -450,15 +450,21 @@
     position: relative;
     z-index: 1;
     display: flex;
+    flex: 1;
   }
 
   .booking-guide-step {
-    display: flex;
+    display: grid;
     flex: 1;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-2);
-    padding: var(--space-5);
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "number title arrow"
+      "number hint arrow";
+    align-content: center;
+    align-items: center;
+    column-gap: var(--space-4);
+    row-gap: 2px;
+    padding: var(--space-4) var(--space-5);
     border: 1px solid var(--color-line);
     border-radius: var(--radius-card);
     background: var(--color-surface);
@@ -470,11 +476,11 @@
   }
 
   .booking-guide-step i {
+    grid-area: number;
     display: grid;
     place-items: center;
     width: 40px;
     height: 40px;
-    margin-bottom: var(--space-2);
     border: 1px solid var(--color-line-strong);
     border-radius: 999px;
     background: var(--color-ivory);
@@ -490,13 +496,28 @@
   }
 
   .booking-guide-step b {
+    grid-area: title;
     font-size: var(--text-body);
     font-weight: 600;
   }
 
   .booking-guide-step small {
+    grid-area: hint;
     font-size: var(--text-body-sm);
     color: var(--color-ink-muted);
+  }
+
+  .booking-guide-step-arrow {
+    grid-area: arrow;
+    color: var(--color-ink-subtle);
+    opacity: 0;
+    transition:
+      opacity var(--duration-fast) var(--ease-in-out-soft),
+      translate var(--duration-fast) var(--ease-out-soft);
+  }
+
+  .booking-guide-step:hover {
+    border-color: var(--color-line-strong);
   }
 
   .booking-guide-step[aria-pressed="true"] {
@@ -504,8 +525,13 @@
     box-shadow: var(--shadow-raised);
 
     @media (prefers-reduced-motion: no-preference) {
-      translate: 0 -4px;
+      translate: var(--space-1) 0;
     }
+  }
+
+  .booking-guide-step[aria-pressed="true"] .booking-guide-step-arrow {
+    opacity: 1;
+    color: var(--color-primary);
   }
 
   .booking-guide-step[aria-pressed="true"] i {
@@ -672,21 +698,18 @@
       font-size: var(--text-title-sm);
       line-height: var(--text-title-sm--line-height);
     }
-    .booking-guide-steps {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--space-3);
+    .booking-guide-step {
+      padding: var(--space-3) var(--space-4);
     }
     .booking-guide-steps::before,
     .booking-guide-steps::after {
-      display: none;
-    }
-    .booking-guide-step {
-      padding: var(--space-4);
+      left: calc(var(--space-4) + 19px);
     }
     .booking-guide-host {
       display: grid;
       grid-template-columns: 88px minmax(0, 1fr);
       grid-template-areas:
+        "heading heading"
         "mascot bubble"
         "cta cta";
       align-items: end;
@@ -706,6 +729,9 @@
       width: 88px;
       height: 88px;
       margin-left: 0;
+    }
+    .booking-guide-host > .block-head {
+      grid-area: heading;
     }
     .booking-guide-host > .btn {
       grid-area: cta;

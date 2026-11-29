@@ -46,9 +46,9 @@ export function BookingGuide() {
   return (
     <section className="band booking-guide">
       <div className="block-inner">
-        <SectionHeading eyebrow="Đặt tiệc" title="Cách đặt tiệc" />
         <div className="booking-guide-grid">
           <Reveal variant="up" className="booking-guide-host">
+            <SectionHeading eyebrow="Đặt tiệc" title="Cách đặt tiệc" />
             <p key={active} className="speech-bubble" aria-live="polite">
               <b>
                 Bước {active + 1}: {step.title}
@@ -88,6 +88,7 @@ export function BookingGuide() {
                   <i>{index + 1}</i>
                   <b>{item.title}</b>
                   <small>{item.hint}</small>
+                  <ArrowIcon size={18} className="booking-guide-step-arrow" />
                 </button>
               </Reveal>
             ))}
