@@ -123,6 +123,7 @@
 @theme inline {
   --font-sans:
     var(--font-geist), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: var(--font-merriweather), Georgia, "Times New Roman", serif;
 }
 
 :root {
@@ -148,6 +149,8 @@
 }
 
 [data-surface="site"] {
+  --tracking-tight: -0.012em;
+  --tracking-snug: -0.006em;
   --gutter-left: max(var(--space-5), env(safe-area-inset-left, 0px));
   --gutter-right: max(var(--space-5), env(safe-area-inset-right, 0px));
   --radius-control: 6px;
@@ -198,6 +201,11 @@
 
   [data-surface="site"] p {
     max-width: var(--measure);
+  }
+
+  [data-surface="site"] :where(h1, h2, h3) {
+    font-family: var(--font-serif);
+    font-optical-sizing: auto;
   }
 
   small {

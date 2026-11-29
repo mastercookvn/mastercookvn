@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist } from "next/font/google";
+import { Geist, Merriweather } from "next/font/google";
 
 import { siteConfig } from "@/config/site";
 
@@ -8,6 +8,12 @@ import "./globals.css";
 const geist = Geist({
   variable: "--font-geist",
   subsets: ["latin", "vietnamese"],
+});
+
+const merriweather = Merriweather({
+  variable: "--font-merriweather",
+  subsets: ["latin", "vietnamese"],
+  axes: ["opsz"],
 });
 
 // Runs before paint. Without JS no hidden reveal state applies.
@@ -36,7 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="vi"
-      className={`${geist.variable} h-full`}
+      className={`${geist.variable} ${merriweather.variable} h-full`}
       suppressHydrationWarning
     >
       <head>

@@ -1,20 +1,18 @@
 import { ArrowIcon } from "@/components/icons";
 import { LineReveal } from "@/components/motion/LineReveal";
 import { Reveal } from "@/components/motion/Reveal";
-import { ScrollParallax } from "@/components/motion/ScrollParallax";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ROUTES } from "@/constants/routes";
 
-import { HeroCinema } from "./HeroCinema";
+import { HeroShowcase } from "./HeroShowcase";
 
-const TITLE_LINES = ["Tiệc nấu sẵn,", "phục vụ tận nơi."];
+const TITLE_LINES = ["Tiệc ngon,", "phục vụ tận nơi."];
 
 export function HeroSection() {
   return (
     <section className="hero">
-      <HeroCinema />
-      <div className="hero-inner">
-        <ScrollParallax factor={-0.07} className="hero-copy">
+      <HeroShowcase>
+        <div className="hero-copy">
           <Reveal
             as="span"
             variant="fade"
@@ -22,7 +20,7 @@ export function HeroSection() {
             delayMs={200}
             className="eyebrow"
           >
-            Dịch vụ nấu tiệc
+            Nấu tiệc lưu động
           </Reveal>
           <h1>
             <LineReveal lines={TITLE_LINES} startMs={300} immediate />
@@ -31,13 +29,12 @@ export function HeroSection() {
             as="p"
             variant="up"
             immediate
-            delayMs={800}
+            delayMs={700}
             className="hero-lead"
           >
-            Chúng tôi nấu món tại bếp, rồi mang đến địa điểm của bạn cùng nhân
-            viên phục vụ, bàn ghế và dụng cụ.
+            Nấu tại bếp, mang đến nơi bạn chọn.
           </Reveal>
-          <Reveal variant="up" immediate delayMs={920} className="l-row gap-5">
+          <Reveal variant="up" immediate delayMs={850} className="l-row gap-5">
             <ButtonLink href={ROUTES.booking} variant="inverse" size="lg">
               Tính giá tiệc <ArrowIcon size={16} className="btn-arrow" />
             </ButtonLink>
@@ -45,17 +42,8 @@ export function HeroSection() {
               Xem thực đơn
             </ButtonLink>
           </Reveal>
-          <Reveal
-            as="span"
-            variant="fade"
-            immediate
-            delayMs={1100}
-            className="hero-note"
-          >
-            Xem giá ngay, không cần đăng nhập.
-          </Reveal>
-        </ScrollParallax>
-      </div>
+        </div>
+      </HeroShowcase>
     </section>
   );
 }
