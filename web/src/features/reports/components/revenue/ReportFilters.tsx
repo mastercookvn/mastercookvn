@@ -5,7 +5,10 @@ import { TextField } from "@/components/ui/TextField";
 import { useDemoState } from "@/lib/demoStore";
 
 export function ReportFilters() {
-  const eventTypes = useDemoState((state) => state.eventTypes);
+  const meals = useDemoState((state) => state.meals);
+  const eventTypes = [
+    ...new Set(meals.map((meal) => meal.eventType).filter(Boolean)),
+  ];
 
   return (
     <section className="card l-grid l-grid-4 p-3">

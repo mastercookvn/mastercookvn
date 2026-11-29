@@ -1,53 +1,76 @@
-"use client";
-
+import { Badge } from "@/components/ui/Badge";
 import { DataTable } from "@/components/ui/DataTable";
-import { num } from "@/components/ui/tableColumns";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { PAYMENT_STATUS } from "@/constants/statuses";
+import { num } from "@/components/ui/tableColumns";
+import { PAYMENT_METHOD_LABEL } from "@/constants/payment";
+import { PAYMENT_KIND, PAYMENT_STATUS } from "@/constants/statuses";
+import { formatInstant } from "@/lib/backend/rules";
+import type { Meal, PaymentTransaction } from "@/lib/backend/types";
 import { formatMoney } from "@/lib/format";
-import { useDemoState } from "@/lib/demoStore";
 
-export function TransactionTable() {
-  const depositPaidAmount = useDemoState((state) => state.depositPaidAmount);
+import { mealLabel, PURPOSE_LABEL } from "../../lib/contractView";
+
+export function TransactionTable({
+  transactions,
+  meals,
+  now,
+}: {
+  transactions: PaymentTransaction[];
+  meals: Meal[];
+  now: number | null;
+}) {
+  const mealName = (id: string) => {
+    const meal = meals.find((item) => item.id === id);
+    return meal ? mealLabel(meal) : "Bữa";
+  };
 
   return (
     <DataTable
+      label="Giao dịch thu và hoàn"
       columns={[
-        "Mã giao dịch",
-        "Loại",
+        "Thời điểm",
+        "Khoản",
         "Phương thức",
         num("Số tiền"),
+        "Phân bổ theo bữa",
         "Trạng thái",
       ]}
-      rows={
-        depositPaidAmount > 0
-          ? [
-              [
-                <span key="code" className="text-soft">
-                  —
-                </span>,
-                "Cọc",
-                "QR hoặc kế toán ghi",
-                formatMoney(depositPaidAmount),
-                <StatusBadge
-                  key="status"
-                  domain="payment"
-                  status={PAYMENT_STATUS.Succeeded}
-                />,
-              ],
-            ]
-          : [
-              [
-                <span key="empty" className="text-soft">
-                  Chưa có giao dịch
-                </span>,
-                "",
-                "",
-                "",
-                "",
-              ],
-            ]
-      }
+      rows={[...transactions].reverse().map((transaction) => {
+        const expired =
+          transaction.status === PAYMENT_STATUS.Pending &&
+          transaction.expiresAt !== null &&
+          now !== null &&
+          Date.parse(transaction.expiresAt) <= now;
+        return [
+          formatInstant(transaction.occurredAt ?? transaction.createdAt),
+          <span key="purpose">
+            {PURPOSE_LABEL[transaction.purpose]}
+            <br />
+            <small className="text-soft">{transaction.reference}</small>
+          </span>,
+          PAYMENT_METHOD_LABEL[transaction.method],
+          `${transaction.kind === PAYMENT_KIND.Refund ? "−" : ""}${formatMoney(transaction.amount)}`,
+          <small key="allocations" className="text-soft">
+            {transaction.allocations
+              .map(
+                (allocation) =>
+                  `${mealName(allocation.mealId)}: ${formatMoney(allocation.amount)}`
+              )
+              .join("; ")}
+          </small>,
+          expired ? (
+            <Badge key="status" tone="neutral">
+              Mã QR hết hạn
+            </Badge>
+          ) : (
+            <StatusBadge
+              key="status"
+              domain="payment"
+              status={transaction.status}
+            />
+          ),
+        ];
+      })}
     />
   );
 }

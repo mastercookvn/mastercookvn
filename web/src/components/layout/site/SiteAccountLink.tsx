@@ -17,7 +17,9 @@ export async function SiteAccountLink() {
     >
       <UserIcon size={18} />
       {session.name}
-      {session.kind === "customer" ? <CustomerNoticeCount /> : null}
+      {session.kind === "customer" ? (
+        <CustomerNoticeCount phone={session.phone} />
+      ) : null}
     </ButtonLink>
   );
 }

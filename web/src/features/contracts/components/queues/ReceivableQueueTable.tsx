@@ -1,54 +1,65 @@
+"use client";
+
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { DataTable } from "@/components/ui/DataTable";
-import { num } from "@/components/ui/tableColumns";
 import { ExportButton } from "@/components/ui/ExportButton";
 import { PanelHeader } from "@/components/ui/PanelHeader";
+import { num } from "@/components/ui/tableColumns";
 import { ROUTES } from "@/constants/routes";
+import {
+  ADDENDUM_STATUS,
+  CONTRACT_STATUS,
+  MEAL_STATUS,
+} from "@/constants/statuses";
+import { formatInstant } from "@/lib/backend/rules";
 import { formatMoney } from "@/lib/format";
 
-import { listContracts } from "@/features/contracts/lib/contractRepository";
-import {
-  isAwaitingContract,
-  isAwaitingSettlement,
-  MINIMUM_DEPOSIT_LABEL,
-  minimumDeposit,
-} from "@/features/contracts/lib/contractState";
-import { buildSettlement } from "@/features/contracts/lib/settlement";
+import { mealLabel, useContractViews } from "../../lib/contractView";
 
 const COLUMNS = ["Hợp đồng", "Khách", "Khoản", "Cần thu (đ)", "Hạn"];
 
 export function ReceivableQueueTable() {
-  const rows = listContracts().flatMap((contract) => {
-    if (isAwaitingContract(contract)) {
-      const amount = Math.max(minimumDeposit(contract) - contract.paid, 0);
-      return amount > 0
+  const rows = useContractViews().flatMap((view) => {
+    const base = {
+      number: view.contract.number,
+      customer: view.order?.customerName ?? "",
+      href: `${ROUTES.workspaceContract(view.contract.number)}?tab=payment`,
+    };
+    const deposit =
+      view.contract.status === CONTRACT_STATUS.AwaitingConfirmationAndDeposit &&
+      view.required > view.paid
         ? [
             {
-              number: contract.number,
-              customer: contract.customerName,
-              kind: `${MINIMUM_DEPOSIT_LABEL}, khách được trả nhiều hơn`,
-              amount,
-              due: contract.depositDeadline ?? "",
-              href: `${ROUTES.workspaceContract(contract.number)}?tab=payment`,
+              ...base,
+              kind: "Đặt cọc",
+              amount: view.required - view.paid,
+              due: formatInstant(view.contract.depositDeadline),
             },
           ]
         : [];
-    }
-    const balance = isAwaitingSettlement(contract)
-      ? buildSettlement(contract).balance
-      : 0;
-    return balance > 0
-      ? [
-          {
-            number: contract.number,
-            customer: contract.customerName,
-            kind: "Số dư quyết toán",
-            amount: balance,
-            due: "Trước khi đóng bữa",
-            href: `${ROUTES.workspaceContract(contract.number)}?tab=settlement`,
-          },
-        ]
-      : [];
+    const extra = view.addenda
+      .filter(
+        (addendum) => addendum.status === ADDENDUM_STATUS.AwaitingExtraDeposit
+      )
+      .map((addendum) => ({
+        ...base,
+        kind: `Cọc thêm theo phụ lục ${addendum.number}`,
+        amount: addendum.extraDeposit,
+        due: "Trước khi áp dụng phụ lục",
+      }));
+    const balances = view.settlements
+      .filter((settlement) => !settlement.closed && settlement.balance > 0)
+      .filter(
+        (settlement) =>
+          settlement.meal.status === MEAL_STATUS.AwaitingSettlement
+      )
+      .map((settlement) => ({
+        ...base,
+        kind: `Còn lại của ${mealLabel(settlement.meal)}`,
+        amount: settlement.balance,
+        due: "Trước khi đóng bữa",
+      }));
+    return [...deposit, ...extra, ...balances];
   });
 
   return (

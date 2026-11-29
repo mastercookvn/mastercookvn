@@ -10,7 +10,11 @@ export function PeriodKpis({ period }: { period: InventoryPeriod }) {
       <StatTile value={formatMoney(period.cost)} label="Chi phí tiêu thụ" />
       <StatTile value={formatMoney(period.dishRevenue)} label="Doanh thu món" />
       <StatTile
-        value={formatPercent(period.foodCost)}
+        value={
+          period.foodCost === null
+            ? "Chưa xác định"
+            : formatPercent(period.foodCost)
+        }
         label={`Food cost thực tế toàn cơ sở, mục tiêu ${formatPercent(BUSINESS_SETTINGS.foodCostTarget, 0)}`}
       />
       <StatTile

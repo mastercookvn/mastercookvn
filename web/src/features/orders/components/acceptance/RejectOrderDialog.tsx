@@ -4,8 +4,9 @@ import { useState } from "react";
 
 import { Dialog } from "@/components/ui/Dialog";
 import { TextareaField } from "@/components/ui/TextareaField";
-import { ORDER_STATUS } from "@/constants/statuses";
-import { readDemoState, updateDemoState } from "@/lib/demoStore";
+import { useToast } from "@/components/ui/Toast";
+import { rejectOrder } from "@/lib/backend/actions";
+import { dispatch, useSession } from "@/lib/backend/client";
 
 import type { WorkspaceOrder } from "@/features/orders/lib/useOrders";
 
@@ -19,6 +20,8 @@ export function RejectOrderDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const [reason, setReason] = useState("");
+  const showToast = useToast();
+  const session = useSession();
 
   return (
     <Dialog
@@ -28,14 +31,17 @@ export function RejectOrderDialog({
       confirmLabel="Từ chối đơn"
       confirmVariant="danger"
       confirmDisabled={reason.trim() === ""}
-      onConfirm={() =>
-        updateDemoState({
-          orderStatuses: {
-            ...readDemoState().orderStatuses,
-            [order.code]: ORDER_STATUS.Rejected,
-          },
-        })
-      }
+      onConfirm={() => {
+        const outcome = dispatch(
+          rejectOrder,
+          { orderId: order.order.id, reason },
+          session?.name ?? "Tư vấn"
+        );
+        showToast(
+          outcome.ok ? "Đã từ chối đơn" : outcome.errors.join(" "),
+          outcome.ok ? "info" : "error"
+        );
+      }}
     >
       <TextareaField
         id="reject-reason"

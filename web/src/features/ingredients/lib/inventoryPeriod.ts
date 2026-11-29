@@ -17,9 +17,9 @@ export function buildInventoryPeriod(
   dishRevenue: number
 ) {
   const lines = inputs.map((line) => {
+    const quantity = line.openingQty + line.purchasedQty;
     const unitCost =
-      (line.openingValue + line.purchasedValue) /
-      (line.openingQty + line.purchasedQty);
+      quantity === 0 ? 0 : (line.openingValue + line.purchasedValue) / quantity;
     const closingValue = Math.round(line.closingQty * unitCost);
     return {
       ...line,
@@ -35,7 +35,8 @@ export function buildInventoryPeriod(
     lines,
     dishRevenue,
     cost,
-    foodCost: dishRevenue ? cost / dishRevenue : 0,
+    /** Null while there is no dish revenue: food cost is undetermined (BR06). */
+    foodCost: dishRevenue > 0 ? cost / dishRevenue : null,
     margin: dishRevenue - cost,
   };
 }
@@ -49,14 +50,20 @@ export type PriceProposalInput = {
   name: string;
   unit: string;
   current: number;
-  purchases: { quantity: number; price: number }[];
+  purchases: {
+    quantity: number;
+    price: number;
+    daysBeforeMonthStart: number;
+  }[];
   dishes: string;
 };
 
 /** BR05: the proposed price follows the period's purchases. */
 export const buildPriceProposal = (input: PriceProposalInput) => ({
   ...input,
-  proposed: Math.round(proposedIngredientPrice(input.purchases) ?? 0),
+  proposed: Math.round(
+    proposedIngredientPrice(input.purchases) ?? input.current
+  ),
 });
 
 export type PriceProposal = ReturnType<typeof buildPriceProposal>;

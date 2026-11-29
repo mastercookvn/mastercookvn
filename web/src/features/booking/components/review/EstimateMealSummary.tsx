@@ -2,11 +2,10 @@
 
 import type { ReactNode } from "react";
 
-import { MENU_MODE, SERVING_FORMAT } from "@/constants/booking";
+import { MENU_MODE } from "@/constants/booking";
 import { formatWeekdayDate, parseDayMonthYear } from "@/lib/format";
 import { formatLunarLong, solarToLunar } from "@/lib/lunar";
-import { describeWaves } from "@/lib/servingWaves";
-import { useDemoState, type EstimateMeal } from "@/lib/demoStore";
+import { useDemoState, type BookingMeal } from "@/lib/demoStore";
 
 import { mealTitle } from "@/features/booking/lib/mealTitle";
 
@@ -15,7 +14,7 @@ export function EstimateMealSummary({
   index,
   aside,
 }: {
-  meal: EstimateMeal;
+  meal: BookingMeal;
   index: number;
   aside?: ReactNode;
 }) {
@@ -30,9 +29,12 @@ export function EstimateMealSummary({
           .filter((dish) => meal.dishIds.includes(dish.id))
           .map((dish) => dish.name)
           .join(", ")}`;
-  const chosenServices = services.filter((service) =>
-    meal.serviceIds.includes(service.id)
-  );
+  const chosenServices = meal.services.flatMap((line) => {
+    const service = services.find((item) => item.id === line.serviceId);
+    return service
+      ? [`${service.name} × ${line.quantity} ${service.unit}`]
+      : [];
+  });
 
   return (
     <section className="card meal-summary">
@@ -58,36 +60,24 @@ export function EstimateMealSummary({
           <dt>Địa chỉ</dt>
           <dd>{meal.address.trim() || "Chưa nhập"}</dd>
         </div>
-        {meal.format === SERVING_FORMAT.Trays ? (
-          <div>
-            <dt>Đặt mâm</dt>
-            <dd>
-              {meal.waves[0].tables} mâm, giao lúc {meal.waves[0].from}
-              <small>{meal.guestsPerTable} người mỗi mâm</small>
-            </dd>
-          </div>
-        ) : (
-          <div>
-            <dt>Giờ và số bàn</dt>
-            <dd>
-              {meal.waves
-                .map((wave) => `${wave.from}–${wave.to} (${wave.tables} bàn)`)
-                .join(", ")}
-              <small>{describeWaves(meal.waves, meal.guestsPerTable)}</small>
-            </dd>
-          </div>
-        )}
+        <div>
+          <dt>Giờ và số bàn</dt>
+          <dd>
+            {meal.startTime}–{meal.endTime} · {meal.servingTables} bàn ăn
+            <small>Bày {meal.setupTables} bàn cùng lúc</small>
+          </dd>
+        </div>
+        <div>
+          <dt>Loại tiệc</dt>
+          <dd>{meal.eventType.trim() || "Chưa nhập"}</dd>
+        </div>
         <div>
           <dt>Thực đơn</dt>
           <dd>{menu}</dd>
         </div>
         <div>
           <dt>Dịch vụ</dt>
-          <dd>
-            {chosenServices.length
-              ? chosenServices.map((service) => service.name).join(", ")
-              : "Không"}
-          </dd>
+          <dd>{chosenServices.length ? chosenServices.join(", ") : "Không"}</dd>
         </div>
       </dl>
     </section>

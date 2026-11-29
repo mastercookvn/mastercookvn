@@ -9,17 +9,17 @@ import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { VietQrCode } from "@/components/ui/VietQrCode";
 import { BUSINESS_SETTINGS } from "@/constants/settings";
-import type { PaymentPurpose } from "@/constants/statuses";
+import { PAYMENT_STATUS, type PaymentPurpose } from "@/constants/statuses";
 import { useNow } from "@/hooks/useNow";
+import {
+  receivePaymentNotice,
+  requestOnlinePayment,
+} from "@/lib/backend/actions";
+import { dispatch, useSession } from "@/lib/backend/client";
+import type { Contract } from "@/lib/backend/types";
+import { useDemoState } from "@/lib/demoStore";
 import { env } from "@/lib/env";
 import { formatMoney, formatNumber } from "@/lib/format";
-import {
-  paymentIntentKey,
-  readDemoState,
-  updateDemoState,
-  useDemoState,
-  type PaymentIntent,
-} from "@/lib/demoStore";
 
 export type PaymentOption = {
   value: string;
@@ -30,257 +30,204 @@ export type PaymentOption = {
   range?: { min: number; max: number };
 };
 
-const QR_VALIDITY_MS = BUSINESS_SETTINGS.qrValidityMinutes * 60 * 1000;
-
 const parseAmount = (text: string) => Number(text.replace(/\D/g, "")) || 0;
-
-const newReference = (prefix: string) =>
-  `${prefix}-${Date.now().toString(36).toUpperCase()}`;
 
 function formatRemaining(ms: number) {
   const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = String(totalSeconds % 60).padStart(2, "0");
-  return `${minutes}:${seconds}`;
+  return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, "0")}`;
 }
 
-function removeIntent(key: string) {
-  const remaining = { ...readDemoState().paymentIntents };
-  delete remaining[key];
-  updateDemoState({ paymentIntents: remaining });
-}
-
-function saveIntent(key: string, intent: PaymentIntent) {
-  updateDemoState({
-    paymentIntents: { ...readDemoState().paymentIntents, [key]: intent },
-  });
-}
-
-/**
- * The customer first saves the amount to pay, then asks for the QR code of that
- * exact amount. Each QR is one pending transaction, valid for TS07; repeated
- * clicks reuse it and a success is recorded once per reference.
- */
+/** UC-HD-03: each QR is one pending transaction valid for TS07; success comes only from the service. */
 export function PaymentCheckout({
-  contractNumber,
+  contract,
   purpose,
-  referencePrefix,
   options,
-  onPaid,
+  mealId = null,
+  addendumId = null,
 }: {
-  contractNumber: string;
+  contract: Contract;
   purpose: PaymentPurpose;
-  referencePrefix: string;
   options: PaymentOption[];
-  onPaid: (intent: PaymentIntent) => void;
+  mealId?: string | null;
+  addendumId?: string | null;
 }) {
-  const key = paymentIntentKey(contractNumber, purpose);
-  const intent = useDemoState((state) => state.paymentIntents[key]);
-  const now = useNow();
-  const [selected, setSelected] = useState(options[0].value);
-  const [qrHidden, setQrHidden] = useState(false);
-  const [customText, setCustomText] = useState("");
   const showToast = useToast();
+  const session = useSession();
+  const now = useNow();
+  const [selected, setSelected] = useState(options[0]?.value ?? "");
+  const [customText, setCustomText] = useState("");
+  const [choosing, setChoosing] = useState(false);
+  const pending = useDemoState((state) =>
+    state.transactions
+      .filter(
+        (transaction) =>
+          transaction.contractId === contract.id &&
+          transaction.purpose === purpose &&
+          transaction.addendumId === addendumId &&
+          (mealId === null ||
+            transaction.allocations.every((item) => item.mealId === mealId))
+      )
+      .at(-1)
+  );
+  const live =
+    pending?.status === PAYMENT_STATUS.Pending &&
+    pending.expiresAt !== null &&
+    now !== null &&
+    now < Date.parse(pending.expiresAt)
+      ? pending
+      : null;
+  const expired =
+    pending?.status === PAYMENT_STATUS.Pending && !live && now !== null;
+
   const chosen =
     options.find((option) => option.value === selected) ?? options[0];
-  const amountToPay = chosen.range ? parseAmount(customText) : chosen.amount;
+  if (!chosen) return null;
+  const amount = chosen.range ? parseAmount(customText) : chosen.amount;
   const rangeError = !chosen.range
     ? null
-    : amountToPay < chosen.range.min
+    : amount < chosen.range.min
       ? `Tối thiểu ${formatMoney(chosen.range.min)}`
-      : amountToPay > chosen.range.max
+      : amount > chosen.range.max
         ? `Tối đa ${formatMoney(chosen.range.max)}`
         : null;
+  const actor = session?.name ?? contract.number;
 
-  const bankBin = env.NEXT_PUBLIC_PAYMENT_BANK_BIN;
-  const accountNumber = env.NEXT_PUBLIC_PAYMENT_ACCOUNT_NUMBER;
-  const accountName = env.NEXT_PUBLIC_PAYMENT_ACCOUNT_NAME;
+  const createQr = (value: number) => {
+    const outcome = dispatch(
+      requestOnlinePayment,
+      { contractId: contract.id, purpose, amount: value, mealId, addendumId },
+      actor
+    );
+    if (!outcome.ok) showToast(outcome.errors[0], "error");
+    setChoosing(false);
+  };
 
-  if (!intent) {
+  if (live && !choosing) {
     return (
-      <section className="card l-stack">
-        <h3 className="card-title card-title-flush">
-          {options.length > 1 ? "Chọn số tiền" : "Số tiền cần trả"}
-        </h3>
-        <div className="pay-options" role="radiogroup">
-          {options.map((option) => (
-            <label key={option.value} className="pay-option">
-              <input
-                type="radio"
-                name={key}
-                value={option.value}
-                checked={option.value === chosen.value}
-                onChange={() => setSelected(option.value)}
-              />
-              <b>{option.label}</b>
-              <span className="price">
-                {option.range ? "Tự nhập" : formatMoney(option.amount)}
+      <section className="card l-stack items-center text-center">
+        <h3 className="card-title card-title-flush">Quét mã để thanh toán</h3>
+        <div className="amount-lg">{formatMoney(live.amount)}</div>
+        {env.NEXT_PUBLIC_PAYMENT_BANK_BIN &&
+        env.NEXT_PUBLIC_PAYMENT_ACCOUNT_NUMBER ? (
+          <>
+            <VietQrCode
+              bankBin={env.NEXT_PUBLIC_PAYMENT_BANK_BIN}
+              accountNumber={env.NEXT_PUBLIC_PAYMENT_ACCOUNT_NUMBER}
+              amount={live.amount}
+              purpose={live.reference}
+            />
+            <span className="text-small">
+              {env.NEXT_PUBLIC_PAYMENT_ACCOUNT_NAME
+                ? `${env.NEXT_PUBLIC_PAYMENT_ACCOUNT_NAME} · `
+                : null}
+              Số tài khoản{" "}
+              <span className="text-code">
+                {env.NEXT_PUBLIC_PAYMENT_ACCOUNT_NUMBER}
               </span>
-              {option.hint ? <small>{option.hint}</small> : null}
-            </label>
-          ))}
-        </div>
-        {chosen.range ? (
-          <TextField
-            id={`${key}-custom-amount`}
-            label="Số tiền (đ)"
-            inputMode="numeric"
-            placeholder={formatNumber(chosen.range.min)}
-            value={customText}
-            onChange={(event) =>
-              setCustomText(
-                event.target.value === ""
-                  ? ""
-                  : formatNumber(parseAmount(event.target.value))
-              )
-            }
-            error={customText === "" ? null : rangeError}
-            hint={`Từ ${formatMoney(chosen.range.min)} đến ${formatMoney(chosen.range.max)}. Phần trả thêm được trừ vào lần thanh toán cuối.`}
-          />
-        ) : null}
-        <p className="text-small text-soft">
-          Lưu số tiền trước, sau đó bấm Thanh toán để hiện mã QR.
-        </p>
-        <div className="l-row justify-end">
+            </span>
+          </>
+        ) : (
+          <Alert tone="error" className="w-full text-left">
+            Chưa tạo được mã QR. Vui lòng gọi cho chúng tôi để được hỗ trợ.
+          </Alert>
+        )}
+        <span className="text-code">
+          Nội dung chuyển khoản {live.reference}
+        </span>
+        <span className="text-small text-soft">
+          Giữ nguyên số tiền và nội dung. Mã hết hạn sau{" "}
+          <b className="countdown">
+            {formatRemaining(Date.parse(live.expiresAt as string) - (now ?? 0))}
+          </b>
+          . Trang tự cập nhật khi chúng tôi nhận được tiền.
+        </span>
+        <div className="l-row justify-center">
+          <Button onClick={() => setChoosing(true)}>Đổi số tiền</Button>
+          {/* Stands in for the payment service webhook until the API exists. */}
           <Button
-            variant="primary"
-            disabled={rangeError !== null}
+            variant="inverse"
             onClick={() => {
-              if (readDemoState().paymentIntents[key]) return;
-              saveIntent(key, {
-                purpose,
-                amount: amountToPay,
-                reference: newReference(referencePrefix),
-                createdAt: new Date().toLocaleString("vi-VN"),
-              });
-              showToast(`Đã lưu: bạn cần trả ${formatMoney(amountToPay)}`);
+              const outcome = dispatch(
+                receivePaymentNotice,
+                {
+                  reference: live.reference,
+                  providerTransactionId: `SIM-${crypto.randomUUID()}`,
+                  amount: live.amount,
+                  succeeded: true,
+                },
+                "Dịch vụ thanh toán"
+              );
+              showToast(
+                outcome.ok ? "Đã nhận thanh toán" : outcome.errors[0],
+                outcome.ok ? "success" : "error"
+              );
             }}
           >
-            Lưu số tiền
+            Thử nghiệm: báo đã nhận tiền
           </Button>
         </div>
       </section>
     );
   }
 
-  const qrExpiresAt = intent.qrExpiresAt;
-  const qrLive = qrExpiresAt !== undefined && now !== null && now < qrExpiresAt;
-  const qrExpired =
-    qrExpiresAt !== undefined && now !== null && now >= qrExpiresAt;
-
-  const openQr = () => {
-    setQrHidden(false);
-    const current = readDemoState().paymentIntents[key];
-    if (!current) return;
-    if (current.qrExpiresAt !== undefined && Date.now() < current.qrExpiresAt) {
-      return;
-    }
-    saveIntent(key, {
-      ...current,
-      // The first QR uses the reference shown since saving; an expired one
-      // is a void transaction, so its replacement gets a new reference.
-      reference:
-        current.qrExpiresAt === undefined
-          ? current.reference
-          : newReference(referencePrefix),
-      qrExpiresAt: Date.now() + QR_VALIDITY_MS,
-    });
-  };
-
   return (
     <section className="card l-stack">
-      <h3 className="card-title card-title-flush">Bạn cần trả</h3>
-      <div className="pay-due">
-        <span>Số tiền đã lưu lúc {intent.createdAt}</span>
-        <div className="amount-lg">{formatMoney(intent.amount)}</div>
-        <span className="text-code">
-          Nội dung chuyển khoản {intent.reference}
-        </span>
+      <h3 className="card-title card-title-flush">
+        {options.length > 1 ? "Chọn số tiền" : "Số tiền cần trả"}
+      </h3>
+      {expired && !choosing ? (
+        <Alert tone="wait">
+          Mã QR trước đã hết hạn sau {BUSINESS_SETTINGS.qrValidityMinutes} phút.
+          Nếu đã chuyển tiền theo mã đó, đừng chuyển lại, chúng tôi sẽ kiểm tra
+          giúp bạn.
+        </Alert>
+      ) : null}
+      <div className="pay-options" role="radiogroup">
+        {options.map((option) => (
+          <label key={option.value} className="pay-option">
+            <input
+              type="radio"
+              name={`${contract.id}-${purpose}-${mealId ?? addendumId ?? ""}`}
+              value={option.value}
+              checked={option.value === chosen.value}
+              onChange={() => setSelected(option.value)}
+            />
+            <b>{option.label}</b>
+            <span className="price">
+              {option.range ? "Tự nhập" : formatMoney(option.amount)}
+            </span>
+            {option.hint ? <small>{option.hint}</small> : null}
+          </label>
+        ))}
       </div>
-
-      {qrLive && !qrHidden ? (
-        <div className="l-stack items-center text-center">
-          {bankBin && accountNumber ? (
-            <>
-              <VietQrCode
-                bankBin={bankBin}
-                accountNumber={accountNumber}
-                amount={intent.amount}
-                purpose={intent.reference}
-              />
-              <span className="text-small">
-                {accountName ? <b>{accountName}</b> : null}
-                {accountName ? " · " : null}
-                Số tài khoản <span className="text-code">{accountNumber}</span>
-              </span>
-            </>
-          ) : (
-            <Alert tone="error" className="w-full text-left">
-              Chưa tạo được mã QR. Vui lòng gọi cho chúng tôi để được hỗ trợ.
-            </Alert>
-          )}
-          <span className="text-small text-soft">
-            Quét bằng ứng dụng ngân hàng, giữ nguyên số tiền và nội dung. Mã hết
-            hạn sau{" "}
-            <b className="countdown">{formatRemaining(qrExpiresAt - now)}</b>.
-          </span>
-          <Alert tone="info" className="w-full text-left">
-            Trang sẽ tự cập nhật khi chúng tôi nhận được tiền.
-          </Alert>
-          <div className="l-row justify-center">
-            <Button onClick={() => setQrHidden(true)}>Ẩn mã QR</Button>
-            {/* Simulated until GET /me/payments/{id} exists. */}
-            <Button
-              variant="inverse"
-              onClick={() => {
-                const current = readDemoState().paymentIntents[key];
-                if (current?.reference !== intent.reference) return;
-                removeIntent(key);
-                onPaid(current);
-                showToast("Đã nhận thanh toán thành công");
-              }}
-            >
-              Thử nghiệm: báo đã nhận tiền
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <>
-          {qrExpired ? (
-            <Alert tone="wait">
-              Mã QR đã hết hạn sau {BUSINESS_SETTINGS.qrValidityMinutes} phút.
-              Nếu chưa chuyển tiền, hãy tạo mã mới. Nếu đã chuyển, đừng chuyển
-              lại, chúng tôi sẽ kiểm tra giúp bạn.
-            </Alert>
-          ) : null}
-          <div className="l-between">
-            {options.length > 1 && !qrLive ? (
-              <Button
-                variant="text"
-                onClick={() => {
-                  removeIntent(key);
-                  showToast(
-                    "Đã bỏ số tiền đã lưu, bạn có thể chọn lại",
-                    "info"
-                  );
-                }}
-              >
-                Đổi số tiền
-              </Button>
-            ) : (
-              <span />
-            )}
-            <Button variant="primary" disabled={now === null} onClick={openQr}>
-              <QrIcon size={18} />
-              {qrExpired
-                ? "Tạo mã QR mới"
-                : qrLive
-                  ? "Hiện mã QR"
-                  : "Thanh toán"}
-            </Button>
-          </div>
-        </>
-      )}
+      {chosen.range ? (
+        <TextField
+          id={`${contract.id}-${purpose}-amount`}
+          label="Số tiền (đ)"
+          inputMode="numeric"
+          placeholder={formatNumber(chosen.range.min)}
+          value={customText}
+          onChange={(event) =>
+            setCustomText(
+              event.target.value === ""
+                ? ""
+                : formatNumber(parseAmount(event.target.value))
+            )
+          }
+          error={customText === "" ? null : rangeError}
+          hint={`Từ ${formatMoney(chosen.range.min)} đến ${formatMoney(chosen.range.max)}.`}
+        />
+      ) : null}
+      <div className="l-row justify-end">
+        <Button
+          variant="primary"
+          disabled={rangeError !== null || amount <= 0}
+          onClick={() => createQr(amount)}
+        >
+          <QrIcon size={18} />
+          {expired ? "Tạo mã QR mới" : "Thanh toán"}
+        </Button>
+      </div>
     </section>
   );
 }

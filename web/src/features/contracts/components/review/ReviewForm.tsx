@@ -5,60 +5,84 @@ import { useState } from "react";
 import { StarIcon } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Field } from "@/components/ui/Field";
-import { PhotoGalleryField } from "@/components/ui/PhotoGalleryField";
+import { TextareaField } from "@/components/ui/TextareaField";
 import { useToast } from "@/components/ui/Toast";
-import { updateDemoState, useDemoState } from "@/lib/demoStore";
+import { recordReview } from "@/lib/backend/actions";
+import { dispatch, useSession } from "@/lib/backend/client";
+import type { Meal, Review } from "@/lib/backend/types";
+
+import { mealLabel } from "../../lib/contractView";
 
 import { StarRating } from "./StarRating";
 
-export function ReviewForm() {
-  const submitted = useDemoState((state) => state.reviewSubmitted);
-  const [score, setScore] = useState(0);
-  const [photos, setPhotos] = useState<string[]>([]);
+/** UC-CS-01: one optional review per completed meal; the person who typed it is kept. */
+export function ReviewForm({
+  meal,
+  review,
+  onBehalf = false,
+}: {
+  meal: Meal;
+  review: Review | null;
+  onBehalf?: boolean;
+}) {
   const showToast = useToast();
+  const session = useSession();
+  const [score, setScore] = useState(0);
+  const [comment, setComment] = useState("");
 
-  if (submitted) {
+  if (review) {
     return (
       <EmptyState>
-        <StarIcon size={44} />
-        <h3 className="text-body-lg font-semibold">Cảm ơn bạn đã đánh giá!</h3>
+        <StarIcon size={36} />
+        <h3 className="text-body-lg font-semibold">
+          {mealLabel(meal)}: {review.rating}/5 điểm
+        </h3>
+        {review.comment ? <p className="text-soft">{review.comment}</p> : null}
+        {onBehalf ? (
+          <p className="text-small text-soft">Người ghi: {review.enteredBy}</p>
+        ) : null}
       </EmptyState>
     );
   }
 
   return (
     <form
-      className="card l-stack max-w-[560px]"
+      className="card l-stack"
       onSubmit={(event) => {
         event.preventDefault();
-        updateDemoState({ reviewSubmitted: true });
-        showToast("Cảm ơn bạn đã đánh giá");
+        const outcome = dispatch(
+          recordReview,
+          { mealId: meal.id, rating: score, comment },
+          session?.name ?? "Khách hàng"
+        );
+        showToast(
+          outcome.ok
+            ? onBehalf
+              ? "Đã ghi đánh giá của khách"
+              : "Cảm ơn bạn đã đánh giá"
+            : outcome.errors[0],
+          outcome.ok ? "success" : "error"
+        );
       }}
     >
-      <h3 className="card-title card-title-flush">Bữa tiệc thế nào?</h3>
+      <h3 className="card-title card-title-flush">
+        {onBehalf ? "Ghi đánh giá của khách" : "Bữa tiệc thế nào?"} ·{" "}
+        {mealLabel(meal)}
+      </h3>
       <p className="text-small text-soft">
         Không bắt buộc. Đánh giá giúp chúng tôi phục vụ tốt hơn và không đăng
         công khai.
       </p>
       <StarRating value={score} onChange={setScore} />
-      <Field id="review-comment" label="Nhận xét">
-        <textarea
-          id="review-comment"
-          className="input"
-          placeholder="Món ăn, phục vụ, thu dọn..."
-        />
-      </Field>
-      <PhotoGalleryField
-        id="review-photos"
-        label="Ảnh bữa tiệc"
-        photos={photos}
-        onChange={setPhotos}
-        max={4}
-        hint="Không bắt buộc."
+      <TextareaField
+        id={`review-comment-${meal.id}`}
+        label="Nhận xét"
+        placeholder="Món ăn, phục vụ, thu dọn..."
+        value={comment}
+        onChange={(event) => setComment(event.target.value)}
       />
-      <div>
-        <Button type="submit" variant="primary" disabled={!score}>
+      <div className="l-row justify-end">
+        <Button type="submit" variant="primary" disabled={score === 0}>
           Gửi đánh giá
         </Button>
       </div>

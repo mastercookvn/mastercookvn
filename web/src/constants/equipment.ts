@@ -16,11 +16,3 @@ export const EQUIPMENT_BASIS_LABEL: Record<EquipmentBasis, string> = {
   [EQUIPMENT_BASIS.Meal]: "Bữa",
   [EQUIPMENT_BASIS.Manual]: "Nhập theo bữa",
 };
-
-export const COUNT_REPORT_STATUS = {
-  Draft: "draft",
-  Confirmed: "confirmed",
-} as const;
-
-export type CountReportStatus =
-  (typeof COUNT_REPORT_STATUS)[keyof typeof COUNT_REPORT_STATUS];

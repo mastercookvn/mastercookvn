@@ -1,29 +1,19 @@
 "use client";
 
-import { DishPicker } from "@/components/ui/DishPicker";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { MENU_MODE, MENU_MODE_LABEL } from "@/constants/booking";
 import { useDemoState } from "@/lib/demoStore";
 
 import { BookingMealCard } from "@/features/booking/components/flow/BookingMealCard";
 import { mealMenuErrors } from "@/features/booking/lib/estimate";
 import { useBookingMeals } from "@/features/booking/lib/useBookingMeals";
-import { MenuSetDishList } from "@/features/menu/components/sets/MenuSetDishList";
 
-import { MenuSetSelect } from "./MenuSetSelect";
-
-const MODE_OPTIONS = Object.values(MENU_MODE).map((value) => ({
-  value,
-  label: MENU_MODE_LABEL[value],
-}));
+import { MealMenuFields } from "./MealMenuFields";
 
 export function MenuStep({ showErrors }: { showErrors: boolean }) {
   const { meals, updateMeal } = useBookingMeals();
-  const allDishes = useDemoState((state) => state.dishes);
+  const dishes = useDemoState((state) => state.dishes);
   const menuSets = useDemoState((state) => state.menuSets);
   const services = useDemoState((state) => state.services);
-  const dishes = allDishes.filter((dish) => dish.active);
-  const catalog = { dishes: allDishes, menuSets, services };
+  const catalog = { dishes, menuSets, services };
 
   return meals.map((meal, index) => (
     <BookingMealCard
@@ -33,36 +23,11 @@ export function MenuStep({ showErrors }: { showErrors: boolean }) {
       errors={showErrors ? mealMenuErrors(meal, catalog) : []}
     >
       <div className="meal-field-group">
-        <SegmentedControl
-          label="Cách chọn thực đơn"
-          options={MODE_OPTIONS}
-          value={meal.mode}
-          onChange={(mode) => updateMeal(index, { mode })}
+        <MealMenuFields
+          meal={meal}
+          idPrefix={`menu-${index}`}
+          onChange={(patch) => updateMeal(index, patch)}
         />
-        {meal.mode === MENU_MODE.Set ? (
-          <>
-            <MenuSetSelect
-              id={`menu-set-${index}`}
-              value={meal.setId}
-              onChange={(setId) => updateMeal(index, { setId })}
-            />
-            <MenuSetDishList
-              dishes={allDishes.filter((dish) =>
-                menuSets
-                  .find((set) => set.id === meal.setId)
-                  ?.dishIds.includes(dish.id)
-              )}
-            />
-          </>
-        ) : (
-          <DishPicker
-            dishes={dishes}
-            selectedIds={meal.dishIds}
-            onChange={(dishIds) => updateMeal(index, { dishIds })}
-            label="Tìm món để thêm vào thực đơn"
-            emptyText="Chưa chọn món nào, gõ tên món để tìm. Cần ít nhất 6 món."
-          />
-        )}
       </div>
     </BookingMealCard>
   ));

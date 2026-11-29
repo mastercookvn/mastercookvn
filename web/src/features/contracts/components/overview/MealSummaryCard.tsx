@@ -1,45 +1,45 @@
-"use client";
-
 import { CalendarIcon, PinIcon } from "@/components/icons";
 import { MealPriceBreakdown } from "@/components/ui/MealPriceBreakdown";
-import { ServingWavesList } from "@/components/ui/ServingWavesList";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import type { MealStatus } from "@/constants/statuses";
-import type { Meal } from "@/models/contracts";
+import { formatInstant, formatInstantTime } from "@/lib/backend/rules";
+import type { Meal } from "@/lib/backend/types";
 
 export function MealSummaryCard({
   meal,
   index,
-  status,
 }: {
   meal: Meal;
   index: number;
-  status: MealStatus;
 }) {
   return (
     <section className="card l-stack">
       <div className="l-between">
         <h3 className="card-title card-title-flush">
-          Bữa {index + 1}: {meal.name}
+          Bữa {index + 1}: {meal.name || meal.eventType}
         </h3>
-        <StatusBadge domain="meal" status={status} />
+        <StatusBadge domain="meal" status={meal.status} />
       </div>
       <p className="text-small text-soft">
-        <CalendarIcon size={16} /> {meal.date}, {meal.time} &nbsp;{" "}
-        <PinIcon size={16} /> {meal.address}
-      </p>
-      <ServingWavesList
-        waves={meal.waves}
-        guestsPerTable={meal.guestsPerTable}
-      />
-      <p className="text-small">
-        <b>{meal.setName}:</b> {meal.dishNames.join(", ")}
+        <CalendarIcon size={16} /> {formatInstant(meal.startsAt)}–
+        {formatInstantTime(meal.endsAt)} &nbsp; <PinIcon size={16} />{" "}
+        {meal.address}
       </p>
       <p className="text-small">
-        <b>Dịch vụ:</b>{" "}
-        {meal.services.map((service) => service.name).join(", ")}
+        {meal.servingTables} bàn ăn, bày {meal.setupTables} bàn cùng lúc
       </p>
-      <div className="max-w-[420px]">
+      <p className="text-small">
+        <b>{meal.menuSetName ?? "Thực đơn"}:</b>{" "}
+        {meal.dishes.map((dish) => dish.name).join(", ")}
+      </p>
+      {meal.services.length ? (
+        <p className="text-small">
+          <b>Dịch vụ:</b>{" "}
+          {meal.services
+            .map((line) => `${line.name} × ${line.quantity} ${line.unit}`)
+            .join(", ")}
+        </p>
+      ) : null}
+      <div className="max-w-105">
         <MealPriceBreakdown price={meal.price} />
       </div>
     </section>

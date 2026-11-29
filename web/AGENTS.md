@@ -26,6 +26,7 @@ src/
   hooks/                       Shared client hooks
   models/                      Domain types and pure helpers shared across features
   lib/                         Shared logic, auth, environment, media helpers, demoStore
+    backend/                   Stand-in backend: domain types, rules, state-diagram actions, selectors
   test/setup.ts                Vitest DOM setup
   proxy.ts                     Optimistic session redirects
 ```
@@ -35,7 +36,9 @@ src/
 - Organize by feature, not role. Route pages delegate to feature pages; feature pages compose panels. Move components to shared UI only when used across features.
 - Use `@/` for `src/` imports and PascalCase component filenames. Default to Server Components; add `"use client"` only when needed. Preserve Suspense boundaries with Cache Components.
 - No sample data. Records start empty and live in `lib/demoStore.ts` (localStorage) until the API exists: read with `useDemoState`, write with `updateDemoState`, and wait for `useDemoLoaded` before treating saved records as missing.
-- Server-side lookups without an API yet (`features/*/lib/*Repository.ts`, `listOperationMeals`, report placeholders) return empty results; replace them with API calls rather than adding fixtures. Test fixtures stay inside test files.
+- `lib/backend/` mirrors the class and state diagrams until the Spring API exists. Actions are pure `(state, input, { now, actor }) => ActionOutcome`; call them from components with `dispatch(action, input, actor)` from `lib/backend/client.ts`, never by patching orders, meals, contracts or transactions directly. `reconcile` applies time-based transitions (hold expiry, activation, settlement close/reopen), and `BackendClock` runs it in both layouts. Keep business rules there, covered by `actions.test.ts` and `rules.test.ts`.
+- Times in `lib/backend` are `Instant` ISO strings with `+07:00`; build them with `toInstant(dd/MM/yyyy, HH:mm)` and show them with `formatInstant*`. The session cookie is httpOnly, so client code reads it through `GET /api/session` with `useSession()`.
+- Report placeholders and webhook/cron work (payment notices, scheduled sweeps) have no real source yet; the QR screen's test button stands in for the payment notice. Replace them with API calls rather than adding fixtures. Test fixtures stay inside test files.
 - Read the current date with `hooks/useToday` in client components; Cache Components rejects reading the time during prerender.
 - Keep routes, roles and labels in `constants/`. Workspace visibility uses `constants/permissions.ts`; tabs use `?tab=` and `useQueryParam`.
 - Demo sessions (dev admin in `features/auth/devAccount.ts`) and `proxy.ts` redirects are not production authorization. Keep secrets and server-only modules out of client code.

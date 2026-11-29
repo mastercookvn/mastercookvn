@@ -1,35 +1,27 @@
-"use client";
-
 import { Badge } from "@/components/ui/Badge";
 import { DataTable } from "@/components/ui/DataTable";
 import { num } from "@/components/ui/tableColumns";
 import { STAFF_POSITION_LABEL } from "@/constants/staffing";
-import { useDemoState } from "@/lib/demoStore";
-import type { OrderMeal } from "@/models/orders";
+import type { StaffCapacityRow } from "@/lib/backend/capacity";
 
-import { staffCapacityRows } from "@/features/orders/lib/capacity";
-
-export function StaffCapacityTable({ meal }: { meal: OrderMeal }) {
-  const staff = useDemoState((state) => state.staff);
-  const assignments = useDemoState((state) => state.assignments);
-
+export function StaffCapacityTable({ rows }: { rows: StaffCapacityRow[] }) {
   return (
     <DataTable
       columns={[
         "Vị trí",
         num("Nhu cầu bữa"),
-        num("Chồng giờ"),
+        num("Bữa khác chồng giờ"),
         num("Đang làm"),
         "Kết quả",
       ]}
-      rows={staffCapacityRows(meal, staff, assignments).map((row) => [
+      rows={rows.map((row) => [
         STAFF_POSITION_LABEL[row.position],
         row.needed,
-        row.overlapping,
+        row.held,
         row.active,
         row.short ? (
           <Badge key="result" tone="error">
-            Thiếu {row.needed - (row.active - row.overlapping)}
+            Thiếu {row.needed - Math.max(row.active - row.held, 0)}
           </Badge>
         ) : (
           <Badge key="result" tone="good">

@@ -1,18 +1,18 @@
 "use client";
 
 import { ROUTES } from "@/constants/routes";
-import { SETTLEMENT_STATUS } from "@/constants/statuses";
+import {
+  ADDENDUM_STATUS,
+  CONTRACT_STATUS,
+  MEAL_STATUS,
+} from "@/constants/statuses";
+import { countCompensation, formatInstant } from "@/lib/backend/rules";
+import { settlementOf } from "@/lib/backend/selectors";
 import { formatMoney } from "@/lib/format";
 import { useDemoState } from "@/lib/demoStore";
-import { COUNT_REPORT_STATUS } from "@/constants/equipment";
-import { countReportCompensation } from "@/models/equipment";
-import { listContracts } from "@/features/contracts/lib/contractRepository";
-import {
-  isAwaitingContract,
-  isAwaitingSettlement,
-} from "@/features/contracts/lib/contractState";
-import { buildSettlement } from "@/features/contracts/lib/settlement";
-import { listOperationMeals } from "@/features/meals/lib/operationMeals";
+import { toLocalPhone } from "@/lib/validation";
+
+import { mealLabel } from "@/features/contracts/lib/contractView";
 
 export type CustomerNotice = {
   id: string;
@@ -22,61 +22,77 @@ export type CustomerNotice = {
   actionLabel: string;
 };
 
-/** In-app only: Zalo, SMS and email reminders are out of scope (section 1). */
-export function useCustomerNotices(): CustomerNotice[] {
-  const settlementStatus = useDemoState((state) => state.settlementStatus);
-  const settlementPaid = useDemoState((state) => state.settlementPaidAmount);
-  const countReports = useDemoState((state) => state.countReports);
+/** In-app only: Zalo, SMS and email reminders are out of scope. */
+export function useCustomerNotices(phone: string): CustomerNotice[] {
+  const state = useDemoState((current) => current);
+  const orderIds = new Set(
+    state.orders
+      .filter(
+        (order) => toLocalPhone(order.customerPhone) === toLocalPhone(phone)
+      )
+      .map((order) => order.id)
+  );
 
-  const notices: CustomerNotice[] = [];
-
-  for (const meal of listOperationMeals()) {
-    const report = countReports[meal.id];
-    if (report?.status !== COUNT_REPORT_STATUS.Confirmed) continue;
-    const damagedOrLost = report.rows.reduce(
-      (sum, row) => sum + row.damaged + row.lost,
-      0
-    );
-    const compensation = countReportCompensation(report.rows);
-    notices.push({
-      id: `count-report-${meal.id}`,
-      tone: compensation > 0 ? "wait" : "info",
-      message:
-        compensation > 0
-          ? `Sau bữa ${meal.name} (${meal.date}), có ${damagedOrLost} dụng cụ bị hư hoặc mất. Phí bồi thường ${formatMoney(compensation)} được cộng vào lần thanh toán cuối.`
-          : `Đã kiểm lại dụng cụ sau bữa ${meal.name} (${meal.date}), không có hư hỏng.`,
-      href: ROUTES.account,
-      actionLabel: "Xem đơn",
+  return state.contracts
+    .filter((contract) => orderIds.has(contract.orderId))
+    .flatMap((contract) => {
+      const href = ROUTES.contract(contract.number);
+      const meals = state.meals.filter(
+        (meal) => meal.orderId === contract.orderId
+      );
+      const notices: CustomerNotice[] = [];
+      if (contract.status === CONTRACT_STATUS.AwaitingConfirmationAndDeposit) {
+        notices.push({
+          id: `deposit-${contract.id}`,
+          tone: "wait",
+          message: `Hợp đồng đã sẵn sàng. Vui lòng đồng ý và đặt cọc trước ${formatInstant(contract.depositDeadline)}.`,
+          href,
+          actionLabel: "Đồng ý và đặt cọc",
+        });
+      }
+      for (const addendum of state.addenda) {
+        if (
+          addendum.contractId === contract.id &&
+          (addendum.status === ADDENDUM_STATUS.Pending ||
+            addendum.status === ADDENDUM_STATUS.AwaitingExtraDeposit)
+        ) {
+          notices.push({
+            id: `addendum-${addendum.id}`,
+            tone: "wait",
+            message: "Có một thay đổi bữa tiệc đang chờ bạn đồng ý.",
+            href: `${href}?tab=addendum`,
+            actionLabel: "Xem thay đổi",
+          });
+        }
+      }
+      for (const meal of meals) {
+        const report = state.countReports.find(
+          (item) => item.mealId === meal.id
+        );
+        const compensation = report ? countCompensation(report.lines) : 0;
+        if (report && compensation > 0) {
+          notices.push({
+            id: `count-${meal.id}`,
+            tone: "info",
+            message: `Sau bữa ${mealLabel(meal)}, phí bồi thường dụng cụ ${formatMoney(compensation)} được cộng vào lần thanh toán cuối.`,
+            href: `${href}?tab=balance`,
+            actionLabel: "Xem chi tiết",
+          });
+        }
+        const settlement = settlementOf(state, meal);
+        if (
+          meal.status === MEAL_STATUS.AwaitingSettlement &&
+          settlement.balance > 0
+        ) {
+          notices.push({
+            id: `balance-${meal.id}`,
+            tone: "info",
+            message: `Bữa ${mealLabel(meal)} đã xong. Bạn còn cần thanh toán ${formatMoney(settlement.balance)}.`,
+            href: `${href}?tab=balance`,
+            actionLabel: "Xem và thanh toán",
+          });
+        }
+      }
+      return notices;
     });
-  }
-
-  for (const contract of listContracts()) {
-    if (
-      isAwaitingSettlement(contract) &&
-      settlementStatus === SETTLEMENT_STATUS.Invoiced
-    ) {
-      const settlement = buildSettlement(contract);
-      notices.push({
-        id: `settlement-invoice-${contract.number}`,
-        tone: "info",
-        message: `Bữa tiệc đã xong. Bạn còn cần thanh toán ${formatMoney(settlement.balance - settlementPaid)}.`,
-        href: `${ROUTES.contract(contract.number)}?tab=invoice`,
-        actionLabel: "Xem và thanh toán",
-      });
-    }
-
-    if (isAwaitingContract(contract)) {
-      notices.push({
-        id: `deposit-${contract.number}`,
-        tone: "wait",
-        message: contract.depositDeadline
-          ? `Hợp đồng đã sẵn sàng. Vui lòng đồng ý và đặt cọc trước ${contract.depositDeadline}.`
-          : "Hợp đồng đã sẵn sàng. Vui lòng đồng ý và đặt cọc.",
-        href: `${ROUTES.contract(contract.number)}?tab=payment`,
-        actionLabel: "Đồng ý và đặt cọc",
-      });
-    }
-  }
-
-  return notices;
 }

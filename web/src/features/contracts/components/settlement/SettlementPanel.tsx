@@ -1,32 +1,150 @@
 "use client";
 
+import { Alert } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { MoneyRow } from "@/components/ui/MoneyRow";
 import { PanelHeader } from "@/components/ui/PanelHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { useDemoState } from "@/lib/demoStore";
-import type { Contract } from "@/models/contracts";
+import { useToast } from "@/components/ui/Toast";
+import { MEAL_STATUS } from "@/constants/statuses";
+import { closeSettlement } from "@/lib/backend/actions";
+import { dispatch, useSession } from "@/lib/backend/client";
+import { awaitsCount, type Settlement } from "@/lib/backend/selectors";
+import { formatMoney } from "@/lib/format";
 
-import { buildSettlement } from "../../lib/settlement";
-import { CompensationList } from "./CompensationList";
-import { MealTransactions } from "./MealTransactions";
-import { SettlementSheet } from "./SettlementSheet";
+import { RecordRefundDialog } from "../queues/RecordRefundDialog";
+import { mealLabel, useContractView } from "../../lib/contractView";
 
-export function SettlementPanel({ contract }: { contract: Contract }) {
-  const status = useDemoState((state) => state.settlementStatus);
-  const settlement = buildSettlement(contract);
+export function SettlementLines({ settlement }: { settlement: Settlement }) {
+  return (
+    <>
+      {settlement.obligation === null ? (
+        <MoneyRow
+          label="Giá trị bữa (gồm phụ lục)"
+          value={formatMoney(settlement.currentValue)}
+        />
+      ) : (
+        <MoneyRow
+          label="Phần không hoàn sau khi hủy"
+          value={formatMoney(settlement.obligation)}
+        />
+      )}
+      {settlement.compensation ? (
+        <MoneyRow
+          label="Bồi thường dụng cụ"
+          value={formatMoney(settlement.compensation)}
+        />
+      ) : null}
+      <MoneyRow
+        label="Tổng phải trả"
+        value={formatMoney(settlement.payable)}
+        total
+      />
+      <MoneyRow label="Đã thu" value={formatMoney(settlement.paid)} />
+      {settlement.refunded ? (
+        <MoneyRow label="Đã hoàn" value={formatMoney(settlement.refunded)} />
+      ) : null}
+      <MoneyRow
+        label={settlement.balance < 0 ? "Còn phải hoàn" : "Còn phải thu"}
+        value={formatMoney(Math.abs(settlement.balance))}
+        total
+      />
+    </>
+  );
+}
+
+/** UC-HD-08: one settlement per meal; served meals close by hand, cancelled ones close at zero. */
+export function SettlementPanel({ number }: { number: string }) {
+  const showToast = useToast();
+  const session = useSession();
+  const { state, view } = useContractView(number);
+  if (!view) return null;
+
+  const relevant = view.settlements.filter(
+    (settlement) =>
+      settlement.closed ||
+      settlement.meal.status === MEAL_STATUS.AwaitingSettlement ||
+      (settlement.meal.status === MEAL_STATUS.Cancelled &&
+        settlement.balance !== 0)
+  );
 
   return (
     <>
       <PanelHeader
-        title="Quyết toán bữa"
-        actions={<StatusBadge domain="settlement" status={status} />}
+        title="Quyết toán theo bữa"
+        subtitle={view.contract.number}
       />
-      <div className="l-grid l-grid-main">
-        <SettlementSheet settlement={settlement} />
-        <aside className="card l-stack">
-          <h3 className="card-title card-title-flush">Giao dịch của bữa</h3>
-          <MealTransactions depositPaid={settlement.paid} />
-          <CompensationList lines={settlement.compensationLines} />
-        </aside>
+      {relevant.length ? null : (
+        <EmptyState>Chưa có bữa nào cần quyết toán.</EmptyState>
+      )}
+      <div className="l-grid l-grid-2">
+        {relevant.map((settlement) => {
+          const { meal } = settlement;
+          const counting = awaitsCount(state, meal.id);
+          return (
+            <section key={meal.id} className="card l-stack">
+              <div className="l-between">
+                <h3 className="card-title card-title-flush">
+                  {mealLabel(meal)}
+                </h3>
+                <StatusBadge domain="settlement" status={settlement.stage} />
+              </div>
+              <SettlementLines settlement={settlement} />
+              {counting ? (
+                <Alert tone="wait">
+                  Dụng cụ đã xuất chưa kiểm đếm, chưa quyết toán được.
+                </Alert>
+              ) : null}
+              {!settlement.closed && settlement.balance > 0 ? (
+                <div className="l-row justify-end">
+                  <ButtonLink href="?tab=payment" size="sm">
+                    Ghi thu tiền
+                  </ButtonLink>
+                </div>
+              ) : null}
+              {!settlement.closed && settlement.balance < 0 ? (
+                <div className="l-row justify-end">
+                  <RecordRefundDialog
+                    contractId={view.contract.id}
+                    mealId={meal.id}
+                    remaining={-settlement.balance}
+                  />
+                </div>
+              ) : null}
+              {!settlement.closed &&
+              settlement.balance === 0 &&
+              meal.status === MEAL_STATUS.AwaitingSettlement ? (
+                <div className="l-row justify-end">
+                  <Button
+                    variant="primary"
+                    onClick={() => {
+                      const outcome = dispatch(
+                        closeSettlement,
+                        meal.id,
+                        session?.name ?? "Kế toán"
+                      );
+                      showToast(
+                        outcome.ok
+                          ? "Đã đóng quyết toán, bữa hoàn tất"
+                          : outcome.errors[0],
+                        outcome.ok ? "success" : "error"
+                      );
+                    }}
+                  >
+                    Đóng quyết toán bữa
+                  </Button>
+                </div>
+              ) : null}
+              {settlement.closed && meal.status === MEAL_STATUS.Cancelled ? (
+                <p className="text-small text-soft">
+                  Bữa đã hủy, quyết toán tự đóng khi số dư về 0.
+                </p>
+              ) : null}
+            </section>
+          );
+        })}
       </div>
     </>
   );

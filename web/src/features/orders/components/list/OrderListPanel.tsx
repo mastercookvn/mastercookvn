@@ -22,6 +22,8 @@ const FILTERS: OrderFilter[] = [
   ORDER_STATUS.Pending,
   ORDER_STATUS.Accepted,
   ORDER_STATUS.Rejected,
+  ORDER_STATUS.Expired,
+  ORDER_STATUS.Cancelled,
 ];
 
 const FORM_ID = "on-behalf-order-form";

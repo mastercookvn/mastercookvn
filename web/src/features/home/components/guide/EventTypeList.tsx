@@ -1,5 +1,3 @@
-"use client";
-
 import type { ComponentType } from "react";
 
 import {
@@ -12,24 +10,20 @@ import {
   type IconProps,
 } from "@/components/icons";
 import { Reveal } from "@/components/motion/Reveal";
-import { useDemoState } from "@/lib/demoStore";
 
 import { SectionHeading } from "@/features/home/components/SectionHeading";
 
-const EVENT_ICONS: Record<string, ComponentType<IconProps>> = {
-  "Cưới hỏi": RingsIcon,
-  "Sinh nhật": CakeIcon,
-  Giỗ: FlowerIcon,
-  "Tất niên": FireIcon,
-  "Tân gia": HomeIcon,
-  "Họp mặt": TeamIcon,
-};
+/** Examples for the home page only; the event type of a meal stays free text (BR01). */
+const EVENT_TYPES: [string, ComponentType<IconProps>][] = [
+  ["Cưới hỏi", RingsIcon],
+  ["Sinh nhật", CakeIcon],
+  ["Giỗ", FlowerIcon],
+  ["Tất niên", FireIcon],
+  ["Tân gia", HomeIcon],
+  ["Họp mặt", TeamIcon],
+];
 
 export function EventTypeList() {
-  const eventTypes = useDemoState((state) => state.eventTypes);
-
-  if (!eventTypes.length) return null;
-
   return (
     <section className="band">
       <div className="block-inner">
@@ -38,8 +32,7 @@ export function EventTypeList() {
           title="Các loại tiệc chúng tôi nhận"
         />
         <div className="event-types">
-          {eventTypes.map((name, index) => {
-            const Icon = EVENT_ICONS[name] ?? FlowerIcon;
+          {EVENT_TYPES.map(([name, Icon], index) => {
             return (
               <Reveal
                 key={name}

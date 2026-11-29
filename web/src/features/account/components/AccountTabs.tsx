@@ -18,7 +18,7 @@ export function AccountTabs({
       items={ITEMS}
       panelClassName="tab-panel page-stack"
       panels={{
-        orders: <OrderList />,
+        orders: <OrderList phone={customer.phone} />,
         profile: <ProfileForm customer={customer} />,
       }}
     />

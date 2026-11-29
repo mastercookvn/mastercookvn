@@ -4,8 +4,8 @@ import { Badge } from "@/components/ui/Badge";
 
 import { useCustomerNotices } from "../../lib/useCustomerNotices";
 
-export function CustomerNoticeCount() {
-  const count = useCustomerNotices().length;
+export function CustomerNoticeCount({ phone }: { phone: string }) {
+  const count = useCustomerNotices(phone).length;
   if (count === 0) return null;
 
   return (

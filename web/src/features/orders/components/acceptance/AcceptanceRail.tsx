@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { MoneyRow } from "@/components/ui/MoneyRow";
 import { ROUTES } from "@/constants/routes";
+import { BUSINESS_SETTINGS } from "@/constants/settings";
 import { ORDER_STATUS } from "@/constants/statuses";
 import { formatMoney } from "@/lib/format";
-import { BUSINESS_SETTINGS } from "@/constants/settings";
 
 import { useAcceptanceChecks } from "@/features/orders/lib/acceptance";
 import {
@@ -25,11 +26,7 @@ function Rail({ order }: { order: WorkspaceOrder }) {
   const [acceptOpen, setAcceptOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const allSurveyed = checks.surveyed === checks.mealCount;
-  const canAccept =
-    allSurveyed &&
-    !checks.outOfRange &&
-    !checks.equipmentShort &&
-    !checks.staffShort;
+  const canAccept = allSurveyed && !checks.equipmentShort && !checks.staffShort;
 
   return (
     <aside className="card l-stack gap-2">
@@ -38,17 +35,6 @@ function Rail({ order }: { order: WorkspaceOrder }) {
         label="Khảo sát"
         ok={allSurveyed}
         note={`${checks.surveyed}/${checks.mealCount} bữa`}
-      />
-      <AcceptanceCondition
-        label={`Phạm vi ${BUSINESS_SETTINGS.serviceRadiusKm} km`}
-        ok={allSurveyed && !checks.outOfRange}
-        note={
-          checks.outOfRange
-            ? `${checks.farthest} km`
-            : allSurveyed
-              ? "Trong phạm vi"
-              : "Chưa đủ khảo sát"
-        }
       />
       <AcceptanceCondition
         label="Dụng cụ"
@@ -60,6 +46,13 @@ function Rail({ order }: { order: WorkspaceOrder }) {
         ok={!checks.staffShort}
         note={checks.staffShort ? "Thiếu" : "Đủ"}
       />
+      <div className="check-row">
+        <span>Khoảng cách xa nhất</span>
+        <Badge tone="neutral">
+          {checks.farthest} km · tham khảo {BUSINESS_SETTINGS.serviceRadiusKm}{" "}
+          km
+        </Badge>
+      </div>
       <MoneyRow label="Tổng đơn" value={formatMoney(order.total)} total />
       {order.status === ORDER_STATUS.Pending ? (
         <>
@@ -68,30 +61,24 @@ function Rail({ order }: { order: WorkspaceOrder }) {
             disabled={!canAccept}
             onClick={() => setAcceptOpen(true)}
           >
-            Nhận đơn, giữ chỗ 24 giờ
+            Nhận đơn, giữ chỗ {BUSINESS_SETTINGS.holdHours} giờ
           </Button>
           <Button variant="danger" onClick={() => setRejectOpen(true)}>
             Từ chối đơn
           </Button>
           <p className="text-small text-soft">
-            Nhận toàn đơn, không nhận một phần.
+            Nhận toàn đơn, không nhận một phần. Cần trao đổi thêm thì giữ đơn ở
+            trạng thái chờ.
           </p>
         </>
       ) : null}
-      {order.status === ORDER_STATUS.Accepted ? (
-        order.contractNumber ? (
-          <ButtonLink
-            href={ROUTES.workspaceContract(order.contractNumber)}
-            variant="primary"
-          >
-            Mở hợp đồng {order.contractNumber}
-          </ButtonLink>
-        ) : (
-          <p className="text-small text-soft">
-            Đã nhận, giữ chỗ {BUSINESS_SETTINGS.holdHours} giờ. Chưa có hợp đồng
-            lập từ đơn này.
-          </p>
-        )
+      {order.contract ? (
+        <ButtonLink
+          href={ROUTES.workspaceContract(order.contract.number)}
+          variant="primary"
+        >
+          Mở hợp đồng {order.contract.number}
+        </ButtonLink>
       ) : null}
       <AcceptOrderDialog
         order={order}

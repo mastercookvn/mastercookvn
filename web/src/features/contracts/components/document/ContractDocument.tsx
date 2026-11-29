@@ -5,6 +5,12 @@ import { Button } from "@/components/ui/Button";
 import { siteConfig } from "@/config/site";
 import { BUSINESS_SETTINGS } from "@/constants/settings";
 import { useToday } from "@/hooks/useToday";
+import { requiredDepositFor } from "@/lib/backend/rules";
+import {
+  formatInstant,
+  formatInstantDate,
+  formatInstantTime,
+} from "@/lib/backend/rules";
 import {
   formatMoney,
   formatPercent,
@@ -13,8 +19,8 @@ import {
 } from "@/lib/format";
 import { formatLunarLong, solarToLunar } from "@/lib/lunar";
 import { moneyInWords } from "@/lib/moneyWords";
-import { type Contract } from "@/models/contracts";
-import { useDemoState } from "@/lib/demoStore";
+
+import type { ContractView } from "../../lib/contractView";
 
 const BLANK = "……………………………………";
 
@@ -27,11 +33,16 @@ const percent = (rate: number) => formatPercent(rate, 0);
  * expected to read: national motto, legal bases, the two parties, numbered
  * articles, then both signatures. The browser's "Save as PDF" is the export.
  */
-export function ContractDocument({ contract }: { contract: Contract }) {
-  const confirmation = useDemoState((state) => state.contractConfirmation);
+export function ContractDocument({ view }: { view: ContractView }) {
+  const { contract, confirmation } = view;
+  const meals = view.liveMeals;
+  const total = view.value;
   const today = useToday();
   const legal = siteConfig.legal;
-  const deposit = contract.total * BUSINESS_SETTINGS.minimumDepositRate;
+  const deposit = meals.reduce(
+    (sum, meal) => sum + requiredDepositFor(meal.price.total),
+    0
+  );
 
   return (
     <div className="contract-doc-shell">
@@ -84,13 +95,13 @@ export function ContractDocument({ contract }: { contract: Contract }) {
           <h2>BÊN A (BÊN SỬ DỤNG DỊCH VỤ)</h2>
           <dl>
             <dt>Họ và tên</dt>
-            <dd>{contract.customerName}</dd>
+            <dd>{view.order?.customerName}</dd>
             <dt>Số CCCD</dt>
             <dd>{BLANK}</dd>
             <dt>Địa chỉ</dt>
             <dd>{BLANK}</dd>
             <dt>Điện thoại</dt>
-            <dd>{contract.customerPhone}</dd>
+            <dd>{view.order?.customerPhone}</dd>
           </dl>
         </section>
 
@@ -124,37 +135,35 @@ export function ContractDocument({ contract }: { contract: Contract }) {
           <h2>Điều 1. Nội dung dịch vụ</h2>
           <p>
             Bên B nấu và phục vụ tiệc tại địa điểm do Bên A cung cấp, gồm{" "}
-            {contract.meals.length} bữa tiệc như sau. Số bàn ăn là căn cứ tính
-            tiền thực đơn; số bàn bố trí là số bàn đặt cùng lúc khi phục vụ cuốn
-            chiếu theo lượt.
+            {meals.length} bữa tiệc như sau. Số bàn ăn là căn cứ tính tiền thực
+            đơn, mỗi bàn tính cho 10 người; số bàn bố trí là số bàn đặt cùng lúc
+            khi khách ngồi theo nhiều lượt.
           </p>
-          {contract.meals.map((meal, index) => {
-            const date = parseDayMonthYear(meal.date);
+          {meals.map((meal, index) => {
+            const date = parseDayMonthYear(formatInstantDate(meal.startsAt));
             return (
-              <div key={meal.name} className="contract-doc-meal">
+              <div key={meal.id} className="contract-doc-meal">
                 <h3>
-                  1.{index + 1}. Bữa {index + 1}: {meal.name}
+                  1.{index + 1}. Bữa {index + 1}: {meal.name || meal.eventType}
                 </h3>
                 <table>
                   <tbody>
                     <tr>
                       <th>Ngày tổ chức</th>
                       <td>
-                        {date ? formatWeekdayDate(date) : meal.date}
+                        {date
+                          ? formatWeekdayDate(date)
+                          : formatInstantDate(meal.startsAt)}
                         {date
                           ? ` (âm lịch: ${formatLunarLong(solarToLunar(date))})`
                           : null}
                       </td>
                     </tr>
                     <tr>
-                      <th>Thời gian, lượt đãi</th>
+                      <th>Thời gian</th>
                       <td>
-                        {meal.waves
-                          .map(
-                            (wave, waveIndex) =>
-                              `Lượt ${waveIndex + 1}: ${wave.from}–${wave.to}, ${wave.tables} bàn`
-                          )
-                          .join("; ")}
+                        {formatInstantTime(meal.startsAt)}–
+                        {formatInstantTime(meal.endsAt)} · {meal.eventType}
                       </td>
                     </tr>
                     <tr>
@@ -164,14 +173,20 @@ export function ContractDocument({ contract }: { contract: Contract }) {
                     <tr>
                       <th>Quy mô</th>
                       <td>
-                        {meal.servingTables} bàn ăn × {meal.guestsPerTable}{" "}
-                        người/bàn; bố trí {meal.setupTables} bàn cùng lúc
+                        {meal.servingTables} bàn ăn; bố trí {meal.setupTables}{" "}
+                        bàn cùng lúc
                       </td>
                     </tr>
                     <tr>
                       <th>Thực đơn</th>
                       <td>
-                        {meal.setName}: {meal.dishNames.join(", ")}
+                        {meal.menuSetName ? `${meal.menuSetName}: ` : ""}
+                        {meal.dishes
+                          .map(
+                            (dish) =>
+                              `${dish.name} (${formatMoney(dish.unitPrice)}/bàn)`
+                          )
+                          .join(", ")}
                       </td>
                     </tr>
                     <tr>
@@ -181,7 +196,7 @@ export function ContractDocument({ contract }: { contract: Contract }) {
                           ? meal.services
                               .map(
                                 (service) =>
-                                  `${service.name} (${service.quantity})`
+                                  `${service.name} × ${service.quantity} ${service.unit}`
                               )
                               .join(", ")
                           : "Không"}
@@ -202,32 +217,34 @@ export function ContractDocument({ contract }: { contract: Contract }) {
                 <th>Bữa</th>
                 <th>Tiền món</th>
                 <th>Dịch vụ</th>
+                <th>Vận chuyển</th>
                 <th>Phụ thu</th>
                 <th>Thuế</th>
                 <th>Thành tiền</th>
               </tr>
             </thead>
             <tbody>
-              {contract.meals.map((meal, index) => (
-                <tr key={meal.name}>
+              {meals.map((meal, index) => (
+                <tr key={meal.id}>
                   <td>Bữa {index + 1}</td>
                   <td>{formatMoney(meal.price.dishAmount)}</td>
                   <td>{formatMoney(meal.price.serviceAmount)}</td>
+                  <td>{formatMoney(meal.price.deliveryFee)}</td>
                   <td>{formatMoney(meal.price.surcharge)}</td>
-                  <td>{formatMoney(meal.price.taxAmount)}</td>
+                  <td>{formatMoney(Math.round(meal.price.taxAmount))}</td>
                   <td>{formatMoney(meal.price.total)}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot>
               <tr>
-                <td colSpan={5}>Tổng giá trị hợp đồng</td>
-                <td>{formatMoney(contract.total)}</td>
+                <td colSpan={6}>Tổng giá trị hợp đồng</td>
+                <td>{formatMoney(total)}</td>
               </tr>
             </tfoot>
           </table>
           <p>
-            <i>Bằng chữ: {moneyInWords(contract.total)}.</i>
+            <i>Bằng chữ: {moneyInWords(total)}.</i>
           </p>
           <p>
             Giá trên đã gồm thuế giá trị gia tăng{" "}
@@ -276,7 +293,7 @@ export function ContractDocument({ contract }: { contract: Contract }) {
               {percent(BUSINESS_SETTINGS.maxTableReductionRate)} số bàn ký ban
               đầu. Tăng trên {BUSINESS_SETTINGS.extraDepositTableThreshold} bàn
               trong một lần thì Bên A cọc bổ sung{" "}
-              {percent(BUSINESS_SETTINGS.minimumDepositRate)} giá trị phần tăng.
+              {percent(BUSINESS_SETTINGS.extraDepositRate)} giá trị phần tăng.
             </li>
             <li>
               Mọi điều chỉnh lập thành phụ lục ghi rõ nội dung trước, sau và
@@ -406,13 +423,14 @@ export function ContractDocument({ contract }: { contract: Contract }) {
             {confirmation ? (
               <small className="contract-doc-online-confirmation">
                 Đã xác nhận trực tuyến bằng tài khoản{" "}
-                {confirmation.accountPhone} lúc {confirmation.confirmedAt},
-                phiên bản {confirmation.version}
+                {confirmation.accountPhone ?? confirmation.signerName} lúc{" "}
+                {formatInstant(confirmation.signedAt)}, phiên bản{" "}
+                {confirmation.version}
               </small>
             ) : (
               <span className="contract-doc-sign-space" />
             )}
-            <b>{confirmation?.accountName ?? contract.customerName}</b>
+            <b>{confirmation?.signerName ?? view.order?.customerName}</b>
           </div>
           <div>
             <b>ĐẠI DIỆN BÊN B</b>

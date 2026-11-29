@@ -100,7 +100,6 @@ export const WORKSPACE_SCREENS = {
       { value: "dishes", label: "Món, định lượng", roles: [] },
       { value: "sets", label: "Set thực đơn", roles: [] },
       { value: "services", label: "Dịch vụ", roles: [] },
-      { value: "event-types", label: "Loại tiệc", roles: [] },
     ],
   },
   reports: {

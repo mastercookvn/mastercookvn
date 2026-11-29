@@ -4,25 +4,29 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { StarIcon } from "@/components/icons";
-import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import { ROUTES } from "@/constants/routes";
 import {
   CONTRACT_STATUS,
+  MEAL_STATUS,
   ORDER_STATUS,
-  SETTLEMENT_STATUS,
 } from "@/constants/statuses";
-import { formatMoney } from "@/lib/format";
-import { type Contract } from "@/models/contracts";
-import { useDemoState } from "@/lib/demoStore";
-import { mealTitle } from "@/features/booking/lib/mealTitle";
-import { listContracts } from "@/features/contracts/lib/contractRepository";
+import { withdrawOrder } from "@/lib/backend/actions";
+import { dispatch } from "@/lib/backend/client";
+import { formatInstant, formatInstantDate } from "@/lib/backend/rules";
 import {
-  isAwaitingContract,
-  isAwaitingSettlement,
-} from "@/features/contracts/lib/contractState";
-import { buildSettlement } from "@/features/contracts/lib/settlement";
+  contractOfOrder,
+  mealsOfOrder,
+  settlementOf,
+} from "@/lib/backend/selectors";
+import type { Order } from "@/lib/backend/types";
+import { formatMoney } from "@/lib/format";
+import { useDemoState, type DemoState } from "@/lib/demoStore";
+import { toLocalPhone } from "@/lib/validation";
+
+import { contractView } from "@/features/contracts/lib/contractView";
 
 export const ORDER_GROUP = {
   Open: "open",
@@ -67,127 +71,129 @@ export function matchesOrder(order: CustomerOrder, query: string) {
     .includes(needle);
 }
 
-const fromContract = (contract: Contract) => ({
-  orderCode: contract.orderCode,
-  contractNumber: contract.number,
-  phone: contract.customerPhone,
-  eventType: contract.meals[0]?.eventType ?? "",
-  mealNames: contract.meals.map((meal) => meal.name),
-  dates: contract.meals.map((meal) => meal.date),
-});
+const link = (href: string, label: ReactNode, primary = false) => (
+  <Link
+    href={href}
+    className={buttonVariants(primary ? { variant: "primary" } : {})}
+  >
+    {label}
+  </Link>
+);
 
-const SETTLEMENT_NOTE = {
-  [SETTLEMENT_STATUS.Draft]: "Đang tính số tiền còn lại",
-  [SETTLEMENT_STATUS.Invoiced]: "Cần thanh toán phần còn lại",
-  [SETTLEMENT_STATUS.Paid]: "Đã thanh toán đủ",
-  [SETTLEMENT_STATUS.Closed]: "Đã hoàn tất",
-};
+function toCustomerOrder(state: DemoState, order: Order): CustomerOrder {
+  const meals = mealsOfOrder(state, order.id);
+  const contract = contractOfOrder(state, order.id);
+  const base = {
+    orderCode: order.code,
+    contractNumber: contract?.number ?? null,
+    phone: order.customerPhone,
+    eventType: meals[0]?.eventType ?? "",
+    mealNames: meals.map((meal, index) => meal.name || `Bữa ${index + 1}`),
+    dates: meals.map((meal) => formatInstantDate(meal.startsAt)),
+    total: meals
+      .filter((meal) => meal.status !== MEAL_STATUS.Cancelled)
+      .reduce((sum, meal) => sum + meal.price.total, 0),
+  };
+  const submitted = `Gửi ngày ${formatInstant(order.createdAt).slice(0, 10)}`;
 
-export function useCustomerOrders(): CustomerOrder[] {
-  const reviewed = useDemoState((state) => state.reviewSubmitted);
-  const settlementStatus = useDemoState((state) => state.settlementStatus);
-  const submitted = useDemoState((state) => state.submittedOrders);
-  const orderStatuses = useDemoState((state) => state.orderStatuses);
-
-  const contractOrder = (contract: Contract): CustomerOrder => {
-    const base = { ...fromContract(contract), total: contract.total };
-    const badge = <StatusBadge domain="contract" status={contract.status} />;
-    const href = ROUTES.contract(contract.number);
-
-    if (isAwaitingContract(contract)) {
-      return {
-        ...base,
-        group: ORDER_GROUP.Open,
-        badge,
-        accent: "var(--color-gold)",
-        actions: (
-          <Link href={href} className={buttonVariants({ variant: "primary" })}>
-            Xem hợp đồng
-          </Link>
-        ),
-      };
-    }
-
-    if (isAwaitingSettlement(contract)) {
-      const invoiced = settlementStatus === SETTLEMENT_STATUS.Invoiced;
-      return {
-        ...base,
-        total: buildSettlement(contract).settlementTotal,
-        group: ORDER_GROUP.Open,
-        badge,
-        note: SETTLEMENT_NOTE[settlementStatus],
-        accent: invoiced ? "var(--color-info)" : "var(--color-line-strong)",
-        actions: (
-          <Link
-            href={`${href}?tab=invoice`}
-            className={buttonVariants({
-              variant: invoiced ? "primary" : "default",
-            })}
-          >
-            {invoiced ? "Thanh toán" : "Xem chi tiết"}
-          </Link>
-        ),
-      };
-    }
-
-    if (contract.status === CONTRACT_STATUS.Completed) {
-      return {
-        ...base,
-        group: ORDER_GROUP.Done,
-        badge,
-        accent: "var(--color-line-strong)",
-        actions: reviewed ? (
-          <Badge tone="good">Đã đánh giá</Badge>
-        ) : (
-          <Link href={`${href}?tab=review`} className={buttonVariants()}>
-            <StarIcon size={18} />
-            Đánh giá
-          </Link>
-        ),
-      };
-    }
-
+  if (!contract) {
+    const rejected = order.status === ORDER_STATUS.Rejected;
     return {
       ...base,
-      group: ORDER_GROUP.Open,
-      badge,
-      note: `Đã trả ${formatMoney(contract.paid)}`,
-      accent: "var(--color-good)",
-      actions: (
-        <Link href={href} className={buttonVariants()}>
-          Xem hợp đồng
-        </Link>
-      ),
-    };
-  };
-
-  return [
-    ...submitted.map((order): CustomerOrder => ({
-      orderCode: order.code,
-      contractNumber: null,
-      phone: order.contact?.phone ?? "",
-      eventType: order.eventType,
-      mealNames: order.meals.map((meal, index) =>
-        mealTitle(meal, `Bữa ${index + 1}`)
-      ),
-      dates: order.meals.map((meal) => meal.date),
-      total: order.total,
-      group: ORDER_GROUP.Open,
-      badge: (
-        <StatusBadge
-          domain="order"
-          status={orderStatuses[order.code] ?? ORDER_STATUS.Pending}
-        />
-      ),
-      note:
-        orderStatuses[order.code] === ORDER_STATUS.Rejected
-          ? `Gửi ngày ${order.submittedAt} · Rất tiếc, chúng tôi không nhận được tiệc này`
-          : orderStatuses[order.code] === ORDER_STATUS.Accepted
-            ? `Gửi ngày ${order.submittedAt} · Đã nhận đơn, đang chuẩn bị hợp đồng`
-            : `Gửi ngày ${order.submittedAt} · Chúng tôi sẽ gọi để trao đổi thêm`,
+      group:
+        order.status === ORDER_STATUS.Pending
+          ? ORDER_GROUP.Open
+          : ORDER_GROUP.Done,
+      badge: <StatusBadge domain="order" status={order.status} />,
+      note: rejected
+        ? `${submitted} · Rất tiếc, chúng tôi không nhận được tiệc này${order.rejectionReason ? `: ${order.rejectionReason}` : ""}`
+        : order.status === ORDER_STATUS.Pending
+          ? `${submitted} · Chúng tôi sẽ gọi để trao đổi thêm`
+          : submitted,
       accent: "var(--color-wait)",
-      actions: null,
-    })),
-    ...listContracts().map(contractOrder),
-  ];
+      actions:
+        order.status === ORDER_STATUS.Pending ? (
+          <Button
+            size="sm"
+            variant="text"
+            onClick={() =>
+              dispatch(withdrawOrder, order.id, order.customerName)
+            }
+          >
+            Rút đơn
+          </Button>
+        ) : null,
+    };
+  }
+
+  const view = contractView(state, contract);
+  const href = ROUTES.contract(contract.number);
+  const badge = <StatusBadge domain="contract" status={contract.status} />;
+  const due = view.settlements.some(
+    (settlement) =>
+      !settlement.closed &&
+      settlement.balance > 0 &&
+      settlement.meal.status === MEAL_STATUS.AwaitingSettlement
+  );
+  const unreviewed = meals.some(
+    (meal) =>
+      meal.status === MEAL_STATUS.Completed &&
+      !state.reviews.some((review) => review.mealId === meal.id)
+  );
+  const done =
+    contract.status === CONTRACT_STATUS.Completed ||
+    contract.status === CONTRACT_STATUS.Cancelled ||
+    contract.status === CONTRACT_STATUS.Expired;
+  const refundDue = meals.some((meal) => settlementOf(state, meal).balance < 0);
+
+  return {
+    ...base,
+    group: done && !refundDue ? ORDER_GROUP.Done : ORDER_GROUP.Open,
+    badge,
+    note:
+      contract.status === CONTRACT_STATUS.AwaitingConfirmationAndDeposit
+        ? `Đồng ý và đặt cọc trước ${formatInstant(contract.depositDeadline)}`
+        : refundDue
+          ? "Có khoản sẽ được hoàn lại cho bạn"
+          : `Đã trả ${formatMoney(view.paid - view.refunded)}`,
+    accent:
+      contract.status === CONTRACT_STATUS.AwaitingConfirmationAndDeposit || due
+        ? "var(--color-gold)"
+        : "var(--color-good)",
+    actions: (
+      <>
+        {unreviewed
+          ? link(
+              `${href}?tab=review`,
+              <>
+                <StarIcon size={18} />
+                Đánh giá
+              </>
+            )
+          : null}
+        {due
+          ? link(`${href}?tab=balance`, "Thanh toán", true)
+          : link(
+              href,
+              "Xem hợp đồng",
+              contract.status === CONTRACT_STATUS.AwaitingConfirmationAndDeposit
+            )}
+      </>
+    ),
+  };
+}
+
+/** Orders of one customer phone, or of everyone for the phone-and-code lookup. */
+export function useCustomerOrders(
+  phone: string | null = null
+): CustomerOrder[] {
+  const state = useDemoState((current) => current);
+  return [...state.orders]
+    .reverse()
+    .filter(
+      (order) =>
+        phone === null ||
+        toLocalPhone(order.customerPhone) === toLocalPhone(phone)
+    )
+    .map((order) => toCustomerOrder(state, order));
 }

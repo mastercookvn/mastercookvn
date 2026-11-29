@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { WarningIcon } from "@/components/icons";
 import { Alert } from "@/components/ui/Alert";
-import { type EstimateMeal } from "@/lib/demoStore";
+import { type BookingMeal } from "@/lib/demoStore";
 
 import { mealTitle, mealWhen } from "@/features/booking/lib/mealTitle";
 
@@ -14,7 +14,7 @@ export function BookingMealCard({
   showHeader = true,
   children,
 }: {
-  meal: EstimateMeal;
+  meal: BookingMeal;
   index: number;
   aside?: ReactNode;
   errors?: string[];

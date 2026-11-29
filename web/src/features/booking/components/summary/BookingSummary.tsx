@@ -6,7 +6,7 @@ import { NumberTicker } from "@/components/motion/NumberTicker";
 import { Alert } from "@/components/ui/Alert";
 import { MoneyRow } from "@/components/ui/MoneyRow";
 import { formatMoney } from "@/lib/format";
-import { type EstimateMeal } from "@/lib/demoStore";
+import { type BookingMeal } from "@/lib/demoStore";
 
 import { mealTitle } from "@/features/booking/lib/mealTitle";
 
@@ -21,13 +21,17 @@ export function BookingSummary({
   problems,
   children,
 }: {
-  meals: EstimateMeal[];
+  meals: BookingMeal[];
   estimates: MealEstimate[];
   problems: string[];
   children: ReactNode;
 }) {
-  const total = Math.round(
-    estimates.reduce((sum, item) => sum + (item.price?.total ?? 0), 0)
+  const total = estimates.reduce(
+    (sum, item) => sum + (item.price?.total ?? 0),
+    0
+  );
+  const warnings = estimates.flatMap((item, index) =>
+    item.warnings.map((warning) => `Bữa ${index + 1}: ${warning}`)
   );
 
   return (
@@ -48,8 +52,18 @@ export function BookingSummary({
         value={formatMoney(total * MINIMUM_DEPOSIT_RATE)}
       />
       <p className="text-small text-soft">
-        Đây là giá dự kiến. Giá chính thức được ghi trong hợp đồng.
+        Đây là giá dự kiến, chưa gồm phí vận chuyển. Giá chính thức được ghi
+        trong hợp đồng.
       </p>
+      {warnings.length ? (
+        <Alert tone="wait">
+          <ul className="l-stack gap-1">
+            {warnings.map((warning) => (
+              <li key={warning}>{warning}</li>
+            ))}
+          </ul>
+        </Alert>
+      ) : null}
       {problems.length ? (
         <Alert tone="error">
           <ul className="l-stack gap-1">

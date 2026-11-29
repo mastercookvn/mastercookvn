@@ -98,8 +98,10 @@ export function ClosingPanel() {
       <PeriodValuationTable period={period} />
       {closed ? (
         <Alert tone="info">
-          Đã chốt. Quản lý cơ sở có thể dùng {formatPercent(period.foodCost)}{" "}
-          làm mục tiêu tháng sau, giữ{" "}
+          Đã chốt.{" "}
+          {period.foodCost === null
+            ? "Tháng này chưa có doanh thu món nên food cost chưa xác định. Giữ"
+            : `Quản lý cơ sở có thể dùng ${formatPercent(period.foodCost)} làm mục tiêu tháng sau, giữ`}{" "}
           {formatPercent(BUSINESS_SETTINGS.foodCostTarget, 0)} hoặc nhập mức
           khác trong Tham số nghiệp vụ. Hệ thống không tự ghi đè mục tiêu.
         </Alert>

@@ -1,36 +1,24 @@
 import { z } from "zod";
 
-import { MENU_MODE, SERVING_FORMAT } from "@/constants/booking";
-import { BUSINESS_SETTINGS } from "@/constants/settings";
-import { parseDayMonthYear } from "@/lib/format";
-import { solarToLunar } from "@/lib/lunar";
-import { calculateMealPrice, type MealPrice } from "@/lib/pricing";
-import { waveErrors, waveTotals } from "@/lib/servingWaves";
+import { MENU_MODE } from "@/constants/booking";
+import { BUSINESS_SETTINGS as TS } from "@/constants/settings";
+import {
+  calculateMealPrice,
+  daysBetween,
+  holidaySurchargeFor,
+  instantOf,
+  isHoliday,
+  toInstant,
+} from "@/lib/backend/rules";
+import type { MealPrice } from "@/lib/backend/types";
+import { type BookingContact, type BookingMeal } from "@/lib/demoStore";
 import {
   addressSchema,
   firstError,
   personNameSchema,
   phoneSchema,
 } from "@/lib/validation";
-import {
-  menuSetPriceFrom,
-  type Dish,
-  type MenuSet,
-  type Service,
-} from "@/models/catalog";
-import { type BookingContact, type EstimateMeal } from "@/lib/demoStore";
-
-/** BR04: fixed holiday lists, solar as dd/MM and lunar as [day, month]. Sample rate (V6). */
-const SOLAR_HOLIDAYS = ["01/01", "30/04", "01/05", "02/09"];
-const LUNAR_HOLIDAYS: [number, number][] = [
-  [1, 1],
-  [2, 1],
-  [3, 1],
-  [10, 3],
-];
-const HOLIDAY_SURCHARGE_RATE = 0.05;
-const MIN_GUESTS_PER_TABLE = 10;
-const MIN_CUSTOM_DISHES = 6;
+import type { Dish, MenuSet, Service } from "@/models/catalog";
 
 /** What the customer can pick right now, as managed in the admin catalog. */
 export type BookingCatalog = {
@@ -39,42 +27,70 @@ export type BookingCatalog = {
   services: readonly Service[];
 };
 
-export function isHoliday(date: string) {
-  const solar = parseDayMonthYear(date);
-  if (!solar) return false;
-  const lunar = solarToLunar(solar);
-  return (
-    SOLAR_HOLIDAYS.includes(date.slice(0, 5)) ||
-    (!lunar.isLeap &&
-      LUNAR_HOLIDAYS.some(
-        ([day, month]) => lunar.day === day && lunar.month === month
-      ))
-  );
-}
+export type MealEstimate = {
+  errors: string[];
+  warnings: string[];
+  price: MealPrice | null;
+  isHoliday: boolean;
+};
 
-export type MealEstimate =
-  | { errors: string[]; price?: undefined; isHoliday?: undefined }
-  | { errors?: undefined; price: MealPrice; isHoliday: boolean };
+export { isHoliday };
 
-/** Step 1: date, place and how the tables are served (UC-DT-02 4e). */
-export function mealInfoErrors(meal: EstimateMeal): string[] {
-  const waveProblems = waveErrors(meal.waves);
-  const errors =
-    meal.format === SERVING_FORMAT.Trays && waveProblems.length
-      ? ["Chọn giờ giao và số mâm, ít nhất 1 mâm."]
-      : waveProblems;
-  if (!parseDayMonthYear(meal.date))
-    errors.push("Chọn ngày tổ chức trên lịch.");
+/** UC-DT-02 4e: date window, times, place, size and event type. */
+export function mealInfoErrors(
+  meal: BookingMeal,
+  today: Date | null
+): string[] {
+  const errors: string[] = [];
+  if (!meal.eventType.trim()) errors.push("Nhập loại tiệc.");
+  const startsAt = toInstant(meal.date, meal.startTime);
+  const endsAt = toInstant(meal.date, meal.endTime);
+  if (!startsAt) {
+    errors.push("Chọn ngày và giờ bắt đầu.");
+  } else if (today) {
+    const daysAhead = daysBetween(instantOf(today), startsAt);
+    if (daysAhead < TS.minimumAdvanceBookingDays) {
+      errors.push(
+        `Ngày tổ chức phải sau hôm nay ít nhất ${TS.minimumAdvanceBookingDays} ngày.`
+      );
+    } else if (daysAhead > TS.maximumAdvanceBookingDays) {
+      errors.push(
+        `Chỉ nhận đặt trước tối đa ${TS.maximumAdvanceBookingDays} ngày.`
+      );
+    }
+  }
+  if (!endsAt || (startsAt && Date.parse(endsAt) <= Date.parse(startsAt))) {
+    errors.push("Giờ kết thúc phải sau giờ bắt đầu.");
+  }
   const addressError = firstError(addressSchema, meal.address);
   if (addressError) errors.push(addressError);
-  if (meal.guestsPerTable < MIN_GUESTS_PER_TABLE)
-    errors.push(`Mỗi bàn cần ít nhất ${MIN_GUESTS_PER_TABLE} người.`);
+  if (
+    !Number.isInteger(meal.servingTables) ||
+    meal.servingTables < TS.minimumServingTables
+  ) {
+    errors.push(`Cần ít nhất ${TS.minimumServingTables} bàn ăn.`);
+  }
+  if (
+    !Number.isInteger(meal.setupTables) ||
+    meal.setupTables < 1 ||
+    meal.setupTables > meal.servingTables
+  ) {
+    errors.push("Số bàn bố trí từ 1 đến số bàn ăn.");
+  }
   return errors;
 }
 
-/** UC-DT-01 3e: under 6 dishes, or a dish or set that is no longer served. */
+const selectedDishes = (meal: BookingMeal, catalog: BookingCatalog) => {
+  const ids =
+    meal.mode === MENU_MODE.Set
+      ? (catalog.menuSets.find((set) => set.id === meal.setId)?.dishIds ?? [])
+      : meal.dishIds;
+  return catalog.dishes.filter((dish) => ids.includes(dish.id));
+};
+
+/** UC-DT-01 3e: an empty menu or a stopped dish or set blocks the meal. */
 export function mealMenuErrors(
-  meal: EstimateMeal,
+  meal: BookingMeal,
   catalog: BookingCatalog
 ): string[] {
   if (meal.mode === MENU_MODE.Set) {
@@ -84,23 +100,29 @@ export function mealMenuErrors(
       ? [`${set.name} đang tạm ngưng, hãy chọn set khác.`]
       : [];
   }
-
-  const errors: string[] = [];
   const stopped = catalog.dishes.filter(
     (dish) => meal.dishIds.includes(dish.id) && dish.active === false
   );
-  if (stopped.length) {
-    errors.push(
-      `Món tạm ngưng: ${stopped.map((dish) => dish.name).join(", ")}. Hãy bỏ các món này và chọn món khác.`
-    );
-  }
-  const served = meal.dishIds.length - stopped.length;
-  if (served < MIN_CUSTOM_DISHES) {
-    errors.push(
-      `Cần chọn ít nhất ${MIN_CUSTOM_DISHES} món, bạn đang có ${served} món.`
-    );
+  const errors = stopped.length
+    ? [
+        `Món tạm ngưng: ${stopped.map((dish) => dish.name).join(", ")}. Hãy bỏ các món này và chọn món khác.`,
+      ]
+    : [];
+  if (meal.dishIds.length - stopped.length === 0) {
+    errors.push("Chọn ít nhất một món.");
   }
   return errors;
+}
+
+/** TS01: fewer dishes than recommended only warns, the order can still be sent. */
+export function mealMenuWarnings(meal: BookingMeal): string[] {
+  return meal.mode === MENU_MODE.Custom &&
+    meal.dishIds.length > 0 &&
+    meal.dishIds.length < TS.recommendedDishCount
+    ? [
+        `Nên chọn từ ${TS.recommendedDishCount} món trở lên, bạn đang có ${meal.dishIds.length} món. Chúng tôi sẽ tư vấn thêm.`,
+      ]
+    : [];
 }
 
 export const bookingContactSchema = z.object({
@@ -116,41 +138,42 @@ export function contactErrors(contact: BookingContact) {
   };
 }
 
-/** Preview only. POST /estimates is authoritative once available. */
+/** Preview of UC-DT-01 step 3; delivery is added once the site is surveyed. */
 export function estimateMeal(
-  meal: EstimateMeal,
-  catalog: BookingCatalog
+  meal: BookingMeal,
+  catalog: BookingCatalog,
+  today: Date | null
 ): MealEstimate {
-  const errors = [...mealInfoErrors(meal), ...mealMenuErrors(meal, catalog)];
-  if (errors.length) return { errors };
-
-  const { servingTables } = waveTotals(meal.waves);
-  const set = catalog.menuSets.find((item) => item.id === meal.setId);
-  const dishesTotal =
-    meal.mode === MENU_MODE.Set && set
-      ? menuSetPriceFrom(set, catalog.dishes)
-      : catalog.dishes
-          .filter((dish) => meal.dishIds.includes(dish.id))
-          .reduce((sum, dish) => sum + dish.price, 0);
-  const holiday = isHoliday(meal.date);
-
+  const errors = [
+    ...mealInfoErrors(meal, today),
+    ...mealMenuErrors(meal, catalog),
+  ];
+  const warnings = mealMenuWarnings(meal);
+  const dishes = selectedDishes(meal, catalog).map((dish) => ({
+    unitPrice: dish.price,
+  }));
+  const services = meal.services.flatMap((line) => {
+    const service = catalog.services.find((item) => item.id === line.serviceId);
+    return service
+      ? [{ unitPrice: service.price, quantity: line.quantity }]
+      : [];
+  });
+  const dishAmount =
+    dishes.reduce((sum, dish) => sum + dish.unitPrice, 0) * meal.servingTables;
   return {
-    isHoliday: holiday,
-    price: calculateMealPrice({
-      dishesTotal,
-      servingTables,
-      guestsPerTable: meal.guestsPerTable,
-      services: catalog.services
-        .filter((service) => meal.serviceIds.includes(service.id))
-        .map((service) => ({ price: service.price, quantity: 1 })),
-      surcharge: holiday
-        ? dishesTotal *
-          (meal.guestsPerTable / MIN_GUESTS_PER_TABLE) *
-          servingTables *
-          HOLIDAY_SURCHARGE_RATE
-        : 0,
-    }),
+    errors,
+    warnings,
+    isHoliday: isHoliday(meal.date),
+    price: errors.length
+      ? null
+      : calculateMealPrice({
+          dishes,
+          servingTables: meal.servingTables,
+          services,
+          distanceKm: null,
+          surcharge: holidaySurchargeFor(meal.date, dishAmount),
+        }),
   };
 }
 
-export const MINIMUM_DEPOSIT_RATE = BUSINESS_SETTINGS.minimumDepositRate;
+export const MINIMUM_DEPOSIT_RATE = TS.minimumDepositRate;

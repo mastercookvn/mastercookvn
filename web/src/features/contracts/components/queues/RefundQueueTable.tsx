@@ -1,54 +1,73 @@
+"use client";
+
 import { DataTable } from "@/components/ui/DataTable";
-import { num } from "@/components/ui/tableColumns";
 import { PanelHeader } from "@/components/ui/PanelHeader";
+import { num } from "@/components/ui/tableColumns";
+import { CANCELLATION_REASON, MEAL_STATUS } from "@/constants/statuses";
 import { formatMoney } from "@/lib/format";
+
+import { mealLabel, useContractViews } from "../../lib/contractView";
 
 import { RecordRefundDialog } from "./RecordRefundDialog";
 
-type RefundRow = {
-  number: string;
-  source: string;
-  due: number;
-  refunded: number;
-};
-
-// Placeholder until the refunds API exists.
-const ROWS: RefundRow[] = [];
-
+/** UC-HD-07: refund obligations from cancellations, overpaid settlements and late money. */
 export function RefundQueueTable() {
+  const rows = useContractViews().flatMap((view) =>
+    view.settlements
+      .filter((settlement) => !settlement.closed && settlement.balance < 0)
+      .map((settlement) => {
+        const cancellation = view.cancellations.find(
+          (item) => item.meal.id === settlement.meal.id
+        )?.cancellation;
+        return {
+          contractId: view.contract.id,
+          number: view.contract.number,
+          meal: settlement.meal,
+          source: cancellation
+            ? cancellation.reason === CANCELLATION_REASON.NoShow
+              ? "Khách vắng mặt"
+              : "Hủy bữa"
+            : settlement.meal.status === MEAL_STATUS.Cancelled
+              ? "Tiền về sau khi hợp đồng hết hạn"
+              : "Quyết toán dư",
+          refunded: settlement.refunded,
+          remaining: -settlement.balance,
+        };
+      })
+  );
+
   return (
     <>
-      <PanelHeader title="Khoản phải hoàn" count={ROWS.length} />
+      <PanelHeader title="Khoản phải hoàn" count={rows.length} />
       <DataTable
         columns={[
           "Hợp đồng",
+          "Bữa",
           "Nguồn phát sinh",
-          num("Phải hoàn"),
           num("Đã hoàn"),
-          num("Còn lại"),
+          num("Còn phải hoàn"),
           "",
         ]}
-        rows={ROWS.map((row) => [
+        rows={rows.map((row) => [
           <span key="number" className="text-code">
             {row.number}
           </span>,
+          mealLabel(row.meal),
           row.source,
-          formatMoney(row.due),
           formatMoney(row.refunded),
-          formatMoney(row.due - row.refunded),
+          formatMoney(row.remaining),
           <RecordRefundDialog
             key="action"
-            remaining={row.due - row.refunded}
+            contractId={row.contractId}
+            mealId={row.meal.id}
+            remaining={row.remaining}
           />,
         ])}
       />
-      <section className="card l-stack max-w-[640px]">
-        <h3 className="card-title card-title-flush">Cách phân biệt</h3>
-        <p className="text-soft text-small">
-          Hoàn nhiều lần được, mỗi lần một giao dịch mới. Khoản tự đóng khi đã
-          hoàn đủ. Số hoàn không vượt số còn phải hoàn và luôn cần bằng chứng.
-        </p>
-      </section>
+      <p className="text-soft text-small">
+        Hoàn nhiều lần được, mỗi lần một giao dịch mới kèm biên nhận. Khoản tự
+        đóng khi đã hoàn đủ.
+      </p>
     </>
   );
 }

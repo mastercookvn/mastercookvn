@@ -25,11 +25,11 @@ const NEW_SERVICE_ID = "new";
 
 export function ServiceTable() {
   const services = useDemoState((state) => state.services);
-  const submittedOrders = useDemoState((state) => state.submittedOrders);
+  const meals = useDemoState((state) => state.meals);
   /** A service already on an order can only be deactivated. */
   const hasHistory = (service: Service) =>
-    submittedOrders.some((order) =>
-      order.meals.some((meal) => meal.serviceIds.includes(service.id))
+    meals.some((meal) =>
+      meal.services.some((line) => line.serviceId === service.id)
     );
   const [editingId, setEditingId] = useState<string | null>(null);
   const editing = services.find((service) => service.id === editingId) ?? null;

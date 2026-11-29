@@ -30,7 +30,7 @@ export function DishesPanel() {
 
   const [deleting, setDeleting] = useState<DeleteTarget>(null);
   const menuSets = useDemoState((state) => state.menuSets);
-  const submittedOrders = useDemoState((state) => state.submittedOrders);
+  const meals = useDemoState((state) => state.meals);
 
   const toggleActive = (dish: CatalogDish) => {
     updateDemoState({
@@ -50,9 +50,7 @@ export function DishesPanel() {
   /** Spec: a dish with history (on an order, or used in a set) is only deactivated. */
   const hasHistory = (dish: CatalogDish) =>
     menuSets.some((set) => set.dishIds.includes(dish.id)) ||
-    submittedOrders.some((order) =>
-      order.meals.some((meal) => meal.dishIds.includes(dish.id))
-    );
+    meals.some((meal) => meal.dishes.some((item) => item.dishId === dish.id));
 
   const remove = (dish: CatalogDish) => {
     const current = readDemoState();

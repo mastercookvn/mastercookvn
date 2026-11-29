@@ -8,12 +8,15 @@ import { useToast } from "@/components/ui/Toast";
 import { BOOKING_STEP, type BookingStep } from "@/constants/booking";
 import { ROUTES } from "@/constants/routes";
 import { useQueryParam } from "@/hooks/useQueryParam";
-import { formatDayMonthYear } from "@/lib/format";
+import { useToday } from "@/hooks/useToday";
+import { submitOrder } from "@/lib/backend/actions";
+import { dispatch } from "@/lib/backend/client";
+import { ORDER_CHANNEL } from "@/constants/orders";
 import {
   readDemoState,
   updateDemoState,
   useDemoState,
-  type EstimateMeal,
+  type BookingMeal,
 } from "@/lib/demoStore";
 
 import { ContactStep } from "@/features/booking/components/contact/ContactStep";
@@ -40,8 +43,6 @@ const STEPS: { step: BookingStep; label: string; next: string }[] = [
   { step: BOOKING_STEP.Review, label: "Xem lại", next: "Gửi đơn" },
 ];
 
-const FIRST_ONLINE_ORDER = 143;
-
 type SignedInCustomer = { name: string; phone: string } | null;
 
 function BookingSteps({ customer }: { customer: SignedInCustomer }) {
@@ -66,7 +67,8 @@ function BookingSteps({ customer }: { customer: SignedInCustomer }) {
   const catalog = { dishes, services, menuSets };
   const savedContact = useDemoState((state) => state.bookingContact);
   const contact = customer ? { ...savedContact, ...customer } : savedContact;
-  const estimates = meals.map((meal) => estimateMeal(meal, catalog));
+  const today = useToday();
+  const estimates = meals.map((meal) => estimateMeal(meal, catalog, today));
 
   if (param === BOOKING_STEP.Sent) return <OrderSentState />;
 
@@ -76,20 +78,18 @@ function BookingSteps({ customer }: { customer: SignedInCustomer }) {
   );
   const { step, next } = STEPS[current];
 
-  const mealProblems = (check: (meal: EstimateMeal) => string[]) =>
+  const mealProblems = (check: (meal: BookingMeal) => string[]) =>
     meals.flatMap((meal, index) =>
       check(meal).map((problem) => `Bữa ${index + 1}: ${problem}`)
     );
   const problemsByStep: Record<BookingStep, string[]> = {
-    [BOOKING_STEP.Event]: mealProblems(mealInfoErrors),
+    [BOOKING_STEP.Event]: mealProblems((meal) => mealInfoErrors(meal, today)),
     [BOOKING_STEP.Contact]: Object.values(contactErrors(contact)).filter(
       (problem) => problem !== null
     ),
     [BOOKING_STEP.Menu]: mealProblems((meal) => mealMenuErrors(meal, catalog)),
     [BOOKING_STEP.Services]: [],
-    [BOOKING_STEP.Review]: estimates.flatMap(
-      (estimate) => estimate.errors ?? []
-    ),
+    [BOOKING_STEP.Review]: estimates.flatMap((estimate) => estimate.errors),
     [BOOKING_STEP.Sent]: [],
   };
   const problems = problemsByStep[step];
@@ -116,41 +116,30 @@ function BookingSteps({ customer }: { customer: SignedInCustomer }) {
       readDemoState().bookingSubmissionKey ?? crypto.randomUUID();
     updateDemoState({ bookingSubmissionKey: submissionKey });
 
-    try {
-      // Placeholder for POST /orders with an Idempotency-Key header: the server
-      // returns the existing order for a key it has already accepted.
-      const { submittedOrders, bookingEventType } = readDemoState();
-      if (
-        !submittedOrders.some((order) => order.submissionKey === submissionKey)
-      ) {
-        const code = `DH-${String(FIRST_ONLINE_ORDER + submittedOrders.length).padStart(4, "0")}`;
-        updateDemoState({
-          submittedOrders: [
-            {
-              code,
-              submissionKey,
-              submittedAt: formatDayMonthYear(new Date()),
-              eventType: bookingEventType,
-              contact,
-              meals,
-              total: estimates.reduce(
-                (sum, estimate) => sum + (estimate.price?.total ?? 0),
-                0
-              ),
-            },
-            ...submittedOrders,
-          ],
-        });
-      }
-      updateDemoState({ bookingSubmissionKey: null });
-      goTo(BOOKING_STEP.Sent);
-    } catch (error) {
+    // Placeholder for POST /orders with an Idempotency-Key header: a resent key
+    // returns the order already created for it.
+    const outcome = dispatch(
+      submitOrder,
+      {
+        contact,
+        meals,
+        channel: ORDER_CHANNEL.Online,
+        submissionKey,
+      },
+      contact.name
+    );
+    setSubmitting(false);
+    if (!outcome.ok) {
       submitLock.current = false;
-      console.error("Could not send booking", error);
-      showToast("Chưa gửi được đơn, vui lòng thử lại", "error");
-    } finally {
-      setSubmitting(false);
+      console.error("Could not send booking", outcome.errors);
+      showToast(
+        outcome.errors[0] ?? "Chưa gửi được đơn, vui lòng thử lại",
+        "error"
+      );
+      return;
     }
+    updateDemoState({ bookingSubmissionKey: null });
+    goTo(BOOKING_STEP.Sent);
   };
 
   const proceed = () => {

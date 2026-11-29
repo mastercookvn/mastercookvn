@@ -3,6 +3,7 @@
 import { PageHeader } from "@/components/layout/workspace/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 
+import { formatInstant } from "@/lib/backend/rules";
 import { useDemoLoaded } from "@/lib/demoStore";
 import { ORDER_CHANNEL_LABEL } from "@/constants/orders";
 
@@ -33,7 +34,7 @@ export function OrderHeader({ code }: { code: string }) {
               order.customer,
               order.phone,
               `Kênh ${ORDER_CHANNEL_LABEL[order.channel].toLowerCase()}`,
-              order.createdAt ? `Tạo ${order.createdAt}` : null,
+              `Tạo ${formatInstant(order.order.createdAt)}`,
             ]
               .filter(Boolean)
               .join(" · ")}

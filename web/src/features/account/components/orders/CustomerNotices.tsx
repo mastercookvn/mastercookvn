@@ -8,8 +8,8 @@ import { buttonVariants } from "@/components/ui/buttonVariants";
 
 import { useCustomerNotices } from "../../lib/useCustomerNotices";
 
-export function CustomerNotices() {
-  const notices = useCustomerNotices();
+export function CustomerNotices({ phone }: { phone: string }) {
+  const notices = useCustomerNotices(phone);
   if (notices.length === 0) return null;
 
   return (

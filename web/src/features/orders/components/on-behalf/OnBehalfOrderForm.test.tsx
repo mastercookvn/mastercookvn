@@ -1,18 +1,16 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { OnBehalfOrderForm } from "./OnBehalfOrderForm";
 
 describe("OnBehalfOrderForm", () => {
-  it("switches the meal to trays like the customer booking", () => {
+  it("asks for meal hours and table counts instead of waves or trays", () => {
     render(<OnBehalfOrderForm formId="behalf" onSaved={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Đặt mâm" }));
-
-    expect(screen.getByLabelText("Số mâm")).toHaveValue(10);
-    expect(screen.getByLabelText("Giờ giao mâm")).toHaveTextContent("17:30");
-    expect(screen.queryByText("Lượt đãi")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Số bàn ăn")).toHaveValue(10);
+    expect(screen.getByLabelText("Số bàn bày cùng lúc")).toHaveValue(10);
+    expect(screen.queryByText("Đặt mâm")).not.toBeInTheDocument();
   });
 
   it("lets staff pick dishes one by one instead of a set", () => {
@@ -23,35 +21,24 @@ describe("OnBehalfOrderForm", () => {
     expect(
       screen.getByRole("combobox", { name: "Tìm món để thêm vào thực đơn" })
     ).toBeInTheDocument();
-    expect(screen.queryByText("Set thực đơn")).not.toBeInTheDocument();
   });
 
-  it("shows a wrong phone, name or address as soon as it is typed", async () => {
+  it("shows a wrong phone or name as soon as it is typed and does not save", async () => {
     const user = userEvent.setup();
     const onSaved = vi.fn();
     render(<OnBehalfOrderForm formId="behalf" onSaved={onSaved} />);
 
     const phone = screen.getByLabelText("Số điện thoại");
-    await user.clear(phone);
     await user.type(phone, "0903 12a");
     expect(
       await screen.findByText("Số điện thoại chỉ gồm chữ số.")
     ).toBeInTheDocument();
-    expect(phone).toHaveAttribute("aria-invalid", "true");
 
     const name = screen.getByLabelText("Họ tên");
-    await user.clear(name);
     await user.type(name, "Đức 9");
     expect(
       await screen.findByText("Họ tên chỉ gồm chữ cái và khoảng trắng.")
     ).toBeInTheDocument();
-
-    const address = screen.getByLabelText("Địa chỉ tổ chức");
-    await user.type(address, "12 Lê Lợi");
-    await user.clear(address);
-    await waitFor(() =>
-      expect(address).toHaveAccessibleDescription("Vui lòng nhập địa chỉ.")
-    );
 
     fireEvent.submit(phone.closest("form") as HTMLFormElement);
     expect(onSaved).not.toHaveBeenCalled();

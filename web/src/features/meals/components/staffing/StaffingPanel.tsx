@@ -8,123 +8,167 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { PanelHeader } from "@/components/ui/PanelHeader";
 import { Select } from "@/components/ui/Select";
-import { ServingWavesList } from "@/components/ui/ServingWavesList";
+import { TimeSelect } from "@/components/ui/TimeSelect";
 import { useToast } from "@/components/ui/Toast";
+import { BUSINESS_SETTINGS } from "@/constants/settings";
 import {
-  STAFF_POSITIONS,
   STAFF_POSITION,
+  STAFF_POSITIONS,
   STAFF_POSITION_LABEL,
-  STAFF_TYPE,
-  STAFFING_RULES,
   type StaffPosition,
 } from "@/constants/staffing";
 import { MEAL_STATUS } from "@/constants/statuses";
-import { waveTotals } from "@/lib/servingWaves";
 import {
-  proposeStaffing,
-  staffingDemand,
-  staffingErrors,
-  type PlannedShift,
-} from "@/lib/staffingPlan";
-import { readDemoState, updateDemoState, useDemoState } from "@/lib/demoStore";
-import { type Assignment, type OperationMeal } from "@/models/operations";
+  assignmentErrors,
+  saveAssignments,
+  type AssignmentInput,
+} from "@/lib/backend/actions";
+import { plannedStaff, staffWindow } from "@/lib/backend/capacity";
+import { dispatch, useSession } from "@/lib/backend/client";
+import {
+  formatInstantDate,
+  formatInstantTime,
+  toInstant,
+} from "@/lib/backend/rules";
+import type { Meal } from "@/lib/backend/types";
+import type { DemoState } from "@/lib/demoStore";
 
-import { listOperationMeals } from "../../lib/operationMeals";
+import { useOperationMeal } from "../../lib/operationMeals";
 import { MealStageNotice } from "../MealStageNotice";
 
-const NO_ASSIGNMENTS: Assignment[] = [];
+type DraftRow = {
+  staffPhone: string;
+  position: StaffPosition;
+  task: string;
+  from: string;
+  to: string;
+};
 
-const CLOSED_STAGES: string[] = [
-  MEAL_STATUS.AwaitingCount,
-  MEAL_STATUS.AwaitingSettlement,
-  MEAL_STATUS.Completed,
+const EDITABLE: readonly string[] = [
+  MEAL_STATUS.Confirmed,
+  MEAL_STATUS.Preparing,
 ];
 
-function demandReason(position: StaffPosition, meal: OperationMeal) {
-  const { setupTables } = waveTotals(meal.waves);
-  if (position === STAFF_POSITION.Server) {
-    return `${setupTables} bàn bố trí ÷ ${STAFFING_RULES.tablesPerServer}`;
+const toInput = (meal: Meal, rows: DraftRow[]): AssignmentInput[] =>
+  rows.map((row) => {
+    const date = formatInstantDate(meal.startsAt);
+    return {
+      staffPhone: row.staffPhone,
+      position: row.position,
+      task: row.task,
+      startsAt: toInstant(date, row.from) ?? meal.startsAt,
+      endsAt: toInstant(date, row.to) ?? meal.endsAt,
+    };
+  });
+
+/** UC-NS-02: one free, active person of the matching position per planned seat. */
+function propose(state: DemoState, meal: Meal): DraftRow[] {
+  const planned = plannedStaff(meal);
+  const window = staffWindow(meal);
+  const from = formatInstantTime(window.startsAt);
+  const to = formatInstantTime(window.endsAt);
+  const rows: DraftRow[] = [];
+  for (const position of STAFF_POSITIONS) {
+    const candidates = state.staff.filter(
+      (member) => member.active && member.position === position
+    );
+    for (let seat = 0; seat < planned[position]; seat += 1) {
+      const free = candidates.find(
+        (member) =>
+          !rows.some((row) => row.staffPhone === member.phone) &&
+          assignmentErrors(
+            state,
+            meal.id,
+            toInput(meal, [
+              ...rows,
+              { staffPhone: member.phone, position, task: "", from, to },
+            ])
+          ).length === 0
+      );
+      rows.push({
+        staffPhone: free?.phone ?? "",
+        position,
+        task: "",
+        from,
+        to,
+      });
+    }
   }
-  if (position === STAFF_POSITION.Cook) {
-    return `${meal.guests} khách ÷ ${STAFFING_RULES.guestsPerCook}`;
-  }
-  if (position === STAFF_POSITION.Driver) {
-    return `${setupTables} bàn ÷ ${STAFFING_RULES.setupTablesPerDriver}`;
-  }
-  return "1 người mỗi bữa";
+  return rows;
 }
 
-export function StaffingPanel({ meal }: { meal: OperationMeal }) {
-  const status = useDemoState((state) => state.mealStatuses[meal.id]);
-  const saved = useDemoState(
-    (state) => state.assignments[meal.id] ?? NO_ASSIGNMENTS
-  );
-
-  if (CLOSED_STAGES.includes(status)) {
+export function StaffingPanel({ id }: { id: string }) {
+  const { state, meal } = useOperationMeal(id);
+  if (!meal) return null;
+  if (!EDITABLE.includes(meal.status)) {
     return (
-      <MealStageNotice message="Bữa đã kết thúc, phân công chỉ còn để xem lại." />
+      <MealStageNotice message="Chỉ phân công khi bữa đã xác nhận hoặc đang chuẩn bị." />
     );
   }
+  const saved: DraftRow[] = state.staffAssignments
+    .filter((assignment) => assignment.mealId === meal.id)
+    .map((assignment) => ({
+      staffPhone: assignment.staffPhone,
+      position: assignment.position,
+      task: assignment.task,
+      from: formatInstantTime(assignment.startsAt),
+      to: formatInstantTime(assignment.endsAt),
+    }));
 
   return (
-    <StaffingEditor key={JSON.stringify(saved)} meal={meal} saved={saved} />
+    <StaffingEditor
+      key={JSON.stringify(saved)}
+      state={state}
+      meal={meal}
+      saved={saved}
+    />
   );
 }
 
 function StaffingEditor({
+  state,
   meal,
   saved,
 }: {
-  meal: OperationMeal;
-  saved: Assignment[];
+  state: DemoState;
+  meal: Meal;
+  saved: DraftRow[];
 }) {
   const showToast = useToast();
-  const allAssignments = useDemoState((state) => state.assignments);
-  const staff = useDemoState((state) => state.staff);
-
-  const busy = listOperationMeals()
-    .filter((other) => other.id !== meal.id && other.date === meal.date)
-    .flatMap((other) => allAssignments[other.id] ?? []);
-
-  const propose = () =>
-    proposeStaffing({
-      waves: meal.waves,
-      guestsPerTable: meal.guestsPerTable,
-      staff: staff.map((member) => ({
-        ...member,
-        permanent: member.type === STAFF_TYPE.Permanent,
-      })),
-      busy,
-    });
-
-  const [draft, setDraft] = useState<PlannedShift[]>(() =>
-    saved.length ? saved : propose()
+  const session = useSession();
+  const [draft, setDraft] = useState<DraftRow[]>(() =>
+    saved.length ? saved : propose(state, meal)
   );
   const [submitted, setSubmitted] = useState(false);
 
-  const demand = staffingDemand(meal.waves, meal.guestsPerTable);
-  const errors = staffingErrors(draft, busy);
+  const planned = plannedStaff(meal);
+  const errors = assignmentErrors(state, meal.id, toInput(meal, draft));
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   const isProposal = saved.length === 0;
 
-  const staffOptions = staff
+  const staffOptions = state.staff
     .filter((member) => member.active)
     .map((member) => ({
-      value: member.name,
+      value: member.phone,
       label: `${member.name} · ${STAFF_POSITION_LABEL[member.position]}`,
     }));
 
-  const update = (index: number, patch: Partial<PlannedShift>) =>
+  const update = (index: number, patch: Partial<DraftRow>) =>
     setDraft(draft.map((row, i) => (i === index ? { ...row, ...patch } : row)));
 
   const save = () => {
     setSubmitted(true);
     if (errors.length) return;
-    updateDemoState({
-      assignments: { ...readDemoState().assignments, [meal.id]: draft },
-    });
+    const outcome = dispatch(
+      saveAssignments,
+      { mealId: meal.id, rows: toInput(meal, draft) },
+      session?.name ?? "Quản lý nhân sự"
+    );
     showToast(
-      `Đã lưu ${draft.length} phân công. Báo nhân viên qua Zalo hoặc điện thoại.`
+      outcome.ok
+        ? `Đã lưu ${draft.length} phân công. Báo nhân viên qua Zalo hoặc điện thoại.`
+        : outcome.errors[0],
+      outcome.ok ? "success" : "error"
     );
   };
 
@@ -136,7 +180,7 @@ function StaffingEditor({
         actions={
           <Button
             onClick={() => {
-              setDraft(propose());
+              setDraft(propose(state, meal));
               setSubmitted(false);
               showToast("Đã đề xuất lại theo quy mô bữa", "info");
             }}
@@ -146,38 +190,34 @@ function StaffingEditor({
         }
       />
 
-      <section className="staffing-basis">
-        <div className="staffing-basis-waves">
-          <h3>Căn cứ đề xuất</h3>
-          <ServingWavesList
-            waves={meal.waves}
-            guestsPerTable={meal.guestsPerTable}
-          />
-        </div>
-        <ul className="staffing-demand">
-          {STAFF_POSITIONS.map((position) => {
-            const filled = draft.filter(
-              (row) => row.position === position && row.staff
-            ).length;
-            const needed = demand[position];
-            return (
-              <li key={position}>
-                <span>{STAFF_POSITION_LABEL[position]}</span>
-                <b>
-                  {filled}
-                  <small> / {needed}</small>
-                </b>
-                <small>{demandReason(position, meal)}</small>
-                {filled < needed ? (
-                  <Badge tone="wait">Thiếu {needed - filled}</Badge>
-                ) : (
-                  <Badge tone="good">Đủ</Badge>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+      <ul className="staffing-demand">
+        {STAFF_POSITIONS.map((position) => {
+          const filled = draft.filter(
+            (row) => row.position === position && row.staffPhone
+          ).length;
+          const needed = planned[position];
+          return (
+            <li key={position}>
+              <span>{STAFF_POSITION_LABEL[position]}</span>
+              <b>
+                {filled}
+                <small> / {needed}</small>
+              </b>
+              {filled < needed ? (
+                <Badge tone="wait">Thiếu {needed - filled}</Badge>
+              ) : (
+                <Badge tone="good">Đủ</Badge>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-small text-soft">
+        {meal.setupTables} bàn bố trí, {meal.servingTables} bàn ăn. Có mặt trước
+        giờ tiệc ít nhất {BUSINESS_SETTINGS.staffArrivalBeforeHours} giờ, tối đa{" "}
+        {BUSINESS_SETTINGS.maximumWorkingHoursPerDay} giờ một ngày, nghỉ ít nhất{" "}
+        {BUSINESS_SETTINGS.minimumRestHoursBetweenShifts} giờ giữa hai ca.
+      </p>
 
       {isProposal ? (
         <Alert tone="info">
@@ -197,8 +237,9 @@ function StaffingEditor({
         </div>
         <ol>
           {draft.map((row, index) => {
-            const [from = "", to = ""] = row.hours.split("–");
-            const profile = staff.find((member) => member.name === row.staff);
+            const profile = state.staff.find(
+              (member) => member.phone === row.staffPhone
+            );
             return (
               <li key={index} className="staffing-plan-row">
                 <Select
@@ -217,8 +258,10 @@ function StaffingEditor({
                     aria-label={`Dòng ${index + 1} nhân viên`}
                     options={staffOptions}
                     placeholder="Chưa có người, chọn"
-                    value={row.staff}
-                    onValueChange={(name) => update(index, { staff: name })}
+                    value={row.staffPhone}
+                    onValueChange={(phone) =>
+                      update(index, { staffPhone: phone })
+                    }
                   />
                   {profile && profile.position !== row.position ? (
                     <small className="text-soft">
@@ -234,23 +277,17 @@ function StaffingEditor({
                     update(index, { task: event.target.value })
                   }
                 />
-                <input
-                  type="time"
-                  className="input"
+                <TimeSelect
+                  id={`shift-${index}-from`}
                   aria-label={`Dòng ${index + 1} bắt đầu`}
-                  value={from}
-                  onChange={(event) =>
-                    update(index, { hours: `${event.target.value}–${to}` })
-                  }
+                  value={row.from}
+                  onChange={(from) => update(index, { from })}
                 />
-                <input
-                  type="time"
-                  className="input"
+                <TimeSelect
+                  id={`shift-${index}-to`}
                   aria-label={`Dòng ${index + 1} kết thúc`}
-                  value={to}
-                  onChange={(event) =>
-                    update(index, { hours: `${from}–${event.target.value}` })
-                  }
+                  value={row.to}
+                  onChange={(to) => update(index, { to })}
                 />
                 <Button
                   size="sm"
@@ -271,10 +308,13 @@ function StaffingEditor({
               setDraft([
                 ...draft,
                 {
-                  staff: "",
+                  staffPhone: "",
                   position: STAFF_POSITION.Server,
                   task: "",
-                  hours: draft.at(-1)?.hours ?? meal.time,
+                  from:
+                    draft.at(-1)?.from ??
+                    formatInstantTime(staffWindow(meal).startsAt),
+                  to: draft.at(-1)?.to ?? formatInstantTime(meal.endsAt),
                 },
               ])
             }
@@ -297,8 +337,8 @@ function StaffingEditor({
 
       <div className="staffing-actions">
         <span className="text-small text-soft">
-          {dirty ? "Có thay đổi chưa lưu." : "Đã lưu."} Gợi ý không chặn cứng,
-          chỉ chặn trùng giờ.
+          {dirty ? "Có thay đổi chưa lưu." : "Đã lưu."} Số người đề xuất chỉ là
+          gợi ý; trùng ca, quá giờ làm hoặc thiếu giờ nghỉ sẽ bị chặn.
         </span>
         <div className="l-row gap-2">
           {dirty && !isProposal ? (

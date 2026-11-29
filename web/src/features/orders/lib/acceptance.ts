@@ -1,36 +1,36 @@
 "use client";
 
+import { useNow } from "@/hooks/useNow";
+import { checkCapacity } from "@/lib/backend/capacity";
+import { instantOf } from "@/lib/backend/rules";
 import { useDemoState } from "@/lib/demoStore";
-import { BUSINESS_SETTINGS } from "@/constants/settings";
 
-import { equipmentCapacityRows, staffCapacityRows } from "./capacity";
-import { surveyKey, type WorkspaceOrder } from "./useOrders";
+import type { WorkspaceOrder } from "./useOrders";
 
-/** BR07, BR12, UC-DT-03: every meal surveyed, within range, with enough resources. */
+/** UC-DT-05 preconditions: every meal surveyed, then UC-DT-04 for the whole order. */
 export function useAcceptanceChecks(order: WorkspaceOrder) {
-  const distances = useDemoState((state) => state.surveyDistances);
-  const equipment = useDemoState((state) => state.equipment);
-  const staff = useDemoState((state) => state.staff);
-  const assignments = useDemoState((state) => state.assignments);
-
-  const kmOf = (index: number) =>
-    distances[surveyKey(order.code, index)] ??
-    order.mealDetails[index].distanceKm;
-  const kms = order.mealDetails.map((_, index) => kmOf(index));
-  const surveyed = kms.filter((km) => km !== undefined).length;
-  const farthest = Math.max(0, ...kms.map((km) => km ?? 0));
+  const state = useDemoState((current) => current);
+  const now = useNow();
+  const meals = order.mealDetails;
+  const surveyed = meals.filter(
+    (meal) => meal.survey && meal.equipmentStartsAt
+  ).length;
+  const capacity = checkCapacity(
+    state,
+    meals,
+    instantOf(now === null ? new Date() : new Date(now))
+  );
+  const farthest = Math.max(
+    0,
+    ...meals.map((meal) => meal.survey?.distanceKm ?? 0)
+  );
 
   return {
-    mealCount: order.mealDetails.length,
+    mealCount: meals.length,
     surveyed,
     farthest,
-    outOfRange: farthest > BUSINESS_SETTINGS.serviceRadiusKm,
-    equipmentShort: order.mealDetails.some((meal) =>
-      equipmentCapacityRows(meal, equipment).some((row) => row.short)
-    ),
-    staffShort: order.mealDetails.some((meal) =>
-      staffCapacityRows(meal, staff, assignments).some((row) => row.short)
-    ),
-    kmOf,
+    capacity,
+    equipmentShort: capacity.equipment.some((row) => row.short),
+    staffShort: capacity.staff.some((row) => row.short),
   };
 }

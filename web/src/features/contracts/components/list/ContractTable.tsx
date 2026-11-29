@@ -1,50 +1,36 @@
 "use client";
 
 import { DataTable } from "@/components/ui/DataTable";
-import { num } from "@/components/ui/tableColumns";
 import { ExportButton } from "@/components/ui/ExportButton";
 import { PanelHeader } from "@/components/ui/PanelHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { num } from "@/components/ui/tableColumns";
 import { CONTRACT_STATUS_META } from "@/constants/labels";
 import { ROUTES } from "@/constants/routes";
-import { CONTRACT_STATUS, type ContractStatus } from "@/constants/statuses";
+import { CONTRACT_STATUS } from "@/constants/statuses";
+import { formatInstant } from "@/lib/backend/rules";
 import { formatMoney } from "@/lib/format";
 
-import { listContracts } from "../../lib/contractRepository";
-import { isAwaitingSettlement } from "../../lib/contractState";
-import { buildSettlement } from "../../lib/settlement";
-
-type ContractRow = {
-  number: string;
-  customer: string;
-  total: number;
-  paid: number;
-  deadline: string;
-  status: ContractStatus;
-  href?: string;
-};
+import { useContractViews } from "../../lib/contractView";
 
 export function ContractTable() {
-  const contracts: ContractRow[] = listContracts().map((contract) => ({
-    number: contract.number,
-    customer: contract.customerName,
-    total: isAwaitingSettlement(contract)
-      ? buildSettlement(contract).settlementTotal
-      : contract.total,
-    paid: contract.paid,
-    deadline: contract.depositDeadline ?? "Đã đủ",
-    status: contract.status,
-    href:
-      contract.status === CONTRACT_STATUS.Expired
-        ? undefined
-        : ROUTES.workspaceContract(contract.number),
+  const rows = useContractViews().map((view) => ({
+    number: view.contract.number,
+    customer: view.order?.customerName ?? "",
+    value: view.value,
+    paid: view.paid - view.refunded,
+    deadline:
+      view.contract.status === CONTRACT_STATUS.AwaitingConfirmationAndDeposit
+        ? formatInstant(view.contract.depositDeadline)
+        : "—",
+    status: view.contract.status,
   }));
 
   return (
     <>
       <PanelHeader
         title="Tất cả hợp đồng"
-        count={contracts.length}
+        count={rows.length}
         actions={
           <ExportButton
             fileName="hop-dong"
@@ -52,14 +38,14 @@ export function ContractTable() {
               "Số hợp đồng",
               "Khách",
               "Giá trị (đ)",
-              "Đã thu (đ)",
+              "Đã thu ròng (đ)",
               "Hạn cọc",
               "Trạng thái",
             ]}
-            rows={contracts.map((row) => [
+            rows={rows.map((row) => [
               row.number,
               row.customer,
-              row.total,
+              row.value,
               row.paid,
               row.deadline,
               CONTRACT_STATUS_META[row.status].label,
@@ -72,25 +58,23 @@ export function ContractTable() {
           "Số hợp đồng",
           "Khách",
           num("Giá trị"),
-          num("Đã thu"),
+          num("Đã thu ròng"),
           "Hạn cọc",
           "Trạng thái",
         ]}
-        rows={contracts.map((row) => [
+        rows={rows.map((row) => [
           <span key="number" className="text-code">
             {row.number}
           </span>,
           row.customer,
-          formatMoney(row.total),
+          formatMoney(row.value),
           formatMoney(row.paid),
           row.deadline,
           <StatusBadge key="status" domain="contract" status={row.status} />,
         ])}
-        rowActions={contracts.map((row) =>
-          row.href
-            ? { href: row.href }
-            : { toast: "Hợp đồng hết hạn: chỉ còn xem trong lịch sử giao dịch" }
-        )}
+        rowActions={rows.map((row) => ({
+          href: ROUTES.workspaceContract(row.number),
+        }))}
       />
     </>
   );

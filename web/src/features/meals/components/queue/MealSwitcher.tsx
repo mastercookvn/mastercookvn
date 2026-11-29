@@ -7,18 +7,19 @@ import { MEAL_STATUS_META } from "@/constants/labels";
 import { hasAnyRole, ROLE, type Role } from "@/constants/roles";
 import { ROUTES } from "@/constants/routes";
 import { MEAL_STATUS, type MealStatus } from "@/constants/statuses";
-import { useDemoState } from "@/lib/demoStore";
-import { listOperationMeals } from "@/features/meals/lib/operationMeals";
+import { formatInstantDate } from "@/lib/backend/rules";
+
+import { useOperationMeals } from "../../lib/operationMeals";
 
 /** Opens the tab matching the meal stage and the viewer's role. */
 function tabForMeal(status: MealStatus, roles: Role[]) {
+  const storekeeper = hasAnyRole(roles, [ROLE.Storekeeper]);
   if (
-    status === MEAL_STATUS.AwaitingCount &&
-    hasAnyRole(roles, [ROLE.Storekeeper])
+    storekeeper &&
+    (status === MEAL_STATUS.AwaitingCount || status === MEAL_STATUS.Cancelled)
   )
     return "count";
-  if (status === MEAL_STATUS.Preparing && hasAnyRole(roles, [ROLE.Storekeeper]))
-    return "issue";
+  if (storekeeper && status === MEAL_STATUS.Preparing) return "issue";
   if (status === MEAL_STATUS.Confirmed && hasAnyRole(roles, [ROLE.HrManager]))
     return "staffing";
   return hasAnyRole(roles, [ROLE.Consultant, ROLE.Storekeeper])
@@ -34,22 +35,25 @@ export function MealSwitcher({
   roles: Role[];
 }) {
   const router = useRouter();
-  const statuses = useDemoState((state) => state.mealStatuses);
+  const meals = useOperationMeals();
 
   return (
     <Select
       aria-label="Chọn bữa"
       className="meal-switcher"
       value={currentId}
-      options={listOperationMeals().map((meal) => ({
+      options={meals.map((meal) => ({
         value: meal.id,
-        label: `${meal.date} · ${meal.name} · ${MEAL_STATUS_META[statuses[meal.id]].label}`,
+        label: `${formatInstantDate(meal.startsAt)} · ${meal.name || meal.eventType} · ${MEAL_STATUS_META[meal.status].label}`,
       }))}
-      onValueChange={(id) =>
+      onValueChange={(id) => {
+        const meal = meals.find((item) => item.id === id);
         router.push(
-          `${ROUTES.workspaceMeal(id)}?tab=${tabForMeal(statuses[id], roles)}`
-        )
-      }
+          meal
+            ? `${ROUTES.workspaceMeal(id)}?tab=${tabForMeal(meal.status, roles)}`
+            : ROUTES.workspaceMeal(id)
+        );
+      }}
     />
   );
 }

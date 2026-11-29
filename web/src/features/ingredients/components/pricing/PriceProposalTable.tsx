@@ -22,7 +22,7 @@ export function PriceProposalTable({
         "Quyết định",
       ]}
       rows={proposals.map((row, index) => {
-        const change = row.proposed / row.current - 1;
+        const change = row.current > 0 ? row.proposed / row.current - 1 : 0;
         return [
           <>
             {row.name} <span className="text-soft">/{row.unit}</span>

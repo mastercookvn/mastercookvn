@@ -34,12 +34,10 @@ export function StaffTable() {
   const showToast = useToast();
   const [deleting, setDeleting] = useState<DeleteTarget>(null);
   const staff = useDemoState((state) => state.staff);
-  const assignments = useDemoState((state) => state.assignments);
+  const assignments = useDemoState((state) => state.staffAssignments);
   /** Staff with past assignments are deactivated instead. */
   const hasHistory = (member: Staff) =>
-    Object.values(assignments).some((rows) =>
-      rows.some((row) => row.staff === member.name)
-    );
+    assignments.some((assignment) => assignment.staffPhone === member.phone);
 
   const setActive = (member: Staff, active: boolean) => {
     updateDemoState({

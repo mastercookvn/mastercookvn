@@ -27,12 +27,10 @@ export function MenuSetTable() {
   const showToast = useToast();
   const menuSets = useDemoState((state) => state.menuSets);
   const dishes = useDemoState((state) => state.dishes);
-  const submittedOrders = useDemoState((state) => state.submittedOrders);
+  const meals = useDemoState((state) => state.meals);
   /** A set already on an order can only be deactivated. */
   const hasHistory = (set: MenuSet) =>
-    submittedOrders.some((order) =>
-      order.meals.some((meal) => meal.setId === set.id)
-    );
+    meals.some((meal) => meal.menuSetName === set.name);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<DeleteTarget>(null);
   const editing = menuSets.find((set) => set.id === editingId) ?? null;

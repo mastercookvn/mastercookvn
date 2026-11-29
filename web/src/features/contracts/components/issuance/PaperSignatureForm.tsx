@@ -1,85 +1,65 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
 
 import { Button } from "@/components/ui/Button";
 import { PhotoGalleryField } from "@/components/ui/PhotoGalleryField";
 import { TextField } from "@/components/ui/TextField";
-import { useToast } from "@/components/ui/Toast";
-import { LIVE_VALIDATION_MODE, personNameSchema } from "@/lib/validation";
-import { updateDemoState } from "@/lib/demoStore";
 
-/** UC-HD-02 1a: signer and time typed by the consultant, scan pages required (1f). */
-const paperSignatureSchema = z.object({
-  signer: personNameSchema,
-  signedAt: z
-    .string()
-    .trim()
-    .regex(
-      /^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/,
-      "Thời điểm theo dạng dd/mm/yyyy hh:mm."
-    ),
-});
-
-export function PaperSignatureForm({ signer }: { signer: string }) {
-  const showToast = useToast();
+/** UC-HD-02 1a and UC-HD-05 step 7: signer plus the scanned pages, which are required (1f). */
+export function PaperSignatureForm({
+  idPrefix,
+  title,
+  defaultSigner,
+  onSubmit,
+}: {
+  idPrefix: string;
+  title: string;
+  defaultSigner: string;
+  onSubmit: (input: { signerName: string; attachments: string[] }) => boolean;
+}) {
+  const [signer, setSigner] = useState(defaultSigner);
   const [pages, setPages] = useState<string[]>([]);
   const [submitted, setSubmitted] = useState(false);
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm({
-    resolver: zodResolver(paperSignatureSchema),
-    mode: LIVE_VALIDATION_MODE,
-    defaultValues: { signer, signedAt: "" },
-  });
-  const save = handleSubmit(() => {
-    if (pages.length === 0) return;
-    updateDemoState({ paperSigned: true });
-    showToast(`Đã lưu bản ký giấy, ${pages.length} trang`);
-  });
+  const error =
+    submitted && pages.length === 0
+      ? "Cần ít nhất một ảnh bản đã ký."
+      : submitted && signer.trim() === ""
+        ? "Nhập người ký."
+        : null;
 
   return (
     <section className="card l-stack">
-      <h3 className="card-title card-title-flush">Ghi nhận ký giấy tại quầy</h3>
-      <div className="l-grid l-grid-2">
-        <TextField
-          id="signer"
-          label="Người ký"
-          {...register("signer")}
-          error={errors.signer?.message}
-        />
-        <TextField
-          id="signed-at"
-          label="Thời điểm ký"
-          placeholder="dd/mm/yyyy hh:mm"
-          {...register("signedAt")}
-          error={errors.signedAt?.message}
-        />
-      </div>
+      <h3 className="card-title card-title-flush">{title}</h3>
+      <TextField
+        id={`${idPrefix}-signer`}
+        label="Người ký"
+        value={signer}
+        onChange={(event) => setSigner(event.target.value)}
+      />
       <PhotoGalleryField
-        id="signed-pages"
-        label="Ảnh chụp các trang hợp đồng đã ký (bắt buộc)"
+        id={`${idPrefix}-pages`}
+        label="Ảnh các trang đã ký (bắt buộc)"
         photos={pages}
         onChange={setPages}
         max={10}
-        hint="Chụp đủ các trang có chữ ký, rõ nét, không lóa."
+        hint="Chụp đủ các trang có chữ ký, rõ nét."
       />
-      {submitted && pages.length === 0 ? (
+      {error ? (
         <p className="field-error" role="alert">
-          Cần ít nhất một ảnh bản ký.
+          {error}
         </p>
       ) : null}
       <div className="l-row justify-end">
         <Button
           variant="primary"
-          onClick={(event) => {
+          onClick={() => {
             setSubmitted(true);
-            void save(event);
+            if (pages.length === 0 || signer.trim() === "") return;
+            if (onSubmit({ signerName: signer, attachments: pages })) {
+              setPages([]);
+              setSubmitted(false);
+            }
           }}
         >
           Lưu bản ký

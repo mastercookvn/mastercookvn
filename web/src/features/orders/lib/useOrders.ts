@@ -1,87 +1,43 @@
 "use client";
 
-import { MENU_MODE, SERVING_FORMAT } from "@/constants/booking";
-import { MEAL_STATUS, ORDER_STATUS } from "@/constants/statuses";
-import { waveSpan, waveTotals } from "@/lib/servingWaves";
-import {
-  useDemoState,
-  type DemoState,
-  type EstimateMeal,
-} from "@/lib/demoStore";
-import { ORDER_CHANNEL } from "@/constants/orders";
-import { type OrderMeal, type OrderRow } from "@/models/orders";
-
-import { listContracts } from "@/features/contracts/lib/contractRepository";
-import { estimateMeal } from "@/features/booking/lib/estimate";
-import { mealTitle } from "@/features/booking/lib/mealTitle";
+import { contractOfOrder, mealsOfOrder } from "@/lib/backend/selectors";
+import { formatInstantDate } from "@/lib/backend/rules";
+import type { Contract, Meal, Order } from "@/lib/backend/types";
+import { useDemoState, type DemoState } from "@/lib/demoStore";
+import type { OrderRow } from "@/models/orders";
 
 export type WorkspaceOrder = OrderRow & {
-  mealDetails: OrderMeal[];
-  createdAt?: string;
-  /** Contract issued from this order, when there is one. */
-  contractNumber?: string;
+  order: Order;
+  mealDetails: Meal[];
+  contract: Contract | null;
 };
 
-function toOrderMeal(
-  meal: EstimateMeal,
-  index: number,
-  state: DemoState
-): OrderMeal {
-  const catalog = {
-    dishes: state.dishes,
-    menuSets: state.menuSets,
-    services: state.services,
-  };
-  const setName =
-    meal.mode === MENU_MODE.Set
-      ? (state.menuSets.find((set) => set.id === meal.setId)?.name ?? "")
-      : `Tự chọn ${meal.dishIds.length} món`;
+function toWorkspaceOrder(state: DemoState, order: Order): WorkspaceOrder {
+  const meals = mealsOfOrder(state, order.id);
   return {
-    name: mealTitle(meal, `Bữa ${index + 1}`),
-    date: meal.date,
-    time:
-      meal.format === SERVING_FORMAT.Trays
-        ? `giao lúc ${meal.waves[0]?.from ?? ""}`
-        : waveSpan(meal.waves),
-    address: meal.address,
-    setName,
-    waves: meal.waves,
-    guestsPerTable: meal.guestsPerTable,
-    ...waveTotals(meal.waves),
-    status: MEAL_STATUS.Planned,
-    price: estimateMeal(meal, catalog).price ?? null,
-  };
-}
-
-/** Orders customers sent from the booking page (UC-DT-02 step 6). */
-function selectOrders(state: DemoState): WorkspaceOrder[] {
-  const submitted: WorkspaceOrder[] = state.submittedOrders.map((order) => ({
     code: order.code,
-    customer: order.contact?.name ?? "",
-    phone: order.contact?.phone ?? "",
-    meals: order.meals.length,
-    firstDate: order.meals[0]?.date ?? "",
-    channel: ORDER_CHANNEL.Online,
-    total: order.total,
-    status: state.orderStatuses[order.code] ?? ORDER_STATUS.Pending,
-    createdAt: order.submittedAt,
-    mealDetails: order.meals.map((meal, index) =>
-      toOrderMeal(meal, index, state)
-    ),
-    contractNumber: listContracts().find(
-      (contract) => contract.orderCode === order.code
-    )?.number,
-  }));
-  return submitted;
+    customer: order.customerName,
+    phone: order.customerPhone,
+    meals: meals.length,
+    firstDate: meals[0] ? formatInstantDate(meals[0].startsAt) : "",
+    channel: order.channel,
+    total: meals.reduce((sum, meal) => sum + meal.price.total, 0),
+    status: order.status,
+    order,
+    mealDetails: meals,
+    contract: contractOfOrder(state, order.id),
+  };
 }
 
 export function useWorkspaceOrders() {
-  return selectOrders(useDemoState((state) => state));
+  const state = useDemoState((current) => current);
+  return [...state.orders]
+    .reverse()
+    .map((order) => toWorkspaceOrder(state, order));
 }
 
 export function useWorkspaceOrder(code: string) {
-  return useWorkspaceOrders().find((order) => order.code === code);
+  const state = useDemoState((current) => current);
+  const order = state.orders.find((item) => item.code === code);
+  return order ? toWorkspaceOrder(state, order) : undefined;
 }
-
-export const surveyKey = (code: string, mealIndex: number) =>
-  `${code}:${mealIndex}`;

@@ -72,18 +72,55 @@ export const MEAL_PROGRESS: MealStatus[] = [
   MEAL_STATUS.Completed,
 ];
 
-export const SETTLEMENT_STATUS = {
-  Draft: "DRAFT",
-  Invoiced: "INVOICED",
-  Paid: "PAID",
+export const MEAL_SETTLEMENT_STATUS = {
   Closed: "CLOSED",
 } as const;
-export type SettlementStatus =
-  (typeof SETTLEMENT_STATUS)[keyof typeof SETTLEMENT_STATUS];
+export type MealSettlementStatus =
+  (typeof MEAL_SETTLEMENT_STATUS)[keyof typeof MEAL_SETTLEMENT_STATUS];
+
+/** Shown for a meal settlement; only CLOSED is stored, the rest follows from its balance. */
+export const SETTLEMENT_STAGE = {
+  Due: "DUE",
+  RefundDue: "REFUND_DUE",
+  Balanced: "BALANCED",
+  Closed: "CLOSED",
+} as const;
+export type SettlementStage =
+  (typeof SETTLEMENT_STAGE)[keyof typeof SETTLEMENT_STAGE];
+
+export const RESERVATION_STATUS = {
+  Temporary: "TEMPORARY",
+  Confirmed: "CONFIRMED",
+  Released: "RELEASED",
+} as const;
+export type ReservationStatus =
+  (typeof RESERVATION_STATUS)[keyof typeof RESERVATION_STATUS];
+
+export const CANCELLATION_REASON = {
+  Request: "REQUEST",
+  NoShow: "NO_SHOW",
+} as const;
+export type CancellationReason =
+  (typeof CANCELLATION_REASON)[keyof typeof CANCELLATION_REASON];
+
+export const PAYMENT_KIND = {
+  Payment: "PAYMENT",
+  Refund: "REFUND",
+} as const;
+export type PaymentKind = (typeof PAYMENT_KIND)[keyof typeof PAYMENT_KIND];
+
+export const CONFIRMATION_METHOD = {
+  Online: "ONLINE",
+  Paper: "PAPER",
+} as const;
+export type ConfirmationMethod =
+  (typeof CONFIRMATION_METHOD)[keyof typeof CONFIRMATION_METHOD];
 
 export const PAYMENT_PURPOSE = {
   Deposit: "DEPOSIT",
+  ExtraDeposit: "EXTRA_DEPOSIT",
   Settlement: "SETTLEMENT",
+  Refund: "REFUND",
 } as const;
 export type PaymentPurpose =
   (typeof PAYMENT_PURPOSE)[keyof typeof PAYMENT_PURPOSE];

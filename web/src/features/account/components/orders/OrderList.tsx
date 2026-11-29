@@ -25,8 +25,8 @@ const FILTERS: { value: OrderGroup | typeof ALL; label: string }[] = [
   { value: ORDER_GROUP.Done, label: "Đã hoàn tất" },
 ];
 
-export function OrderList() {
-  const orders = useCustomerOrders();
+export function OrderList({ phone }: { phone: string }) {
+  const orders = useCustomerOrders(phone);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<OrderGroup | typeof ALL>(ALL);
 
@@ -37,7 +37,7 @@ export function OrderList() {
 
   return (
     <>
-      <CustomerNotices />
+      <CustomerNotices phone={phone} />
       <div className="order-lookup-bar">
         <label className="order-lookup-search">
           <SearchIcon size={16} />

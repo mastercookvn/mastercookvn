@@ -2,8 +2,9 @@
 
 import { Dialog } from "@/components/ui/Dialog";
 import { useToast } from "@/components/ui/Toast";
-import { ORDER_STATUS } from "@/constants/statuses";
-import { readDemoState, updateDemoState } from "@/lib/demoStore";
+import { BUSINESS_SETTINGS } from "@/constants/settings";
+import { acceptOrder } from "@/lib/backend/actions";
+import { dispatch, useSession } from "@/lib/backend/client";
 
 import type { WorkspaceOrder } from "@/features/orders/lib/useOrders";
 
@@ -17,26 +18,33 @@ export function AcceptOrderDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const showToast = useToast();
+  const session = useSession();
 
   return (
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
       title={`Nhận đơn ${order.code}`}
-      confirmLabel="Nhận đơn"
+      confirmLabel="Nhận đơn và phát hành hợp đồng"
       onConfirm={() => {
-        updateDemoState({
-          orderStatuses: {
-            ...readDemoState().orderStatuses,
-            [order.code]: ORDER_STATUS.Accepted,
-          },
-        });
-        showToast("Đã nhận đơn, giữ chỗ 24 giờ chờ ký và cọc");
+        const outcome = dispatch(
+          acceptOrder,
+          order.order.id,
+          session?.name ?? "Tư vấn"
+        );
+        showToast(
+          outcome.ok
+            ? `Đã nhận đơn và phát hành hợp đồng ${outcome.value.contractNumber}`
+            : outcome.errors.join(" "),
+          outcome.ok ? "success" : "error"
+        );
       }}
     >
       <p className="text-soft">
-        Hệ thống kiểm tra lại tài nguyên và giữ tạm toàn bộ{" "}
-        {order.mealDetails.length} bữa trong 24 giờ. Không nhận một phần đơn.
+        Hệ thống kiểm tra lại tài nguyên, giữ tạm toàn bộ{" "}
+        {order.mealDetails.length} bữa trong {BUSINESS_SETTINGS.holdHours} giờ
+        và phát hành hợp đồng với giá đã chốt. Khách cần đồng ý và đặt cọc trong
+        thời gian giữ chỗ.
       </p>
     </Dialog>
   );

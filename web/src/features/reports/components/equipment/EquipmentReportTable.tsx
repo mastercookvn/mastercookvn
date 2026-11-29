@@ -6,19 +6,16 @@ import { CheckboxLabel } from "@/components/ui/CheckboxLabel";
 import { ExportButton } from "@/components/ui/ExportButton";
 import { PanelHeader } from "@/components/ui/PanelHeader";
 import { formatMoney, formatNumber } from "@/lib/format";
-import { COUNT_REPORT_STATUS } from "@/constants/equipment";
 import { useDemoState } from "@/lib/demoStore";
 
 export function EquipmentReportTable() {
   const equipment = useDemoState((state) => state.equipment);
   const purchases = useDemoState((state) => state.equipmentPurchases);
   const countReports = useDemoState((state) => state.countReports);
-  const countRows = Object.values(countReports)
-    .filter((report) => report.status === COUNT_REPORT_STATUS.Confirmed)
-    .flatMap((report) => report.rows);
+  const countRows = countReports.flatMap((report) => report.lines);
   // Restored and discarded quantities are not recorded locally; the report API will supply them.
   const rows = equipment.map((item) => {
-    const counted = countRows.filter((row) => row.name === item.name);
+    const counted = countRows.filter((row) => row.equipmentName === item.name);
     return {
       item,
       purchased: purchases
@@ -28,7 +25,7 @@ export function EquipmentReportTable() {
       damaged: counted.reduce((sum, row) => sum + row.damaged, 0),
       lost: counted.reduce((sum, row) => sum + row.lost, 0),
       compensation: counted.reduce(
-        (sum, row) => sum + row.charged * row.price,
+        (sum, row) => sum + row.customerLiable * row.compensationPrice,
         0
       ),
     };

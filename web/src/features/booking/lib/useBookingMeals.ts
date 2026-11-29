@@ -3,13 +3,13 @@
 import {
   updateDemoState,
   useDemoState,
-  type EstimateMeal,
+  type BookingMeal,
 } from "@/lib/demoStore";
 
 export function useBookingMeals() {
   const meals = useDemoState((state) => state.estimate);
-  const setMeals = (estimate: EstimateMeal[]) => updateDemoState({ estimate });
-  const updateMeal = (index: number, patch: Partial<EstimateMeal>) =>
+  const setMeals = (estimate: BookingMeal[]) => updateDemoState({ estimate });
+  const updateMeal = (index: number, patch: Partial<BookingMeal>) =>
     setMeals(
       meals.map((meal, i) => (i === index ? { ...meal, ...patch } : meal))
     );

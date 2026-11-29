@@ -7,6 +7,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ROLE } from "@/constants/roles";
 import { ROUTES } from "@/constants/routes";
 import { ORDER_STATUS } from "@/constants/statuses";
+import { mealsOfOrder } from "@/lib/backend/selectors";
 import { useDemoState } from "@/lib/demoStore";
 
 import type { WorkTask } from "@/features/dashboard/lib/workTasks";
@@ -27,15 +28,14 @@ export function TaskQueue({
   showNewOrders: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const submitted = useDemoState((state) => state.submittedOrders);
-  const decided = useDemoState((state) => state.orderStatuses);
+  const state = useDemoState((current) => current);
   const newOrders: WorkTask[] = showNewOrders
-    ? submitted
-        .filter((order) => !decided[order.code])
+    ? state.orders
+        .filter((order) => order.status === ORDER_STATUS.Pending)
         .map((order) => ({
           role: ROLE.Consultant,
-          title: `Khảo sát và nhận đơn ${order.code} (${order.meals.length} bữa)`,
-          subject: order.contact?.name ?? "",
+          title: `Khảo sát và nhận đơn ${order.code} (${mealsOfOrder(state, order.id).length} bữa)`,
+          subject: order.customerName,
           due: "Hôm nay",
           status: <StatusBadge domain="order" status={ORDER_STATUS.Pending} />,
           href: ROUTES.workspaceOrder(order.code),

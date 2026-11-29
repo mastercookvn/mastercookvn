@@ -1,26 +1,27 @@
 import { DataTable } from "@/components/ui/DataTable";
 import { num } from "@/components/ui/tableColumns";
+import type { AddendumContent } from "@/lib/backend/types";
 import { formatMoney } from "@/lib/format";
 
-import type { PendingAddendum } from "../../lib/contractRepository";
-
 export function BeforeAfterTable({
-  addendum,
-  firstColumn = "",
+  before,
+  after,
 }: {
-  addendum: PendingAddendum;
-  firstColumn?: string;
+  before: AddendumContent;
+  after: AddendumContent;
 }) {
   return (
     <DataTable
-      columns={[firstColumn, num("Trước"), num("Sau")]}
+      searchable={false}
+      columns={["Nội dung", num("Trước"), num("Sau")]}
       rows={[
-        ["Số bàn ăn", addendum.tablesBefore, addendum.tablesAfter],
+        ["Số bàn ăn", before.servingTables, after.servingTables],
         [
-          "Giá trị bữa",
-          formatMoney(addendum.totalBefore),
-          formatMoney(addendum.totalAfter),
+          "Thực đơn",
+          before.dishes.map((dish) => dish.name).join(", "),
+          after.dishes.map((dish) => dish.name).join(", "),
         ],
+        ["Giá trị bữa", formatMoney(before.total), formatMoney(after.total)],
       ]}
     />
   );

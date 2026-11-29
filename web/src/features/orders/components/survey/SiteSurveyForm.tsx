@@ -2,39 +2,125 @@
 
 import { useState } from "react";
 
+import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
-import { Field } from "@/components/ui/Field";
+import { MoneyRow } from "@/components/ui/MoneyRow";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { TextareaField } from "@/components/ui/TextareaField";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
-import { servingStaffNeeded } from "@/lib/pricing";
-import { readDemoState, updateDemoState, useDemoState } from "@/lib/demoStore";
 import { SURVEY_QUESTIONS } from "@/constants/orders";
 import { BUSINESS_SETTINGS } from "@/constants/settings";
+import {
+  STAFF_POSITION_LABEL,
+  STAFF_POSITIONS,
+  type StaffPosition,
+} from "@/constants/staffing";
+import { ORDER_STATUS } from "@/constants/statuses";
+import { saveSurvey } from "@/lib/backend/actions";
+import { dispatch, useSession } from "@/lib/backend/client";
+import {
+  addHours,
+  deliveryFeeFor,
+  formatInstant,
+  suggestedStaff,
+  toInstant,
+} from "@/lib/backend/rules";
+import type { Meal } from "@/lib/backend/types";
+import { formatMoney } from "@/lib/format";
 
 import {
-  surveyKey,
   useWorkspaceOrder,
   type WorkspaceOrder,
 } from "@/features/orders/lib/useOrders";
 
-/** UC-DT-03: each meal has its own survey and distance, even at the same address. */
+const toInstantText = (text: string) => {
+  const [date, time] = text.trim().split(/\s+/);
+  return date && time ? toInstant(date, time) : null;
+};
+
+type Draft = {
+  answers: string[];
+  notes: string;
+  distanceKm: string;
+  equipmentStartsAt: string;
+  equipmentEndsAt: string;
+  staff: Record<StaffPosition, number>;
+  surcharge: string;
+  surchargeReason: string;
+};
+
+function draftOf(meal: Meal): Draft {
+  return {
+    answers: SURVEY_QUESTIONS.map(
+      (question) =>
+        meal.survey?.answers.find((item) => item.question === question)
+          ?.answer ?? ""
+    ),
+    notes: meal.survey?.notes ?? "",
+    distanceKm: meal.survey ? String(meal.survey.distanceKm) : "",
+    equipmentStartsAt: formatInstant(
+      meal.equipmentStartsAt ??
+        addHours(meal.startsAt, -BUSINESS_SETTINGS.staffArrivalBeforeHours)
+    ),
+    equipmentEndsAt: formatInstant(
+      meal.equipmentEndsAt ??
+        addHours(meal.endsAt, BUSINESS_SETTINGS.equipmentCleaningBufferHours)
+    ),
+    staff: { ...suggestedStaff(meal), ...meal.plannedStaffByPosition },
+    surcharge: String(meal.surcharge),
+    surchargeReason: meal.surchargeReason,
+  };
+}
+
 function SurveyForMeal({ order }: { order: WorkspaceOrder }) {
+  const showToast = useToast();
+  const session = useSession();
   const [mealIndex, setMealIndex] = useState(0);
   const meal = order.mealDetails[mealIndex];
-  const key = surveyKey(order.code, mealIndex);
-  const saved = useDemoState((state) => state.surveyDistances[key]);
-  const km = saved ?? meal.distanceKm;
-  const showToast = useToast();
-  const outOfRange = km !== undefined && km > BUSINESS_SETTINGS.serviceRadiusKm;
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+  const draft = drafts[meal.id] ?? draftOf(meal);
+  const editable = order.status === ORDER_STATUS.Pending;
   const nextIndex = (mealIndex + 1) % order.mealDetails.length;
-  const day = meal.date.slice(0, 5);
+  const km = draft.distanceKm === "" ? null : Number(draft.distanceKm);
 
-  const saveDistance = (value: number) =>
-    updateDemoState({
-      surveyDistances: { ...readDemoState().surveyDistances, [key]: value },
-    });
+  const update = (patch: Partial<Draft>) =>
+    setDrafts({ ...drafts, [meal.id]: { ...draft, ...patch } });
+
+  const save = () => {
+    const equipmentStartsAt = toInstantText(draft.equipmentStartsAt);
+    const equipmentEndsAt = toInstantText(draft.equipmentEndsAt);
+    if (km === null || Number.isNaN(km)) {
+      showToast("Nhập khoảng cách (km)", "error");
+      return;
+    }
+    if (!equipmentStartsAt || !equipmentEndsAt) {
+      showToast("Khung dụng cụ theo dạng dd/MM/yyyy HH:mm", "error");
+      return;
+    }
+    const outcome = dispatch(
+      saveSurvey,
+      {
+        mealId: meal.id,
+        distanceKm: km,
+        answers: SURVEY_QUESTIONS.map((question, index) => ({
+          question,
+          answer: draft.answers[index].trim(),
+        })),
+        notes: draft.notes,
+        equipmentStartsAt,
+        equipmentEndsAt,
+        plannedStaffByPosition: draft.staff,
+        surcharge: Math.max(0, Math.round(Number(draft.surcharge) || 0)),
+        surchargeReason: draft.surchargeReason,
+      },
+      session?.name ?? "Tư vấn"
+    );
+    showToast(
+      outcome.ok ? `Đã lưu khảo sát bữa ${mealIndex + 1}` : outcome.errors[0],
+      outcome.ok ? "success" : "error"
+    );
+  };
 
   return (
     <section className="card l-stack">
@@ -43,7 +129,7 @@ function SurveyForMeal({ order }: { order: WorkspaceOrder }) {
           label="Bữa đang khảo sát"
           options={order.mealDetails.map((item, index) => ({
             value: String(index),
-            label: `Bữa ${index + 1} · ${item.date}`,
+            label: `Bữa ${index + 1}${item.survey ? " ✓" : ""}`,
           }))}
           value={String(mealIndex)}
           onChange={(value) => setMealIndex(Number(value))}
@@ -53,91 +139,149 @@ function SurveyForMeal({ order }: { order: WorkspaceOrder }) {
         <h3 className="card-title card-title-flush">
           Bữa {mealIndex + 1}: {meal.address}
         </h3>
-        {order.mealDetails.length > 1 ? (
+        {order.mealDetails.length > 1 && editable ? (
           <Button
             size="sm"
-            onClick={() =>
+            onClick={() => {
+              const target = order.mealDetails[nextIndex];
+              setDrafts({
+                ...drafts,
+                [target.id]: {
+                  ...(drafts[target.id] ?? draftOf(target)),
+                  answers: draft.answers,
+                  notes: draft.notes,
+                },
+              });
               showToast(
-                `Đã chép câu trả lời sang bữa ${nextIndex + 1} để sửa tiếp`
-              )
-            }
+                `Đã chép câu trả lời sang bữa ${nextIndex + 1}, nhớ lưu bữa đó`
+              );
+            }}
           >
             Chép sang bữa {nextIndex + 1}
           </Button>
         ) : null}
       </div>
-      <div key={key} className="l-grid l-grid-3">
+      {editable ? null : (
+        <Alert tone="info">Đơn đã xử lý, khảo sát chỉ để xem.</Alert>
+      )}
+      <div className="l-grid l-grid-3">
         {SURVEY_QUESTIONS.map((question, index) => (
-          <TextField key={question} id={`survey-${index}`} label={question} />
+          <TextField
+            key={`${meal.id}-${question}`}
+            id={`survey-${index}`}
+            label={question}
+            disabled={!editable}
+            value={draft.answers[index]}
+            onChange={(event) =>
+              update({
+                answers: draft.answers.map((answer, i) =>
+                  i === index ? event.target.value : answer
+                ),
+              })
+            }
+          />
         ))}
       </div>
-      <div key={`${key}-plan`} className="l-grid l-grid-4 is-loose">
-        <Field
+      <TextareaField
+        id="survey-note"
+        label="Ghi chú hiện trạng"
+        disabled={!editable}
+        value={draft.notes}
+        onChange={(event) => update({ notes: event.target.value })}
+      />
+
+      <div className="l-grid l-grid-3">
+        <TextField
           id="survey-km"
           label="Khoảng cách (km)"
-          error={
-            outOfRange
-              ? `Ngoài phạm vi ${BUSINESS_SETTINGS.serviceRadiusKm} km`
-              : undefined
-          }
-          hint={`Tối đa ${BUSINESS_SETTINGS.serviceRadiusKm} km, tra thủ công`}
-        >
-          <input
-            id="survey-km"
-            type="number"
-            step={0.5}
-            className={outOfRange ? "input has-error" : "input"}
-            value={km ?? ""}
-            placeholder="Chưa khảo sát"
-            onChange={(event) => saveDistance(Number(event.target.value))}
-          />
-        </Field>
+          type="number"
+          step={0.5}
+          min={0}
+          disabled={!editable}
+          hint={`Tra thủ công. Tham khảo bán kính ${BUSINESS_SETTINGS.serviceRadiusKm} km.`}
+          value={draft.distanceKm}
+          onChange={(event) => update({ distanceKm: event.target.value })}
+        />
         <TextField
           id="survey-tool-from"
           label="Dụng cụ từ"
-          defaultValue={`${day} 06:00`}
+          disabled={!editable}
+          hint="dd/MM/yyyy HH:mm"
+          value={draft.equipmentStartsAt}
+          onChange={(event) =>
+            update({ equipmentStartsAt: event.target.value })
+          }
         />
         <TextField
           id="survey-tool-to"
-          label="Dụng cụ đến"
-          defaultValue={`${day} 17:00`}
-        />
-        <TextField id="survey-surcharge" label="Phụ thu (đ)" defaultValue="0" />
-        <TextField
-          id="survey-work-from"
-          label="Giờ làm từ"
-          defaultValue={`${day} 07:00`}
-        />
-        <TextField
-          id="survey-work-to"
-          label="Giờ làm đến"
-          defaultValue={`${day} 15:30`}
-        />
-        <TextField
-          id="survey-servers"
-          label="Phục vụ (gợi ý)"
-          defaultValue={servingStaffNeeded(meal.setupTables)}
-        />
-        <TextField
-          id="survey-kitchen"
-          label="Bếp, vận chuyển"
-          placeholder="Số bếp, số vận chuyển"
+          label="Dụng cụ đến (gồm vệ sinh)"
+          disabled={!editable}
+          hint={`Đã cộng ${BUSINESS_SETTINGS.equipmentCleaningBufferHours} giờ vệ sinh sau thu hồi.`}
+          value={draft.equipmentEndsAt}
+          onChange={(event) => update({ equipmentEndsAt: event.target.value })}
         />
       </div>
-      <TextareaField
-        key={`${key}-note`}
-        id="survey-note"
-        label="Ghi chú hiện trạng"
-      />
-      <div className="l-row justify-end">
-        <Button
-          variant="primary"
-          disabled={km === undefined}
-          onClick={() => showToast(`Đã lưu khảo sát bữa ${mealIndex + 1}`)}
-        >
-          Lưu khảo sát
-        </Button>
+
+      <div className="l-grid l-grid-4">
+        {STAFF_POSITIONS.map((position) => (
+          <TextField
+            key={position}
+            id={`survey-staff-${position}`}
+            label={`${STAFF_POSITION_LABEL[position]} dự kiến`}
+            type="number"
+            min={0}
+            disabled={!editable}
+            value={draft.staff[position]}
+            onChange={(event) =>
+              update({
+                staff: {
+                  ...draft.staff,
+                  [position]: Math.max(
+                    0,
+                    Math.floor(Number(event.target.value) || 0)
+                  ),
+                },
+              })
+            }
+          />
+        ))}
       </div>
+
+      <div className="l-grid l-grid-2">
+        <TextField
+          id="survey-surcharge"
+          label="Phụ thu thỏa thuận (đ)"
+          type="number"
+          min={0}
+          disabled={!editable}
+          value={draft.surcharge}
+          onChange={(event) => update({ surcharge: event.target.value })}
+        />
+        <TextField
+          id="survey-surcharge-reason"
+          label="Lý do phụ thu"
+          disabled={!editable}
+          value={draft.surchargeReason}
+          onChange={(event) => update({ surchargeReason: event.target.value })}
+        />
+      </div>
+
+      <div className="max-w-105">
+        <MoneyRow
+          label="Phí vận chuyển"
+          value={formatMoney(
+            deliveryFeeFor(km === null || Number.isNaN(km) ? null : km)
+          )}
+        />
+      </div>
+
+      {editable ? (
+        <div className="l-row justify-end">
+          <Button variant="primary" onClick={save}>
+            Lưu khảo sát
+          </Button>
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -145,6 +289,6 @@ function SurveyForMeal({ order }: { order: WorkspaceOrder }) {
 export function SiteSurveyForm({ code }: { code: string }) {
   const order = useWorkspaceOrder(code);
   return order && order.mealDetails.length ? (
-    <SurveyForMeal order={order} />
+    <SurveyForMeal key={order.code} order={order} />
   ) : null;
 }

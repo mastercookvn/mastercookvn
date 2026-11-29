@@ -1,30 +1,44 @@
 "use client";
 
-import { MealPriceBreakdown } from "@/components/ui/MealPriceBreakdown";
-import { useDemoState, type EstimateMeal } from "@/lib/demoStore";
+import { MoneyRow } from "@/components/ui/MoneyRow";
+import { useToday } from "@/hooks/useToday";
+import { formatMoney } from "@/lib/format";
+import { useDemoState, type BookingMeal } from "@/lib/demoStore";
 
 import { estimateMeal } from "@/features/booking/lib/estimate";
+import { mealTitle } from "@/features/booking/lib/mealTitle";
 
-export function OrderSummary({ meal }: { meal: EstimateMeal }) {
+export function OrderSummary({ meals }: { meals: BookingMeal[] }) {
   const dishes = useDemoState((state) => state.dishes);
   const menuSets = useDemoState((state) => state.menuSets);
   const services = useDemoState((state) => state.services);
-  const estimate = estimateMeal(meal, { dishes, menuSets, services });
+  const today = useToday();
+  const estimates = meals.map((meal) =>
+    estimateMeal(meal, { dishes, menuSets, services }, today)
+  );
+  const total = estimates.reduce(
+    (sum, estimate) => sum + (estimate.price?.total ?? 0),
+    0
+  );
 
   return (
     <aside className="card l-stack">
       <h3 className="card-title card-title-flush">Tóm tắt</h3>
-      {estimate.price ? (
-        <MealPriceBreakdown price={estimate.price} />
-      ) : (
-        <ul className="l-stack text-small text-soft gap-1">
-          {estimate.errors.map((error) => (
-            <li key={error}>{error}</li>
-          ))}
-        </ul>
-      )}
+      {estimates.map((estimate, index) => (
+        <MoneyRow
+          key={index}
+          label={mealTitle(meals[index], `Bữa ${index + 1}`)}
+          value={
+            estimate.price
+              ? formatMoney(estimate.price.total)
+              : "Chưa đủ thông tin"
+          }
+        />
+      ))}
+      <MoneyRow label="Tổng" value={formatMoney(total)} total />
       <p className="text-small text-soft">
-        Khách đăng ký sau bằng cùng SĐT sẽ thấy đơn này.
+        Chưa gồm phí vận chuyển, tính sau khi khảo sát. Khách đăng ký sau bằng
+        cùng SĐT sẽ thấy đơn này.
       </p>
     </aside>
   );
