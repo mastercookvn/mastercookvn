@@ -16,6 +16,12 @@
     aspect-ratio: 4 / 3;
     overflow: hidden;
     background: var(--color-blue-50);
+    color: var(--color-primary);
+  }
+
+  .service-card-media:not(:has(img)) {
+    aspect-ratio: auto;
+    height: 96px;
   }
 
   .service-card-body {

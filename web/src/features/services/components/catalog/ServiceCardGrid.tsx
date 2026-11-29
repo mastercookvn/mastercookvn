@@ -15,8 +15,8 @@ export function ServiceCardGrid() {
 
   return (
     <section className="l-grid l-grid-4">
-      {activeServices.map((service) => (
-        <ServiceCard key={service.id} service={service} />
+      {activeServices.map((service, index) => (
+        <ServiceCard key={service.id} service={service} index={index} />
       ))}
     </section>
   );

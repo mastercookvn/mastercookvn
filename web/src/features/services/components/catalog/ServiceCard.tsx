@@ -5,9 +5,20 @@ import type { Service } from "@/models/catalog";
 
 import { ServiceCardMedia } from "./ServiceCardMedia";
 
-export function ServiceCard({ service }: { service: Service }) {
+export function ServiceCard({
+  service,
+  index = 0,
+}: {
+  service: Service;
+  index?: number;
+}) {
   return (
-    <Reveal as="article" variant="up" className="service-card">
+    <Reveal
+      as="article"
+      variant="up"
+      delayMs={index * 80}
+      className="service-card"
+    >
       <ServiceCardMedia service={service} />
       <div className="service-card-body">
         <CardTitle>{service.name}</CardTitle>

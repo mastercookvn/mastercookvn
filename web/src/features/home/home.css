@@ -4,7 +4,6 @@
     background: var(--color-navy-900);
     color: var(--color-surface);
     overflow: hidden;
-    min-height: 640px;
     display: flex;
   }
 
@@ -50,14 +49,14 @@
 
   .hero-inner {
     position: relative;
-    padding-block: var(--space-9);
+    padding-block: var(--space-8);
   }
 
   .hero-copy {
-    max-width: 600px;
+    max-width: 560px;
     display: flex;
     flex-direction: column;
-    gap: var(--space-5);
+    gap: var(--space-4);
   }
 
   .hero .eyebrow,
@@ -102,7 +101,7 @@
   }
 
   .fact {
-    padding: var(--space-5);
+    padding: var(--space-4) var(--space-5);
     border-left: 1px solid var(--color-navy-line);
     display: flex;
     flex-direction: column;
@@ -128,13 +127,13 @@
   }
 
   .band {
-    padding-block: var(--space-9);
+    padding-block: var(--space-8);
   }
 
   .block-inner {
     display: flex;
     flex-direction: column;
-    gap: var(--space-7);
+    gap: var(--space-6);
   }
 
   .block-head {
@@ -166,7 +165,7 @@
   .journey-stage {
     position: sticky;
     top: calc(var(--nav-height) + var(--space-6));
-    height: 560px;
+    height: 440px;
     overflow: hidden;
     border-radius: var(--radius-card);
   }
@@ -210,7 +209,7 @@
   }
 
   .journey-step {
-    min-height: 400px;
+    min-height: 240px;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -342,7 +341,7 @@
 
   .cta-inner {
     position: relative;
-    padding-block: var(--space-9);
+    padding-block: var(--space-8);
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
@@ -390,7 +389,7 @@
     .hero-media {
       position: relative;
       width: 100%;
-      height: 300px;
+      height: 220px;
     }
     .hero-media-clip::after {
       background: linear-gradient(
@@ -426,10 +425,10 @@
       padding-left: 0;
     }
     .band {
-      padding-block: var(--space-8);
+      padding-block: var(--space-7);
     }
     .block-inner {
-      gap: var(--space-6);
+      gap: var(--space-5);
     }
     .journey-grid {
       grid-template-columns: minmax(0, 1fr);
@@ -476,7 +475,7 @@
       padding-left: var(--space-4);
     }
     .cta-inner {
-      padding-block: var(--space-8);
+      padding-block: var(--space-7);
     }
     .cta h2 {
       font-size: var(--text-title);

@@ -12,7 +12,7 @@ Mục tiêu: giao diện sang trọng, thanh lịch của một dịch vụ ti�
 
 - Icon từ thư viện, emoji, hay icon của trình duyệt (mũi tên select, nút tăng giảm số).
 - Gradient tím/xanh, chữ gradient, nền blob mờ, hiệu ứng kính.
-- Bóng cứng, viền đậm, bo góc lớn. Nút bo 2 px, thẻ bo 3 px, không đổ bóng.
+- Bóng cứng, viền đậm, bo góc lớn. Trang khách: nút và ô nhập bo 6 px, thẻ bo 8 px, viền 1 px màu `--color-line`; chỉ thẻ bấm được mới nổi bóng nhẹ `--shadow-raised` khi rê chuột. Thẻ không có ảnh thì không chừa khung ảnh trống.
 - Mascot ngoài logo.
 - Câu chữ nói nấu tại chỗ, nấu tại nhà khách. Mô hình là nấu sẵn tại bếp rồi mang đến.
 - Các mục trong danh sách "Những gì UI không được có" ở mục 1 của prototype.

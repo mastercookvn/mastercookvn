@@ -13,14 +13,27 @@
     border: 1px solid var(--color-line);
     border-radius: var(--radius-card);
     overflow: hidden;
+    transition:
+      border-color var(--duration-fast) var(--ease-in-out-soft),
+      box-shadow var(--duration-fast) var(--ease-in-out-soft),
+      translate var(--duration-fast) var(--ease-out-soft);
   }
 
   .set-card:hover {
     border-color: var(--color-line-strong);
+    box-shadow: var(--shadow-raised);
+
+    @media (prefers-reduced-motion: no-preference) {
+      translate: 0 -2px;
+    }
   }
 
   .set-card .media {
-    aspect-ratio: 5 / 4;
+    aspect-ratio: 3 / 2;
+  }
+
+  .set-card .media:not(:has(img)) {
+    display: none;
   }
 
   .set-card:hover .media img {
@@ -83,7 +96,7 @@
   }
 
   .dish-card .media {
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 3 / 2;
     border-radius: var(--radius-card);
   }
 
@@ -301,6 +314,24 @@
   @media (max-width: 760px) {
     .dish-grid {
       grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-4);
+    }
+
+    .dish-card {
+      display: grid;
+      grid-template-columns: 96px minmax(0, 1fr);
+      gap: var(--space-4);
+      align-items: start;
+      padding-bottom: var(--space-4);
+      border-bottom: 1px solid var(--color-line);
+    }
+
+    .dish-card .media {
+      aspect-ratio: 1;
+    }
+
+    .dish-card-body {
+      padding-top: 0;
     }
 
     .set-card-head {
