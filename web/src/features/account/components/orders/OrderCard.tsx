@@ -16,18 +16,14 @@ export function OrderCard({
       <i style={{ background: order.accent }} />
       <div>
         <div className="l-between">
-          <div className="l-row">
-            <span className="text-code text-body">{order.orderCode}</span>
-            <span className="text-soft text-small">
-              {order.contractNumber ?? "Chưa có hợp đồng"}
-            </span>
-          </div>
+          <span className="text-code text-body">
+            {order.eventType || "Đơn đặt tiệc"}
+          </span>
           {order.badge}
         </div>
         <p className="order-card-title">{order.mealNames.join(" · ")}</p>
         <p className="text-soft text-small">
-          {order.mealNames.length} bữa · {order.dates.join(", ")} ·{" "}
-          {order.eventType}
+          {order.mealNames.length} bữa · {order.dates.join(", ")}
           {order.note ? ` · ${order.note}` : null}
         </p>
         <div className="l-between">

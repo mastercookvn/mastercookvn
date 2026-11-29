@@ -77,9 +77,9 @@ const fromContract = (contract: Contract) => ({
 });
 
 const SETTLEMENT_NOTE = {
-  [SETTLEMENT_STATUS.Draft]: "Đang chờ kế toán quyết toán",
-  [SETTLEMENT_STATUS.Invoiced]: "Có hóa đơn quyết toán cần thanh toán",
-  [SETTLEMENT_STATUS.Paid]: "Đã thanh toán đủ, chờ cơ sở đóng bữa",
+  [SETTLEMENT_STATUS.Draft]: "Đang tính số tiền còn lại",
+  [SETTLEMENT_STATUS.Invoiced]: "Cần thanh toán phần còn lại",
+  [SETTLEMENT_STATUS.Paid]: "Đã thanh toán đủ",
   [SETTLEMENT_STATUS.Closed]: "Đã hoàn tất",
 };
 
@@ -102,7 +102,7 @@ export function useCustomerOrders(): CustomerOrder[] {
         accent: "var(--color-gold)",
         actions: (
           <Link href={href} className={buttonVariants({ variant: "primary" })}>
-            Xem và xác nhận
+            Xem hợp đồng
           </Link>
         ),
       };
@@ -124,7 +124,7 @@ export function useCustomerOrders(): CustomerOrder[] {
               variant: invoiced ? "primary" : "default",
             })}
           >
-            {invoiced ? "Thanh toán hóa đơn" : "Xem hóa đơn"}
+            {invoiced ? "Thanh toán" : "Xem chi tiết"}
           </Link>
         ),
       };
@@ -151,7 +151,7 @@ export function useCustomerOrders(): CustomerOrder[] {
       ...base,
       group: ORDER_GROUP.Open,
       badge,
-      note: `Đã thu ${formatMoney(contract.paid)}`,
+      note: `Đã trả ${formatMoney(contract.paid)}`,
       accent: "var(--color-good)",
       actions: (
         <Link href={href} className={buttonVariants()}>
@@ -181,10 +181,10 @@ export function useCustomerOrders(): CustomerOrder[] {
       ),
       note:
         orderStatuses[order.code] === ORDER_STATUS.Rejected
-          ? `Gửi ngày ${order.submittedAt} · Cơ sở không nhận được đơn này`
+          ? `Gửi ngày ${order.submittedAt} · Rất tiếc, chúng tôi không nhận được tiệc này`
           : orderStatuses[order.code] === ORDER_STATUS.Accepted
-            ? `Gửi ngày ${order.submittedAt} · Đã nhận, chờ cơ sở phát hành hợp đồng`
-            : `Gửi ngày ${order.submittedAt} · Tư vấn sẽ gọi khảo sát rồi lập hợp đồng`,
+            ? `Gửi ngày ${order.submittedAt} · Đã nhận đơn, đang chuẩn bị hợp đồng`
+            : `Gửi ngày ${order.submittedAt} · Chúng tôi sẽ gọi để trao đổi thêm`,
       accent: "var(--color-wait)",
       actions: null,
     })),

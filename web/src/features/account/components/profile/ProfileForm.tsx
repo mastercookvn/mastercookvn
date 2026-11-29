@@ -42,7 +42,7 @@ export function ProfileForm({
         label="Số điện thoại"
         defaultValue={customer.phone}
         readOnly
-        hint="Số điện thoại là định danh hồ sơ và không đổi tại đây."
+        hint="Dùng để đăng nhập, không đổi được."
       />
       <h3 className="card-title card-title-flush mt-2">Đổi mật khẩu</h3>
       <ChangePasswordFields />

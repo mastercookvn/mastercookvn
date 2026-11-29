@@ -90,8 +90,8 @@ export function MealInfoCard({
         />
         <p className="text-small text-soft">
           {meal.format === SERVING_FORMAT.Trays
-            ? "Món nấu sẵn giao tận nơi theo mâm, mỗi mâm là một bàn ăn chuẩn. Đặt từ 1 mâm."
-            : "Khách đến theo từng lượt đãi trên cùng số bàn bố trí, ví dụ 9h–11h, 11h–13h."}
+            ? "Món nấu sẵn, giao tận nơi theo mâm. Mỗi mâm cho một bàn."
+            : "Khách có thể ngồi theo nhiều lượt trên cùng số bàn, ví dụ 9h–11h và 11h–13h."}
         </p>
       </div>
 
@@ -102,7 +102,7 @@ export function MealInfoCard({
           <TextField
             id={`meal-address-${index}`}
             label="Địa chỉ giao"
-            hint={`Giao trong bán kính ${BUSINESS_SETTINGS.serviceRadiusKm} km.`}
+            hint={`Trong phạm vi ${BUSINESS_SETTINGS.serviceRadiusKm} km.`}
             placeholder="Số nhà, đường, phường/quận"
             autoComplete="street-address"
             {...address}
@@ -128,7 +128,7 @@ export function MealInfoCard({
               <TextField
                 id={`meal-address-${index}`}
                 label="Địa chỉ tổ chức"
-                hint={`Phục vụ trong bán kính ${BUSINESS_SETTINGS.serviceRadiusKm} km.`}
+                hint={`Trong phạm vi ${BUSINESS_SETTINGS.serviceRadiusKm} km.`}
                 placeholder="Số nhà, đường, phường/quận"
                 autoComplete="street-address"
                 {...address}
@@ -146,7 +146,7 @@ export function MealInfoCard({
           </div>
 
           <div className="meal-field-group">
-            <h4>Lượt đãi</h4>
+            <h4>Giờ và số bàn</h4>
             <TextField
               id={`meal-guests-${index}`}
               label="Người mỗi bàn"

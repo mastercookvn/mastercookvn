@@ -7,7 +7,7 @@ import { ROUTES } from "@/constants/routes";
 
 import { HeroCinema } from "./HeroCinema";
 
-const TITLE_LINES = ["Nấu sẵn tại bếp,", "trọn vẹn đến", "từng bàn tiệc."];
+const TITLE_LINES = ["Tiệc nấu sẵn,", "phục vụ tận nơi."];
 
 export function HeroSection() {
   return (
@@ -22,7 +22,7 @@ export function HeroSection() {
             delayMs={200}
             className="eyebrow"
           >
-            Tiệc nấu sẵn, giao tận nơi
+            Dịch vụ nấu tiệc
           </Reveal>
           <h1>
             <LineReveal lines={TITLE_LINES} startMs={300} immediate />
@@ -34,9 +34,8 @@ export function HeroSection() {
             delayMs={800}
             className="hero-lead"
           >
-            <span className="font-semibold">MasterCookVN</span> chuẩn bị món tại
-            bếp của cơ sở, rồi mang đến địa điểm của bạn cùng người phục vụ, bàn
-            ghế và dụng cụ. Bạn chỉ việc chọn món và mời khách.
+            Chúng tôi nấu món tại bếp, rồi mang đến địa điểm của bạn cùng nhân
+            viên phục vụ, bàn ghế và dụng cụ.
           </Reveal>
           <Reveal variant="up" immediate delayMs={920} className="l-row gap-5">
             <ButtonLink href={ROUTES.booking} variant="inverse" size="lg">
@@ -53,7 +52,7 @@ export function HeroSection() {
             delayMs={1100}
             className="hero-note"
           >
-            Tính giá không cần đăng nhập và chưa phải cam kết.
+            Xem giá ngay, không cần đăng nhập.
           </Reveal>
         </ScrollParallax>
       </div>

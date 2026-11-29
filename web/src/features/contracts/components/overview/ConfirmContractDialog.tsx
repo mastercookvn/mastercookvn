@@ -52,7 +52,7 @@ export function ConfirmContractDialog({
         confirmedAt: now(),
       },
     });
-    showToast("Đã xác nhận hợp đồng. Bước tiếp theo là đặt cọc.");
+    showToast("Đã đồng ý hợp đồng. Tiếp theo, bạn đặt cọc.");
     onOpenChange(false);
   };
 
@@ -62,36 +62,29 @@ export function ConfirmContractDialog({
         <BaseDialog.Backdrop className="dialog-backdrop" />
         <BaseDialog.Popup className="dialog">
           <BaseDialog.Title className="dialog-title">
-            Xác nhận đồng ý hợp đồng
+            Đồng ý hợp đồng
           </BaseDialog.Title>
           <BaseDialog.Description className="text-small text-soft">
-            Bạn xác nhận bằng tài khoản đang đăng nhập. Hệ thống lưu tài khoản,
-            thời điểm và phiên bản hợp đồng bạn đồng ý.
+            Chúng tôi sẽ ghi lại tài khoản và thời điểm bạn đồng ý.
           </BaseDialog.Description>
           <div className="l-stack gap-1">
             <MoneyRow label="Tài khoản" value={contract.customerName} />
             <MoneyRow label="Số điện thoại" value={contract.customerPhone} />
-            <MoneyRow
-              label="Phiên bản hợp đồng"
-              value={ISSUED_CONTRACT_VERSION}
-            />
           </div>
           <CheckboxLabel
             checked={agreed}
             onChange={(event) => setAgreed(event.target.checked)}
           >
-            Tôi đã đọc và đồng ý nội dung, giá đã chốt, điều khoản cọc và hủy
-            của hợp đồng phiên bản {ISSUED_CONTRACT_VERSION}.
+            Tôi đã đọc và đồng ý với nội dung, giá, điều khoản đặt cọc và hủy
+            của hợp đồng.
           </CheckboxLabel>
           {submitted && !agreed ? (
-            <span className="field-error">
-              Đánh dấu đồng ý với nội dung hợp đồng
-            </span>
+            <span className="field-error">Vui lòng đánh dấu đồng ý</span>
           ) : null}
           <div className="l-row justify-end">
             <BaseDialog.Close className="btn">Để sau</BaseDialog.Close>
             <Button variant="primary" onClick={confirm}>
-              Xác nhận đồng ý
+              Đồng ý
             </Button>
           </div>
         </BaseDialog.Popup>

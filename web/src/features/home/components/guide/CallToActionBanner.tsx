@@ -20,20 +20,20 @@ export function CallToActionBanner() {
       </ScrollParallax>
       <div className="cta-inner">
         <Reveal as="span" variant="fade" className="eyebrow">
-          Bắt đầu
+          Đặt tiệc
         </Reveal>
         <Reveal as="h2" variant="up">
-          Đã có ngày tổ chức? Tính giá trong vài phút.
+          Xem giá cho bữa tiệc của bạn
         </Reveal>
         <Reveal as="p" variant="up" delayMs={120}>
-          Thêm một hoặc nhiều bữa, rồi gửi đơn với chính lựa chọn đó.
+          Chọn ngày, số bàn và món ăn để có giá ngay. Chưa cần đặt cọc.
         </Reveal>
         <Reveal variant="up" delayMs={240}>
           <Link
             href={ROUTES.booking}
             className={buttonVariants({ variant: "inverse", size: "lg" })}
           >
-            Bắt đầu <ArrowIcon size={16} className="btn-arrow" />
+            Tính giá tiệc <ArrowIcon size={16} className="btn-arrow" />
           </Link>
         </Reveal>
       </div>

@@ -18,7 +18,7 @@ export function CountdownBanner({ contract }: { contract: Contract }) {
   if (active) {
     return (
       <Alert tone="good">
-        Hợp đồng đã có hiệu lực. Cơ sở giữ chỗ chính thức cho hai bữa.
+        Hợp đồng đã có hiệu lực. Lịch tiệc của bạn đã được giữ.
       </Alert>
     );
   }
@@ -27,8 +27,8 @@ export function CountdownBanner({ contract }: { contract: Contract }) {
     <Alert tone="wait">
       <ClockIcon size={18} />
       <span>
-        Còn <span className="countdown">23 giờ 30 phút</span> để hoàn tất. Quá
-        hạn thì chỗ được nhả và khoản đã thu được hoàn lại.
+        Còn <span className="countdown">23 giờ 30 phút</span> để đồng ý và đặt
+        cọc. Quá hạn, lịch tiệc bị hủy và tiền đã trả được hoàn lại.
       </span>
     </Alert>
   );

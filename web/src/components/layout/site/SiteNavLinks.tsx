@@ -18,8 +18,8 @@ const ICON_SIZE = 17;
 const LINKS = [
   { href: ROUTES.home, label: "Trang chủ", icon: HomeIcon },
   { href: ROUTES.menu, label: "Thực đơn", icon: MenuIcon },
-  { href: ROUTES.services, label: "Dịch vụ, chính sách", icon: BookIcon },
-  { href: ROUTES.booking, label: "Tính giá, đặt tiệc", icon: CalculatorIcon },
+  { href: ROUTES.services, label: "Dịch vụ", icon: BookIcon },
+  { href: ROUTES.booking, label: "Đặt tiệc", icon: CalculatorIcon },
   { href: ROUTES.lookup, label: "Tra cứu đơn", icon: SearchIcon },
 ];
 

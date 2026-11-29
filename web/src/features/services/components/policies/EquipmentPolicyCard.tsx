@@ -6,12 +6,12 @@ export function EquipmentPolicyCard() {
   return (
     <Card stack>
       <CardTitle className="card-title-flush">
-        <PotIcon size={22} /> Dụng cụ, bồi thường
+        <PotIcon size={22} /> Dụng cụ và bồi thường
       </CardTitle>
       <p className="text-soft">
-        Bàn ghế, bát đũa, ly, nồi lẩu được tính theo số người và bàn bố trí. Sau
-        tiệc, nhân viên đối chiếu dụng cụ. Bồi thường bằng số hư, mất do khách
-        chịu nhân đơn giá đã chốt.
+        Chúng tôi mang bàn ghế, bát đũa, ly, nồi lẩu theo số khách. Sau tiệc,
+        nhân viên kiểm lại dụng cụ. Đồ hư hoặc mất do phía khách được tính theo
+        giá ghi trong hợp đồng.
       </p>
     </Card>
   );

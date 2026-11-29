@@ -68,7 +68,7 @@ export function EstimateMealSummary({
           </div>
         ) : (
           <div>
-            <dt>Lượt đãi</dt>
+            <dt>Giờ và số bàn</dt>
             <dd>
               {meal.waves
                 .map((wave) => `${wave.from}–${wave.to} (${wave.tables} bàn)`)

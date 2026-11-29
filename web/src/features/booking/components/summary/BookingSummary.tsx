@@ -48,8 +48,7 @@ export function BookingSummary({
         value={formatMoney(total * MINIMUM_DEPOSIT_RATE)}
       />
       <p className="text-small text-soft">
-        Số tạm tính, chưa phải cam kết. Giá chỉ chốt khi cơ sở phát hành hợp
-        đồng.
+        Đây là giá dự kiến. Giá chính thức được ghi trong hợp đồng.
       </p>
       {problems.length ? (
         <Alert tone="error">

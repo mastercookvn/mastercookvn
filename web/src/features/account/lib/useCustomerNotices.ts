@@ -43,8 +43,8 @@ export function useCustomerNotices(): CustomerNotice[] {
       tone: compensation > 0 ? "wait" : "info",
       message:
         compensation > 0
-          ? `Biên bản kiểm đếm ${meal.name} (${meal.orderCode}, ${meal.date}) đã chốt: ${damagedOrLost} dụng cụ hư, mất; khách chịu bồi thường ${formatMoney(compensation)}, cộng vào quyết toán bữa. Đại diện ${report.customerName} đã ký xác nhận.`
-          : `Biên bản kiểm đếm ${meal.name} (${meal.orderCode}, ${meal.date}) đã chốt, không phát sinh bồi thường.`,
+          ? `Sau bữa ${meal.name} (${meal.date}), có ${damagedOrLost} dụng cụ bị hư hoặc mất. Phí bồi thường ${formatMoney(compensation)} được cộng vào lần thanh toán cuối.`
+          : `Đã kiểm lại dụng cụ sau bữa ${meal.name} (${meal.date}), không có hư hỏng.`,
       href: ROUTES.account,
       actionLabel: "Xem đơn",
     });
@@ -59,9 +59,9 @@ export function useCustomerNotices(): CustomerNotice[] {
       notices.push({
         id: `settlement-invoice-${contract.number}`,
         tone: "info",
-        message: `Kế toán đã quyết toán đơn ${contract.orderCode} và gửi hóa đơn. Số dư cần thanh toán ${formatMoney(settlement.balance - settlementPaid)}.`,
+        message: `Bữa tiệc đã xong. Bạn còn cần thanh toán ${formatMoney(settlement.balance - settlementPaid)}.`,
         href: `${ROUTES.contract(contract.number)}?tab=invoice`,
-        actionLabel: "Xem hóa đơn và thanh toán",
+        actionLabel: "Xem và thanh toán",
       });
     }
 
@@ -69,9 +69,11 @@ export function useCustomerNotices(): CustomerNotice[] {
       notices.push({
         id: `deposit-${contract.number}`,
         tone: "wait",
-        message: `Hợp đồng ${contract.number} cần xác nhận và cọc trước ${contract.depositDeadline ?? "hạn giữ chỗ"}.`,
+        message: contract.depositDeadline
+          ? `Hợp đồng đã sẵn sàng. Vui lòng đồng ý và đặt cọc trước ${contract.depositDeadline}.`
+          : "Hợp đồng đã sẵn sàng. Vui lòng đồng ý và đặt cọc.",
         href: `${ROUTES.contract(contract.number)}?tab=payment`,
-        actionLabel: "Xác nhận và cọc",
+        actionLabel: "Đồng ý và đặt cọc",
       });
     }
   }

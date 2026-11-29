@@ -2,14 +2,14 @@ import { Reveal } from "@/components/motion/Reveal";
 import { BUSINESS_SETTINGS } from "@/constants/settings";
 
 const FACTS = [
-  ["Từ 10 người", "Mỗi bàn ăn"],
-  ["Từ 6 món", "Tự chọn thực đơn"],
-  ["Nhiều bữa", "Trong một hợp đồng"],
+  ["10 người", "Mỗi bàn"],
+  ["Từ 6 món", "Khi tự chọn món"],
+  ["Nhiều bữa", "Đặt chung một lần"],
   [
     `Cọc từ ${BUSINESS_SETTINGS.minimumDepositRate * 100}%`,
-    `Giữ chỗ trong ${BUSINESS_SETTINGS.holdHours} giờ`,
+    `Trả trong ${BUSINESS_SETTINGS.holdHours} giờ`,
   ],
-  [`Trong ${BUSINESS_SETTINGS.serviceRadiusKm} km`, "Tính từ cơ sở"],
+  [`Trong ${BUSINESS_SETTINGS.serviceRadiusKm} km`, "Phạm vi phục vụ"],
 ];
 
 export function FactsBar() {

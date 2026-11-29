@@ -32,8 +32,7 @@ export function PaymentPanel({ contract }: { contract: Contract }) {
   if (!issued) {
     return (
       <Alert tone="wait">
-        Cơ sở chưa phát hành hợp đồng. Bạn xác nhận và thanh toán cọc được sau
-        khi tư vấn chốt giá, hạn cọc và phát hành.
+        Hợp đồng đang được chuẩn bị. Bạn có thể đặt cọc khi hợp đồng sẵn sàng.
       </Alert>
     );
   }
@@ -41,12 +40,9 @@ export function PaymentPanel({ contract }: { contract: Contract }) {
   if (paidAmount > 0) {
     return (
       <Alert tone="good">
-        Đã nhận {formatMoney(paidAmount)}
-        {paidAmount > deposit
-          ? `, trong đó ${formatMoney(paidAmount - deposit)} vượt mức tối thiểu được ghi là trả trước`
-          : ""}
-        . Phần còn lại {formatMoney(contract.total - paidAmount)} thanh toán khi
-        quyết toán từng bữa.
+        Đã nhận {formatMoney(paidAmount)}. Phần còn lại{" "}
+        {formatMoney(contract.total - paidAmount)} bạn thanh toán sau mỗi bữa
+        tiệc.
       </Alert>
     );
   }
@@ -56,20 +52,20 @@ export function PaymentPanel({ contract }: { contract: Contract }) {
       value: "minimum",
       label: MINIMUM_DEPOSIT_LABEL,
       amount: deposit,
-      hint: "Mức thấp nhất để hợp đồng có hiệu lực.",
+      hint: "Mức cọc ít nhất để hợp đồng có hiệu lực.",
     },
     {
       value: "custom",
-      label: "Trả nhiều hơn mức tối thiểu",
+      label: "Trả nhiều hơn",
       amount: deposit,
       range: { min: deposit, max: contract.total },
-      hint: "Hệ thống tự ghi phần dư là trả trước, trừ dần khi quyết toán.",
+      hint: "Phần trả thêm được trừ vào lần thanh toán cuối.",
     },
     {
       value: "full",
-      label: "Thanh toán toàn bộ hợp đồng",
+      label: "Trả toàn bộ",
       amount: contract.total,
-      hint: "Phần vượt mức cọc là trả trước, được hoàn đủ nếu hủy bữa.",
+      hint: "Nếu hủy bữa, phần trả thêm ngoài tiền cọc được hoàn đủ.",
     },
   ].filter((option) => option.value === "minimum" || deposit < contract.total);
 
@@ -85,14 +81,13 @@ export function PaymentPanel({ contract }: { contract: Contract }) {
         }
       />
       <section className="card l-stack">
-        <h3 className="card-title card-title-flush">Phân bổ theo bữa</h3>
+        <h3 className="card-title card-title-flush">Chia theo từng bữa</h3>
         <AllocationPreview
           contract={contract}
           amount={intent?.amount ?? deposit}
         />
         <p className="text-small text-soft">
-          Tiền được chia theo giá trị từng bữa để tính khi sửa, hủy hoặc quyết
-          toán.
+          Số tiền được chia theo giá trị của từng bữa.
         </p>
       </section>
     </div>

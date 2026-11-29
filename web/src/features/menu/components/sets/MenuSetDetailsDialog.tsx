@@ -29,7 +29,7 @@ export function MenuSetDetailsDialog({
   return (
     <BaseDialog.Root open={open} onOpenChange={setOpen}>
       <BaseDialog.Trigger className="btn btn-text set-card-open">
-        Xem chi tiết {set.dishIds.length} món
+        Xem {set.dishIds.length} món
       </BaseDialog.Trigger>
       <BaseDialog.Portal container={container}>
         <BaseDialog.Backdrop className="dialog-backdrop" />
@@ -40,8 +40,8 @@ export function MenuSetDetailsDialog({
                 {set.name}
               </BaseDialog.Title>
               <BaseDialog.Description className="text-small text-soft">
-                {formatMoney(price)} một bàn 10 người · {set.dishIds.length} món
-                · {set.suitableFor}
+                {formatMoney(price)} / bàn 10 người · {set.dishIds.length} món ·{" "}
+                {set.suitableFor}
               </BaseDialog.Description>
             </div>
             <BaseDialog.Close className="dialog-close" aria-label="Đóng">

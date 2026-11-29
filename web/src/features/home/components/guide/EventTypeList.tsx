@@ -33,7 +33,10 @@ export function EventTypeList() {
   return (
     <section className="band">
       <div className="block-inner">
-        <SectionHeading eyebrow="Loại tiệc" title="Dịp nào cũng lo được" />
+        <SectionHeading
+          eyebrow="Loại tiệc"
+          title="Các loại tiệc chúng tôi nhận"
+        />
         <div className="event-types">
           {eventTypes.map((name, index) => {
             const Icon = EVENT_ICONS[name] ?? FlowerIcon;
@@ -51,8 +54,7 @@ export function EventTypeList() {
           })}
         </div>
         <p className="text-soft">
-          Tiệc diễn ra tại địa điểm do bạn chuẩn bị. Cơ sở không cung cấp mặt
-          bằng.
+          Bạn chuẩn bị địa điểm tổ chức. Chúng tôi không cho thuê mặt bằng.
         </p>
       </div>
     </section>

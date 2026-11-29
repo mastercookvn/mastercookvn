@@ -40,7 +40,7 @@ export function MenuSetDishList({ dishes }: { dishes: readonly Dish[] }) {
                 </span>
                 <span className="set-dish-price">
                   {formatMoney(dish.price)}
-                  <small>/ bàn chuẩn</small>
+                  <small>/ bàn</small>
                 </span>
               </li>
             ))}

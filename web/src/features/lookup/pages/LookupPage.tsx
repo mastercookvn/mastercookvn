@@ -7,11 +7,10 @@ export function LookupPage() {
     <div className="page">
       <div className="l-stack gap-1.5">
         <Reveal as="h1" variant="up" immediate className="h1-page">
-          Tra cứu đơn và hợp đồng
+          Tra cứu đơn
         </Reveal>
         <p className="text-soft">
-          Nhập số điện thoại đã đặt tiệc và mã đơn (DH-…) hoặc số hợp đồng
-          (HD-…) để xem tình trạng.
+          Nhập số điện thoại và mã đơn để xem tình trạng đơn.
         </p>
       </div>
       <OrderLookupForm />

@@ -19,15 +19,15 @@ import { ContractOverviewPanel } from "./ContractOverviewPanel";
 function tabsFor(contract: Contract): TabItem[] {
   const overview = { value: "overview", label: "Tổng quan" };
   if (isAwaitingContract(contract)) {
-    return [overview, { value: "payment", label: "Thanh toán" }];
+    return [overview, { value: "payment", label: "Đặt cọc" }];
   }
   if (isAwaitingSettlement(contract)) {
-    return [overview, { value: "invoice", label: "Hóa đơn quyết toán" }];
+    return [overview, { value: "invoice", label: "Thanh toán" }];
   }
   if (contract.status === CONTRACT_STATUS.Active) {
     return [
       overview,
-      { value: "addendum", label: "Phụ lục" },
+      { value: "addendum", label: "Thay đổi" },
       { value: "cancel", label: "Hủy bữa" },
     ];
   }

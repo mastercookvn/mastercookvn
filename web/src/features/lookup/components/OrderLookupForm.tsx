@@ -32,7 +32,7 @@ const normalizeCode = (code: string) =>
 
 const lookupSchema = z.object({
   phone: phoneSchema,
-  code: requiredTextSchema("mã đơn hoặc số hợp đồng").transform(normalizeCode),
+  code: requiredTextSchema("mã đơn").transform(normalizeCode),
 });
 
 export function OrderLookupForm() {
@@ -73,7 +73,7 @@ export function OrderLookupForm() {
       <form className="card l-stack lookup-form" noValidate onSubmit={lookUp}>
         <TextField
           id="lookup-phone"
-          label="Số điện thoại đặt tiệc"
+          label="Số điện thoại"
           type="tel"
           autoComplete="tel"
           placeholder="09xx xxx xxx"
@@ -83,9 +83,8 @@ export function OrderLookupForm() {
         />
         <TextField
           id="lookup-code"
-          label="Mã đơn hoặc số hợp đồng"
-          placeholder="DH-... hoặc HD-..."
-          hint="Mã có trong tin nhắn Zalo hoặc SMS tư vấn gửi bạn."
+          label="Mã đơn"
+          hint="Có trong tin nhắn chúng tôi gửi bạn."
           {...register("code")}
           error={errors.code?.message}
         />
@@ -97,8 +96,8 @@ export function OrderLookupForm() {
       <div className="l-stack" aria-live="polite">
         {result?.kind === "missing" ? (
           <Alert tone="error">
-            Không tìm thấy đơn với số điện thoại và mã này. Kiểm tra lại mã,
-            hoặc gọi tư vấn để được hỗ trợ.
+            Không tìm thấy đơn. Hãy kiểm tra lại, hoặc gọi cho chúng tôi để được
+            hỗ trợ.
           </Alert>
         ) : null}
         {result?.kind === "found" ? (
@@ -110,26 +109,20 @@ export function OrderLookupForm() {
                   href={detailHref(result.order, result.phone)}
                   variant="primary"
                 >
-                  {result.order.contractNumber
-                    ? "Đăng nhập để xem hợp đồng"
-                    : "Đăng nhập để theo dõi"}
+                  Đăng nhập để xem chi tiết
                 </ButtonLink>
               }
             />
             <p className="text-small text-soft">
-              Xem chi tiết, xác nhận hợp đồng và thanh toán cần đăng nhập bằng
-              số điện thoại này để bảo vệ thông tin của bạn.
+              Đăng nhập bằng số điện thoại này để xem chi tiết và thanh toán.
             </p>
           </>
         ) : null}
         {result === null ? (
           <div className="lookup-hint">
             <b>Đã có tài khoản?</b>
-            <p>
-              Mọi đơn đặt bằng số của bạn, kể cả đơn tư vấn đặt hộ, nằm trong Hồ
-              sơ của tôi.
-            </p>
-            <ButtonLink href={ROUTES.account}>Mở Hồ sơ của tôi</ButtonLink>
+            <p>Tất cả đơn đặt bằng số của bạn đều có trong trang tài khoản.</p>
+            <ButtonLink href={ROUTES.account}>Xem đơn của tôi</ButtonLink>
           </div>
         ) : null}
       </div>

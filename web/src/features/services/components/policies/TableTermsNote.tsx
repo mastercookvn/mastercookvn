@@ -4,9 +4,9 @@ import { servingStaffNeeded } from "@/lib/pricing";
 export function TableTermsNote() {
   return (
     <Alert tone="info">
-      Số bàn ăn là căn cứ tính tiền món, số bàn bố trí là số bàn đặt cùng lúc.
-      Ví dụ 30 bàn ăn trên 10 bàn bố trí phục vụ cuốn chiếu cần khoảng{" "}
-      {servingStaffNeeded(10)} người phục vụ.
+      Giá món tính theo số bàn ăn. Nếu khách ngồi theo nhiều lượt, bạn chỉ cần
+      bày ít bàn hơn. Ví dụ 30 bàn ăn chia 3 lượt chỉ cần bày 10 bàn và khoảng{" "}
+      {servingStaffNeeded(10)} nhân viên phục vụ.
     </Alert>
   );
 }

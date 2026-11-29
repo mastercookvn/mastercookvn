@@ -100,9 +100,7 @@ export function PaymentCheckout({
     return (
       <section className="card l-stack">
         <h3 className="card-title card-title-flush">
-          {options.length > 1
-            ? "Chọn số tiền thanh toán"
-            : "Số tiền thanh toán"}
+          {options.length > 1 ? "Chọn số tiền" : "Số tiền cần trả"}
         </h3>
         <div className="pay-options" role="radiogroup">
           {options.map((option) => (
@@ -125,7 +123,7 @@ export function PaymentCheckout({
         {chosen.range ? (
           <TextField
             id={`${key}-custom-amount`}
-            label="Số tiền bạn muốn trả (đ)"
+            label="Số tiền (đ)"
             inputMode="numeric"
             placeholder={formatNumber(chosen.range.min)}
             value={customText}
@@ -137,12 +135,11 @@ export function PaymentCheckout({
               )
             }
             error={customText === "" ? null : rangeError}
-            hint={`Từ ${formatMoney(chosen.range.min)} đến ${formatMoney(chosen.range.max)}. Phần trên mức tối thiểu được tính là trả trước.`}
+            hint={`Từ ${formatMoney(chosen.range.min)} đến ${formatMoney(chosen.range.max)}. Phần trả thêm được trừ vào lần thanh toán cuối.`}
           />
         ) : null}
         <p className="text-small text-soft">
-          Số tiền được lưu lại trong đơn để bạn xem lại bất cứ lúc nào. Mã QR
-          chỉ tạo khi bạn bấm Thanh toán.
+          Lưu số tiền trước, sau đó bấm Thanh toán để hiện mã QR.
         </p>
         <div className="l-row justify-end">
           <Button
@@ -159,7 +156,7 @@ export function PaymentCheckout({
               showToast(`Đã lưu: bạn cần trả ${formatMoney(amountToPay)}`);
             }}
           >
-            Lưu số tiền cần trả
+            Lưu số tiền
           </Button>
         </div>
       </section>
@@ -219,18 +216,16 @@ export function PaymentCheckout({
             </>
           ) : (
             <Alert tone="error" className="w-full text-left">
-              Cơ sở chưa cấu hình tài khoản nhận tiền nên chưa tạo được mã QR.
-              Vui lòng liên hệ tư vấn hoặc kế toán.
+              Chưa tạo được mã QR. Vui lòng gọi cho chúng tôi để được hỗ trợ.
             </Alert>
           )}
           <span className="text-small text-soft">
-            Quét bằng ứng dụng ngân hàng. Số tiền và nội dung đã điền sẵn, vui
-            lòng không sửa. Mã hết hạn sau{" "}
+            Quét bằng ứng dụng ngân hàng, giữ nguyên số tiền và nội dung. Mã hết
+            hạn sau{" "}
             <b className="countdown">{formatRemaining(qrExpiresAt - now)}</b>.
           </span>
           <Alert tone="info" className="w-full text-left">
-            Trang tự cập nhật khi nhận kết quả từ dịch vụ thanh toán, không cần
-            bấm báo đã trả.
+            Trang sẽ tự cập nhật khi chúng tôi nhận được tiền.
           </Alert>
           <div className="l-row justify-center">
             <Button onClick={() => setQrHidden(true)}>Ẩn mã QR</Button>
@@ -245,7 +240,7 @@ export function PaymentCheckout({
                 showToast("Đã nhận thanh toán thành công");
               }}
             >
-              Giả lập: dịch vụ báo thành công
+              Thử nghiệm: báo đã nhận tiền
             </Button>
           </div>
         </div>
@@ -254,8 +249,8 @@ export function PaymentCheckout({
           {qrExpired ? (
             <Alert tone="wait">
               Mã QR đã hết hạn sau {BUSINESS_SETTINGS.qrValidityMinutes} phút.
-              Nếu chưa chuyển khoản, bấm Tạo mã QR mới. Nếu đã chuyển theo mã
-              cũ, đừng chuyển lại, kế toán sẽ đối soát.
+              Nếu chưa chuyển tiền, hãy tạo mã mới. Nếu đã chuyển, đừng chuyển
+              lại, chúng tôi sẽ kiểm tra giúp bạn.
             </Alert>
           ) : null}
           <div className="l-between">
@@ -265,7 +260,7 @@ export function PaymentCheckout({
                 onClick={() => {
                   removeIntent(key);
                   showToast(
-                    "Đã hủy số tiền đã lưu, bạn có thể chọn lại",
+                    "Đã bỏ số tiền đã lưu, bạn có thể chọn lại",
                     "info"
                   );
                 }}

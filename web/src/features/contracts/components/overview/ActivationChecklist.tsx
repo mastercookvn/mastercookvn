@@ -23,54 +23,54 @@ export function ActivationChecklist({ contract }: { contract: Contract }) {
   if (!issued) {
     return (
       <Alert tone="wait">
-        Cơ sở chưa phát hành hợp đồng. Bạn xác nhận và thanh toán cọc được sau
-        khi tư vấn chốt giá, hạn cọc và phát hành.
+        Hợp đồng đang được chuẩn bị. Bạn có thể đồng ý và đặt cọc khi hợp đồng
+        sẵn sàng.
       </Alert>
     );
   }
 
   return (
     <div className="card l-stack">
-      <h3 className="card-title card-title-flush">Cần hoàn tất cả hai việc</h3>
+      <h3 className="card-title card-title-flush">Để hợp đồng có hiệu lực</h3>
       <div className="l-between">
         {confirmed ? (
           <Badge tone="good">
             {confirmation
-              ? `Đã xác nhận online lúc ${confirmation.confirmedAt}`
-              : "Đã xác nhận"}
+              ? `Đã đồng ý lúc ${confirmation.confirmedAt}`
+              : "Đã đồng ý"}
           </Badge>
         ) : (
           <>
-            <Badge tone="wait">Chưa xác nhận</Badge>
+            <Badge tone="wait">Chưa đồng ý</Badge>
             <Button
               variant="primary"
               size="sm"
               onClick={() => setDialogOpen(true)}
             >
-              Xác nhận hợp đồng
+              Đồng ý hợp đồng
             </Button>
           </>
         )}
       </div>
       <div className="l-between">
         {deposited ? (
-          <Badge tone="good">Đủ cọc</Badge>
+          <Badge tone="good">Đã đặt cọc</Badge>
         ) : (
           <>
-            <Badge tone="wait">Chưa cọc</Badge>
+            <Badge tone="wait">Chưa đặt cọc</Badge>
             <Button
               variant="inverse"
               size="sm"
               onClick={() => setTab("payment")}
             >
-              Thanh toán cọc
+              Đặt cọc
             </Button>
           </>
         )}
       </div>
       <p className="text-small text-soft">
-        Làm việc nào trước cũng được. Có thể ký giấy tại quầy thay vì xác nhận
-        online.
+        Làm việc nào trước cũng được. Bạn cũng có thể ký hợp đồng giấy tại quầy
+        của chúng tôi.
       </p>
       <ConfirmContractDialog
         contract={contract}

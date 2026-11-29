@@ -24,7 +24,7 @@ const INITIAL: ResetPasswordState = { step: "details" };
 
 const STEPS = [
   { title: "Số điện thoại", hint: "Số bạn dùng để đăng nhập" },
-  { title: "Mã SMS và mật khẩu mới", hint: "Xác thực rồi đặt lại" },
+  { title: "Mật khẩu mới", hint: "Nhập mã SMS và mật khẩu mới" },
   { title: "Đăng nhập lại", hint: "Dùng mật khẩu mới" },
 ] as const;
 
@@ -66,7 +66,7 @@ export function ForgotPasswordForm({
       <div className="l-stack gap-1">
         <h2 className="auth-title">Đặt lại mật khẩu</h2>
         <p className="text-small text-soft">
-          Nếu số đã có tài khoản, chúng tôi gửi mã xác nhận qua SMS.
+          Chúng tôi sẽ gửi mã xác nhận qua SMS tới số của bạn.
         </p>
       </div>
       <AuthSteps

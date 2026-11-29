@@ -23,8 +23,7 @@ export function MenuTabs() {
               <DishGrid />
             </Suspense>
             <Alert tone="info">
-              Tự chọn món cần ít nhất 6 món đang phục vụ. Bạn chọn món ở bước
-              tính giá.
+              Muốn tự chọn món? Chọn ít nhất 6 món khi đặt tiệc.
             </Alert>
           </>
         ),

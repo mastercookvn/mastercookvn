@@ -7,8 +7,7 @@ export function ServicesHeader() {
         Dịch vụ và chính sách
       </Reveal>
       <p className="text-soft">
-        Mọi đơn giá và điều khoản được chốt trong hợp đồng trước khi bạn xác
-        nhận.
+        Giá và điều khoản được ghi rõ trong hợp đồng trước khi bạn đồng ý.
       </p>
     </div>
   );

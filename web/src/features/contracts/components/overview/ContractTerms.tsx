@@ -7,15 +7,15 @@ export function ContractTerms() {
       <CardTitle className="card-title-flush">Điều khoản chính</CardTitle>
       <ul className="text-small text-soft list-disc pl-[18px]">
         <li>
-          Đổi món khi còn ít nhất 5 ngày, đổi số bàn khi còn ít nhất 3 ngày,
-          không dời ngày.
+          Đổi món trước ít nhất 5 ngày, thêm bớt bàn trước ít nhất 3 ngày. Không
+          đổi ngày tiệc.
         </li>
         <li>
-          Hoàn cọc khi hủy: từ 30 ngày 100%, 15 đến dưới 30 ngày 50%, dưới 15
-          ngày 0%.
+          Hủy trước ít nhất 30 ngày được hoàn 100% tiền cọc, trước 15 đến 29
+          ngày hoàn 50%, trước dưới 15 ngày không hoàn cọc.
         </li>
-        <li>Bồi thường dụng cụ theo đơn giá chốt trong hợp đồng.</li>
-        <li>Khách chuẩn bị mặt bằng và điều kiện phục vụ theo khảo sát.</li>
+        <li>Dụng cụ hư hoặc mất được tính theo giá ghi trong hợp đồng.</li>
+        <li>Bạn chuẩn bị địa điểm, điện và nước như đã trao đổi.</li>
       </ul>
     </Card>
   );

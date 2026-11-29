@@ -22,15 +22,13 @@ export function AddendumConfirmationPanel({
   const showToast = useToast();
 
   if (!addendum) {
-    return <EmptyState>Không có phụ lục nào chờ bạn xác nhận.</EmptyState>;
+    return <EmptyState>Không có thay đổi nào cần bạn đồng ý.</EmptyState>;
   }
 
   return (
     <div className="l-stack">
       <div className="l-between">
-        <h3 className="text-body-lg font-semibold">
-          Phụ lục {addendum.number}
-        </h3>
+        <h3 className="text-body-lg font-semibold">Thay đổi bữa tiệc</h3>
         <StatusBadge
           domain="addendum"
           status={
@@ -44,18 +42,18 @@ export function AddendumConfirmationPanel({
       <div className="card l-stack max-w-[520px]">
         <MoneyRow label="Chênh lệch" value={formatMoney(addendum.difference)} />
         <MoneyRow
-          label="Cọc bổ sung (50% phần tăng, vì tăng trên 3 bàn)"
+          label="Cần cọc thêm"
           value={formatMoney(addendum.extraDeposit)}
           total
         />
         <p className="text-small text-soft">
-          Bữa chỉ cập nhật sau khi bạn xác nhận và đã đủ cọc bổ sung. Muốn đổi
-          thêm, hãy gọi tư vấn để lập phụ lục mới.
+          Thay đổi được áp dụng sau khi bạn đồng ý và cọc thêm (nếu có). Muốn
+          đổi thêm, hãy gọi cho chúng tôi.
         </p>
         {confirmed ? (
           <>
             <Alert tone="wait">
-              Đã xác nhận phụ lục. Cần thanh toán cọc bổ sung để áp dụng.
+              Bạn đã đồng ý. Hãy cọc thêm để áp dụng thay đổi.
             </Alert>
             <Button
               variant="inverse"
@@ -65,7 +63,7 @@ export function AddendumConfirmationPanel({
                 )
               }
             >
-              Thanh toán cọc bổ sung
+              Cọc thêm
             </Button>
           </>
         ) : (
@@ -74,7 +72,7 @@ export function AddendumConfirmationPanel({
               variant="primary"
               onClick={() => updateDemoState({ addendumConfirmed: true })}
             >
-              Đồng ý phụ lục
+              Đồng ý thay đổi
             </Button>
           </div>
         )}

@@ -20,8 +20,8 @@ export function MenuSetSelect({
     .filter((set) => set.active !== false || set.id === value)
     .map((set) => ({
       value: set.id,
-      label: `${set.name} · ${formatMoney(menuSetPriceFrom(set, dishes))}/bàn chuẩn${
-        set.active === false ? " (đã ngưng)" : ""
+      label: `${set.name} · ${formatMoney(menuSetPriceFrom(set, dishes))}/bàn${
+        set.active === false ? " (tạm ngưng)" : ""
       }`,
     }));
 

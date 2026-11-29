@@ -39,7 +39,7 @@ export function MenuSetCard({
         <h3>{set.name}</h3>
         <div className="set-card-price">{formatMoney(price)}</div>
         <small>
-          một bàn 10 người · {set.dishIds.length} món · {set.suitableFor}
+          Bàn 10 người · {set.dishIds.length} món · {set.suitableFor}
         </small>
       </Reveal>
       <Reveal

@@ -17,7 +17,7 @@ export function ChooseSetButton({ setId }: { setId: string }) {
         router.push(ROUTES.booking);
       }}
     >
-      Tính giá với set này <ArrowIcon size={16} className="btn-arrow" />
+      Chọn set này <ArrowIcon size={16} className="btn-arrow" />
     </Button>
   );
 }

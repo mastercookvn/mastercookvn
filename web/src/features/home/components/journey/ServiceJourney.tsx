@@ -9,10 +9,10 @@ export function ServiceJourney() {
         <div className="block-head">
           <div>
             <Reveal as="span" variant="fade" className="eyebrow">
-              Cách chúng tôi phục vụ
+              Cách phục vụ
             </Reveal>
             <Reveal as="h2" variant="up" className="h2-section text-surface">
-              Món nấu trước ở bếp, tiệc được lo trọn tại nơi bạn chọn
+              Từ bếp đến bàn tiệc của bạn
             </Reveal>
           </div>
         </div>

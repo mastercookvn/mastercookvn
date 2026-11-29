@@ -24,10 +24,11 @@ export function ContractHeader({ contract }: { contract: Contract }) {
     <div className="l-between">
       <div className="l-stack gap-1">
         <Reveal as="h1" variant="up" immediate className="h1-page">
-          Hợp đồng {contract.number}
+          Hợp đồng tiệc
         </Reveal>
         <p className="l-row text-soft gap-2">
-          Đơn {contract.orderCode} · Phiên bản 1
+          {contract.meals.length} bữa ·{" "}
+          {contract.meals.map((meal) => meal.date).join(", ")}
           <StatusBadge domain="contract" status={status} />
         </p>
       </div>

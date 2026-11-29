@@ -81,7 +81,7 @@ export function mealMenuErrors(
     const set = catalog.menuSets.find((item) => item.id === meal.setId);
     if (!set) return ["Chọn một set thực đơn."];
     return set.active === false
-      ? [`${set.name} đã ngưng phục vụ, hãy chọn set khác.`]
+      ? [`${set.name} đang tạm ngưng, hãy chọn set khác.`]
       : [];
   }
 
@@ -91,13 +91,13 @@ export function mealMenuErrors(
   );
   if (stopped.length) {
     errors.push(
-      `Đã ngưng phục vụ: ${stopped.map((dish) => dish.name).join(", ")}. Bỏ các món này rồi chọn món khác.`
+      `Món tạm ngưng: ${stopped.map((dish) => dish.name).join(", ")}. Hãy bỏ các món này và chọn món khác.`
     );
   }
   const served = meal.dishIds.length - stopped.length;
   if (served < MIN_CUSTOM_DISHES) {
     errors.push(
-      `Tự chọn cần ít nhất ${MIN_CUSTOM_DISHES} món đang phục vụ, bạn đang có ${served} món.`
+      `Cần chọn ít nhất ${MIN_CUSTOM_DISHES} món, bạn đang có ${served} món.`
     );
   }
   return errors;

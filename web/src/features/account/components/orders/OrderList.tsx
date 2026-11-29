@@ -44,8 +44,8 @@ export function OrderList() {
           <input
             className="input"
             type="search"
-            aria-label="Tra cứu đơn và hợp đồng"
-            placeholder="Mã đơn, số hợp đồng, tên bữa hoặc ngày, ví dụ DH-..."
+            aria-label="Tìm đơn"
+            placeholder="Tìm theo tên bữa hoặc ngày tiệc"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />

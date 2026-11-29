@@ -55,14 +55,13 @@ export function CancelMealPanel({ contract }: { contract: Contract }) {
         <TextareaField id="cancel-reason" label="Lý do hủy" />
       </section>
       <section className="card l-stack">
-        <h3 className="card-title card-title-flush">Kết quả nếu hủy lúc này</h3>
+        <h3 className="card-title card-title-flush">Nếu hủy bây giờ</h3>
         <RefundPreview result={result} paid={paidForMeal(contract, meal)} />
         <Alert tone="wait">
-          Hủy xong không khôi phục được. Việc hoàn tiền do kế toán thực hiện
-          sau.
+          Đã hủy thì không khôi phục được. Tiền hoàn sẽ được chuyển cho bạn sau.
         </Alert>
         <Button variant="danger" onClick={() => setDialogOpen(true)}>
-          Xác nhận hủy bữa này
+          Hủy bữa này
         </Button>
       </section>
       <ConfirmCancelDialog

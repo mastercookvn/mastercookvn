@@ -21,9 +21,9 @@ type RegisterField = "name" | "phone" | "password" | "confirmPassword";
 const INITIAL: RegisterState = { step: "details" };
 
 const STEPS = [
-  { title: "Thông tin", hint: "Họ tên, SĐT, mật khẩu" },
-  { title: "Xác thực SĐT", hint: "Nhập mã SMS gửi tới số của bạn" },
-  { title: "Hoàn tất", hint: "Thấy ngay đơn đặt bằng SĐT này" },
+  { title: "Thông tin", hint: "Họ tên, số điện thoại, mật khẩu" },
+  { title: "Xác nhận số", hint: "Nhập mã SMS gửi tới số của bạn" },
+  { title: "Hoàn tất", hint: "Xem được các đơn đã đặt" },
 ] as const;
 
 export function RegisterForm() {
@@ -84,7 +84,7 @@ export function RegisterForm() {
           inputMode="tel"
           autoComplete="tel"
           placeholder="0903 123 456"
-          hint="Số này là tên đăng nhập. Chúng tôi gửi mã SMS để chắc chắn số là của bạn."
+          hint="Dùng để đăng nhập. Chúng tôi sẽ gửi mã SMS để xác nhận."
           {...bind("phone")}
         />
         <PasswordField

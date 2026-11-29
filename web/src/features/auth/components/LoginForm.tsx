@@ -78,7 +78,6 @@ export function LoginForm() {
         {...register("phone")}
         value={values.phone}
         error={errors.phone?.message ?? state.fieldErrors?.phone}
-        hint="Khách dùng số đã xác thực. Nhân viên dùng số do quản lý cấp."
       />
       <PasswordField
         id="login-password"
@@ -103,7 +102,7 @@ export function LoginForm() {
       <p className="text-small text-soft">
         Chưa có tài khoản?{" "}
         <a href="?tab=register" className="underline">
-          Tạo tài khoản bằng số điện thoại
+          Tạo tài khoản
         </a>
       </p>
     </form>

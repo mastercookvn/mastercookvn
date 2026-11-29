@@ -12,12 +12,12 @@ export function FeaturedMenuSets() {
     <section className="band">
       <div className="block-inner">
         <SectionHeading
-          eyebrow="Thực đơn chọn sẵn"
-          title="Ba set cho những dịp quen thuộc"
+          eyebrow="Thực đơn"
+          title="Set thực đơn có sẵn"
           action={
             <Reveal variant="fade">
               <Link href={ROUTES.menu} className={buttonVariants()}>
-                Xem tất cả món <ArrowIcon size={16} className="btn-arrow" />
+                Xem thực đơn <ArrowIcon size={16} className="btn-arrow" />
               </Link>
             </Reveal>
           }

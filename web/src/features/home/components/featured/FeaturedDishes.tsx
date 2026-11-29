@@ -18,7 +18,7 @@ export function FeaturedDishes() {
   return (
     <section className="band">
       <div className="block-inner">
-        <SectionHeading eyebrow="Món nổi bật" title="Trên bàn tiệc của bạn" />
+        <SectionHeading eyebrow="Thực đơn" title="Một số món ăn" />
         <div className="dish-grid">
           {featured.map((dish, index) => (
             <DishCard key={dish.id} dish={dish} index={index} />

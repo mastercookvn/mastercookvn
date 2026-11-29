@@ -9,7 +9,7 @@ export async function BookingPage() {
   return (
     <div className="page">
       <Reveal as="h1" variant="up" immediate className="h1-page">
-        Tính giá và đặt tiệc
+        Đặt tiệc
       </Reveal>
       <BookingFlow
         customer={

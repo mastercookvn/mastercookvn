@@ -27,7 +27,7 @@ export function ConfirmCancelDialog({
       onConfirm={() => updateDemoState({ mealCancelled: true })}
     >
       <p className="text-soft">
-        Bạn sẽ được hoàn {formatMoney(result.refund)}. Cơ sở giữ lại{" "}
+        Bạn sẽ được hoàn {formatMoney(result.refund)}. Số tiền không được hoàn:{" "}
         {formatMoney(result.retained)}.
       </p>
     </Dialog>

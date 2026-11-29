@@ -25,7 +25,7 @@ export function DishCard({ dish, index = 0 }: { dish: Dish; index?: number }) {
         <h4>{dish.name}</h4>
         <p className="text-soft text-small flex-1">{dish.description}</p>
         <span className="price">
-          {formatMoney(dish.price)} <small>/ bàn chuẩn</small>
+          {formatMoney(dish.price)} <small>/ bàn</small>
         </span>
       </Reveal>
     </article>

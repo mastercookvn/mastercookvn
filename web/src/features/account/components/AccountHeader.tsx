@@ -8,7 +8,7 @@ export function AccountHeader({
   return (
     <div className="l-stack gap-1">
       <Reveal as="h1" variant="up" immediate className="h1-page">
-        Hồ sơ của tôi
+        Tài khoản của tôi
       </Reveal>
       <p className="text-soft">
         {customer.name} · {customer.phone}

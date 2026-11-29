@@ -12,7 +12,7 @@ export function AllocationPreview({
 }) {
   return (
     <DataTable
-      columns={["Bữa", num("Giá trị"), num("Phân bổ dự kiến")]}
+      columns={["Bữa", num("Giá trị"), num("Số tiền")]}
       rows={contract.meals.map((meal, index) => [
         `Bữa ${index + 1}, ${meal.date}`,
         formatMoney(meal.price.total),

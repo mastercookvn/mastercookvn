@@ -131,7 +131,7 @@ describe("booking estimate", () => {
 
     expect(
       mealMenuErrors(meal({ mode: MENU_MODE.Set, setId: "sumvay" }), stopped)
-    ).toEqual(["Set Sum Vầy đã ngưng phục vụ, hãy chọn set khác."]);
+    ).toEqual(["Set Sum Vầy đang tạm ngưng, hãy chọn set khác."]);
   });
 
   it("does not count stopped dishes toward the six-dish minimum", () => {

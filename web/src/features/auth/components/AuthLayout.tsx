@@ -26,24 +26,24 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           <ol className="auth-flow">
             <li>
               <PhoneIcon size={18} />
-              Số điện thoại là tên đăng nhập, mỗi số một người.
+              Đăng nhập bằng số điện thoại.
             </li>
             <li>
               <ShieldIcon size={18} />
-              Tài khoản mới xác thực số qua mã SMS trước khi dùng.
+              Tài khoản mới cần xác nhận số qua mã SMS.
             </li>
             <li>
               <LockIcon size={18} />
-              Quên mật khẩu thì xác thực lại số bằng mã SMS để đặt mật khẩu mới.
+              Quên mật khẩu? Xác nhận lại số qua SMS để đặt mật khẩu mới.
             </li>
             <li>
               <ClipboardIcon size={18} />
-              Đơn nhân viên đặt hộ bằng cùng số sẽ tự hiện trong tài khoản.
+              Đơn chúng tôi đặt giúp bạn sẽ tự hiện trong tài khoản.
             </li>
           </ol>
         </Reveal>
         <Reveal as="p" variant="up" delayMs={640}>
-          Nhân viên dùng chung trang này và được chuyển tới trang quản lý.
+          Nhân viên cũng đăng nhập tại đây.
         </Reveal>
       </div>
       <div className="auth-form">{children}</div>

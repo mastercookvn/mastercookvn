@@ -16,7 +16,7 @@ export function ContractTotals({
       {deposit ? (
         <MoneyRow label={deposit.label} value={formatMoney(deposit.amount)} />
       ) : null}
-      <MoneyRow label="Đã thu" value={formatMoney(paid)} />
+      <MoneyRow label="Đã trả" value={formatMoney(paid)} />
       <MoneyRow label="Còn lại" value={formatMoney(total - paid)} />
     </div>
   );

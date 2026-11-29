@@ -15,15 +15,11 @@ export function RefundPreview({
   return (
     <>
       <MoneyRow
-        label={compact ? "Đã thu phân bổ" : "Đã thu phân bổ cho bữa"}
+        label={compact ? "Đã thu phân bổ" : "Bạn đã trả cho bữa này"}
         value={formatMoney(paid)}
       />
       <MoneyRow
-        label={
-          compact
-            ? "Căn cứ cọc"
-            : "Căn cứ cọc (nhỏ hơn giữa 50% giá trị bữa và tiền đã thu)"
-        }
+        label={compact ? "Căn cứ cọc" : "Tiền cọc của bữa"}
         value={formatMoney(result.basis)}
       />
       <MoneyRow
@@ -31,16 +27,16 @@ export function RefundPreview({
         value={formatMoney(result.basis * result.rate)}
       />
       <MoneyRow
-        label={compact ? "Trả trước vượt" : "Trả trước vượt cọc, hoàn đủ"}
+        label={compact ? "Trả trước vượt" : "Tiền trả thêm, hoàn đủ"}
         value={formatMoney(result.prepaidExcess)}
       />
       <MoneyRow
-        label={compact ? "Phải hoàn" : "Tiền được hoàn"}
+        label={compact ? "Phải hoàn" : "Bạn được hoàn"}
         value={formatMoney(result.refund)}
         total
       />
       <MoneyRow
-        label={compact ? "Giữ lại" : "Cơ sở giữ lại"}
+        label={compact ? "Giữ lại" : "Không được hoàn"}
         value={formatMoney(result.retained)}
       />
     </>

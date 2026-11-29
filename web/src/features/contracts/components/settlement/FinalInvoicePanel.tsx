@@ -26,8 +26,8 @@ export function FinalInvoicePanel({ contract }: { contract: Contract }) {
       <EmptyState>
         <ClockIcon size={26} />
         <p className="text-soft">
-          Kế toán đang quyết toán bữa sau khi kiểm đếm dụng cụ. Khi hóa đơn sẵn
-          sàng, bạn nhận thông báo ở trang tài khoản và thanh toán tại đây.
+          Chúng tôi đang tính số tiền còn lại của bữa tiệc. Khi xong, bạn sẽ
+          nhận thông báo và thanh toán tại đây.
         </p>
       </EmptyState>
     );
@@ -38,7 +38,7 @@ export function FinalInvoicePanel({ contract }: { contract: Contract }) {
       <section className="card l-stack">
         <div className="l-between">
           <div className="l-stack gap-0.5">
-            <h3 className="card-title card-title-flush">Hóa đơn quyết toán</h3>
+            <h3 className="card-title card-title-flush">Chi tiết thanh toán</h3>
             <span className="text-small text-soft">
               {contract.customerName} · {settlement.mealName} ·{" "}
               {settlement.mealDate}
@@ -67,9 +67,9 @@ export function FinalInvoicePanel({ contract }: { contract: Contract }) {
             options={[
               {
                 value: "balance",
-                label: "Số dư theo hóa đơn quyết toán",
+                label: "Số tiền còn lại",
                 amount: balance,
-                hint: "Không trả góp, không ghi nợ. Thanh toán đủ để cơ sở đóng bữa.",
+                hint: "Vui lòng thanh toán đủ một lần.",
               },
             ]}
             onPaid={(paid) =>
@@ -84,7 +84,7 @@ export function FinalInvoicePanel({ contract }: { contract: Contract }) {
       ) : (
         <Alert tone="good" className="self-start">
           Bạn đã thanh toán đủ {formatMoney(settlement.settlementTotal)} cho bữa
-          này. Cảm ơn bạn đã tin dùng MasterCook.
+          này. Cảm ơn bạn!
         </Alert>
       )}
     </div>

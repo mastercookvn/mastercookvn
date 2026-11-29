@@ -47,8 +47,8 @@ export function ContactStep({
       <h3 className="card-title card-title-flush">Thông tin người đặt</h3>
       <p className="text-small text-soft">
         {signedIn
-          ? "Lấy từ tài khoản đăng nhập. Tư vấn gọi số này để hẹn khảo sát."
-          : "Khi gửi đơn, bạn đăng nhập bằng chính số điện thoại này để theo dõi đơn."}
+          ? "Lấy từ tài khoản của bạn. Chúng tôi sẽ gọi số này để trao đổi."
+          : "Khi gửi đơn, bạn đăng nhập bằng số này để theo dõi đơn."}
       </p>
       <div className="l-grid l-grid-2">
         <TextField
@@ -78,8 +78,8 @@ export function ContactStep({
       </div>
       <TextareaField
         id="contact-note"
-        label="Ghi chú cho tư vấn"
-        placeholder="Ví dụ: gọi sau 18 giờ, nhà trong hẻm xe tải nhỏ vào được"
+        label="Ghi chú"
+        placeholder="Ví dụ: gọi sau 18 giờ, hẻm xe tải nhỏ vào được"
         {...register("note", {
           onChange: (event) => update({ note: event.target.value }),
         })}

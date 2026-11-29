@@ -38,7 +38,8 @@ export function ReviewForm() {
     >
       <h3 className="card-title card-title-flush">Bữa tiệc thế nào?</h3>
       <p className="text-small text-soft">
-        Không bắt buộc. Đánh giá chỉ dùng nội bộ, không đăng công khai.
+        Không bắt buộc. Đánh giá giúp chúng tôi phục vụ tốt hơn và không đăng
+        công khai.
       </p>
       <StarRating value={score} onChange={setScore} />
       <Field id="review-comment" label="Nhận xét">

@@ -39,7 +39,7 @@ describe("MenuSetDetailsDialog", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: `Xem chi tiết ${set.dishIds.length} món`,
+        name: `Xem ${set.dishIds.length} món`,
       })
     );
 
@@ -48,7 +48,7 @@ describe("MenuSetDetailsDialog", () => {
       expect(dialog).toHaveTextContent(dish.name);
     }
     expect(
-      screen.getByRole("button", { name: /Tính giá với set này/ })
+      screen.getByRole("button", { name: /Chọn set này/ })
     ).toBeInTheDocument();
   });
 });
