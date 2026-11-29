@@ -13,17 +13,17 @@ import org.springframework.test.context.ActiveProfiles;
 @ActiveProfiles("integration-test")
 class MastercookvnApplicationIT {
 
-    @Autowired
-    private DataSource dataSource;
+	@Autowired
+	private DataSource dataSource;
 
-    @Test
-    void applicationConnectsToPostgresql() throws Exception {
-        try (var connection = dataSource.getConnection();
-                var statement = connection.createStatement();
-                var result = statement.executeQuery("SELECT 1")) {
-            assertThat(connection.getMetaData().getDatabaseProductName()).isEqualTo("PostgreSQL");
-            assertThat(result.next()).isTrue();
-            assertThat(result.getInt(1)).isEqualTo(1);
-        }
-    }
+	@Test
+	void applicationConnectsToPostgresql() throws Exception {
+		try (var connection = dataSource.getConnection();
+				var statement = connection.createStatement();
+				var result = statement.executeQuery("SELECT 1")) {
+			assertThat(connection.getMetaData().getDatabaseProductName()).isEqualTo("PostgreSQL");
+			assertThat(result.next()).isTrue();
+			assertThat(result.getInt(1)).isEqualTo(1);
+		}
+	}
 }

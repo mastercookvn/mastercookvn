@@ -16,6 +16,9 @@ web-format:
 backend-dev:
     ./mvnw -B -ntp -pl backend spring-boot:run
 
+backend-api-review:
+    ./mvnw -B -ntp -pl backend spring-boot:run -Dspring-boot.run.profiles=api-review
+
 backend-format:
     ./mvnw -B -ntp -pl backend spotless:apply
 

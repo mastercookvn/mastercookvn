@@ -1,0 +1,52 @@
+package mastercookvn.mastercookvn.settings;
+
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+
+public final class SettingsDtos {
+	private SettingsDtos() {
+	}
+	public record RefundTier(@NotNull @PositiveOrZero Integer minimumDays,
+			@NotNull @DecimalMin("0") @DecimalMax("1") BigDecimal refundRate) {
+	}
+	public record BusinessSettingsInput(
+			@Schema(example = "0.35", description = "Positive target food cost ratio. Never automatically overwritten by actual food cost.") @NotNull @Positive BigDecimal targetFoodCost,
+			@NotNull @PositiveOrZero BigDecimal taxRate, @NotNull @Positive Integer recommendedDishCount,
+			@NotNull @DecimalMin("0.5") @DecimalMax("1") BigDecimal minimumDepositRate,
+			@NotNull @DecimalMin("0.5") @DecimalMax("1") BigDecimal maximumDepositRate,
+			@NotNull @PositiveOrZero BigDecimal defaultEquipmentReserveRate,
+			@NotNull @Positive Integer quotationValidityDays, @NotNull @Positive Integer temporaryHoldHours,
+			@NotNull @Positive Integer qrValidityMinutes, @NotNull @PositiveOrZero Integer minimumAdvanceBookingDays,
+			@NotNull @Positive Integer maximumAdvanceBookingDays, @NotNull @Positive Integer minimumServingTables,
+			@NotNull @PositiveOrZero Integer dishChangeDeadlineDays,
+			@NotNull @PositiveOrZero Integer tableChangeDeadlineDays,
+			@NotNull @DecimalMin("0") @DecimalMax("1") BigDecimal maximumTableReductionRate,
+			@NotEmpty List<@NotNull @Valid RefundTier> depositRefundTiers,
+			@NotNull @PositiveOrZero BigDecimal freeDeliveryRadiusKm,
+			@NotNull @PositiveOrZero @Digits(integer = 15, fraction = 0) BigDecimal deliveryFeePerKm,
+			@Schema(description = "Display-only reference radius. Never used to validate distance.") @NotNull @PositiveOrZero BigDecimal referenceRadiusKm,
+			@NotNull @PositiveOrZero Integer staffArrivalBeforeHours,
+			@NotNull @PositiveOrZero Integer equipmentCleaningBufferHours,
+			@NotNull @Positive Integer maximumWorkingHoursPerDay,
+			@NotNull @PositiveOrZero Integer minimumRestHoursBetweenShifts,
+			@NotNull @Positive Integer setupTablesPerServer, @NotNull @Positive Integer servingTablesPerCook,
+			@NotNull @Positive Integer minimumCooks, @NotNull @PositiveOrZero Integer driversPerTenTables,
+			@NotNull @PositiveOrZero BigDecimal compensationExemptLossRate,
+			@NotNull @Positive @Digits(integer = 15, fraction = 0) BigDecimal moneyRoundingUnit,
+			@NotNull @Positive Integer maximumFailedLoginAttempts) {
+	}
+	public record BusinessSettingsView(BusinessSettingsInput values, OffsetDateTime effectiveAt, UUID updatedById) {
+	}
+	public record BookingPolicyView(int standardSeatsPerTable, int recommendedDishCount, int minimumAdvanceBookingDays,
+			int maximumAdvanceBookingDays, int minimumServingTables, BigDecimal minimumDepositRate,
+			BigDecimal maximumDepositRate, List<RefundTier> depositRefundTiers, int dishChangeDeadlineDays,
+			int tableChangeDeadlineDays, BigDecimal maximumTableReductionRate, BigDecimal taxRate,
+			BigDecimal moneyRoundingUnit, BigDecimal freeDeliveryRadiusKm, BigDecimal deliveryFeePerKm,
+			BigDecimal referenceRadiusKm, int temporaryHoldHours, int quotationValidityDays) {
+	}
+}
