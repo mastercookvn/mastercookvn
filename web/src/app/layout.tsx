@@ -1,14 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Be_Vietnam_Pro } from "next/font/google";
+import { Geist } from "next/font/google";
 
 import { siteConfig } from "@/config/site";
 
 import "./globals.css";
 
-const beVietnamPro = Be_Vietnam_Pro({
-  variable: "--font-be-vietnam-pro",
+const geist = Geist({
+  variable: "--font-geist",
   subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600", "700"],
 });
 
 // Runs before paint. Without JS no hidden reveal state applies.
@@ -37,7 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="vi"
-      className={`${beVietnamPro.variable} h-full`}
+      className={`${geist.variable} h-full`}
       suppressHydrationWarning
     >
       <head>

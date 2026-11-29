@@ -122,7 +122,7 @@
 
 @theme inline {
   --font-sans:
-    var(--font-be-vietnam-pro), system-ui, -apple-system, "Segoe UI", sans-serif;
+    var(--font-geist), system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 :root {
