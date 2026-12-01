@@ -43,9 +43,16 @@ class ApiReviewContractIT {
 	@Test
 	void reviewProfileNeedsNoDatabaseAndServesSwagger() throws Exception {
 		assertThat(context.getBeansOfType(DataSource.class)).isEmpty();
+		assertThat(context.getEnvironment().getProperty("server.address")).isEqualTo("127.0.0.1");
 		mvc.perform(get("/swagger-ui.html")).andExpect(status().is3xxRedirection());
 		mvc.perform(get("/swagger-ui/index.html")).andExpect(status().isOk());
 		mvc.perform(get("/api/v1/business-settings")).andExpect(status().isNotImplemented());
+		mvc.perform(post("/api/v1/auth/session").contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+				.content("""
+						{"phone":"0901234567","password":"review-only"}
+						""")).andExpect(status().isNotImplemented())
+				.andExpect(content()
+						.contentTypeCompatibleWith(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON));
 	}
 
 
