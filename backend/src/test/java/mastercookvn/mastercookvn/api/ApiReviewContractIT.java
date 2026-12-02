@@ -26,10 +26,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ApiReviewContractIT {
 	@Autowired
 	private MockMvc mvc;
+
 	@Autowired
 	private JsonMapper mapper;
+
 	@Autowired
 	private ApplicationContext context;
+
 	private JsonNode api;
 
 	@BeforeAll

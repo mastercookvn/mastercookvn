@@ -28,6 +28,7 @@ These are unresolved review questions, not additional business rules. Confirm th
 - Keep code under `mastercookvn.mastercookvn`. Group new code by business feature, introducing controller/service/repository/DTO boundaries where needed rather than empty architectural layers.
 - Prefer constructor injection. Keep controllers responsible for HTTP mapping and request validation; put business rules and transaction boundaries in services/domain code.
 - Separate methods with two blank lines for readability; `eclipse-formatter.xml` preserves this spacing.
+- Separate fields with one blank line, keeping each field's annotations together; `eclipse-formatter.xml` enforces this spacing.
 - Use request/response DTOs (records when appropriate), not JPA entities, at the HTTP boundary. Use Jakarta Bean Validation for request shape and explicit business checks for state transitions.
 - Use a consistent Spring `ProblemDetail` error contract when introducing endpoints. Translate expected domain errors at the boundary, preserve useful diagnostics, and never swallow exceptions or expose internal stack traces to clients.
 - Enforce role unions and record ownership on the server. Do not trust client-submitted roles, prices, payment status or resource availability.
