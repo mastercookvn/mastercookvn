@@ -49,17 +49,21 @@ const EDITABLE: readonly string[] = [
   MEAL_STATUS.Preparing,
 ];
 
-const toInput = (meal: Meal, rows: DraftRow[]): AssignmentInput[] =>
-  rows.map((row) => {
-    const date = formatInstantDate(meal.startsAt);
+const toInput = (meal: Meal, rows: DraftRow[]): AssignmentInput[] => {
+  const startDate = formatInstantDate(staffWindow(meal).startsAt);
+  const endDate = formatInstantDate(meal.endsAt);
+  return rows.map((row) => {
+    const fromDate =
+      startDate !== endDate && row.from > row.to ? startDate : endDate;
     return {
       staffPhone: row.staffPhone,
       position: row.position,
       task: row.task,
-      startsAt: toInstant(date, row.from) ?? meal.startsAt,
-      endsAt: toInstant(date, row.to) ?? meal.endsAt,
+      startsAt: toInstant(fromDate, row.from) ?? meal.startsAt,
+      endsAt: toInstant(endDate, row.to) ?? meal.endsAt,
     };
   });
+};
 
 /** UC-NS-02: one free, active person of the matching position per planned seat. */
 function propose(state: DemoState, meal: Meal): DraftRow[] {
