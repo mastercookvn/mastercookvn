@@ -90,6 +90,7 @@ function IssueDraft({
   const overReady = equipment.map(
     (item, index) => quantities[index] > item.ready
   );
+  const emptyIssue = quantities.every((quantity) => quantity <= 0);
   const hasProblem = overReady.some(Boolean);
 
   return (
@@ -115,8 +116,14 @@ function IssueDraft({
           </Button>
           <Button
             variant="primary"
-            disabled={hasProblem}
-            title={hasProblem ? "Có dòng vượt số sẵn sàng" : undefined}
+            disabled={hasProblem || emptyIssue}
+            title={
+              hasProblem
+                ? "Có dòng vượt số sẵn sàng"
+                : emptyIssue
+                  ? "Chọn ít nhất một dụng cụ cần xuất"
+                  : undefined
+            }
             onClick={() => {
               const outcome = dispatch(
                 issueEquipment,
