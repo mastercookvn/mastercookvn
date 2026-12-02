@@ -1,9 +1,17 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EventDatePicker } from "./EventDatePicker";
 
 describe("EventDatePicker", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-20T12:00:00+07:00"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   it("lays the month out in week rows with one tab stop", () => {
     render(<EventDatePicker id="date" value="28/11/2026" onChange={vi.fn()} />);
 
