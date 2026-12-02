@@ -6,8 +6,20 @@ Read the root `AGENTS.md` and `backend/README.md` as well as these instructions.
 
 - Start with `docs/src/specification.md`, then the relevant use cases and workflows under `docs/src/business/` and the class model under `docs/src/models/`. Cite the BR/UC identifiers that govern a change.
 - Use an agreed API contract when one exists. The frontend's mocks, local storage and pricing tests are examples, not the backend specification. Resolve contradictions with the specification before implementation; phone/password authentication does not imply OTP.
+- The current `api-review` profile is a contract-only Swagger surface. Valid requests return 501; documented success schemas and `ApiAccess` metadata do not implement business rules or security. Keep it localhost-only and do not expose review controllers outside that profile.
+- Write Swagger summaries, descriptions and schema documentation in English, describing the API behavior without UC/BR/TS identifiers. Keep specification traceability in internal metadata; Vietnamese user data and application messages remain Vietnamese.
 - Keep documentation aligned with implemented behavior. Observe `docs/AGENTS.md` when changing docs, and never commit generated SVG diagrams.
 - Implement one complete use case at a time. The class diagram describes the domain; it is not a request to generate every entity, repository or CRUD endpoint.
+
+## Open contract decisions
+
+These are unresolved review questions, not additional business rules. Confirm them with the owner and align the specification/use cases before implementing an interpretation.
+
+- **No-deposit cancellation timing:** BR10 says cancellation before deposit is free and immediate, while UC-HD-06 describes request, refund preview and requester confirmation. Clarify whether "immediate" means a single command or immediate processing after confirmation. Do not add staff approval: the documented confirmer is the customer or consultant.
+- **Cancellation request lifetime:** The API saves `requestedAt` before confirmation and uses it for the refund tier. The docs do not define how long an unconfirmed request remains valid or how changes to payments, meal value or service status affect its calculation. Confirm expiry/recalculation behavior; do not let an old unconfirmed preview silently guarantee a refund tier indefinitely.
+- **Pending-order withdrawal:** The state diagram allows `PENDING → CANCELLED`, including before a contract exists. The order-level cancellation contract now documents whole-order withdrawal without a contract or deposit. Partial withdrawal and its resulting order/meal states still need agreement; do not invent a separate withdrawal status or duplicate endpoint.
+- **Target food cost timing:** BR06 and UC-DM-07 suggest adopting a closed month's actual food cost for the next month, but the current settings contract applies changes immediately. Confirm whether acceptance updates the current global target or schedules a future value, and how a reopened source period affects an unapplied suggestion. A suggestion is not automatic acceptance; undefined actual food cost must not become a zero target.
+- **Cancelled equipment drafts:** UC-KHO-06 allows cancelling a draft, and the model permits at most one equipment issue per meal. The cancellation contract retains the record without stock movement. Confirm how a replacement draft is handled if the meal still needs equipment; do not silently create a second issue or reopen a terminal state.
 
 ## Java and Spring
 
@@ -15,6 +27,7 @@ Read the root `AGENTS.md` and `backend/README.md` as well as these instructions.
 - Use Context7 for current Spring Boot, Spring Security, JPA and Flyway documentation. Resolve the library first and prefer version-matched documentation. Confirm imports against the resolved jars when documentation targets another version; Boot 4 has modularized starters and test packages.
 - Keep code under `mastercookvn.mastercookvn`. Group new code by business feature, introducing controller/service/repository/DTO boundaries where needed rather than empty architectural layers.
 - Prefer constructor injection. Keep controllers responsible for HTTP mapping and request validation; put business rules and transaction boundaries in services/domain code.
+- Separate methods with two blank lines for readability; `eclipse-formatter.xml` preserves this spacing.
 - Use request/response DTOs (records when appropriate), not JPA entities, at the HTTP boundary. Use Jakarta Bean Validation for request shape and explicit business checks for state transitions.
 - Use a consistent Spring `ProblemDetail` error contract when introducing endpoints. Translate expected domain errors at the boundary, preserve useful diagnostics, and never swallow exceptions or expose internal stack traces to clients.
 - Enforce role unions and record ownership on the server. Do not trust client-submitted roles, prices, payment status or resource availability.
@@ -33,7 +46,8 @@ Read the root `AGENTS.md` and `backend/README.md` as well as these instructions.
 
 - Add focused JUnit tests for actual domain behavior, especially rounding, deadline boundaries, transitions and idempotency. Prefer test-first for nontrivial rules; avoid tests that merely repeat accessors or framework behavior.
 - Name DB-free unit and MVC/security slice tests `*Test` or `*Tests`. Use the existing test starters, `@WebMvcTest`/MockMvc for HTTP boundaries and Spring Security test support for allowed/denied/ownership cases as endpoints are added.
-- Name PostgreSQL/full-context tests `*IT`, activate `integration-test`, and use the separate test database documented in the README. Use real PostgreSQL for migrations, constraints and locking; do not substitute H2 for these guarantees.
+- Name PostgreSQL/full-context tests `*IT`. For persistence tests activate `integration-test` and use the separate test database documented in the README; the DB-free contract context uses `api-review`. Use real PostgreSQL for migrations, constraints and locking; do not substitute H2 for these guarantees.
 - When a use case needs concurrency guarantees, test competing transactions and retries against PostgreSQL. Keep test data isolated and repeatable; avoid relying on other tests' ordering or manual seed state.
-- Run `just backend-format` and `just backend-check` for backend changes, plus `just backend-integration-test` for persistence/full-context changes. Do not report integration tests as covered by the DB-free check. Report commands run, results, and concrete blockers.
+- Run `just backend-format` and `just backend-check` for backend changes, plus `./mvnw -B -ntp -pl backend -am -Pintegration-test verify` for persistence changes. Do not report integration tests as covered by the DB-free check. Report commands run, results, and concrete blockers.
+- For contract changes, also run `./mvnw -B -ntp -pl backend -am -Papi-review verify`; this checks the generated OpenAPI without PostgreSQL. For persistence tests use `-Pintegration-test verify` as documented in the README.
 - Use the repository Prettier/lint/typecheck checks for affected JS/TS/configuration files before committing. Maven compilation is the Java type check; Spotless is the Java formatting gate.

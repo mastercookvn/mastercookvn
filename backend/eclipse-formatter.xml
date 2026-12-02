@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<profiles version="23">
+	<profile kind="CodeFormatterProfile" name="MasterCookVN" version="23">
+		<setting id="org.eclipse.jdt.core.formatter.blank_lines_before_method" value="2"/>
+		<setting id="org.eclipse.jdt.core.formatter.number_of_empty_lines_to_preserve" value="2"/>
+	</profile>
+</profiles>
