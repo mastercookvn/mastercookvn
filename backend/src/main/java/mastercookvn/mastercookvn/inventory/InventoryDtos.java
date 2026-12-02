@@ -55,6 +55,11 @@ public final class InventoryDtos {
 	}
 	public record PeriodReopenView(YearMonth reopenedMonth, List<YearMonth> invalidatedLaterMonths) {
 	}
+	public record TargetFoodCostSuggestionView(@Schema(type = "string", example = "2026-11") YearMonth sourceMonth,
+			@Schema(type = "string", example = "2026-12", description = "Month after the source period. Informational only; not a scheduled settings change.") YearMonth suggestedForMonth,
+			InventoryPeriodStatus sourcePeriodStatus, BigDecimal currentTargetFoodCost,
+			@Schema(description = "Positive actual food cost of the closed source period. Null when the period is not closed, food revenue is zero, or actual food cost is not positive. Never substitutes zero for an unavailable suggestion.") BigDecimal suggestedTargetFoodCost) {
+	}
 	public record PriceProposalBatchView(UUID id, @Schema(type = "string", example = "2026-12") YearMonth month,
 			OffsetDateTime calculationAt, OffsetDateTime fromDate, OffsetDateTime toDate, OffsetDateTime createdAt,
 			int totalLines, int processedLines) {

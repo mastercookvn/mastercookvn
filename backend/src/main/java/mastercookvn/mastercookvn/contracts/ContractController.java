@@ -132,7 +132,7 @@ public class ContractController {
 
 	@PostMapping("/orders/{orderId}/cancellation-requests")
 	@ResponseStatus(HttpStatus.CREATED)
-	@Operation(summary = "Request a cancellation and preview the refund", description = "Persists requestedAt using server time immediately. Later confirmation uses this timestamp, not processing time. Resources remain reserved until confirmation.")
+	@Operation(summary = "Request an order withdrawal or meal cancellation", description = "Also supports withdrawing an entire PENDING order without a contract: select all its meals. Cancellation before any deposit is free; no contract or payment is required. Contracted orders may select individual unserved meals or all remaining unserved meals. Rejects meals where service has begun or finished. Persists requestedAt using server time immediately. Later confirmation uses this timestamp, not processing time. Resources remain reserved until confirmation. Partial withdrawal of a pending order, unconfirmed request lifetime, and single-step no-deposit cancellation remain pending specification review.")
 	@ApiAccess(value = {CUSTOMER, CONSULTANT}, owner = true, rules = "UC-HD-06; BR08; BR10; BR11")
 	public CancellationView requestCancellation(@PathVariable UUID orderId,
 			@RequestHeader("Idempotency-Key") UUID idempotencyKey, @Valid @RequestBody CancellationInput request) {
@@ -150,7 +150,7 @@ public class ContractController {
 
 
 	@PostMapping("/cancellation-requests/{requestId}/confirmation")
-	@Operation(summary = "Confirm a cancellation", description = "Uses the saved request timestamp and calculation. Changed statuses or amounts return 409 for review. Releases unissued resource holds and cancels staff assignments; issued equipment still requires counting.")
+	@Operation(summary = "Confirm an order withdrawal or meal cancellation", description = "Requester confirmation by the customer or consultant, not staff approval. Uses the saved request timestamp and calculation; changed statuses or amounts return 409 for review. Rechecks that service has not begun and rejects meals where service has begun or finished. Cancellation before deposit has no fee. Withdrawing an entire pending order marks the order and its meals CANCELLED without requiring a contract. Otherwise, cancelling selected meals leaves other meals unchanged; the contract becomes CANCELLED only if all its meals are cancelled. Releases unissued resource holds and cancels staff assignments; issued equipment still requires recovery/counting and the cleaning window. Refunds are recorded separately. Cancelled meals remain CANCELLED after counting and settlement.")
 	@ApiAccess(value = {CUSTOMER, CONSULTANT}, owner = true, rules = "UC-HD-06; BR10; BR11; TS19")
 	public CancellationView confirmCancellation(@PathVariable UUID requestId,
 			@RequestHeader("Idempotency-Key") UUID idempotencyKey) {

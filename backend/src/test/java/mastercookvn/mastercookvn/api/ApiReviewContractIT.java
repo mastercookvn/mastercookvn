@@ -130,6 +130,45 @@ class ApiReviewContractIT {
 
 
 	@Test
+	void equipmentDraftCancellationAndCountingSnapshotsAreExposed() throws Exception {
+		JsonNode cancellation = api.at("/paths/~1api~1v1~1equipment-issues~1{issueId}~1cancellation/post");
+		assertThat(cancellation.path("x-roles").toString()).contains("STOREKEEPER", "BRANCH_MANAGER");
+		assertThat(cancellation.path("description").asString()).contains("DRAFT", "CANCELLED", "409");
+		assertThat(cancellation.path("parameters").toString()).contains("Idempotency-Key");
+		assertThat(api.at("/components/schemas/IssueLineView/properties").has("compensationUnitPriceSnapshot"))
+				.isTrue();
+		mvc.perform(post("/api/v1/equipment-issues/00000000-0000-0000-0000-000000000001/cancellation")
+				.header("Idempotency-Key", "00000000-0000-0000-0000-000000000002"))
+				.andExpect(status().isNotImplemented());
+	}
+
+
+	@Test
+	void foodCostSuggestionIsReadOnlyAndRequiresManagerAcceptance() throws Exception {
+		JsonNode suggestion = api.at("/paths/~1api~1v1~1inventory-periods~1{month}~1target-food-cost-suggestion/get");
+		assertThat(suggestion.path("x-roles").toString()).contains("BRANCH_MANAGER").doesNotContain("ACCOUNTANT");
+		assertThat(suggestion.path("description").asString()).contains("does not update", "null");
+		JsonNode properties = api.at("/components/schemas/TargetFoodCostSuggestionView/properties");
+		assertThat(properties.has("sourceMonth")).isTrue();
+		assertThat(properties.has("suggestedForMonth")).isTrue();
+		assertThat(properties.has("currentTargetFoodCost")).isTrue();
+		assertThat(properties.has("suggestedTargetFoodCost")).isTrue();
+		mvc.perform(get("/api/v1/inventory-periods/2026-11/target-food-cost-suggestion"))
+				.andExpect(status().isNotImplemented());
+	}
+
+
+	@Test
+	void cancellationDocumentsWithdrawalAndServiceBoundaries() {
+		String request = api.at("/paths/~1api~1v1~1orders~1{orderId}~1cancellation-requests/post/description")
+				.asString();
+		assertThat(request).contains("PENDING", "without a contract", "free", "service has begun");
+		assertThat(api.at("/paths/~1api~1v1~1cancellation-requests~1{requestId}~1confirmation/post/description")
+				.asString()).contains("not staff approval", "CANCELLED", "service has begun");
+	}
+
+
+	@Test
 	void domainAndDraftBoundariesAreVisible() {
 		JsonNode schemas = api.path("components").path("schemas");
 		assertThat(schemas.path("MealInput").path("properties").path("eventType").path("type").asString())

@@ -102,9 +102,17 @@ public class EquipmentController {
 
 
 	@GetMapping("/meals/{mealId}/equipment-issue")
-	@Operation(summary = "Get a meal's equipment issue", description = "Returns 404 when no issue exists.")
+	@Operation(summary = "Get a meal's equipment issue and return-count worksheet", description = "Returns issued quantities, issue-line IDs, and contract-snapshotted compensation prices so the storekeeper can prepare a return count before a count report exists. Never substitutes current catalog compensation prices. Returns 404 when no issue exists.")
 	@ApiAccess(value = {STOREKEEPER, ACCOUNTANT}, rules = "UC-KHO-06; BR13")
 	public IssueView issueDetail(@PathVariable UUID mealId) {
+		throw new NotImplementedException();
+	}
+
+
+	@PostMapping("/equipment-issues/{issueId}/cancellation")
+	@Operation(summary = "Cancel a draft equipment issue", description = "Only a DRAFT issue can transition to CANCELLED. Retains the issue and its lines for audit; does not delete records, move stock, cancel the meal, or release its reservation. ISSUED and COUNTED issues return 409 and must follow recovery/counting instead. Repeating the same idempotent request does not change stock.")
+	@ApiAccess(value = STOREKEEPER, rules = "UC-KHO-06; BR07; BR13")
+	public IssueView cancelDraft(@PathVariable UUID issueId, @RequestHeader("Idempotency-Key") UUID idempotencyKey) {
 		throw new NotImplementedException();
 	}
 
@@ -118,7 +126,7 @@ public class EquipmentController {
 
 
 	@PutMapping("/equipment-issues/{issueId}/count")
-	@Operation(summary = "Save or confirm an equipment return count", description = "Good + damaged + lost must equal issued quantities; customer-liable quantities cannot exceed damaged + lost. For each equipment type, combined damage and loss within the exemption threshold are fully exempt; above it, the threshold is not deducted again. confirm=true moves stock atomically once and preserves the cleaning reservation window.")
+	@Operation(summary = "Save or confirm an equipment return count", description = "Requires an ISSUED issue for a meal awaiting count or cancelled after issue. Obtain issue-line IDs, issued quantities, and snapshotted compensation prices from the meal's equipment issue before creating the first count. Good + damaged + lost must equal issued quantities; customer-liable quantities cannot exceed damaged + lost. For each equipment type, combined damage and loss within the exemption threshold are fully exempt; above it, the threshold is not deducted again. confirm=true moves stock atomically once and preserves the cleaning reservation window. Served meals move to AWAITING_SETTLEMENT; cancelled meals remain CANCELLED.")
 	@ApiAccess(value = STOREKEEPER, rules = "UC-KHO-07; BR11; BR13; TS19; TS25")
 	public CountView count(@PathVariable UUID issueId, @RequestHeader("Idempotency-Key") UUID idempotencyKey,
 			@Valid @RequestBody CountInput request) {

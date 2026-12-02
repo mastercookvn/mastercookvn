@@ -43,7 +43,8 @@ public final class EquipmentDtos {
 	public record IssueInput(@NotEmpty List<@NotNull @Valid IssueLineInput> lines) {
 	}
 	public record IssueLineView(UUID id, UUID equipmentTypeId, String nameSnapshot, String unitSnapshot,
-			int plannedQuantity, int quantity) {
+			int plannedQuantity, int quantity,
+			@Schema(description = "Compensation unit price captured in the issued contract, not the current equipment catalog price. Available before the first return count.") BigDecimal compensationUnitPriceSnapshot) {
 	}
 	public record IssueView(UUID id, UUID mealId, EquipmentIssueStatus status, OffsetDateTime issuedAt, UUID issuedById,
 			List<IssueLineView> lines, UUID countReportId) {

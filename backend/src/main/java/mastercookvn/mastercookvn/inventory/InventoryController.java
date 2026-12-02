@@ -78,6 +78,15 @@ public class InventoryController {
 	}
 
 
+	@GetMapping("/inventory-periods/{month}/target-food-cost-suggestion")
+	@Operation(summary = "Suggest a target food cost from a closed inventory period", description = "Read-only suggestion for the month after the selected source period; does not update settings or schedule a change. Returns the current target and the source period's positive actual food cost as the suggested target. The suggestion is null if the source period is not closed, food revenue is zero, or actual food cost is not positive. The manager may keep, adjust, or accept the target manually through business settings. Future-effective acceptance and reopened-source handling remain pending specification review.")
+	@ApiAccess(value = BRANCH_MANAGER, rules = "UC-KHO-03; UC-DM-07; BR06")
+	public TargetFoodCostSuggestionView targetFoodCostSuggestion(
+			@PathVariable @Pattern(regexp = "\\d{4}-(0[1-9]|1[0-2])") String month) {
+		throw new NotImplementedException();
+	}
+
+
 	@GetMapping("/inventory-periods/{month}/lines")
 	@Operation(summary = "List inventory count lines", description = "Default sort: ingredientName,asc. Includes all ingredients. Uncounted quantities are null, not zero.")
 	@ApiAccess(value = {STOREKEEPER, ACCOUNTANT}, rules = "UC-KHO-02; BR06")

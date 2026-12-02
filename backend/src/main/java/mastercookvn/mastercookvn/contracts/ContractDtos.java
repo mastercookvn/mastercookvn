@@ -61,7 +61,7 @@ public final class ContractDtos {
 			BigDecimal extraDeposit, UUID createdById, OffsetDateTime createdAt, ConfirmationView confirmation) {
 	}
 	public record CancellationInput(
-			@Schema(description = "Unserved meals belonging to the same order. Select all remaining meals to cancel the entire contract.") @NotEmpty List<@NotNull UUID> mealIds,
+			@Schema(description = "Unserved meals belonging to the same order. Select all meals to withdraw an entire pending order, even without a contract. For a contracted order, select individual meals or all remaining unserved meals. Service must not have begun.") @NotEmpty List<@NotNull UUID> mealIds,
 			@NotBlank String reason) {
 	}
 	public record MealCancellationView(UUID mealId, BigDecimal hoursRemaining, BigDecimal refundBasisDeposit,

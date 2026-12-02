@@ -11,6 +11,16 @@ Read the root `AGENTS.md` and `backend/README.md` as well as these instructions.
 - Keep documentation aligned with implemented behavior. Observe `docs/AGENTS.md` when changing docs, and never commit generated SVG diagrams.
 - Implement one complete use case at a time. The class diagram describes the domain; it is not a request to generate every entity, repository or CRUD endpoint.
 
+## Open contract decisions
+
+These are unresolved review questions, not additional business rules. Confirm them with the owner and align the specification/use cases before implementing an interpretation.
+
+- **No-deposit cancellation timing:** BR10 says cancellation before deposit is free and immediate, while UC-HD-06 describes request, refund preview and requester confirmation. Clarify whether "immediate" means a single command or immediate processing after confirmation. Do not add staff approval: the documented confirmer is the customer or consultant.
+- **Cancellation request lifetime:** The API saves `requestedAt` before confirmation and uses it for the refund tier. The docs do not define how long an unconfirmed request remains valid or how changes to payments, meal value or service status affect its calculation. Confirm expiry/recalculation behavior; do not let an old unconfirmed preview silently guarantee a refund tier indefinitely.
+- **Pending-order withdrawal:** The state diagram allows `PENDING → CANCELLED`, including before a contract exists. The order-level cancellation contract now documents whole-order withdrawal without a contract or deposit. Partial withdrawal and its resulting order/meal states still need agreement; do not invent a separate withdrawal status or duplicate endpoint.
+- **Target food cost timing:** BR06 and UC-DM-07 suggest adopting a closed month's actual food cost for the next month, but the current settings contract applies changes immediately. Confirm whether acceptance updates the current global target or schedules a future value, and how a reopened source period affects an unapplied suggestion. A suggestion is not automatic acceptance; undefined actual food cost must not become a zero target.
+- **Cancelled equipment drafts:** UC-KHO-06 allows cancelling a draft, and the model permits at most one equipment issue per meal. The cancellation contract retains the record without stock movement. Confirm how a replacement draft is handled if the meal still needs equipment; do not silently create a second issue or reopen a terminal state.
+
 ## Java and Spring
 
 - Use the Java version in the root POM and mise configuration, the Maven wrapper, and the Spring Boot BOM. Check actual dependency versions before using APIs.
