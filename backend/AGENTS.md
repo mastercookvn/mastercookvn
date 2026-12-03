@@ -1,6 +1,6 @@
 # Backend development
 
-Read the root `AGENTS.md` and `backend/README.md` as well as these instructions.
+Read the root `AGENTS.md`, `backend/README.md`, and [ARCHITECTURE.md](ARCHITECTURE.md) as well as these instructions.
 
 ## Specification and scope
 
@@ -27,10 +27,13 @@ These are unresolved review questions, not additional business rules. Confirm th
 - Use Context7 for current Spring Boot, Spring Security, JPA and Flyway documentation. Resolve the library first and prefer version-matched documentation. Confirm imports against the resolved jars when documentation targets another version; Boot 4 has modularized starters and test packages.
 - Keep code under `mastercookvn.mastercookvn`. Group new code by business feature, introducing controller/service/repository/DTO boundaries where needed rather than empty architectural layers.
 - Prefer constructor injection. Keep controllers responsible for HTTP mapping and request validation; put business rules and transaction boundaries in services/domain code.
+- `ARCHITECTURE.md` maps the scaffold and its limits. Feature services currently fail explicitly; inject repositories and add transactions when implementing a real operation, not to manufacture unused wiring. `EntityRepository` deliberately exposes no delete operations.
 - Separate methods with two blank lines for readability; `eclipse-formatter.xml` preserves this spacing.
 - Separate fields with one blank line, keeping each field's annotations together; `eclipse-formatter.xml` enforces this spacing.
 - Use request/response DTOs (records when appropriate), not JPA entities, at the HTTP boundary. Use Jakarta Bean Validation for request shape and explicit business checks for state transitions.
 - Use a consistent Spring `ProblemDetail` error contract when introducing endpoints. Translate expected domain errors at the boundary, preserve useful diagnostics, and never swallow exceptions or expose internal stack traces to clients.
+- `ApplicationException` messages are public; keep them safe and Vietnamese. Translate only recognized persistence conflicts; unknown integrity failures remain server errors. Review advice does not handle failures in the security filter chain or background jobs.
+- When implementing use cases, introduce explicit, feature-owned exception types such as `OrderNotFoundException` or `InsufficientEquipmentException` for expected business failures. Do not represent all failures with generic exceptions or ad hoc message strings. Keep stable error codes and HTTP translation centralized; adapt the generic `ApplicationException` scaffold to support typed failures when needed, without adding HTTP annotations to domain/service exceptions.
 - Enforce role unions and record ownership on the server. Do not trust client-submitted roles, prices, payment status or resource availability.
 - Keep atomic changes within a transaction. For capacity reservations, payments and monthly closing, explicitly design database constraints, locking and idempotency; application-side prechecks alone do not prevent concurrent conflicts.
 - Avoid Lombok `@Data` on JPA entities; do not generate equality, string output or traversal across lazy relationships accidentally.

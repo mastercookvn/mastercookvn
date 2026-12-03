@@ -18,11 +18,18 @@ import static mastercookvn.mastercookvn.api.ApiTypes.Role.*;
 @RequestMapping("/api/v1")
 @Tag(name = "05. Contracts, addenda and cancellations")
 public class ContractController {
+	private final ContractService service;
+
+	public ContractController(ContractService service) {
+		this.service = service;
+	}
+
+
 	@PostMapping("/orders/{orderId}/contract-preview")
 	@Operation(summary = "Preview a contract", description = "Calculates prices and proposed snapshot content without issuing or saving a contract or changing the hold deadline.")
 	@ApiAccess(value = CONSULTANT, rules = "UC-HD-01; BR01; BR04; BR07; BR08")
 	public ContractView preview(@PathVariable UUID orderId, @Valid @RequestBody IssueContractInput request) {
-		throw new NotImplementedException();
+		return service.preview(orderId, request);
 	}
 
 
@@ -32,7 +39,7 @@ public class ContractController {
 	@ApiAccess(value = CONSULTANT, rules = "UC-HD-01; BR01; BR04; BR07; BR08; TS05; TS06")
 	public ContractView issue(@PathVariable UUID orderId, @RequestHeader("Idempotency-Key") UUID idempotencyKey,
 			@Valid @RequestBody IssueContractInput request) {
-		throw new NotImplementedException();
+		return service.issue(orderId, idempotencyKey, request);
 	}
 
 
@@ -42,7 +49,7 @@ public class ContractController {
 	public PageResponse<ContractSummary> contracts(@RequestParam(required = false) ContractStatus status,
 			@RequestParam(required = false) UUID orderId, @RequestParam(required = false) String q,
 			@Valid @ParameterObject PageQuery page) {
-		throw new NotImplementedException();
+		return service.contracts(status, orderId, q, page);
 	}
 
 
@@ -50,7 +57,7 @@ public class ContractController {
 	@Operation(summary = "Get a contract and its balances", description = "The original contract is immutable. Current amounts after addenda are reported separately.")
 	@ApiAccess(value = {CUSTOMER, CONSULTANT, ACCOUNTANT}, owner = true, rules = "UC-DT-06; BR01; BR04; BR11")
 	public ContractView contract(@PathVariable UUID contractId) {
-		throw new NotImplementedException();
+		return service.contract(contractId);
 	}
 
 
@@ -58,7 +65,7 @@ public class ContractController {
 	@Operation(summary = "Confirm a contract online", description = "Checks content version, customer ownership, and the hold deadline. Does not require an OTP or digital signature.")
 	@ApiAccess(value = CUSTOMER, owner = true, rules = "UC-HD-02; BR02; BR07; BR08")
 	public ContractView confirm(@PathVariable UUID contractId, @Valid @RequestBody OnlineConfirmation request) {
-		throw new NotImplementedException();
+		return service.confirm(contractId, request);
 	}
 
 
@@ -66,7 +73,7 @@ public class ContractController {
 	@Operation(summary = "Record a paper contract confirmation")
 	@ApiAccess(value = CONSULTANT, rules = "UC-HD-02; BR08")
 	public ContractView paper(@PathVariable UUID contractId, @Valid @RequestBody PaperConfirmation request) {
-		throw new NotImplementedException();
+		return service.paper(contractId, request);
 	}
 
 
@@ -74,7 +81,7 @@ public class ContractController {
 	@Operation(summary = "Preview an addendum", description = "Requires at least one change. Cannot change dates or services or increase the number of dishes. Resources are rechecked when the addendum is applied.")
 	@ApiAccess(value = CONSULTANT, rules = "UC-HD-05; BR09; TS11–TS13")
 	public AddendumView previewAddendum(@PathVariable UUID mealId, @Valid @RequestBody AddendumInput request) {
-		throw new NotImplementedException();
+		return service.previewAddendum(mealId, request);
 	}
 
 
@@ -84,7 +91,7 @@ public class ContractController {
 	@ApiAccess(value = CONSULTANT, rules = "UC-HD-05; BR09")
 	public AddendumView createAddendum(@PathVariable UUID mealId, @RequestHeader("Idempotency-Key") UUID idempotencyKey,
 			@Valid @RequestBody AddendumInput request) {
-		throw new NotImplementedException();
+		return service.createAddendum(mealId, idempotencyKey, request);
 	}
 
 
@@ -94,7 +101,7 @@ public class ContractController {
 	public PageResponse<AddendumView> addenda(@PathVariable UUID contractId,
 			@RequestParam(required = false) UUID mealId, @RequestParam(required = false) AddendumStatus status,
 			@Valid @ParameterObject PageQuery page) {
-		throw new NotImplementedException();
+		return service.addenda(contractId, mealId, status, page);
 	}
 
 
@@ -102,7 +109,7 @@ public class ContractController {
 	@Operation(summary = "Get an addendum")
 	@ApiAccess(value = {CUSTOMER, CONSULTANT, ACCOUNTANT}, owner = true, rules = "UC-HD-05; BR09")
 	public AddendumView addendum(@PathVariable UUID addendumId) {
-		throw new NotImplementedException();
+		return service.addendum(addendumId);
 	}
 
 
@@ -110,7 +117,7 @@ public class ContractController {
 	@Operation(summary = "Confirm an addendum online")
 	@ApiAccess(value = CUSTOMER, owner = true, rules = "UC-HD-05; BR09")
 	public AddendumView confirmAddendum(@PathVariable UUID addendumId, @Valid @RequestBody OnlineConfirmation request) {
-		throw new NotImplementedException();
+		return service.confirmAddendum(addendumId, request);
 	}
 
 
@@ -118,7 +125,7 @@ public class ContractController {
 	@Operation(summary = "Record a paper addendum confirmation")
 	@ApiAccess(value = CONSULTANT, rules = "UC-HD-05; BR09")
 	public AddendumView paperAddendum(@PathVariable UUID addendumId, @Valid @RequestBody PaperConfirmation request) {
-		throw new NotImplementedException();
+		return service.paperAddendum(addendumId, request);
 	}
 
 
@@ -126,7 +133,7 @@ public class ContractController {
 	@Operation(summary = "Cancel a pending addendum", description = "Does not change the original meal. Applied addenda cannot be cancelled.")
 	@ApiAccess(value = CONSULTANT, rules = "UC-HD-05; BR09")
 	public AddendumView cancelAddendum(@PathVariable UUID addendumId) {
-		throw new NotImplementedException();
+		return service.cancelAddendum(addendumId);
 	}
 
 
@@ -136,7 +143,7 @@ public class ContractController {
 	@ApiAccess(value = {CUSTOMER, CONSULTANT}, owner = true, rules = "UC-HD-06; BR08; BR10; BR11")
 	public CancellationView requestCancellation(@PathVariable UUID orderId,
 			@RequestHeader("Idempotency-Key") UUID idempotencyKey, @Valid @RequestBody CancellationInput request) {
-		throw new NotImplementedException();
+		return service.requestCancellation(orderId, idempotencyKey, request);
 	}
 
 
@@ -145,7 +152,7 @@ public class ContractController {
 	@ApiAccess(value = {CUSTOMER, CONSULTANT, ACCOUNTANT}, owner = true, rules = "UC-HD-06; BR10")
 	public PageResponse<CancellationView> cancellations(@PathVariable UUID orderId,
 			@Valid @ParameterObject PageQuery page) {
-		throw new NotImplementedException();
+		return service.cancellations(orderId, page);
 	}
 
 
@@ -154,7 +161,7 @@ public class ContractController {
 	@ApiAccess(value = {CUSTOMER, CONSULTANT}, owner = true, rules = "UC-HD-06; BR10; BR11; TS19")
 	public CancellationView confirmCancellation(@PathVariable UUID requestId,
 			@RequestHeader("Idempotency-Key") UUID idempotencyKey) {
-		throw new NotImplementedException();
+		return service.confirmCancellation(requestId, idempotencyKey);
 	}
 
 
@@ -163,7 +170,7 @@ public class ContractController {
 	@ApiAccess(value = CONSULTANT, rules = "UC-HD-06; BR10")
 	public MealCancellationView noShow(@PathVariable UUID mealId, @RequestHeader("Idempotency-Key") UUID idempotencyKey,
 			@Valid @RequestBody NoShowInput request) {
-		throw new NotImplementedException();
+		return service.noShow(mealId, idempotencyKey, request);
 	}
 
 
@@ -171,7 +178,7 @@ public class ContractController {
 	@Operation(summary = "Get a meal settlement balance", description = "A positive balance requires collection; a negative balance requires a refund. Cancelled meals use their post-cancellation obligations.")
 	@ApiAccess(value = {CUSTOMER, CONSULTANT, ACCOUNTANT}, owner = true, rules = "UC-HD-08; BR11")
 	public SettlementView settlement(@PathVariable UUID mealId) {
-		throw new NotImplementedException();
+		return service.settlement(mealId);
 	}
 
 
@@ -179,6 +186,6 @@ public class ContractController {
 	@Operation(summary = "Close a meal settlement", description = "Requires completed equipment counting and a zero balance. Cancelled meals remain CANCELLED. Contract completion is checked automatically; no endpoint forces its status.")
 	@ApiAccess(value = ACCOUNTANT, rules = "UC-HD-08; BR01; BR11; BR13")
 	public SettlementView close(@PathVariable UUID mealId, @RequestHeader("Idempotency-Key") UUID idempotencyKey) {
-		throw new NotImplementedException();
+		return service.close(mealId, idempotencyKey);
 	}
 }

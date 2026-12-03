@@ -19,6 +19,13 @@ import static mastercookvn.mastercookvn.api.ApiTypes.Role.*;
 @RequestMapping("/api/v1")
 @Tag(name = "06. Payments")
 public class PaymentController {
+	private final PaymentService service;
+
+	public PaymentController(PaymentService service) {
+		this.service = service;
+	}
+
+
 	@GetMapping("/contracts/{contractId}/transactions")
 	@Operation(summary = "List payments and refunds", description = "Sort fields: occurredAt (default: descending), amount. from and to are inclusive dates in Vietnam time.")
 	@ApiAccess(value = {CUSTOMER, CONSULTANT, ACCOUNTANT}, owner = true, rules = "UC-DT-06; BR01; BR11")
@@ -26,7 +33,7 @@ public class PaymentController {
 			@RequestParam(required = false) TransactionKind type, @RequestParam(required = false) PaymentStatus status,
 			@RequestParam(required = false) LocalDate from, @RequestParam(required = false) LocalDate to,
 			@Valid @ParameterObject PageQuery page) {
-		throw new NotImplementedException();
+		return service.transactions(contractId, type, status, from, to, page);
 	}
 
 
@@ -36,7 +43,7 @@ public class PaymentController {
 	@ApiAccess(value = CUSTOMER, owner = true, rules = "UC-HD-03; BR01; BR08; BR11; TS02; TS03; TS07")
 	public OnlinePaymentView online(@PathVariable UUID contractId,
 			@RequestHeader("Idempotency-Key") UUID idempotencyKey, @Valid @RequestBody OnlinePaymentInput request) {
-		throw new NotImplementedException();
+		return service.online(contractId, idempotencyKey, request);
 	}
 
 
@@ -44,7 +51,7 @@ public class PaymentController {
 	@Operation(summary = "Get an online payment request status")
 	@ApiAccess(value = {CUSTOMER, ACCOUNTANT}, owner = true, rules = "UC-HD-03; BR08")
 	public OnlinePaymentView onlineStatus(@PathVariable UUID requestId) {
-		throw new NotImplementedException();
+		return service.onlineStatus(requestId);
 	}
 
 
@@ -54,7 +61,7 @@ public class PaymentController {
 	@ApiAccess(rules = "UC-HD-03; BR08")
 	public void notification(@RequestHeader("X-Payment-Signature") String signature,
 			@Valid @RequestBody PaymentNotification request) {
-		throw new NotImplementedException();
+		service.notification(signature, request);
 	}
 
 
@@ -64,7 +71,7 @@ public class PaymentController {
 	@ApiAccess(value = ACCOUNTANT, rules = "UC-HD-04; BR01; BR08; BR11")
 	public PaymentView manual(@PathVariable UUID contractId, @RequestHeader("Idempotency-Key") UUID idempotencyKey,
 			@Valid @RequestBody ManualPaymentInput request) {
-		throw new NotImplementedException();
+		return service.manual(contractId, idempotencyKey, request);
 	}
 
 
@@ -74,7 +81,7 @@ public class PaymentController {
 	@ApiAccess(value = ACCOUNTANT, rules = "UC-HD-07; BR10; BR11")
 	public PaymentView refund(@PathVariable UUID contractId, @RequestHeader("Idempotency-Key") UUID idempotencyKey,
 			@Valid @RequestBody RefundInput request) {
-		throw new NotImplementedException();
+		return service.refund(contractId, idempotencyKey, request);
 	}
 
 
@@ -83,6 +90,6 @@ public class PaymentController {
 	@ApiAccess(value = ACCOUNTANT, rules = "UC-HD-07; UC-BC-01; BR10; BR11")
 	public PageResponse<RefundDueView> refundDue(@RequestParam(required = false) UUID contractId,
 			@Valid @ParameterObject PageQuery page) {
-		throw new NotImplementedException();
+		return service.refundDue(contractId, page);
 	}
 }

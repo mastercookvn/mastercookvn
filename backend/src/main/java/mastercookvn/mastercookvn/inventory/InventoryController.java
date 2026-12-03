@@ -22,13 +22,20 @@ import static mastercookvn.mastercookvn.api.ApiTypes.Role.*;
 @RequestMapping("/api/v1")
 @Tag(name = "08. Ingredients, monthly inventory and prices")
 public class InventoryController {
+	private final InventoryService service;
+
+	public InventoryController(InventoryService service) {
+		this.service = service;
+	}
+
+
 	@GetMapping("/ingredient-purchases")
 	@Operation(summary = "List ingredient purchases", description = "Sort fields: enteredAt (default: descending), code. Dates are inclusive in Vietnam time. q searches purchase codes and supplier names.")
 	@ApiAccess(value = {STOREKEEPER, ACCOUNTANT}, rules = "UC-KHO-01; BR05; BR06")
 	public PageResponse<IngredientPurchaseView> purchases(@RequestParam(required = false) LocalDate from,
 			@RequestParam(required = false) LocalDate to, @RequestParam(required = false) String q,
 			@RequestParam(required = false) UUID ingredientId, @Valid @ParameterObject PageQuery page) {
-		throw new NotImplementedException();
+		return service.purchases(from, to, q, ingredientId, page);
 	}
 
 
@@ -36,7 +43,7 @@ public class InventoryController {
 	@Operation(summary = "Get an ingredient purchase")
 	@ApiAccess(value = {STOREKEEPER, ACCOUNTANT}, rules = "UC-KHO-01; BR06")
 	public IngredientPurchaseView purchase(@PathVariable UUID purchaseId) {
-		throw new NotImplementedException();
+		return service.purchase(purchaseId);
 	}
 
 
@@ -46,7 +53,7 @@ public class InventoryController {
 	@ApiAccess(value = STOREKEEPER, rules = "UC-KHO-01; BR05; BR06")
 	public IngredientPurchaseView createPurchase(@RequestHeader("Idempotency-Key") UUID idempotencyKey,
 			@Valid @RequestBody IngredientPurchaseInput request) {
-		throw new NotImplementedException();
+		return service.createPurchase(idempotencyKey, request);
 	}
 
 
@@ -55,7 +62,7 @@ public class InventoryController {
 	@ApiAccess(value = STOREKEEPER, rules = "UC-KHO-01; BR06")
 	public IngredientPurchaseView updatePurchase(@PathVariable UUID purchaseId,
 			@Valid @RequestBody IngredientPurchaseInput request) {
-		throw new NotImplementedException();
+		return service.updatePurchase(purchaseId, request);
 	}
 
 
@@ -66,7 +73,7 @@ public class InventoryController {
 			@RequestParam(required = false) @Pattern(regexp = "\\d{4}-(0[1-9]|1[0-2])") String fromMonth,
 			@RequestParam(required = false) @Pattern(regexp = "\\d{4}-(0[1-9]|1[0-2])") String toMonth,
 			@RequestParam(required = false) InventoryPeriodStatus status, @Valid @ParameterObject PageQuery page) {
-		throw new NotImplementedException();
+		return service.periods(fromMonth, toMonth, status, page);
 	}
 
 
@@ -74,7 +81,7 @@ public class InventoryController {
 	@Operation(summary = "Get an inventory period summary", description = "Months use Asia/Ho_Chi_Minh. Food cost and ingredient margin are undefined until the period is closed.")
 	@ApiAccess(value = {STOREKEEPER, ACCOUNTANT}, rules = "UC-KHO-03; BR06")
 	public InventoryPeriodView period(@PathVariable @Pattern(regexp = "\\d{4}-(0[1-9]|1[0-2])") String month) {
-		throw new NotImplementedException();
+		return service.period(month);
 	}
 
 
@@ -83,7 +90,7 @@ public class InventoryController {
 	@ApiAccess(value = BRANCH_MANAGER, rules = "UC-KHO-03; UC-DM-07; BR06")
 	public TargetFoodCostSuggestionView targetFoodCostSuggestion(
 			@PathVariable @Pattern(regexp = "\\d{4}-(0[1-9]|1[0-2])") String month) {
-		throw new NotImplementedException();
+		return service.targetFoodCostSuggestion(month);
 	}
 
 
@@ -93,7 +100,7 @@ public class InventoryController {
 	public PageResponse<InventoryLineView> inventoryLines(
 			@PathVariable @Pattern(regexp = "\\d{4}-(0[1-9]|1[0-2])") String month,
 			@Valid @ParameterObject PageQuery page) {
-		throw new NotImplementedException();
+		return service.inventoryLines(month, page);
 	}
 
 
@@ -102,7 +109,7 @@ public class InventoryController {
 	@ApiAccess(value = STOREKEEPER, rules = "UC-KHO-02; BR06")
 	public InventoryPeriodView opening(@PathVariable @Pattern(regexp = "\\d{4}-(0[1-9]|1[0-2])") String month,
 			@Valid @RequestBody OpeningInventoryInput request) {
-		throw new NotImplementedException();
+		return service.opening(month, request);
 	}
 
 
@@ -111,7 +118,7 @@ public class InventoryController {
 	@ApiAccess(value = STOREKEEPER, rules = "UC-KHO-02; BR06")
 	public InventoryPeriodView count(@PathVariable @Pattern(regexp = "\\d{4}-(0[1-9]|1[0-2])") String month,
 			@Valid @RequestBody InventoryCountInput request) {
-		throw new NotImplementedException();
+		return service.count(month, request);
 	}
 
 
@@ -120,7 +127,7 @@ public class InventoryController {
 	@ApiAccess(value = ACCOUNTANT, rules = "UC-KHO-03; BR06")
 	public InventoryPeriodView close(@PathVariable @Pattern(regexp = "\\d{4}-(0[1-9]|1[0-2])") String month,
 			@RequestHeader("Idempotency-Key") UUID idempotencyKey) {
-		throw new NotImplementedException();
+		return service.close(month, idempotencyKey);
 	}
 
 
@@ -129,7 +136,7 @@ public class InventoryController {
 	@ApiAccess(value = ACCOUNTANT, rules = "UC-KHO-03; BR06")
 	public PeriodReopenView reopen(@PathVariable @Pattern(regexp = "\\d{4}-(0[1-9]|1[0-2])") String month,
 			@RequestHeader("Idempotency-Key") UUID idempotencyKey, @Valid @RequestBody PeriodReopenInput request) {
-		throw new NotImplementedException();
+		return service.reopen(month, idempotencyKey, request);
 	}
 
 
@@ -137,7 +144,7 @@ public class InventoryController {
 	@Operation(summary = "List price proposal batches", description = "Default sort: month,desc. GET never creates batches. Missing batches are created through the current-month command or the same scheduled operation.")
 	@ApiAccess(value = BRANCH_MANAGER, rules = "UC-KHO-04; BR05")
 	public PageResponse<PriceProposalBatchView> batches(@Valid @ParameterObject PageQuery page) {
-		throw new NotImplementedException();
+		return service.batches(page);
 	}
 
 
@@ -145,7 +152,7 @@ public class InventoryController {
 	@Operation(summary = "Get or create the current month's price proposal batch", description = "Returns the existing batch or creates it once. Calculations remain anchored to the start of the month even when run late. Arbitrary months cannot be selected.")
 	@ApiAccess(value = BRANCH_MANAGER, rules = "UC-KHO-04; BR05")
 	public PriceProposalBatchView ensureCurrent() {
-		throw new NotImplementedException();
+		return service.ensureCurrent();
 	}
 
 
@@ -153,7 +160,7 @@ public class InventoryController {
 	@Operation(summary = "Get a price proposal batch")
 	@ApiAccess(value = BRANCH_MANAGER, rules = "UC-KHO-04; BR05")
 	public PriceProposalBatchView batch(@PathVariable UUID batchId) {
-		throw new NotImplementedException();
+		return service.batch(batchId);
 	}
 
 
@@ -162,7 +169,7 @@ public class InventoryController {
 	@ApiAccess(value = BRANCH_MANAGER, rules = "UC-KHO-04; BR05")
 	public PageResponse<PriceProposalLineView> proposalLines(@PathVariable UUID batchId,
 			@RequestParam(required = false) Boolean processed, @Valid @ParameterObject PageQuery page) {
-		throw new NotImplementedException();
+		return service.proposalLines(batchId, processed, page);
 	}
 
 
@@ -171,6 +178,6 @@ public class InventoryController {
 	@ApiAccess(value = BRANCH_MANAGER, rules = "UC-KHO-04; BR04; BR05")
 	public PriceProposalLineView decision(@PathVariable UUID lineId,
 			@RequestHeader("Idempotency-Key") UUID idempotencyKey, @Valid @RequestBody PriceDecisionInput request) {
-		throw new NotImplementedException();
+		return service.decision(lineId, idempotencyKey, request);
 	}
 }

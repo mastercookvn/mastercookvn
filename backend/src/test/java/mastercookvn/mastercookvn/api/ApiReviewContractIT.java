@@ -71,6 +71,7 @@ class ApiReviewContractIT {
 			assertThat(operation.path("x-business-rules").asString()).isNotBlank();
 			assertThat(operation.has("x-roles")).isTrue();
 			assertThat(operation.path("responses").has("501")).isTrue();
+			assertThat(operation.path("responses").has("500")).isTrue();
 			assertThat(operation.path("responses").properties().stream()
 					.anyMatch(response -> response.getKey().startsWith("2"))).isTrue();
 			uc.matcher(operation.path("x-business-rules").asString()).results()

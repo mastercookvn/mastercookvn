@@ -86,7 +86,8 @@ public class ApiReviewConfiguration {
 					"Authentication required (planned)", "403",
 					"Insufficient permissions or record ownership (planned)", "404", "Record not found (planned)",
 					"409", "State, resource, or duplicate transaction conflict (planned)", "501",
-					"Business operation not implemented (actual response)");
+					"Business operation not implemented (actual response)", "500",
+					"Unexpected server failure; internal diagnostics are not exposed");
 			errors.forEach((code, description) -> {
 				if (!roles.isEmpty() || (!code.equals("401") && !code.equals("403"))) {
 					operation.getResponses().addApiResponse(code,

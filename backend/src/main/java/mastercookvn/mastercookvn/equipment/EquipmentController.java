@@ -19,12 +19,19 @@ import static mastercookvn.mastercookvn.api.ApiTypes.Role.*;
 @RequestMapping("/api/v1")
 @Tag(name = "09. Equipment")
 public class EquipmentController {
+	private final EquipmentService service;
+
+	public EquipmentController(EquipmentService service) {
+		this.service = service;
+	}
+
+
 	@GetMapping("/equipment-types")
 	@Operation(summary = "List equipment types", description = "Default sort: name,asc. Stock cannot be changed through the catalog.")
 	@ApiAccess(value = {BRANCH_MANAGER, CONSULTANT, STOREKEEPER}, rules = "UC-DM-05; BR13")
 	public PageResponse<EquipmentTypeView> types(@RequestParam(required = false) String q,
 			@RequestParam(required = false) Boolean active, @Valid @ParameterObject PageQuery page) {
-		throw new NotImplementedException();
+		return service.types(q, active, page);
 	}
 
 
@@ -33,7 +40,7 @@ public class EquipmentController {
 	@Operation(summary = "Create an equipment type", description = "Initial stock is zero. Record a purchase to establish opening stock and its source.")
 	@ApiAccess(value = BRANCH_MANAGER, rules = "UC-DM-05; BR13")
 	public EquipmentTypeView createType(@Valid @RequestBody EquipmentTypeInput request) {
-		throw new NotImplementedException();
+		return service.createType(request);
 	}
 
 
@@ -42,7 +49,7 @@ public class EquipmentController {
 	@ApiAccess(value = BRANCH_MANAGER, rules = "UC-DM-05; BR04; BR13")
 	public EquipmentTypeView updateType(@PathVariable UUID equipmentTypeId,
 			@Valid @RequestBody EquipmentTypeInput request) {
-		throw new NotImplementedException();
+		return service.updateType(equipmentTypeId, request);
 	}
 
 
@@ -51,7 +58,7 @@ public class EquipmentController {
 	@ApiAccess(value = {STOREKEEPER, CONSULTANT, ACCOUNTANT}, rules = "UC-KHO-05; BR07; BR13")
 	public PageResponse<EquipmentStockView> stock(@RequestParam(required = false) String q,
 			@RequestParam(required = false) Boolean belowMinimum, @Valid @ParameterObject PageQuery page) {
-		throw new NotImplementedException();
+		return service.stock(q, belowMinimum, page);
 	}
 
 
@@ -61,7 +68,7 @@ public class EquipmentController {
 	public PageResponse<EquipmentPurchaseView> purchases(@RequestParam(required = false) LocalDate from,
 			@RequestParam(required = false) LocalDate to, @RequestParam(required = false) UUID equipmentTypeId,
 			@Valid @ParameterObject PageQuery page) {
-		throw new NotImplementedException();
+		return service.purchases(from, to, equipmentTypeId, page);
 	}
 
 
@@ -71,7 +78,7 @@ public class EquipmentController {
 	@ApiAccess(value = STOREKEEPER, rules = "UC-KHO-05; BR13")
 	public EquipmentPurchaseView purchase(@RequestHeader("Idempotency-Key") UUID idempotencyKey,
 			@Valid @RequestBody EquipmentPurchaseInput request) {
-		throw new NotImplementedException();
+		return service.purchase(idempotencyKey, request);
 	}
 
 
@@ -79,7 +86,7 @@ public class EquipmentController {
 	@Operation(summary = "Get an equipment purchase")
 	@ApiAccess(value = {STOREKEEPER, ACCOUNTANT}, rules = "UC-KHO-05; BR13")
 	public EquipmentPurchaseView purchaseDetail(@PathVariable UUID purchaseId) {
-		throw new NotImplementedException();
+		return service.purchaseDetail(purchaseId);
 	}
 
 
@@ -89,7 +96,7 @@ public class EquipmentController {
 	public PageResponse<IssueView> issues(@RequestParam(required = false) LocalDate from,
 			@RequestParam(required = false) LocalDate to, @RequestParam(required = false) EquipmentIssueStatus status,
 			@Valid @ParameterObject PageQuery page) {
-		throw new NotImplementedException();
+		return service.issues(from, to, status, page);
 	}
 
 
@@ -97,7 +104,7 @@ public class EquipmentController {
 	@Operation(summary = "Save a draft equipment issue", description = "At most one issue per meal. Does not move stock. Lines follow the reservation plan; deviations require plan and availability checks before confirmation.")
 	@ApiAccess(value = STOREKEEPER, rules = "UC-KHO-06; BR07; BR13")
 	public IssueView draft(@PathVariable UUID mealId, @Valid @RequestBody IssueInput request) {
-		throw new NotImplementedException();
+		return service.draft(mealId, request);
 	}
 
 
@@ -105,7 +112,7 @@ public class EquipmentController {
 	@Operation(summary = "Get a meal's equipment issue and return-count worksheet", description = "Returns issued quantities, issue-line IDs, and contract-snapshotted compensation prices so the storekeeper can prepare a return count before a count report exists. Never substitutes current catalog compensation prices. Returns 404 when no issue exists.")
 	@ApiAccess(value = {STOREKEEPER, ACCOUNTANT}, rules = "UC-KHO-06; BR13")
 	public IssueView issueDetail(@PathVariable UUID mealId) {
-		throw new NotImplementedException();
+		return service.issueDetail(mealId);
 	}
 
 
@@ -113,7 +120,7 @@ public class EquipmentController {
 	@Operation(summary = "Cancel a draft equipment issue", description = "Only a DRAFT issue can transition to CANCELLED. Retains the issue and its lines for audit; does not delete records, move stock, cancel the meal, or release its reservation. ISSUED and COUNTED issues return 409 and must follow recovery/counting instead. Repeating the same idempotent request does not change stock.")
 	@ApiAccess(value = STOREKEEPER, rules = "UC-KHO-06; BR07; BR13")
 	public IssueView cancelDraft(@PathVariable UUID issueId, @RequestHeader("Idempotency-Key") UUID idempotencyKey) {
-		throw new NotImplementedException();
+		return service.cancelDraft(issueId, idempotencyKey);
 	}
 
 
@@ -121,7 +128,7 @@ public class EquipmentController {
 	@Operation(summary = "Confirm an equipment issue", description = "Checks actual ready stock and moves it to inUse exactly once. Reservations must not be deducted a second time.")
 	@ApiAccess(value = STOREKEEPER, rules = "UC-KHO-06; BR07; BR13")
 	public IssueView issue(@PathVariable UUID issueId, @RequestHeader("Idempotency-Key") UUID idempotencyKey) {
-		throw new NotImplementedException();
+		return service.issue(issueId, idempotencyKey);
 	}
 
 
@@ -130,7 +137,7 @@ public class EquipmentController {
 	@ApiAccess(value = STOREKEEPER, rules = "UC-KHO-07; BR11; BR13; TS19; TS25")
 	public CountView count(@PathVariable UUID issueId, @RequestHeader("Idempotency-Key") UUID idempotencyKey,
 			@Valid @RequestBody CountInput request) {
-		throw new NotImplementedException();
+		return service.count(issueId, idempotencyKey, request);
 	}
 
 
@@ -138,7 +145,7 @@ public class EquipmentController {
 	@Operation(summary = "Get an equipment return count", description = "Returns 404 when no count exists. Confirmed counts cannot be overwritten.")
 	@ApiAccess(value = {STOREKEEPER, ACCOUNTANT}, rules = "UC-KHO-07; BR13")
 	public CountView countDetail(@PathVariable UUID issueId) {
-		throw new NotImplementedException();
+		return service.countDetail(issueId);
 	}
 
 
@@ -148,7 +155,7 @@ public class EquipmentController {
 	@ApiAccess(value = STOREKEEPER, rules = "UC-KHO-08; BR13")
 	public DamageHandlingView handleDamage(@PathVariable UUID equipmentTypeId,
 			@RequestHeader("Idempotency-Key") UUID idempotencyKey, @Valid @RequestBody DamageHandlingInput request) {
-		throw new NotImplementedException();
+		return service.handleDamage(equipmentTypeId, idempotencyKey, request);
 	}
 
 
@@ -157,6 +164,6 @@ public class EquipmentController {
 	@ApiAccess(value = {STOREKEEPER, ACCOUNTANT}, rules = "UC-KHO-08; BR13")
 	public PageResponse<DamageHandlingView> damageHistory(@PathVariable UUID equipmentTypeId,
 			@Valid @ParameterObject PageQuery page) {
-		throw new NotImplementedException();
+		return service.damageHistory(equipmentTypeId, page);
 	}
 }

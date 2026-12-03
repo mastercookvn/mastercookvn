@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import mastercookvn.mastercookvn.api.*;
 import mastercookvn.mastercookvn.api.ApiTypes.*;
+import mastercookvn.mastercookvn.api.ApiTypes.Role;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
@@ -18,12 +19,19 @@ import static mastercookvn.mastercookvn.api.ApiTypes.Role.*;
 @RequestMapping("/api/v1")
 @Tag(name = "01. Accounts")
 public class AccountController {
+	private final AccountService service;
+
+	public AccountController(AccountService service) {
+		this.service = service;
+	}
+
+
 	@PostMapping("/auth/registrations")
 	@ResponseStatus(HttpStatus.CREATED)
 	@Operation(summary = "Register a customer", description = "Creates a cookie session and links any existing customer profile by phone number instead of creating a duplicate.")
 	@ApiAccess(rules = "UC-TK-01; BR02")
 	public AccountView register(@Valid @RequestBody RegisterCustomer request) {
-		throw new NotImplementedException();
+		return service.register(request);
 	}
 
 
@@ -31,7 +39,7 @@ public class AccountController {
 	@Operation(summary = "Sign in", description = "Proposed session cookie: JSESSIONID (HttpOnly, Secure, SameSite=Lax). Returns all assigned roles. Invalid credentials produce a generic error; repeated failures trigger account locking.")
 	@ApiAccess(rules = "UC-TK-02; BR02; TS27")
 	public AccountView signIn(@Valid @RequestBody SignIn request) {
-		throw new NotImplementedException();
+		return service.signIn(request);
 	}
 
 
@@ -40,7 +48,7 @@ public class AccountController {
 	@Operation(summary = "Sign out")
 	@ApiAccess(value = {CUSTOMER, CONSULTANT, ACCOUNTANT, STOREKEEPER, HR_MANAGER}, rules = "UC-TK-02; BR02")
 	public void signOut() {
-		throw new NotImplementedException();
+		service.signOut();
 	}
 
 
@@ -48,7 +56,7 @@ public class AccountController {
 	@Operation(summary = "Get the current session")
 	@ApiAccess(value = {CUSTOMER, CONSULTANT, ACCOUNTANT, STOREKEEPER, HR_MANAGER}, rules = "UC-TK-02; BR02")
 	public AccountView session() {
-		throw new NotImplementedException();
+		return service.session();
 	}
 
 
@@ -57,7 +65,7 @@ public class AccountController {
 	@Operation(summary = "Change the current password")
 	@ApiAccess(value = {CUSTOMER, CONSULTANT, ACCOUNTANT, STOREKEEPER, HR_MANAGER}, rules = "UC-TK-02; BR02")
 	public void changePassword(@Valid @RequestBody ChangePassword request) {
-		throw new NotImplementedException();
+		service.changePassword(request);
 	}
 
 
@@ -67,7 +75,7 @@ public class AccountController {
 	public PageResponse<AccountView> accounts(@RequestParam(required = false) String q,
 			@RequestParam(required = false) Role role, @RequestParam(required = false) Boolean locked,
 			@Valid @ParameterObject PageQuery page) {
-		throw new NotImplementedException();
+		return service.accounts(q, role, locked, page);
 	}
 
 
@@ -76,7 +84,7 @@ public class AccountController {
 	@Operation(summary = "Create an internal account")
 	@ApiAccess(value = BRANCH_MANAGER, rules = "UC-TK-03; BR02")
 	public AccountView createAccount(@Valid @RequestBody CreateInternalAccount request) {
-		throw new NotImplementedException();
+		return service.createAccount(request);
 	}
 
 
@@ -84,7 +92,7 @@ public class AccountController {
 	@Operation(summary = "Get an account")
 	@ApiAccess(value = BRANCH_MANAGER, rules = "UC-TK-03; BR02")
 	public AccountView account(@PathVariable UUID accountId) {
-		throw new NotImplementedException();
+		return service.account(accountId);
 	}
 
 
@@ -92,7 +100,7 @@ public class AccountController {
 	@Operation(summary = "Update an account and its roles", description = "Cannot remove the last branch manager role. Preserves an existing linked CUSTOMER role. Not a self-service role assignment endpoint.")
 	@ApiAccess(value = BRANCH_MANAGER, rules = "UC-TK-03; BR02")
 	public AccountView updateAccount(@PathVariable UUID accountId, @Valid @RequestBody UpdateAccount request) {
-		throw new NotImplementedException();
+		return service.updateAccount(accountId, request);
 	}
 
 
@@ -100,7 +108,7 @@ public class AccountController {
 	@Operation(summary = "Lock or unlock an account")
 	@ApiAccess(value = BRANCH_MANAGER, rules = "UC-TK-03; BR02; TS27")
 	public AccountView lock(@PathVariable UUID accountId, @Valid @RequestBody AccountLock request) {
-		throw new NotImplementedException();
+		return service.lock(accountId, request);
 	}
 
 
@@ -109,7 +117,7 @@ public class AccountController {
 	@Operation(summary = "Reset an account password", description = "The manager communicates the new password outside the system. No email or OTP flow.")
 	@ApiAccess(value = BRANCH_MANAGER, rules = "UC-TK-03; BR02")
 	public void reset(@PathVariable UUID accountId, @Valid @RequestBody ResetPassword request) {
-		throw new NotImplementedException();
+		service.reset(accountId, request);
 	}
 
 
@@ -118,6 +126,6 @@ public class AccountController {
 	@ApiAccess(value = CONSULTANT, rules = "UC-DT-02; BR02")
 	public PageResponse<CustomerView> customers(@RequestParam(required = false) String q,
 			@RequestParam(required = false) String phone, @Valid @ParameterObject PageQuery page) {
-		throw new NotImplementedException();
+		return service.customers(q, phone, page);
 	}
 }

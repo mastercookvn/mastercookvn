@@ -10,11 +10,12 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import mastercookvn.mastercookvn.settings.SettingsController;
+import mastercookvn.mastercookvn.settings.SettingsService;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(value = SettingsController.class, properties = "app.cors.allowed-origins=https://app.example.com,https://admin.example.com")
-@Import({ApiReviewConfiguration.class, CorsConfiguration.class})
+@Import({ApiReviewConfiguration.class, CorsConfiguration.class, SettingsService.class})
 @ActiveProfiles("api-review")
 class CorsAllowedOriginsTest {
 	@Autowired

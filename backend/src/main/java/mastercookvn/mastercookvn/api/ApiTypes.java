@@ -103,6 +103,8 @@ public final class ApiTypes {
 	@Schema(name = "ApiProblem", description = "RFC 9457. errors is only present for invalid input.")
 	public record ApiProblem(@Schema(example = "about:blank") String type, String title,
 			@Schema(example = "400") int status, String detail, @Schema(example = "/api/v1/orders") String instance,
-			List<Violation> errors) {
+			List<Violation> errors,
+			@Schema(description = "Machine-readable application or HTTP error code, when available.") String code,
+			@Schema(description = "Reference for server-side diagnostics; present for unexpected server failures.") String errorId) {
 	}
 }

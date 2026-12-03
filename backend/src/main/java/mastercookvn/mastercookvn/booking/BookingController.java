@@ -20,11 +20,18 @@ import static mastercookvn.mastercookvn.api.ApiTypes.Role.*;
 @RequestMapping("/api/v1")
 @Tag(name = "04. Booking")
 public class BookingController {
+	private final BookingService service;
+
+	public BookingController(BookingService service) {
+		this.service = service;
+	}
+
+
 	@PostMapping("/estimates")
 	@Operation(summary = "Estimate a multi-meal booking", description = "Does not save an order or reserve resources. Fewer dishes than recommended produces a warning only. Delivery fees remain provisional until the survey.")
 	@ApiAccess(rules = "UC-DT-01; BR03; BR04; TS01; TS08–TS10; TS26")
 	public EstimateView estimate(@Valid @RequestBody EstimateInput request) {
-		throw new NotImplementedException();
+		return service.estimate(request);
 	}
 
 
@@ -34,7 +41,7 @@ public class BookingController {
 	@ApiAccess(value = CUSTOMER, owner = true, rules = "UC-DT-02; BR01–BR04")
 	public OrderView createOrder(@RequestHeader("Idempotency-Key") UUID idempotencyKey,
 			@Valid @RequestBody CustomerOrderInput request) {
-		throw new NotImplementedException();
+		return service.createOrder(idempotencyKey, request);
 	}
 
 
@@ -44,7 +51,7 @@ public class BookingController {
 	@ApiAccess(value = CONSULTANT, rules = "UC-DT-02; BR01–BR04")
 	public OrderView createOnBehalf(@RequestHeader("Idempotency-Key") UUID idempotencyKey,
 			@Valid @RequestBody OnBehalfOrderInput request) {
-		throw new NotImplementedException();
+		return service.createOnBehalf(idempotencyKey, request);
 	}
 
 
@@ -55,7 +62,7 @@ public class BookingController {
 			@RequestParam(required = false) LocalDate mealFrom, @RequestParam(required = false) LocalDate mealTo,
 			@RequestParam(required = false) String q, @RequestParam(required = false) UUID customerId,
 			@Valid @ParameterObject PageQuery page) {
-		throw new NotImplementedException();
+		return service.orders(status, mealFrom, mealTo, q, customerId, page);
 	}
 
 
@@ -63,7 +70,7 @@ public class BookingController {
 	@Operation(summary = "Get an order and its meals", description = "Includes each meal's survey and prices. Contracts, addenda, and transactions are retrieved separately by ID to avoid unbounded history payloads.")
 	@ApiAccess(value = {CUSTOMER, CONSULTANT, ACCOUNTANT}, owner = true, rules = "UC-DT-06; BR01; BR02; BR11")
 	public OrderView order(@PathVariable UUID orderId) {
-		throw new NotImplementedException();
+		return service.order(orderId);
 	}
 
 
@@ -72,7 +79,7 @@ public class BookingController {
 	@ApiAccess(value = {CONSULTANT, STOREKEEPER, HR_MANAGER, ACCOUNTANT}, rules = "UC-VH-01; UC-NS-02; UC-BC-01; BR12")
 	public PageResponse<MealSummary> meals(@RequestParam LocalDate from, @RequestParam LocalDate to,
 			@RequestParam(required = false) MealStatus status, @Valid @ParameterObject PageQuery page) {
-		throw new NotImplementedException();
+		return service.meals(from, to, status, page);
 	}
 
 
@@ -81,7 +88,7 @@ public class BookingController {
 	@ApiAccess(value = {CUSTOMER, CONSULTANT, ACCOUNTANT, STOREKEEPER,
 			HR_MANAGER}, owner = true, rules = "UC-DT-06; UC-NS-02; UC-VH-01; BR01")
 	public MealView meal(@PathVariable UUID mealId) {
-		throw new NotImplementedException();
+		return service.meal(mealId);
 	}
 
 
@@ -89,7 +96,7 @@ public class BookingController {
 	@Operation(summary = "Save a meal survey", description = "Each meal requires a separate survey, even at the same address. The reference radius is display-only and never causes a distance warning or rejection. Editable only before order acceptance.")
 	@ApiAccess(value = CONSULTANT, rules = "UC-DT-03; BR01; BR07; TS15–TS17")
 	public SurveyView survey(@PathVariable UUID mealId, @Valid @RequestBody SurveyInput request) {
-		throw new NotImplementedException();
+		return service.survey(mealId, request);
 	}
 
 
@@ -97,7 +104,7 @@ public class BookingController {
 	@Operation(summary = "Save a meal resource plan", description = "Available before order acceptance. Staffing windows are derived from meal times and the configured arrival lead time. Does not reserve resources.")
 	@ApiAccess(value = CONSULTANT, rules = "UC-DT-04; BR07; BR12; BR13; TS18; TS19")
 	public MealView resourcePlan(@PathVariable UUID mealId, @Valid @RequestBody ResourcePlanInput request) {
-		throw new NotImplementedException();
+		return service.resourcePlan(mealId, request);
 	}
 
 
@@ -105,7 +112,7 @@ public class BookingController {
 	@Operation(summary = "Check availability for an entire order", description = "Does not create holds. Ignores expired holds and includes overlapping meals within the same order. Results do not guarantee availability when the order is later accepted.")
 	@ApiAccess(value = CONSULTANT, rules = "UC-DT-04; BR07; BR12; BR13")
 	public AvailabilityView availability(@PathVariable UUID orderId) {
-		throw new NotImplementedException();
+		return service.availability(orderId);
 	}
 
 
@@ -113,7 +120,7 @@ public class BookingController {
 	@Operation(summary = "Accept an entire order", description = "Rechecks and reserves all resources atomically. Missing surveys or insufficient resources return 409. Issuing a quotation does not extend the hold deadline.")
 	@ApiAccess(value = CONSULTANT, rules = "UC-DT-05; BR01; BR07; TS06")
 	public OrderView accept(@PathVariable UUID orderId, @RequestHeader("Idempotency-Key") UUID idempotencyKey) {
-		throw new NotImplementedException();
+		return service.accept(orderId, idempotencyKey);
 	}
 
 
@@ -121,6 +128,6 @@ public class BookingController {
 	@Operation(summary = "Reject an entire order")
 	@ApiAccess(value = CONSULTANT, rules = "UC-DT-05; BR07")
 	public OrderView reject(@PathVariable UUID orderId, @Valid @RequestBody RejectOrder request) {
-		throw new NotImplementedException();
+		return service.reject(orderId, request);
 	}
 }

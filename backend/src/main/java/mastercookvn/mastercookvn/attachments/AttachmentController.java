@@ -1,10 +1,8 @@
 package mastercookvn.mastercookvn.attachments;
 
-import java.time.OffsetDateTime;
 import java.util.UUID;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import mastercookvn.mastercookvn.api.*;
 import org.springframework.context.annotation.Profile;
@@ -13,19 +11,19 @@ import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import static mastercookvn.mastercookvn.api.ApiTypes.Role.*;
+import static mastercookvn.mastercookvn.attachments.AttachmentDtos.*;
 
 @RestController
 @Profile("api-review")
 @RequestMapping("/api/v1/attachments")
 @Tag(name = "11. Attachments")
 public class AttachmentController {
-	public enum AttachmentPurpose {
-		DISH_IMAGE, SIGNED_CONTRACT, SIGNED_ADDENDUM, PAYMENT_EVIDENCE, REFUND_EVIDENCE
+	private final AttachmentService service;
+
+	public AttachmentController(AttachmentService service) {
+		this.service = service;
 	}
-	public record AttachmentView(UUID id, String storageKey, String originalName, String contentType, long size,
-			UUID uploadedById, OffsetDateTime uploadedAt,
-			@Schema(description = "Derived from the storage key and configuration. The bucket is public: anyone with the URL can read the file.") String url) {
-	}
+
 
 	@PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	@ResponseStatus(HttpStatus.CREATED)
@@ -35,7 +33,8 @@ public class AttachmentController {
 	public AttachmentView upload(@RequestHeader("Idempotency-Key") UUID idempotencyKey,
 			@RequestParam AttachmentPurpose purpose,
 			@Parameter(description = "Binary file. Size and media type limits are technical proposals, not business settings.") @RequestPart MultipartFile file) {
-		throw new NotImplementedException();
+		return service.upload(idempotencyKey, purpose,
+				new Upload(file.getOriginalFilename(), file.getContentType(), file.getSize(), file.getResource()));
 	}
 
 
@@ -44,6 +43,6 @@ public class AttachmentController {
 	@ApiAccess(value = {CUSTOMER, CONSULTANT,
 			ACCOUNTANT}, owner = true, rules = "BR02; BR08; BR11; attachment architecture")
 	public AttachmentView attachment(@PathVariable UUID attachmentId) {
-		throw new NotImplementedException();
+		return service.attachment(attachmentId);
 	}
 }

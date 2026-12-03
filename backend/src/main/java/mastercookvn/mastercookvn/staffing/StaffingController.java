@@ -19,13 +19,20 @@ import static mastercookvn.mastercookvn.api.ApiTypes.Role.*;
 @RequestMapping("/api/v1")
 @Tag(name = "07. Staffing and operations")
 public class StaffingController {
+	private final StaffingService service;
+
+	public StaffingController(StaffingService service) {
+		this.service = service;
+	}
+
+
 	@GetMapping("/staff")
 	@Operation(summary = "List staff profiles", description = "Sort fields: name (default: ascending), position. A staff profile does not require an account.")
 	@ApiAccess(value = HR_MANAGER, rules = "UC-NS-01; BR02; BR12")
 	public PageResponse<StaffView> staff(@RequestParam(required = false) String q,
 			@RequestParam(required = false) StaffPosition position, @RequestParam(required = false) StaffType type,
 			@RequestParam(required = false) Boolean active, @Valid @ParameterObject PageQuery page) {
-		throw new NotImplementedException();
+		return service.staff(q, position, type, active, page);
 	}
 
 
@@ -34,7 +41,7 @@ public class StaffingController {
 	@Operation(summary = "Create a staff profile")
 	@ApiAccess(value = HR_MANAGER, rules = "UC-NS-01; BR02; BR12")
 	public StaffView createStaff(@Valid @RequestBody StaffInput request) {
-		throw new NotImplementedException();
+		return service.createStaff(request);
 	}
 
 
@@ -42,7 +49,7 @@ public class StaffingController {
 	@Operation(summary = "Get a staff profile")
 	@ApiAccess(value = HR_MANAGER, rules = "UC-NS-01; BR12")
 	public StaffView staffDetail(@PathVariable UUID staffId) {
-		throw new NotImplementedException();
+		return service.staffDetail(staffId);
 	}
 
 
@@ -50,7 +57,7 @@ public class StaffingController {
 	@Operation(summary = "Update or deactivate a staff profile", description = "Inactive staff cannot receive new assignments. Review future assignments to arrange replacements.")
 	@ApiAccess(value = HR_MANAGER, rules = "UC-NS-01; BR12")
 	public StaffView updateStaff(@PathVariable UUID staffId, @Valid @RequestBody StaffInput request) {
-		throw new NotImplementedException();
+		return service.updateStaff(staffId, request);
 	}
 
 
@@ -60,7 +67,7 @@ public class StaffingController {
 	public PageResponse<AssignmentView> assignments(@RequestParam LocalDate from, @RequestParam LocalDate to,
 			@RequestParam(required = false) UUID staffId, @RequestParam(required = false) UUID mealId,
 			@RequestParam(required = false) Boolean cancelled, @Valid @ParameterObject PageQuery page) {
-		throw new NotImplementedException();
+		return service.assignments(from, to, staffId, mealId, cancelled, page);
 	}
 
 
@@ -70,7 +77,7 @@ public class StaffingController {
 	@ApiAccess(value = HR_MANAGER, rules = "UC-NS-02; BR12; TS18; TS20–TS24")
 	public AssignmentView assign(@PathVariable UUID mealId, @RequestHeader("Idempotency-Key") UUID idempotencyKey,
 			@Valid @RequestBody AssignmentInput request) {
-		throw new NotImplementedException();
+		return service.assign(mealId, idempotencyKey, request);
 	}
 
 
@@ -79,7 +86,7 @@ public class StaffingController {
 	@ApiAccess(value = HR_MANAGER, rules = "UC-NS-02; BR12")
 	public AssignmentView updateAssignment(@PathVariable UUID assignmentId,
 			@Valid @RequestBody AssignmentInput request) {
-		throw new NotImplementedException();
+		return service.updateAssignment(assignmentId, request);
 	}
 
 
@@ -88,7 +95,7 @@ public class StaffingController {
 	@Operation(summary = "Cancel a staff assignment", description = "Retains the audit trail. Does not record attendance or confirm shift completion.")
 	@ApiAccess(value = HR_MANAGER, rules = "UC-NS-02; BR12")
 	public void removeAssignment(@PathVariable UUID assignmentId) {
-		throw new NotImplementedException();
+		service.removeAssignment(assignmentId);
 	}
 
 
@@ -97,6 +104,6 @@ public class StaffingController {
 	@ApiAccess(value = {CONSULTANT, STOREKEEPER}, rules = "UC-VH-01; BR11; BR13")
 	public MealProgressView progress(@PathVariable UUID mealId, @RequestHeader("Idempotency-Key") UUID idempotencyKey,
 			@Valid @RequestBody ProgressInput request) {
-		throw new NotImplementedException();
+		return service.progress(mealId, idempotencyKey, request);
 	}
 }

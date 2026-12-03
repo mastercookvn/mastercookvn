@@ -20,11 +20,18 @@ import static mastercookvn.mastercookvn.api.ApiTypes.Role.*;
 @RequestMapping("/api/v1")
 @Tag(name = "10. Dashboard, reports and reviews")
 public class ReportingController {
+	private final ReportingService service;
+
+	public ReportingController(ReportingService service) {
+		this.service = service;
+	}
+
+
 	@GetMapping("/dashboard")
 	@Operation(summary = "Get dashboard blocks for the current user's roles", description = "Excludes unauthorized blocks. Date ranges are inclusive in Vietnam time. Use /meals for the detailed schedule. The reference radius does not produce warnings.")
 	@ApiAccess(value = {CONSULTANT, ACCOUNTANT, STOREKEEPER, HR_MANAGER}, rules = "UC-BC-01; BR07; BR11–BR13")
 	public DashboardView dashboard(@RequestParam LocalDate from, @RequestParam LocalDate to) {
-		throw new NotImplementedException();
+		return service.dashboard(from, to);
 	}
 
 
@@ -33,7 +40,7 @@ public class ReportingController {
 	@ApiAccess(value = {CONSULTANT, ACCOUNTANT, STOREKEEPER, HR_MANAGER}, rules = "UC-BC-01; BR07; BR11–BR13")
 	public PageResponse<DashboardItem> dashboardItems(@RequestParam DashboardBlock block, @RequestParam LocalDate from,
 			@RequestParam LocalDate to, @Valid @ParameterObject PageQuery page) {
-		throw new NotImplementedException();
+		return service.dashboardItems(block, from, to, page);
 	}
 
 
@@ -43,7 +50,7 @@ public class ReportingController {
 	public RevenueReportView revenue(@RequestParam LocalDate from, @RequestParam LocalDate to,
 			@RequestParam(defaultValue = "MONTH") ReportGrouping groupBy,
 			@RequestParam(required = false) String eventType, @Valid @ParameterObject PageQuery page) {
-		throw new NotImplementedException();
+		return service.revenue(from, to, groupBy, eventType, page);
 	}
 
 
@@ -54,7 +61,7 @@ public class ReportingController {
 			@RequestParam @Pattern(regexp = "\\d{4}-(0[1-9]|1[0-2])") String fromMonth,
 			@RequestParam @Pattern(regexp = "\\d{4}-(0[1-9]|1[0-2])") String toMonth,
 			@Valid @ParameterObject PageQuery page) {
-		throw new NotImplementedException();
+		return service.foodCost(fromMonth, toMonth, page);
 	}
 
 
@@ -63,7 +70,7 @@ public class ReportingController {
 	@ApiAccess(value = ACCOUNTANT, rules = "UC-BC-02; BR01; BR11; BR14")
 	public BookingStatisticsView bookingStatistics(@RequestParam LocalDate from, @RequestParam LocalDate to,
 			@RequestParam(required = false) String eventType) {
-		throw new NotImplementedException();
+		return service.bookingStatistics(from, to, eventType);
 	}
 
 
@@ -73,7 +80,7 @@ public class ReportingController {
 	public PageResponse<EquipmentReportRow> equipment(@RequestParam LocalDate from, @RequestParam LocalDate to,
 			@RequestParam(required = false) UUID equipmentTypeId, @RequestParam(required = false) Boolean belowMinimum,
 			@Valid @ParameterObject PageQuery page) {
-		throw new NotImplementedException();
+		return service.equipment(from, to, equipmentTypeId, belowMinimum, page);
 	}
 
 
@@ -83,7 +90,7 @@ public class ReportingController {
 	@ApiAccess(value = {CUSTOMER, CONSULTANT}, owner = true, rules = "UC-CS-01; BR14")
 	public ReviewView review(@PathVariable UUID mealId, @RequestHeader("Idempotency-Key") UUID idempotencyKey,
 			@Valid @RequestBody ReviewInput request) {
-		throw new NotImplementedException();
+		return service.review(mealId, idempotencyKey, request);
 	}
 
 
@@ -91,7 +98,7 @@ public class ReportingController {
 	@Operation(summary = "Get a meal review", description = "Returns 404 when no review exists.")
 	@ApiAccess(value = {CUSTOMER, CONSULTANT, ACCOUNTANT}, owner = true, rules = "UC-CS-01; UC-DT-06; BR14")
 	public ReviewView reviewDetail(@PathVariable UUID mealId) {
-		throw new NotImplementedException();
+		return service.reviewDetail(mealId);
 	}
 
 
@@ -101,6 +108,6 @@ public class ReportingController {
 	public PageResponse<ReviewView> reviews(@RequestParam LocalDate from, @RequestParam LocalDate to,
 			@RequestParam(required = false) @jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(5) Integer rating,
 			@RequestParam(required = false) String eventType, @Valid @ParameterObject PageQuery page) {
-		throw new NotImplementedException();
+		return service.reviews(from, to, rating, eventType, page);
 	}
 }
