@@ -14,7 +14,7 @@ import static mastercookvn.mastercookvn.catalog.CatalogDtos.*;
 import static mastercookvn.mastercookvn.api.ApiTypes.Role.*;
 
 @RestController
-@Profile("api-review")
+@Profile({"api-review", "api"})
 @RequestMapping("/api/v1")
 @Tag(name = "02. Catalog")
 public class CatalogController {

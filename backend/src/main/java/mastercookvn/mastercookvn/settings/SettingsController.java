@@ -10,7 +10,7 @@ import static mastercookvn.mastercookvn.settings.SettingsDtos.*;
 import static mastercookvn.mastercookvn.api.ApiTypes.Role.*;
 
 @RestController
-@Profile("api-review")
+@Profile({"api-review", "api"})
 @RequestMapping("/api/v1")
 @Tag(name = "03. Business settings")
 public class SettingsController {

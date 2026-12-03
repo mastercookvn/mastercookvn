@@ -15,7 +15,7 @@ import static mastercookvn.mastercookvn.equipment.EquipmentDtos.*;
 import static mastercookvn.mastercookvn.api.ApiTypes.Role.*;
 
 @RestController
-@Profile("api-review")
+@Profile({"api-review", "api"})
 @RequestMapping("/api/v1")
 @Tag(name = "09. Equipment")
 public class EquipmentController {

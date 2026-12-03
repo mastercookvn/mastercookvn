@@ -15,7 +15,7 @@ import static mastercookvn.mastercookvn.payments.PaymentDtos.*;
 import static mastercookvn.mastercookvn.api.ApiTypes.Role.*;
 
 @RestController
-@Profile("api-review")
+@Profile({"api-review", "api"})
 @RequestMapping("/api/v1")
 @Tag(name = "06. Payments")
 public class PaymentController {

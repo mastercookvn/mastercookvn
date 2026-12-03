@@ -16,16 +16,22 @@ import org.springdoc.core.customizers.OperationCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import mastercookvn.mastercookvn.api.ApiTypes.Role;
+import mastercookvn.mastercookvn.security.ApiRoles;
 import static org.springframework.security.config.Customizer.withDefaults;
 
 @Configuration
 @Profile("api-review")
 public class ApiReviewConfiguration {
 	@Bean
-	SecurityFilterChain apiReviewSecurity(HttpSecurity http) throws Exception {
+	SecurityFilterChain apiReviewSecurity(HttpSecurity http, Environment environment) throws Exception {
+		if (environment.acceptsProfiles(Profiles.of("api"))) {
+			throw new IllegalStateException("api and api-review profiles must not be combined");
+		}
 		return http.cors(withDefaults()).authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
 				.csrf(csrf -> csrf.disable()).build();
 	}
@@ -69,11 +75,8 @@ public class ApiReviewConfiguration {
 			operation.addExtension("x-business-rules", access.rules());
 			operation.addExtension("x-owner-scope", access.owner());
 			operation.addExtension("x-implementation-status", "CONTRACT_ONLY");
-			List<String> roles = new java.util.ArrayList<>(Arrays.stream(access.value()).map(Enum::name).toList());
-			if (roles.stream().anyMatch(role -> !role.equals(Role.CUSTOMER.name()))
-					&& !roles.contains(Role.BRANCH_MANAGER.name())) {
-				roles.add(Role.BRANCH_MANAGER.name());
-			}
+			var effectiveRoles = ApiRoles.effectiveRoles(access.value());
+			List<String> roles = Arrays.stream(Role.values()).filter(effectiveRoles::contains).map(Enum::name).toList();
 			operation.addExtension("x-roles", roles);
 			operation.setDescription((operation.getDescription() == null ? "" : operation.getDescription() + "\n\n")
 					+ "**Planned access:** "

@@ -25,105 +25,113 @@ import org.springframework.security.core.AuthenticationException;
 import mastercookvn.mastercookvn.api.ApiTypes.Violation;
 
 @RestControllerAdvice
-@Profile("api-review")
+@Profile({"api-review", "api"})
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
-    private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+	private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
-    @ExceptionHandler(NotImplementedException.class)
-    ProblemDetail notImplemented(NotImplementedException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_IMPLEMENTED, exception.getMessage());
-        problem.setProperty("code", "NOT_IMPLEMENTED");
-        return problem;
-    }
+	@ExceptionHandler(NotImplementedException.class)
+	ProblemDetail notImplemented(NotImplementedException exception) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_IMPLEMENTED, exception.getMessage());
+		problem.setProperty("code", "NOT_IMPLEMENTED");
+		return problem;
+	}
 
-    @ExceptionHandler(ApplicationException.class)
-    ProblemDetail application(ApplicationException exception) {
-        HttpStatus status = switch (exception.kind()) {
-            case INVALID_INPUT -> HttpStatus.BAD_REQUEST;
-            case UNAUTHENTICATED -> HttpStatus.UNAUTHORIZED;
-            case FORBIDDEN -> HttpStatus.FORBIDDEN;
-            case NOT_FOUND -> HttpStatus.NOT_FOUND;
-            case CONFLICT -> HttpStatus.CONFLICT;
-        };
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, exception.getMessage());
-        problem.setProperty("code", exception.code());
-        return problem;
-    }
 
-    @ExceptionHandler(AuthenticationException.class)
-    ProblemDetail unauthenticated(AuthenticationException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Vui lòng đăng nhập.");
-        problem.setProperty("code", "UNAUTHENTICATED");
-        return problem;
-    }
+	@ExceptionHandler(ApplicationException.class)
+	ProblemDetail application(ApplicationException exception) {
+		HttpStatus status = switch (exception.kind()) {
+			case INVALID_INPUT -> HttpStatus.BAD_REQUEST;
+			case UNAUTHENTICATED -> HttpStatus.UNAUTHORIZED;
+			case FORBIDDEN -> HttpStatus.FORBIDDEN;
+			case NOT_FOUND -> HttpStatus.NOT_FOUND;
+			case CONFLICT -> HttpStatus.CONFLICT;
+		};
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, exception.getMessage());
+		problem.setProperty("code", exception.code());
+		return problem;
+	}
 
-    @ExceptionHandler(AccessDeniedException.class)
-    ProblemDetail forbidden(AccessDeniedException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN,
-                "Bạn không có quyền thực hiện thao tác này.");
-        problem.setProperty("code", "FORBIDDEN");
-        return problem;
-    }
 
-    @ExceptionHandler(OptimisticLockingFailureException.class)
-    ProblemDetail persistenceConflict(OptimisticLockingFailureException exception) {
-        log.warn("Persistence conflict", exception);
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
-                "Dữ liệu đã thay đổi hoặc xung đột. Vui lòng tải lại và kiểm tra trước khi thử lại.");
-        problem.setProperty("code", "PERSISTENCE_CONFLICT");
-        return problem;
-    }
+	@ExceptionHandler(AuthenticationException.class)
+	ProblemDetail unauthenticated(AuthenticationException exception) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Vui lòng đăng nhập.");
+		problem.setProperty("code", "UNAUTHENTICATED");
+		return problem;
+	}
 
-    @ExceptionHandler(Exception.class)
-    ProblemDetail fallback(Exception exception) {
-        ResponseStatus annotation = AnnotatedElementUtils.findMergedAnnotation(exception.getClass(),
-                ResponseStatus.class);
-        HttpStatus status = annotation == null ? HttpStatus.INTERNAL_SERVER_ERROR : annotation.code();
-        if (!status.is5xxServerError()) {
-            ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, "Không thể thực hiện yêu cầu.");
-            problem.setProperty("code", "HTTP_" + status.value());
-            return problem;
-        }
-        String errorId = UUID.randomUUID().toString();
-        log.error("Unhandled API failure [errorId={}]", errorId, exception);
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status,
-                "Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.");
-        problem.setProperty("code", "INTERNAL_ERROR");
-        problem.setProperty("errorId", errorId);
-        return problem;
-    }
 
-    @Override
-    protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException exception,
-            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, "Dữ liệu đầu vào không hợp lệ.");
-        List<Violation> errors = exception.getBindingResult().getFieldErrors().stream()
-                .map(error -> new Violation(error.getField(), error.getDefaultMessage())).toList();
-        problem.setProperty("errors", errors);
-        return handleExceptionInternal(exception, problem, headers, status, request);
-    }
+	@ExceptionHandler(AccessDeniedException.class)
+	ProblemDetail forbidden(AccessDeniedException exception) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN,
+				"Bạn không có quyền thực hiện thao tác này.");
+		problem.setProperty("code", "FORBIDDEN");
+		return problem;
+	}
 
-    @Override
-    protected ResponseEntity<Object> handleExceptionInternal(Exception exception, Object body, HttpHeaders headers,
-            HttpStatusCode status, WebRequest request) {
-        if (status.is5xxServerError()) {
-            String errorId = UUID.randomUUID().toString();
-            log.error("Framework API failure [errorId={}]", errorId, exception);
-            ProblemDetail problem = ProblemDetail.forStatusAndDetail(status,
-                    "Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.");
-            problem.setProperty("code", "INTERNAL_ERROR");
-            problem.setProperty("errorId", errorId);
-            body = problem;
-        }
-        return super.handleExceptionInternal(exception, body, headers, status, request);
-    }
 
-    @Override
-    protected ResponseEntity<Object> createResponseEntity(Object body, HttpHeaders headers, HttpStatusCode status,
-            WebRequest request) {
-        if (!status.is5xxServerError() && body instanceof ProblemDetail problem) {
-            problem.setProperty("code", "HTTP_" + status.value());
-        }
-        return super.createResponseEntity(body, headers, status, request);
-    }
+	@ExceptionHandler(OptimisticLockingFailureException.class)
+	ProblemDetail persistenceConflict(OptimisticLockingFailureException exception) {
+		log.warn("Persistence conflict", exception);
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+				"Dữ liệu đã thay đổi hoặc xung đột. Vui lòng tải lại và kiểm tra trước khi thử lại.");
+		problem.setProperty("code", "PERSISTENCE_CONFLICT");
+		return problem;
+	}
+
+
+	@ExceptionHandler(Exception.class)
+	ProblemDetail fallback(Exception exception) {
+		ResponseStatus annotation = AnnotatedElementUtils.findMergedAnnotation(exception.getClass(),
+				ResponseStatus.class);
+		HttpStatus status = annotation == null ? HttpStatus.INTERNAL_SERVER_ERROR : annotation.code();
+		if (!status.is5xxServerError()) {
+			ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, "Không thể thực hiện yêu cầu.");
+			problem.setProperty("code", "HTTP_" + status.value());
+			return problem;
+		}
+		String errorId = UUID.randomUUID().toString();
+		log.error("Unhandled API failure [errorId={}]", errorId, exception);
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(status,
+				"Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.");
+		problem.setProperty("code", "INTERNAL_ERROR");
+		problem.setProperty("errorId", errorId);
+		return problem;
+	}
+
+
+	@Override
+	protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException exception,
+			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, "Dữ liệu đầu vào không hợp lệ.");
+		List<Violation> errors = exception.getBindingResult().getFieldErrors().stream()
+				.map(error -> new Violation(error.getField(), error.getDefaultMessage())).toList();
+		problem.setProperty("errors", errors);
+		return handleExceptionInternal(exception, problem, headers, status, request);
+	}
+
+
+	@Override
+	protected ResponseEntity<Object> handleExceptionInternal(Exception exception, Object body, HttpHeaders headers,
+			HttpStatusCode status, WebRequest request) {
+		if (status.is5xxServerError()) {
+			String errorId = UUID.randomUUID().toString();
+			log.error("Framework API failure [errorId={}]", errorId, exception);
+			ProblemDetail problem = ProblemDetail.forStatusAndDetail(status,
+					"Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.");
+			problem.setProperty("code", "INTERNAL_ERROR");
+			problem.setProperty("errorId", errorId);
+			body = problem;
+		}
+		return super.handleExceptionInternal(exception, body, headers, status, request);
+	}
+
+
+	@Override
+	protected ResponseEntity<Object> createResponseEntity(Object body, HttpHeaders headers, HttpStatusCode status,
+			WebRequest request) {
+		if (!status.is5xxServerError() && body instanceof ProblemDetail problem) {
+			problem.setProperty("code", "HTTP_" + status.value());
+		}
+		return super.createResponseEntity(body, headers, status, request);
+	}
 }

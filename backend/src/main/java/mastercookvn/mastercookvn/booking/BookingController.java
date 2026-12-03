@@ -16,7 +16,7 @@ import static mastercookvn.mastercookvn.booking.BookingDtos.*;
 import static mastercookvn.mastercookvn.api.ApiTypes.Role.*;
 
 @RestController
-@Profile("api-review")
+@Profile({"api-review", "api"})
 @RequestMapping("/api/v1")
 @Tag(name = "04. Booking")
 public class BookingController {

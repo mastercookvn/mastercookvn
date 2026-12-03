@@ -14,7 +14,7 @@ import static mastercookvn.mastercookvn.contracts.ContractDtos.*;
 import static mastercookvn.mastercookvn.api.ApiTypes.Role.*;
 
 @RestController
-@Profile("api-review")
+@Profile({"api-review", "api"})
 @RequestMapping("/api/v1")
 @Tag(name = "05. Contracts, addenda and cancellations")
 public class ContractController {

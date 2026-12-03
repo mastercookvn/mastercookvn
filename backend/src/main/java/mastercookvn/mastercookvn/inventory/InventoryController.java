@@ -18,7 +18,7 @@ import static mastercookvn.mastercookvn.inventory.InventoryDtos.*;
 import static mastercookvn.mastercookvn.api.ApiTypes.Role.*;
 
 @RestController
-@Profile("api-review")
+@Profile({"api-review", "api"})
 @RequestMapping("/api/v1")
 @Tag(name = "08. Ingredients, monthly inventory and prices")
 public class InventoryController {

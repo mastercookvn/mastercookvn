@@ -14,7 +14,7 @@ import static mastercookvn.mastercookvn.api.ApiTypes.Role.*;
 import static mastercookvn.mastercookvn.attachments.AttachmentDtos.*;
 
 @RestController
-@Profile("api-review")
+@Profile({"api-review", "api"})
 @RequestMapping("/api/v1/attachments")
 @Tag(name = "11. Attachments")
 public class AttachmentController {

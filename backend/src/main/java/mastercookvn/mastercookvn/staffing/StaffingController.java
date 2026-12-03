@@ -15,7 +15,7 @@ import static mastercookvn.mastercookvn.staffing.StaffingDtos.*;
 import static mastercookvn.mastercookvn.api.ApiTypes.Role.*;
 
 @RestController
-@Profile("api-review")
+@Profile({"api-review", "api"})
 @RequestMapping("/api/v1")
 @Tag(name = "07. Staffing and operations")
 public class StaffingController {

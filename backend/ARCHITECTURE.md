@@ -8,6 +8,8 @@ creating an interface for each service, or adding empty adapter packages.
 
 ```text
 HTTP request
+  -> security filter chain: CORS, CSRF, safe authentication/access errors
+  -> controller authorization: ApiAccess role policy (except api-review)
   -> feature controller: HTTP binding and request-shape validation
   -> feature service: typed application entry point (currently throws NotImplementedException)
 
@@ -23,9 +25,10 @@ No method returns fabricated data or silently succeeds. There are no workflow tr
 database reads/writes, file uploads, payment calls, scheduled jobs, authentication, or authorization
 in these methods yet. A valid request still returns **501**.
 
-Controllers and advice remain restricted to the localhost-only `api-review` profile.
-That profile has no datasource or repository beans. Normal database-backed startup can discover the
-repositories, but does not expose these review endpoints.
+Controllers and advice are enabled by either `api-review` or `api`. Both bind to localhost by default.
+`api-review` remains a DB-free, permissive contract surface. `api` uses the normal datasource and enables
+role authorization and session-oriented CSRF protection; it does not implement login or workflows.
+Combining these two profiles fails startup. Without either profile, the feature controllers are absent.
 
 Repository injection into services is deliberately deferred until an operation actually uses it:
 unused dependencies or fake review repositories would conceal the absence of persistence behavior.
@@ -52,6 +55,7 @@ repositories and entities together. Split a feature internally only when impleme
 | `attachments` / `AttachmentService` | Attachment metadata and future object-storage upload boundary                                                                      | Attachment                                                                |
 | `application`                       | Transport-neutral expected failures and explicit unimplemented-operation failures                                                  | None                                                                      |
 | `api`                               | HTTP error translation, shared contract types, review OpenAPI/access metadata and CORS                                             | None                                                                      |
+| `security`                          | Executable controller role policy, filter-chain errors, CSRF token endpoint and secured-profile configuration                      | None                                                                      |
 | `persistence`                       | Existing base entity, persisted enums/converters, selective repository base                                                        | None                                                                      |
 
 Feature DTOs are application input/output contracts reused by MVC. They still carry validation and
@@ -91,9 +95,50 @@ domain collaborators. Do not use HTTP calls between features of this monolith.
 
 External adapters are also deferred: verified payment-provider callbacks, object storage, current-actor
 lookup and scheduled tasks need real contracts/configuration, not successful dummy implementations.
-The current payment-notification contract remains a draft. `ApiAccess` is documentation, not enforcement.
-Before exposing any implemented endpoint, add server-side role/ownership enforcement, authentication,
-filter-chain error responses, and CSRF/session handling if the session proposal is adopted.
+The current payment-notification contract remains a draft. Its signature verification is not implemented.
+Before exposing implemented business behavior, complete authentication, current-account state/role
+revalidation and record/field-level authorization; the role gate alone is not sufficient.
+
+## Authorization boundary
+
+Specification authority: Actors and Permissions, BR02, UC-TK-01–03, and the actors in each use case.
+
+- `ApiAccess` is the single controller role declaration. In `api`, a Spring Security method interceptor
+  enforces it on application `@Controller`/`@RestController` beans. Missing metadata denies access;
+  an explicit empty role list means public access. Keep controller methods public and proxyable.
+  The HTTP filter chain admits `/api/v1/**` to this method-security boundary and denies other paths.
+  Do not serve static resources under the API prefix or add unprotected alternative HTTP entry points.
+- Permissions are the union of assigned roles. `BRANCH_MANAGER` inherits every internal role,
+  but not `CUSTOMER`; a customer-only command still requires that assigned role. Runtime authorization
+  and review OpenAPI use the same `ApiRoles` expansion.
+- Only the server's authenticated Spring Security context supplies `ROLE_<enum name>` authorities.
+  Request bodies, query parameters, role headers and frontend route guards cannot grant permissions.
+  Basic/form login and Spring's default logout endpoint are disabled; the account endpoints remain stubs.
+- Anonymous protected requests return 401; authenticated but unauthorized requests return 403.
+  Method authorization runs before the service call, but MVC argument binding/validation can fail first.
+  Filters and MVC both use safe `application/problem+json` errors without exception details.
+- `owner=true` remains a reminder, **not an ownership implementation**. Services must scope customer
+  reads/writes to their linked profile and verify nested records. Internal role holders still need
+  field/query-level restrictions (for example equipment compensation prices and dashboard blocks).
+- This change does not create authenticated sessions, load account roles from PostgreSQL, revoke stale
+  roles, enforce locked accounts, implement password lockout, or protect direct/background service calls.
+  Implement those with UC-TK-01–03, including subsequent-request role/lock revalidation. Do not accept
+  client-created identities or simply trust a long-lived snapshot of authorities.
+
+### CSRF and browser sessions
+
+The `api` profile uses Spring's session-backed CSRF tokens and default BREACH protection.
+`GET /api/v1/auth/csrf` is public and returns `token`, `headerName` and `parameterName`.
+Fetch it with cookies enabled, then send the returned token in the returned header for unsafe requests,
+including sign-in/registration/sign-out. Missing or invalid tokens return a safe 403.
+Fetch a fresh token after successful login/logout when those operations are implemented.
+
+`api` permits credentialed CORS only for configured `app.cors.allowed-origins`; `api-review` remains
+noncredentialed. Cross-origin browser clients must use `credentials: "include"`. CORS is not authorization.
+Session cookies default to HttpOnly, Secure and SameSite=Lax. Use HTTPS; an explicit Secure-cookie
+override is only appropriate for local HTTP development. These settings do not configure TLS.
+No callback is exempted from CSRF yet; define the provider's authenticated notification contract
+before adding a narrowly scoped exception. Do not disable CSRF globally to make callbacks work.
 
 ## Errors
 
@@ -113,8 +158,8 @@ filter-chain error responses, and CSRF/session handling if the session proposal 
   without exposing its reason or exception message. Annotated server failures retain their status
   and receive the same safe diagnostics as other 5xx failures. New application failures should still
   use `ApplicationException`, not HTTP annotations in services/domain code.
-- Authentication/access exceptions raised inside MVC map to safe 401/403 responses. This does not
-  configure authentication or errors raised before MVC in the security filter chain.
+- Authentication/access exceptions raised inside MVC map to safe 401/403 responses. The non-review
+  security filter chain independently writes the same safe status/code contract for its own failures.
 - Spring-translated optimistic locking failures map to a safe 409. Do not automatically retry
   payments, capacity changes or other non-idempotent operations.
 - Unknown integrity violations are **not** all treated as user conflicts: they can indicate defects.
@@ -158,9 +203,15 @@ Key workflow references:
 - `ApiContractShapeTest` / `ApiErrorBoundaryTest`: validation, planned-failure translation, framework
   statuses and diagnostic redaction at the HTTP boundary.
 - `ApiReviewProfileTest` / `CorsConfigurationTest`: review isolation and existing CORS behavior.
+- `ApiRolesTest` / `ApiAuthorizationTest`: role unions/inheritance, allowed/denied/anonymous requests,
+  CSRF round trips, credentialed CORS and filter-chain problem responses.
+- `ApiSecurityContextTest`: real application context (database autoconfiguration excluded for this test),
+  controller proxies/metadata and denial of unclassified endpoints.
+- `SecurityProfileTest`: incompatible `api` and `api-review` profiles fail startup.
 - `ApiReviewContractIT` (`-Papi-review`): real review context and generated OpenAPI without a database.
 - `RepositoryWiringIT` (`-Pintegration-test`): all prepared repositories load through real JPA;
   save/reload uses the existing PostgreSQL mappings. `DomainPersistenceIT` retains schema coverage.
 
-These checks do not establish business-rule correctness, authorization, payment authenticity,
-idempotency, or capacity/concurrency safety. Those behaviors are intentionally absent.
+These checks establish controller-level role authorization, not authenticated account lifecycle,
+ownership/field-level authorization, business-rule correctness, payment authenticity, idempotency,
+or capacity/concurrency safety. Those behaviors are intentionally absent.
