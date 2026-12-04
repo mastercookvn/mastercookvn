@@ -1,5 +1,6 @@
 "use client";
 
+import { tableSetupLabel } from "@/constants/booking";
 import { MealPriceBreakdown } from "@/components/ui/MealPriceBreakdown";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatInstant, formatInstantTime } from "@/lib/backend/rules";
@@ -49,8 +50,8 @@ export function OrderMealsPanel({ code }: { code: string }) {
                 <dt className="text-soft">Quy mô</dt>
                 <dd>
                   {meal.servingTables} bàn ăn (ký ban đầu{" "}
-                  {meal.originalServingTables}) · bày {meal.setupTables} bàn
-                  cùng lúc
+                  {meal.originalServingTables}) ·{" "}
+                  {tableSetupLabel(meal.setupTables).toLowerCase()}
                 </dd>
               </div>
               <div>

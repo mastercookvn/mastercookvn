@@ -3,8 +3,14 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 
-/** pushState syncs into useSearchParams, so no server round trip. */
-export function useQueryParam(name: string) {
+/**
+ * pushState syncs into useSearchParams, so no server round trip. `replace`
+ * keeps typing out of the back button's history.
+ */
+export function useQueryParam(
+  name: string,
+  { replace = false }: { replace?: boolean } = {}
+) {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const value = searchParams.get(name);
@@ -18,13 +24,11 @@ export function useQueryParam(name: string) {
         params.set(name, next);
       }
       const query = params.toString();
-      window.history.pushState(
-        null,
-        "",
-        query ? `${pathname}?${query}` : pathname
-      );
+      const url = query ? `${pathname}?${query}` : pathname;
+      if (replace) window.history.replaceState(null, "", url);
+      else window.history.pushState(null, "", url);
     },
-    [name, pathname]
+    [name, pathname, replace]
   );
 
   return [value, setValue] as const;

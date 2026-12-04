@@ -1,16 +1,18 @@
-import { BUSINESS_SETTINGS } from "@/constants/settings";
+import type { BusinessSettings } from "@/constants/settings";
 import { MEDIA_FOLDER, mediaKey } from "@/lib/media";
 
 export type JourneyStepData = { title: string; description: string };
 
-export const JOURNEY_STEPS: JourneyStepData[] = [
+export const journeyStepsFor = (
+  settings: Pick<BusinessSettings, "referenceRadiusKm">
+): JourneyStepData[] => [
   {
     title: "Nấu tại bếp",
     description: "Món được nấu theo thực đơn bạn đã chọn, xong trước giờ tiệc.",
   },
   {
     title: "Giao đến nơi",
-    description: `Chúng tôi mang món, bàn ghế và dụng cụ đến đúng giờ hẹn, trong phạm vi ${BUSINESS_SETTINGS.serviceRadiusKm} km.`,
+    description: `Chúng tôi mang món, bàn ghế và dụng cụ đến đúng giờ hẹn, trong phạm vi ${settings.referenceRadiusKm} km.`,
   },
   {
     title: "Phục vụ tại tiệc",

@@ -27,6 +27,7 @@ import { useDemoState, type DemoState } from "@/lib/demoStore";
 import { toLocalPhone } from "@/lib/validation";
 
 import { contractView } from "@/features/contracts/lib/contractView";
+import { foldText } from "@/lib/search";
 
 export const ORDER_GROUP = {
   Open: "open",
@@ -51,14 +52,11 @@ export type CustomerOrder = {
   actions: ReactNode;
 };
 
-const normalize = (text: string) =>
-  text.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").toLowerCase();
-
 /** Matches a code, a meal name, an event type or a date the customer remembers. */
 export function matchesOrder(order: CustomerOrder, query: string) {
-  const needle = normalize(query.trim()).replaceAll(" ", "");
+  const needle = foldText(query.trim()).replaceAll(" ", "");
   if (needle === "") return true;
-  return normalize(
+  return foldText(
     [
       order.orderCode,
       order.contractNumber ?? "",

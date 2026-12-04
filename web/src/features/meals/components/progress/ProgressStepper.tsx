@@ -42,7 +42,7 @@ export function ProgressStepper({ id }: { id: string }) {
 
   const contract = contractOfMeal(state, meal);
   const issue = issueOf(state, meal.id);
-  const planned = plannedStaff(meal);
+  const planned = plannedStaff(meal, state.businessSettings.values);
   const assigned = state.staffAssignments.filter(
     (assignment) => assignment.mealId === meal.id
   );

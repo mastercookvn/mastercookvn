@@ -9,6 +9,12 @@ import type { MealEstimate } from "@/features/booking/lib/estimate";
 
 import { EstimateMealSummary } from "./EstimateMealSummary";
 
+const MEAL_EDITS = [
+  { step: BOOKING_STEP.Event, label: "Sửa thông tin" },
+  { step: BOOKING_STEP.Menu, label: "Sửa món" },
+  { step: BOOKING_STEP.Services, label: "Sửa dịch vụ" },
+];
+
 export function OrderReview({
   meals,
   estimates,
@@ -36,11 +42,11 @@ export function OrderReview({
         <dl className="meal-summary-facts">
           <div>
             <dt>Họ tên</dt>
-            <dd>{contact.name}</dd>
+            <dd>{contact.name.trim() || "Chưa nhập"}</dd>
           </div>
           <div>
             <dt>Điện thoại</dt>
-            <dd>{contact.phone}</dd>
+            <dd>{contact.phone.trim() || "Chưa nhập"}</dd>
           </div>
           {contact.note.trim() ? (
             <div>
@@ -58,13 +64,18 @@ export function OrderReview({
               meal={meal}
               index={index}
               aside={
-                <Button
-                  size="sm"
-                  variant="text"
-                  onClick={() => onEdit(BOOKING_STEP.Event)}
-                >
-                  Sửa
-                </Button>
+                <div className="l-row gap-4">
+                  {MEAL_EDITS.map(({ step, label }) => (
+                    <Button
+                      key={step}
+                      size="sm"
+                      variant="text"
+                      onClick={() => onEdit(step)}
+                    >
+                      {label}
+                    </Button>
+                  ))}
+                </div>
               }
             />
             {price ? (

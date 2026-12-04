@@ -3,21 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   proposedIngredientPrice,
   recipeCost,
-  roundTo500,
-  servingStaffNeeded,
   suggestedDishPrice,
 } from "./pricing";
 
 describe("pricing", () => {
-  it("rounds exactly half up", () => {
-    expect(roundTo500(250)).toBe(500);
-    expect(roundTo500(249)).toBe(0);
-  });
-
-  it("BR12: servers for 10 set-up tables", () => {
-    expect(servingStaffNeeded(10)).toBe(4);
-  });
-
   it("BR05: proposed price per ingredient", () => {
     const price = proposedIngredientPrice([
       { quantity: 100, price: 112000, daysBeforeMonthStart: 25 },
@@ -66,7 +55,18 @@ describe("dish pricing from recipe (BR04)", () => {
     expect(recipeCost([{ ingredient: "Nấm", quantity: 1 }], prices)).toBe(0);
   });
 
-  it("divides cost by the food cost target and rounds to 500", () => {
-    expect(suggestedDishPrice(143000, 0.35)).toBe(408500);
+  it("divides cost by the current food cost target and rounding unit", () => {
+    expect(
+      suggestedDishPrice(143000, {
+        targetFoodCost: 0.35,
+        moneyRoundingUnit: 500,
+      })
+    ).toBe(408500);
+    expect(
+      suggestedDishPrice(143000, {
+        targetFoodCost: 0.4,
+        moneyRoundingUnit: 1000,
+      })
+    ).toBe(358000);
   });
 });

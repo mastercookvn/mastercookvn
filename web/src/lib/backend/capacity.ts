@@ -1,5 +1,5 @@
 // UC-DT-04 and docs/src/business/booking/service-capacity.md.
-import { BUSINESS_SETTINGS as TS } from "@/constants/settings";
+import type { BusinessSettings } from "@/constants/settings";
 import {
   STAFF_POSITION_LABEL,
   STAFF_POSITIONS,
@@ -54,13 +54,19 @@ const equipmentWindow = (meal: CapacityMeal) => ({
 });
 
 /** BR12: expected staff are needed from TS18 before the start until the end. */
-export const staffWindow = (meal: Pick<Meal, "startsAt" | "endsAt">) => ({
-  startsAt: addHours(meal.startsAt, -TS.staffArrivalBeforeHours),
+export const staffWindow = (
+  meal: Pick<Meal, "startsAt" | "endsAt">,
+  settings: Pick<BusinessSettings, "staffArrivalBeforeHours">
+) => ({
+  startsAt: addHours(meal.startsAt, -settings.staffArrivalBeforeHours),
   endsAt: meal.endsAt,
 });
 
-export const plannedStaff = (meal: CapacityMeal) => ({
-  ...suggestedStaff(meal),
+export const plannedStaff = (
+  meal: CapacityMeal,
+  settings: BusinessSettings
+) => ({
+  ...suggestedStaff(meal, settings),
   ...meal.plannedStaffByPosition,
 });
 
@@ -106,6 +112,7 @@ export function checkCapacity(
   now: Instant,
   manualQuantities: Record<string, Record<string, number>> = {}
 ) {
+  const settings = state.businessSettings.values;
   const ignore = new Set(meals.map((meal) => meal.id));
   const reservations = state.reservations.filter(
     (reservation) =>
@@ -118,6 +125,7 @@ export function checkCapacity(
         const needed = equipmentDemand(
           item,
           meal,
+          settings,
           manualQuantities[meal.id]?.[item.name] ?? 0
         );
         const window = equipmentWindow(meal);
@@ -137,6 +145,7 @@ export function checkCapacity(
               equipmentDemand(
                 item,
                 other,
+                settings,
                 manualQuantities[other.id]?.[item.name] ?? 0
               ),
             0
@@ -160,10 +169,10 @@ export function checkCapacity(
 
   const holding = holdingMeals(state, now, ignore);
   const staff: StaffCapacityRow[] = meals.flatMap((meal, index) => {
-    const window = staffWindow(meal);
-    const demand = plannedStaff(meal);
+    const window = staffWindow(meal, settings);
+    const demand = plannedStaff(meal, settings);
     const overlapping = [...holding, ...meals.slice(0, index)].filter((other) =>
-      overlaps(staffWindow(other), window)
+      overlaps(staffWindow(other, settings), window)
     );
     return STAFF_POSITIONS.filter((position) => demand[position] > 0).map(
       (position) => {
@@ -171,7 +180,7 @@ export function checkCapacity(
           (member) => member.active && member.position === position
         ).length;
         const held = overlapping.reduce(
-          (sum, other) => sum + plannedStaff(other)[position],
+          (sum, other) => sum + plannedStaff(other, settings)[position],
           0
         );
         return {

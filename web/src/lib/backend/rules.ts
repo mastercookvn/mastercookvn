@@ -1,8 +1,12 @@
 // Business rules from docs/src/specification.md (BR03–BR13), with values from system-parameters.
 import { EQUIPMENT_BASIS } from "@/constants/equipment";
-import { BUSINESS_SETTINGS as TS } from "@/constants/settings";
+import {
+  BUSINESS_RULES,
+  refundRateFor,
+  type BusinessSettings,
+} from "@/constants/settings";
 import { STAFF_POSITION, type StaffPosition } from "@/constants/staffing";
-import { parseDayMonthYear } from "@/lib/format";
+import { formatPercent, parseDayMonthYear } from "@/lib/format";
 import { solarToLunar } from "@/lib/lunar";
 import type { EquipmentType } from "@/models/equipment";
 
@@ -61,16 +65,24 @@ export const formatInstantDate = (instant: Instant) =>
 export const formatInstantTime = (instant: Instant) =>
   formatInstant(instant).slice(11, 16);
 
-/** TS26: nearest 500 đồng, a half rounds up. */
-export const roundMoney = (amount: number) =>
-  Math.floor(amount / TS.moneyRoundingUnit + 0.5) * TS.moneyRoundingUnit;
+/** TS26: nearest rounding unit (500 đồng by default), a half rounds up. */
+export const roundMoney = (
+  amount: number,
+  settings: Pick<BusinessSettings, "moneyRoundingUnit">
+) =>
+  Math.floor(amount / settings.moneyRoundingUnit + 0.5) *
+  settings.moneyRoundingUnit;
 
 /** BR07: max(0, km − TS15) × TS16. */
-export const deliveryFeeFor = (distanceKm: number | null) =>
+export const deliveryFeeFor = (
+  distanceKm: number | null,
+  settings: Pick<BusinessSettings, "freeDeliveryRadiusKm" | "deliveryFeePerKm">
+) =>
   distanceKm === null
     ? 0
     : Math.round(
-        Math.max(0, distanceKm - TS.freeDeliveryRadiusKm) * TS.deliveryFeePerKm
+        Math.max(0, distanceKm - settings.freeDeliveryRadiusKm) *
+          settings.deliveryFeePerKm
       );
 
 /** BR04: dishes per standard table × tables, plus services, delivery and surcharge, then tax. */
@@ -80,12 +92,14 @@ export function calculateMealPrice({
   services,
   distanceKm,
   surcharge,
+  settings,
 }: {
   dishes: readonly Pick<MealDish, "unitPrice">[];
   servingTables: number;
   services: readonly Pick<MealService, "unitPrice" | "quantity">[];
   distanceKm: number | null;
   surcharge: number;
+  settings: BusinessSettings;
 }): MealPrice {
   const dishAmount =
     dishes.reduce((sum, dish) => sum + dish.unitPrice, 0) * servingTables;
@@ -93,16 +107,16 @@ export function calculateMealPrice({
     (sum, line) => sum + line.unitPrice * line.quantity,
     0
   );
-  const deliveryFee = deliveryFeeFor(distanceKm);
+  const deliveryFee = deliveryFeeFor(distanceKm, settings);
   const beforeTax = dishAmount + serviceAmount + deliveryFee + surcharge;
-  const taxAmount = beforeTax * TS.taxRate;
-  const total = roundMoney(beforeTax + taxAmount);
+  const taxAmount = beforeTax * settings.taxRate;
+  const total = roundMoney(beforeTax + taxAmount, settings);
   return {
     dishAmount,
     serviceAmount,
     deliveryFee,
     surcharge,
-    taxRate: TS.taxRate,
+    taxRate: settings.taxRate,
     taxAmount,
     roundingDifference: total - beforeTax - taxAmount,
     total,
@@ -139,6 +153,7 @@ export const holidaySurchargeFor = (date: string, dishAmount: number) =>
 export function equipmentDemand(
   item: Pick<EquipmentType, "basis" | "rate" | "reserve">,
   meal: { servingTables: number; setupTables: number },
+  settings: Pick<BusinessSettings, "defaultEquipmentReserveRate">,
   manualQuantity = 0
 ): number {
   if (item.basis === EQUIPMENT_BASIS.Manual || item.rate === null) {
@@ -146,34 +161,44 @@ export function equipmentDemand(
   }
   const base =
     item.basis === EQUIPMENT_BASIS.Person
-      ? meal.servingTables * TS.guestsPerStandardTable
+      ? meal.servingTables * BUSINESS_RULES.guestsPerStandardTable
       : item.basis === EQUIPMENT_BASIS.SetupTable
         ? meal.setupTables
         : 1;
-  const reserve = item.reserve ?? TS.defaultEquipmentReserveRate;
+  const reserve = item.reserve ?? settings.defaultEquipmentReserveRate;
   return Math.ceil(item.rate * base * (1 + reserve) - 1e-9);
 }
 
 /** BR12, TS22–TS24. Drivers follow the set-up tables, the stand-in for tables with a tent. */
-export function suggestedStaff(meal: {
-  servingTables: number;
-  setupTables: number;
-}): Record<StaffPosition, number> {
+export function suggestedStaff(
+  meal: { servingTables: number; setupTables: number },
+  settings: Pick<
+    BusinessSettings,
+    | "setupTablesPerServer"
+    | "minimumCooks"
+    | "servingTablesPerCook"
+    | "driversPerTenTables"
+  >
+): Record<StaffPosition, number> {
   return {
-    [STAFF_POSITION.Server]: Math.ceil(meal.setupTables / TS.tablesPerServer),
+    [STAFF_POSITION.Server]: Math.ceil(
+      meal.setupTables / settings.setupTablesPerServer
+    ),
     [STAFF_POSITION.Cook]: Math.max(
-      TS.minimumCooks,
-      Math.ceil(meal.servingTables / TS.servingTablesPerCook)
+      settings.minimumCooks,
+      Math.ceil(meal.servingTables / settings.servingTablesPerCook)
     ),
     [STAFF_POSITION.Driver]:
-      Math.ceil(meal.setupTables / 10) * TS.driversPerTenTables,
+      Math.ceil(meal.setupTables / 10) * settings.driversPerTenTables,
     [STAFF_POSITION.Counter]: 0,
   };
 }
 
 /** BR08: the required deposit of one meal. */
-export const requiredDepositFor = (mealValue: number) =>
-  roundMoney(mealValue * TS.minimumDepositRate);
+export const requiredDepositFor = (
+  mealValue: number,
+  settings: Pick<BusinessSettings, "minimumDepositRate" | "moneyRoundingUnit">
+) => roundMoney(mealValue * settings.minimumDepositRate, settings);
 
 /** BR08, BR10: refund of one cancelled meal from what was paid for it. */
 export function calculateCancellation({
@@ -181,18 +206,20 @@ export function calculateCancellation({
   paid,
   daysLeft,
   noShow,
+  settings,
 }: {
   mealValue: number;
   paid: number;
   daysLeft: number;
   noShow: boolean;
+  settings: BusinessSettings;
 }) {
-  const basis = Math.min(mealValue * TS.minimumDepositRate, paid);
+  const basis = Math.min(mealValue * settings.minimumDepositRate, paid);
   const prepaidExcess = paid - basis;
   const rate = noShow
     ? 0
-    : (TS.refundTiers.find((tier) => daysLeft >= tier.minDays)?.rate ?? 0);
-  const refund = roundMoney(basis * rate + prepaidExcess);
+    : refundRateFor(settings.depositRefundTiers, daysLeft);
+  const refund = roundMoney(basis * rate + prepaidExcess, settings);
   return {
     paid,
     basis,
@@ -205,18 +232,23 @@ export function calculateCancellation({
 
 /** BR13, TS25: within the loss threshold of an item the customer pays nothing. */
 export const withinLossThreshold = (
-  line: Pick<CountLine, "issued" | "damaged" | "lost">
-) => line.damaged + line.lost <= line.issued * TS.compensationExemptLossRate;
+  line: Pick<CountLine, "issued" | "damaged" | "lost">,
+  settings: Pick<BusinessSettings, "compensationExemptLossRate">
+) =>
+  line.damaged + line.lost <= line.issued * settings.compensationExemptLossRate;
 
-export function countLineProblem(line: CountLine): string | null {
+export function countLineProblem(
+  line: CountLine,
+  settings: Pick<BusinessSettings, "compensationExemptLossRate">
+): string | null {
   if (line.good + line.damaged + line.lost !== line.issued) {
     return "Tốt + hư + mất phải bằng số xuất";
   }
   if (line.customerLiable > line.damaged + line.lost) {
     return "Số khách chịu vượt số hư và mất";
   }
-  if (line.customerLiable > 0 && withinLossThreshold(line)) {
-    return `Hư và mất không quá ${TS.compensationExemptLossRate * 100}% số xuất nên được miễn bồi thường`;
+  if (line.customerLiable > 0 && withinLossThreshold(line, settings)) {
+    return `Hư và mất không quá ${formatPercent(settings.compensationExemptLossRate)} số xuất nên được miễn bồi thường`;
   }
   return null;
 }

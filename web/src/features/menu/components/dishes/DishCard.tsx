@@ -1,14 +1,25 @@
 import { BowlIcon } from "@/components/icons";
 import { MaskImage } from "@/components/motion/MaskImage";
 import { Reveal } from "@/components/motion/Reveal";
+import { HighlightText } from "@/components/ui/HighlightText";
+import { SITE_ANCHOR } from "@/constants/siteAnchors";
 import { formatMoney } from "@/lib/format";
 import type { Dish } from "@/models/catalog";
 
 const SIZES = "(max-width: 760px) 100vw, (max-width: 1080px) 50vw, 25vw";
 
-export function DishCard({ dish, index = 0 }: { dish: Dish; index?: number }) {
+export function DishCard({
+  dish,
+  query = "",
+  index = 0,
+}: {
+  dish: Dish;
+  /** Words to highlight from the menu search. */
+  query?: string;
+  index?: number;
+}) {
   return (
-    <article className="dish-card">
+    <article id={SITE_ANCHOR.dish(dish.id)} className="dish-card">
       <MaskImage
         imageKey={dish.imageKey}
         alt={`Minh họa ${dish.name}`}
@@ -22,7 +33,9 @@ export function DishCard({ dish, index = 0 }: { dish: Dish; index?: number }) {
         delayMs={index * 120 + 500}
         className="dish-card-body"
       >
-        <h4>{dish.name}</h4>
+        <h4>
+          <HighlightText text={dish.name} query={query} />
+        </h4>
         <p className="text-soft text-small flex-1">{dish.description}</p>
         <span className="price">
           {formatMoney(dish.price)} <small>/ bàn</small>

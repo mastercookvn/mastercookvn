@@ -7,41 +7,45 @@ import { ArrowIcon } from "@/components/icons";
 import { Reveal } from "@/components/motion/Reveal";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ROUTES } from "@/constants/routes";
-import { BUSINESS_SETTINGS } from "@/constants/settings";
+import type { BusinessSettings } from "@/constants/settings";
+import { useBusinessSettings } from "@/hooks/useBusinessSettings";
+import { formatPercent } from "@/lib/format";
 
 import { SectionHeading } from "../SectionHeading";
 
-const STEPS: { title: string; hint: string; say: string; mood: MascotMood }[] =
-  [
-    {
-      title: "Chọn món",
-      hint: "Xem giá ngay",
-      say: "Chọn ngày, số bàn và món ăn. Giá hiện ra ngay, chưa cần đăng nhập.",
-      mood: "happy",
-    },
-    {
-      title: "Gửi đơn",
-      hint: "Chúng tôi gọi lại",
-      say: "Gửi đơn xong, mình gọi cho bạn trong ngày để hỏi về địa điểm.",
-      mood: "info",
-    },
-    {
-      title: "Đặt cọc",
-      hint: "Giữ lịch tiệc",
-      say: `Đồng ý hợp đồng và cọc từ ${BUSINESS_SETTINGS.minimumDepositRate * 100}% trong ${BUSINESS_SETTINGS.holdHours} giờ để giữ lịch.`,
-      mood: "info",
-    },
-    {
-      title: "Đón khách",
-      hint: "Tận hưởng bữa tiệc",
-      say: "Đến ngày tiệc, chúng tôi mang món đến, phục vụ và dọn dẹp.",
-      mood: "happy",
-    },
-  ];
+type GuideStep = { title: string; hint: string; say: string; mood: MascotMood };
+
+const stepsFor = (settings: BusinessSettings): GuideStep[] => [
+  {
+    title: "Chọn món",
+    hint: "Xem giá ngay",
+    say: "Chọn ngày, số bàn và món ăn. Giá hiện ra ngay, chưa cần đăng nhập.",
+    mood: "happy",
+  },
+  {
+    title: "Gửi đơn",
+    hint: "Chúng tôi gọi lại",
+    say: "Gửi đơn xong, mình gọi cho bạn trong ngày để hỏi về địa điểm.",
+    mood: "info",
+  },
+  {
+    title: "Đặt cọc",
+    hint: "Giữ lịch tiệc",
+    say: `Đồng ý hợp đồng và cọc từ ${formatPercent(settings.minimumDepositRate, 0)} trong ${settings.temporaryHoldHours} giờ để giữ lịch.`,
+    mood: "info",
+  },
+  {
+    title: "Đón khách",
+    hint: "Tận hưởng bữa tiệc",
+    say: "Đến ngày tiệc, chúng tôi mang món đến, phục vụ và dọn dẹp.",
+    mood: "happy",
+  },
+];
 
 export function BookingGuide() {
+  const steps = stepsFor(useBusinessSettings());
   const [active, setActive] = useState(0);
-  const step = STEPS[active];
+  const step = steps[active];
 
   return (
     <section className="band booking-guide">
@@ -68,9 +72,9 @@ export function BookingGuide() {
 
           <ol
             className="booking-guide-steps"
-            style={{ "--progress": active / (STEPS.length - 1) } as object}
+            style={{ "--progress": active / (steps.length - 1) } as object}
           >
-            {STEPS.map((item, index) => (
+            {steps.map((item, index) => (
               <Reveal
                 key={item.title}
                 as="li"

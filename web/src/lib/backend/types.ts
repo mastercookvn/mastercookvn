@@ -1,4 +1,5 @@
 // Records of the domain model (docs/src/models/domain-model.md) as the demo store keeps them.
+import type { BusinessSettings } from "@/constants/settings";
 import type { OrderChannel } from "@/constants/orders";
 import type { PaymentMethod } from "@/constants/payment";
 import type { StaffPosition } from "@/constants/staffing";
@@ -107,6 +108,11 @@ export type Contract = {
   depositDeadline: Instant;
   issuedTotal: number;
   status: ContractStatus;
+  /**
+   * Business settings when the contract was issued: later changes do not alter
+   * this commitment. Absent on contracts saved before snapshots existed.
+   */
+  terms?: BusinessSettings;
 };
 
 export type DocumentConfirmation = {

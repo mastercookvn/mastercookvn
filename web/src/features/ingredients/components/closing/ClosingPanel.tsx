@@ -8,8 +8,8 @@ import { ExportButton } from "@/components/ui/ExportButton";
 import { PanelHeader } from "@/components/ui/PanelHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ToastButton } from "@/components/ui/ToastButton";
-import { BUSINESS_SETTINGS } from "@/constants/settings";
 import { INVENTORY_PERIOD_STATUS } from "@/constants/statuses";
+import { useBusinessSettings } from "@/hooks/useBusinessSettings";
 import { useQueryParam } from "@/hooks/useQueryParam";
 import { formatPercent } from "@/lib/format";
 import { useDemoState } from "@/lib/demoStore";
@@ -27,6 +27,7 @@ function ReturnToStocktakeButton() {
 }
 
 export function ClosingPanel() {
+  const settings = useBusinessSettings();
   const closed = useDemoState((state) => state.periodClosed);
   const [dialogOpen, setDialogOpen] = useState(false);
   const period = currentInventoryPeriod();
@@ -102,8 +103,8 @@ export function ClosingPanel() {
           {period.foodCost === null
             ? "Tháng này chưa có doanh thu món nên food cost chưa xác định. Giữ"
             : `Quản lý cơ sở có thể dùng ${formatPercent(period.foodCost)} làm mục tiêu tháng sau, giữ`}{" "}
-          {formatPercent(BUSINESS_SETTINGS.foodCostTarget, 0)} hoặc nhập mức
-          khác trong Tham số nghiệp vụ. Hệ thống không tự ghi đè mục tiêu.
+          {formatPercent(settings.targetFoodCost, 0)} hoặc nhập mức khác trong
+          Tham số nghiệp vụ. Hệ thống không tự ghi đè mục tiêu.
         </Alert>
       ) : null}
       <ClosePeriodDialog

@@ -7,8 +7,11 @@ import { PauseIcon, PlayIcon } from "@/components/icons";
 import { Reveal } from "@/components/motion/Reveal";
 import { ScrollParallax } from "@/components/motion/ScrollParallax";
 import { MediaImage } from "@/components/ui/MediaImage";
-import { BUSINESS_SETTINGS } from "@/constants/settings";
+
 import { MEDIA_FOLDER, mediaKey } from "@/lib/media";
+import { BUSINESS_RULES, type BusinessSettings } from "@/constants/settings";
+import { useBusinessSettings } from "@/hooks/useBusinessSettings";
+import { formatPercent } from "@/lib/format";
 
 const SLIDES = [
   "home1.jpg",
@@ -18,16 +21,17 @@ const SLIDES = [
   "journey3.jpg",
 ];
 
-const TIPS = [
-  "Mỗi bàn ăn dành cho 10 người.",
-  "Tự chọn từ 6 món trở lên.",
+const tipsFor = (settings: BusinessSettings) => [
+  `Mỗi bàn ăn dành cho ${BUSINESS_RULES.guestsPerStandardTable} người.`,
+  `Tự chọn từ ${settings.recommendedDishCount} món trở lên.`,
   "Đặt nhiều bữa trong một lần.",
-  `Cọc từ ${BUSINESS_SETTINGS.minimumDepositRate * 100}%, trong ${BUSINESS_SETTINGS.holdHours} giờ.`,
-  `Phục vụ trong bán kính ${BUSINESS_SETTINGS.serviceRadiusKm} km.`,
+  `Cọc từ ${formatPercent(settings.minimumDepositRate, 0)}, trong ${settings.temporaryHoldHours} giờ.`,
+  `Phục vụ trong bán kính ${settings.referenceRadiusKm} km.`,
 ];
 
 /** Each slide pairs a photo with one mascot tip; the progress bar drives both. */
 export function HeroShowcase({ children }: { children: ReactNode }) {
+  const tips = tipsFor(useBusinessSettings());
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -58,12 +62,12 @@ export function HeroShowcase({ children }: { children: ReactNode }) {
 
         <aside className="hero-guide" aria-label="Thông tin nhanh">
           <ul className="visually-hidden">
-            {TIPS.map((tip) => (
+            {tips.map((tip) => (
               <li key={tip}>{tip}</li>
             ))}
           </ul>
           <p key={active} className="speech-bubble" aria-hidden="true">
-            {TIPS[active]}
+            {tips[active]}
           </p>
           <Mascot mood="happy" size={112} className="hero-mascot" />
         </aside>

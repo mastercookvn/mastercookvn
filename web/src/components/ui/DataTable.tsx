@@ -6,6 +6,7 @@ import { SearchIcon } from "@/components/icons";
 
 import { DataTableRow, type RowAction } from "./DataTableRow";
 import type { Column } from "./tableColumns";
+import { foldText } from "@/lib/search";
 
 /** Below this many rows the whole table fits on screen, so no search box. */
 const SEARCH_MIN_ROWS = 4;
@@ -36,14 +37,6 @@ function nodeText(node: ReactNode): string {
   return "";
 }
 
-const normalize = (text: string) =>
-  text
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "D")
-    .toLowerCase();
-
 export function DataTable({
   columns,
   rows,
@@ -58,12 +51,11 @@ export function DataTable({
     isColumn(column) ? column : { label: column }
   );
   const showSearch = searchable && rows.length >= SEARCH_MIN_ROWS;
-  const needle = normalize(query.trim());
+  const needle = foldText(query.trim());
   const visible = rows
     .map((cells, index) => ({ cells, index }))
     .filter(
-      ({ cells }) =>
-        needle === "" || normalize(nodeText(cells)).includes(needle)
+      ({ cells }) => needle === "" || foldText(nodeText(cells)).includes(needle)
     );
 
   return (

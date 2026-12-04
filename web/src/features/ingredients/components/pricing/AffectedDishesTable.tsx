@@ -1,13 +1,17 @@
+"use client";
+
 import { Button } from "@/components/ui/Button";
 import { DataTable } from "@/components/ui/DataTable";
 import { num } from "@/components/ui/tableColumns";
 import { ToastButton } from "@/components/ui/ToastButton";
-import { BUSINESS_SETTINGS } from "@/constants/settings";
+
 import { formatMoney, formatPercent } from "@/lib/format";
 
 import type { AffectedDish } from "../../lib/inventoryPeriod";
+import { useBusinessSettings } from "@/hooks/useBusinessSettings";
 
 export function AffectedDishesTable({ dishes }: { dishes: AffectedDish[] }) {
+  const settings = useBusinessSettings();
   return (
     <section className="card l-stack">
       <h3 className="card-title card-title-flush">
@@ -19,7 +23,7 @@ export function AffectedDishesTable({ dishes }: { dishes: AffectedDish[] }) {
           num("Giá bán hiện tại"),
           num("Chi phí ước tính mới"),
           num(
-            `Giá gợi ý (food cost mục tiêu ${formatPercent(BUSINESS_SETTINGS.foodCostTarget, 0)})`
+            `Giá gợi ý (food cost mục tiêu ${formatPercent(settings.targetFoodCost, 0)})`
           ),
           "",
         ]}
@@ -27,7 +31,7 @@ export function AffectedDishesTable({ dishes }: { dishes: AffectedDish[] }) {
           dish.name,
           formatMoney(dish.price),
           formatMoney(dish.newCost),
-          formatMoney(dish.newCost / BUSINESS_SETTINGS.foodCostTarget),
+          formatMoney(dish.newCost / settings.targetFoodCost),
           <div key="actions" className="l-row flex-nowrap gap-1">
             <ToastButton
               size="sm"

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { DataTable } from "@/components/ui/DataTable";
 import { num } from "@/components/ui/tableColumns";
+import { useBusinessSettings } from "@/hooks/useBusinessSettings";
 import { formatMoney } from "@/lib/format";
 import { recipeCost, suggestedDishPrice } from "@/lib/pricing";
 import { DISH_CATEGORY_LABEL } from "@/constants/catalog";
@@ -22,6 +23,7 @@ export function DishTable({
   onSelect: (id: string) => void;
   renderActions: (dish: CatalogDish) => ReactNode;
 }) {
+  const settings = useBusinessSettings();
   const recipes = useDemoState((state) => state.recipes);
   const ingredients = useDemoState((state) => state.ingredients);
   const costOf = (id: string) => recipeCost(recipes[id] ?? [], ingredients);
@@ -50,7 +52,7 @@ export function DishTable({
           </span>
         ),
         costOf(dish.id) > 0
-          ? formatMoney(suggestedDishPrice(costOf(dish.id)))
+          ? formatMoney(suggestedDishPrice(costOf(dish.id), settings))
           : "",
         dish.imageKey ? (
           <Badge key="image" tone="good">

@@ -2,7 +2,7 @@
 // and the sequence diagrams. Each action is pure: it takes the state and returns a patch.
 import { MENU_MODE } from "@/constants/booking";
 import { PAYMENT_METHOD, type PaymentMethod } from "@/constants/payment";
-import { BUSINESS_SETTINGS as TS } from "@/constants/settings";
+import { BUSINESS_RULES, type BusinessSettings } from "@/constants/settings";
 import type { StaffPosition } from "@/constants/staffing";
 import {
   ADDENDUM_STATUS,
@@ -50,6 +50,7 @@ import {
   pendingAddendumOf,
   requiredDeposit,
   settlementOf,
+  termsOf,
 } from "./selectors";
 import type {
   Addendum,
@@ -98,6 +99,7 @@ function applyAddendumToMeal(
 ): DemoState | null {
   const meal = state.meals.find((item) => item.id === addendum.mealId);
   if (!meal) return null;
+  const terms = termsOf(state, contractOfMeal(state, meal));
   const resized = {
     ...meal,
     servingTables: addendum.after.servingTables,
@@ -117,7 +119,7 @@ function applyAddendumToMeal(
     return item
       ? {
           ...reservation,
-          quantity: equipmentDemand(item, resized, reservation.quantity),
+          quantity: equipmentDemand(item, resized, terms, reservation.quantity),
         }
       : reservation;
   });
@@ -127,7 +129,10 @@ function applyAddendumToMeal(
   }
   return {
     ...state,
-    meals: replace(state.meals, { ...resized, price: priceFor(resized, meal) }),
+    meals: replace(state.meals, {
+      ...resized,
+      price: priceFor(terms, resized, meal),
+    }),
     reservations,
     addenda: replace(state.addenda, {
       ...addendum,
@@ -136,13 +141,18 @@ function applyAddendumToMeal(
   };
 }
 
-const priceFor = (meal: Meal, previous: Meal = meal) =>
+const priceFor = (
+  settings: BusinessSettings,
+  meal: Meal,
+  previous: Meal = meal
+) =>
   calculateMealPrice({
     dishes: meal.dishes,
     servingTables: meal.servingTables,
     services: meal.services,
     distanceKm: previous.survey?.distanceKm ?? null,
     surcharge: meal.surcharge,
+    settings,
   });
 
 /** Runs the transitions the state diagrams make on their own. */
@@ -449,6 +459,7 @@ function mealFromBooking(
       services,
       distanceKm: null,
       surcharge,
+      settings: state.businessSettings.values,
     }),
     status: MEAL_STATUS.Planned,
     statusUpdatedBy: null,
@@ -547,7 +558,10 @@ export function saveSurvey(
       recordedAt: ctx.now,
     },
   };
-  const priced = { ...surveyed, price: priceFor(surveyed) };
+  const priced = {
+    ...surveyed,
+    price: priceFor(state.businessSettings.values, surveyed),
+  };
   return commit(
     state,
     { ...state, meals: replace(state.meals, priced) },
@@ -578,7 +592,10 @@ export function acceptOrder(
   const { equipment, shortages } = checkCapacity(state, meals, ctx.now);
   if (shortages.length) return fail(...shortages);
 
-  const expiresAt = addHours(ctx.now, TS.holdHours);
+  const expiresAt = addHours(
+    ctx.now,
+    state.businessSettings.values.temporaryHoldHours
+  );
   const reservations = equipment.map((row) => {
     const meal = meals.find((item) => item.id === row.mealId) as Meal;
     return {
@@ -607,6 +624,7 @@ export function acceptOrder(
     depositDeadline: expiresAt,
     issuedTotal: meals.reduce((sum, meal) => sum + meal.price.total, 0),
     status: CONTRACT_STATUS.AwaitingConfirmationAndDeposit,
+    terms: state.businessSettings.values,
   };
   const after: DemoState = {
     ...state,
@@ -815,7 +833,10 @@ export function requestOnlinePayment(
     addendumId: input.addendumId,
     createdAt: ctx.now,
     occurredAt: null,
-    expiresAt: addHours(ctx.now, TS.qrValidityMinutes / 60),
+    expiresAt: addHours(
+      ctx.now,
+      state.businessSettings.values.qrValidityMinutes / 60
+    ),
     recordedBy: null,
     evidence: [],
     allocations: proposeAllocation(
@@ -1084,6 +1105,7 @@ export function previewCancellation(
     paid: mealPaid(state, meal.id) - mealRefunded(state, meal.id),
     daysLeft: daysBetween(requestedAt, meal.startsAt),
     noShow: reason === CANCELLATION_REASON.NoShow,
+    settings: termsOf(state, contractOfMeal(state, meal)),
   });
 }
 
@@ -1205,31 +1227,36 @@ export function previewAddendum(
 ) {
   const meal = state.meals.find((item) => item.id === input.mealId);
   if (!meal) return { errors: ["Không tìm thấy bữa."], addendum: null };
+  const settings = termsOf(state, contractOfMeal(state, meal));
   const errors: string[] = [];
   const daysLeft = daysBetween(now, meal.startsAt);
   const tablesChanged = input.servingTables !== meal.servingTables;
   const reductionLimit = Math.floor(
-    meal.originalServingTables * TS.maxTableReductionRate
+    meal.originalServingTables * settings.maximumTableReductionRate
   );
   if (!tablesChanged && !input.swap) errors.push("Chưa có nội dung thay đổi.");
   if (pendingAddendumOf(state, meal.id)) {
     errors.push("Bữa đang có một phụ lục chờ xử lý.");
   }
-  if (tablesChanged && daysLeft < TS.tableChangeCutoffDays) {
-    errors.push(`Đổi số bàn cần còn ít nhất ${TS.tableChangeCutoffDays} ngày.`);
+  if (tablesChanged && daysLeft < settings.tableChangeDeadlineDays) {
+    errors.push(
+      `Đổi số bàn cần còn ít nhất ${settings.tableChangeDeadlineDays} ngày.`
+    );
   }
   if (meal.originalServingTables - input.servingTables > reductionLimit) {
     errors.push(
       `Chỉ giảm tối đa ${reductionLimit} bàn so với ${meal.originalServingTables} bàn ký ban đầu.`
     );
   }
-  if (input.servingTables < TS.minimumServingTables) {
+  if (input.servingTables < settings.minimumServingTables) {
     errors.push("Số bàn ăn không hợp lệ.");
   }
   let dishes = meal.dishes;
   if (input.swap) {
-    if (daysLeft < TS.dishChangeCutoffDays) {
-      errors.push(`Đổi món cần còn ít nhất ${TS.dishChangeCutoffDays} ngày.`);
+    if (daysLeft < settings.dishChangeDeadlineDays) {
+      errors.push(
+        `Đổi món cần còn ít nhất ${settings.dishChangeDeadlineDays} ngày.`
+      );
     }
     const incoming = state.dishes.find(
       (dish) => dish.id === input.swap?.inDishId && dish.active
@@ -1249,19 +1276,22 @@ export function previewAddendum(
     }
   }
   const resized = { ...meal, servingTables: input.servingTables, dishes };
-  const totalAfter = priceFor(resized, meal).total;
+  const totalAfter = priceFor(settings, resized, meal).total;
   const added = input.servingTables - meal.servingTables;
   if (added > 0) {
     const { shortages } = checkCapacity(state, [resized], now);
     errors.push(...shortages);
   }
   const tablesOnlyAfter = priceFor(
+    settings,
     { ...meal, servingTables: input.servingTables },
     meal
   ).total;
   const extraDeposit =
-    added > TS.extraDepositTableThreshold
-      ? Math.round((tablesOnlyAfter - meal.price.total) * TS.extraDepositRate)
+    added > BUSINESS_RULES.extraDepositTableThreshold
+      ? Math.round(
+          (tablesOnlyAfter - meal.price.total) * BUSINESS_RULES.extraDepositRate
+        )
       : 0;
   return {
     errors,
@@ -1539,7 +1569,7 @@ export function confirmCount(
     return fail("Biên bản phải có đủ mọi dòng của phiếu xuất.");
   }
   const problems = input.lines
-    .map((line) => countLineProblem(line))
+    .map((line) => countLineProblem(line, state.businessSettings.values))
     .filter((problem) => problem !== null);
   if (problems.length) return fail(...problems);
   if (!input.counter.trim()) return fail("Nhập người kiểm đếm.");
@@ -1609,7 +1639,8 @@ export function assignmentErrors(
 ): string[] {
   const meal = state.meals.find((item) => item.id === mealId);
   if (!meal) return ["Không tìm thấy bữa."];
-  const latestStart = staffWindow(meal).startsAt;
+  const settings = state.businessSettings.values;
+  const latestStart = staffWindow(meal, settings).startsAt;
   const others = state.staffAssignments.filter(
     (assignment) => assignment.mealId !== mealId
   );
@@ -1631,7 +1662,7 @@ export function assignmentErrors(
     }
     if (isBefore(latestStart, row.startsAt)) {
       errors.push(
-        `${label}: ${member.name} phải có mặt trước giờ tiệc ít nhất ${TS.staffArrivalBeforeHours} giờ.`
+        `${label}: ${member.name} phải có mặt trước giờ tiệc ít nhất ${settings.staffArrivalBeforeHours} giờ.`
       );
     }
     const shifts = [
@@ -1650,20 +1681,20 @@ export function assignmentErrors(
         (sum, shift) => sum + hoursBetween(shift.startsAt, shift.endsAt),
         0
       );
-    if (hours > TS.maximumWorkingHoursPerDay) {
+    if (hours > settings.maximumWorkingHoursPerDay) {
       errors.push(
-        `${label}: ${member.name} vượt ${TS.maximumWorkingHoursPerDay} giờ làm trong ngày.`
+        `${label}: ${member.name} vượt ${settings.maximumWorkingHoursPerDay} giờ làm trong ngày.`
       );
     }
     const tooClose = shifts.some((shift) => {
       const gap = isBefore(shift.endsAt, row.startsAt)
         ? hoursBetween(shift.endsAt, row.startsAt)
         : hoursBetween(row.endsAt, shift.startsAt);
-      return gap >= 0 && gap < TS.minimumRestHoursBetweenShifts;
+      return gap >= 0 && gap < settings.minimumRestHoursBetweenShifts;
     });
     if (tooClose) {
       errors.push(
-        `${label}: ${member.name} cần nghỉ ít nhất ${TS.minimumRestHoursBetweenShifts} giờ giữa hai ca.`
+        `${label}: ${member.name} cần nghỉ ít nhất ${settings.minimumRestHoursBetweenShifts} giờ giữa hai ca.`
       );
     }
   });

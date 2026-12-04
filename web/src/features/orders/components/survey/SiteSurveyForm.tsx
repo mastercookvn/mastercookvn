@@ -10,7 +10,8 @@ import { TextareaField } from "@/components/ui/TextareaField";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { SURVEY_QUESTIONS } from "@/constants/orders";
-import { BUSINESS_SETTINGS } from "@/constants/settings";
+import type { BusinessSettings } from "@/constants/settings";
+import { useBusinessSettings } from "@/hooks/useBusinessSettings";
 import {
   STAFF_POSITION_LABEL,
   STAFF_POSITIONS,
@@ -50,7 +51,7 @@ type Draft = {
   surchargeReason: string;
 };
 
-function draftOf(meal: Meal): Draft {
+function draftOf(meal: Meal, settings: BusinessSettings): Draft {
   return {
     answers: SURVEY_QUESTIONS.map(
       (question) =>
@@ -61,13 +62,16 @@ function draftOf(meal: Meal): Draft {
     distanceKm: meal.survey ? String(meal.survey.distanceKm) : "",
     equipmentStartsAt: formatInstant(
       meal.equipmentStartsAt ??
-        addHours(meal.startsAt, -BUSINESS_SETTINGS.staffArrivalBeforeHours)
+        addHours(meal.startsAt, -settings.staffArrivalBeforeHours)
     ),
     equipmentEndsAt: formatInstant(
       meal.equipmentEndsAt ??
-        addHours(meal.endsAt, BUSINESS_SETTINGS.equipmentCleaningBufferHours)
+        addHours(meal.endsAt, settings.equipmentCleaningBufferHours)
     ),
-    staff: { ...suggestedStaff(meal), ...meal.plannedStaffByPosition },
+    staff: {
+      ...suggestedStaff(meal, settings),
+      ...meal.plannedStaffByPosition,
+    },
     surcharge: String(meal.surcharge),
     surchargeReason: meal.surchargeReason,
   };
@@ -76,10 +80,11 @@ function draftOf(meal: Meal): Draft {
 function SurveyForMeal({ order }: { order: WorkspaceOrder }) {
   const showToast = useToast();
   const session = useSession();
+  const settings = useBusinessSettings();
   const [mealIndex, setMealIndex] = useState(0);
   const meal = order.mealDetails[mealIndex];
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
-  const draft = drafts[meal.id] ?? draftOf(meal);
+  const draft = drafts[meal.id] ?? draftOf(meal, settings);
   const editable = order.status === ORDER_STATUS.Pending;
   const nextIndex = (mealIndex + 1) % order.mealDetails.length;
   const km = draft.distanceKm === "" ? null : Number(draft.distanceKm);
@@ -147,7 +152,7 @@ function SurveyForMeal({ order }: { order: WorkspaceOrder }) {
               setDrafts({
                 ...drafts,
                 [target.id]: {
-                  ...(drafts[target.id] ?? draftOf(target)),
+                  ...(drafts[target.id] ?? draftOf(target, settings)),
                   answers: draft.answers,
                   notes: draft.notes,
                 },
@@ -198,7 +203,7 @@ function SurveyForMeal({ order }: { order: WorkspaceOrder }) {
           step={0.5}
           min={0}
           disabled={!editable}
-          hint={`Tra thủ công. Tham khảo bán kính ${BUSINESS_SETTINGS.serviceRadiusKm} km.`}
+          hint={`Tra thủ công. Tham khảo bán kính ${settings.referenceRadiusKm} km.`}
           value={draft.distanceKm}
           onChange={(event) => update({ distanceKm: event.target.value })}
         />
@@ -216,7 +221,7 @@ function SurveyForMeal({ order }: { order: WorkspaceOrder }) {
           id="survey-tool-to"
           label="Dụng cụ đến (gồm vệ sinh)"
           disabled={!editable}
-          hint={`Đã cộng ${BUSINESS_SETTINGS.equipmentCleaningBufferHours} giờ vệ sinh sau thu hồi.`}
+          hint={`Đã cộng ${settings.equipmentCleaningBufferHours} giờ vệ sinh sau thu hồi.`}
           value={draft.equipmentEndsAt}
           onChange={(event) => update({ equipmentEndsAt: event.target.value })}
         />
@@ -270,7 +275,10 @@ function SurveyForMeal({ order }: { order: WorkspaceOrder }) {
         <MoneyRow
           label="Phí vận chuyển"
           value={formatMoney(
-            deliveryFeeFor(km === null || Number.isNaN(km) ? null : km)
+            deliveryFeeFor(
+              km === null || Number.isNaN(km) ? null : km,
+              settings
+            )
           )}
         />
       </div>

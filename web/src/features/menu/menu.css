@@ -360,3 +360,31 @@
     }
   }
 }
+
+@layer components {
+  .menu-tabs-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+}
+
+@layer components {
+  .dish-category-filter {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .dish-category-filter label {
+    font-size: var(--text-body-sm);
+    line-height: var(--text-body-sm--line-height);
+    font-weight: 600;
+    color: var(--color-ink-muted);
+  }
+
+  .dish-category-select {
+    width: 240px;
+    min-height: 44px;
+  }
+}

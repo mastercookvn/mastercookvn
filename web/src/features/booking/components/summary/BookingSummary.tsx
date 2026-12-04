@@ -5,29 +5,37 @@ import type { ReactNode } from "react";
 import { NumberTicker } from "@/components/motion/NumberTicker";
 import { Alert } from "@/components/ui/Alert";
 import { MoneyRow } from "@/components/ui/MoneyRow";
-import { formatMoney } from "@/lib/format";
+import { useBusinessSettings } from "@/hooks/useBusinessSettings";
+import { requiredDepositFor } from "@/lib/backend/rules";
+import { formatMoney, formatPercent } from "@/lib/format";
 import { type BookingMeal } from "@/lib/demoStore";
 
 import { mealTitle } from "@/features/booking/lib/mealTitle";
 
-import {
-  MINIMUM_DEPOSIT_RATE,
-  type MealEstimate,
-} from "@/features/booking/lib/estimate";
+import type { MealEstimate } from "@/features/booking/lib/estimate";
 
 export function BookingSummary({
   meals,
   estimates,
   problems,
+  listProblems,
   children,
 }: {
   meals: BookingMeal[];
   estimates: MealEstimate[];
   problems: string[];
+  /** Steps whose fields mark their own errors only need the count here. */
+  listProblems: boolean;
   children: ReactNode;
 }) {
+  const settings = useBusinessSettings();
   const total = estimates.reduce(
     (sum, item) => sum + (item.price?.total ?? 0),
+    0
+  );
+  const deposit = estimates.reduce(
+    (sum, item) =>
+      sum + (item.price ? requiredDepositFor(item.price.total, settings) : 0),
     0
   );
   const warnings = estimates.flatMap((item, index) =>
@@ -48,8 +56,8 @@ export function BookingSummary({
       ))}
       <MoneyRow label="Tổng" value={<NumberTicker value={total} />} total />
       <MoneyRow
-        label={`Cọc tối thiểu ${MINIMUM_DEPOSIT_RATE * 100}%`}
-        value={formatMoney(total * MINIMUM_DEPOSIT_RATE)}
+        label={`Cọc tối thiểu ${formatPercent(settings.minimumDepositRate, 0)}`}
+        value={formatMoney(deposit)}
       />
       <p className="text-small text-soft">
         Đây là giá dự kiến, chưa gồm phí vận chuyển. Giá chính thức được ghi
@@ -66,11 +74,18 @@ export function BookingSummary({
       ) : null}
       {problems.length ? (
         <Alert tone="error">
-          <ul className="l-stack gap-1">
-            {problems.map((problem) => (
-              <li key={problem}>{problem}</li>
-            ))}
-          </ul>
+          {listProblems ? (
+            <ul className="l-stack gap-1">
+              {problems.map((problem) => (
+                <li key={problem}>{problem}</li>
+              ))}
+            </ul>
+          ) : (
+            <span>
+              Còn {problems.length} mục cần bổ sung. Các ô cần sửa đã được đánh
+              dấu đỏ.
+            </span>
+          )}
         </Alert>
       ) : null}
       {children}

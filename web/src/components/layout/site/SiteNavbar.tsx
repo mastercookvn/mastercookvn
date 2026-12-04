@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { ROUTES } from "@/constants/routes";
 
+import { SiteSearch } from "@/features/search/components/SiteSearch";
+
 import { SignInLink } from "./SignInLink";
 import { SiteAccountLink } from "./SiteAccountLink";
 import { SiteNavLinks } from "./SiteNavLinks";
@@ -17,6 +19,7 @@ export function SiteNavbar() {
         </Link>
         <SiteNavLinks />
         <div className="l-row flex-nowrap gap-2">
+          <SiteSearch />
           <Suspense fallback={<SignInLink />}>
             <SiteAccountLink />
           </Suspense>

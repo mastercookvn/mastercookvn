@@ -2,10 +2,11 @@ import { ArrowIcon } from "@/components/icons";
 import { Reveal } from "@/components/motion/Reveal";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import { ROUTES } from "@/constants/routes";
-import { MenuSetGrid } from "@/features/menu/components/sets/MenuSetGrid";
 import Link from "next/link";
 
 import { SectionHeading } from "@/features/home/components/SectionHeading";
+
+import { FeaturedMenuSetGrid } from "./FeaturedMenuSetGrid";
 
 export function FeaturedMenuSets() {
   return (
@@ -22,7 +23,7 @@ export function FeaturedMenuSets() {
             </Reveal>
           }
         />
-        <MenuSetGrid />
+        <FeaturedMenuSetGrid />
       </div>
     </section>
   );

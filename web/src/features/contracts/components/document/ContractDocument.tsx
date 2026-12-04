@@ -1,9 +1,10 @@
 "use client";
 
+import { tableSetupLabel } from "@/constants/booking";
 import { PrintIcon } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
 import { siteConfig } from "@/config/site";
-import { BUSINESS_SETTINGS } from "@/constants/settings";
+import { BUSINESS_RULES } from "@/constants/settings";
 import { useToday } from "@/hooks/useToday";
 import { requiredDepositFor } from "@/lib/backend/rules";
 import {
@@ -19,6 +20,7 @@ import {
 } from "@/lib/format";
 import { formatLunarLong, solarToLunar } from "@/lib/lunar";
 import { moneyInWords } from "@/lib/moneyWords";
+import { refundPolicyRows, refundRateLabel } from "@/lib/refundPolicy";
 
 import type { ContractView } from "../../lib/contractView";
 
@@ -34,13 +36,13 @@ const percent = (rate: number) => formatPercent(rate, 0);
  * articles, then both signatures. The browser's "Save as PDF" is the export.
  */
 export function ContractDocument({ view }: { view: ContractView }) {
-  const { contract, confirmation } = view;
+  const { contract, confirmation, terms: settings } = view;
   const meals = view.liveMeals;
   const total = view.value;
   const today = useToday();
   const legal = siteConfig.legal;
   const deposit = meals.reduce(
-    (sum, meal) => sum + requiredDepositFor(meal.price.total),
+    (sum, meal) => sum + requiredDepositFor(meal.price.total, settings),
     0
   );
 
@@ -136,8 +138,8 @@ export function ContractDocument({ view }: { view: ContractView }) {
           <p>
             Bên B nấu và phục vụ tiệc tại địa điểm do Bên A cung cấp, gồm{" "}
             {meals.length} bữa tiệc như sau. Số bàn ăn là căn cứ tính tiền thực
-            đơn, mỗi bàn tính cho 10 người; số bàn bố trí là số bàn đặt cùng lúc
-            khi khách ngồi theo nhiều lượt.
+            đơn, mỗi bàn tính cho {BUSINESS_RULES.guestsPerStandardTable} người;
+            số bàn bố trí là số bàn đặt cùng lúc khi khách ngồi theo nhiều lượt.
           </p>
           {meals.map((meal, index) => {
             const date = parseDayMonthYear(formatInstantDate(meal.startsAt));
@@ -173,8 +175,8 @@ export function ContractDocument({ view }: { view: ContractView }) {
                     <tr>
                       <th>Quy mô</th>
                       <td>
-                        {meal.servingTables} bàn ăn; bố trí {meal.setupTables}{" "}
-                        bàn cùng lúc
+                        {meal.servingTables} bàn ăn;{" "}
+                        {tableSetupLabel(meal.setupTables).toLowerCase()}
                       </td>
                     </tr>
                     <tr>
@@ -247,10 +249,10 @@ export function ContractDocument({ view }: { view: ContractView }) {
             <i>Bằng chữ: {moneyInWords(total)}.</i>
           </p>
           <p>
-            Giá trên đã gồm thuế giá trị gia tăng{" "}
-            {percent(BUSINESS_SETTINGS.taxRate)} và được giữ cố định; Bên B
-            không tự tăng giá khi giá nguyên liệu hoặc bảng giá thay đổi. Tổng
-            mỗi bữa làm tròn tới bội số 500 đồng gần nhất.
+            Giá trên đã gồm thuế giá trị gia tăng {percent(settings.taxRate)} và
+            được giữ cố định; Bên B không tự tăng giá khi giá nguyên liệu hoặc
+            bảng giá thay đổi. Tổng mỗi bữa làm tròn tới bội số{" "}
+            {formatMoney(settings.moneyRoundingUnit)} gần nhất.
           </p>
         </section>
 
@@ -258,10 +260,10 @@ export function ContractDocument({ view }: { view: ContractView }) {
           <h2>Điều 3. Đặt cọc và thanh toán</h2>
           <ol>
             <li>
-              Trong {BUSINESS_SETTINGS.holdHours} giờ kể từ khi hợp đồng được
-              phát hành, Bên A đặt cọc từ{" "}
-              {percent(BUSINESS_SETTINGS.minimumDepositRate)} đến 100% giá trị
-              hợp đồng, tối thiểu {formatMoney(deposit)} (
+              Trong {settings.temporaryHoldHours} giờ kể từ khi hợp đồng được
+              phát hành, Bên A đặt cọc từ {percent(settings.minimumDepositRate)}{" "}
+              đến {percent(settings.maximumDepositRate)} giá trị hợp đồng, tối
+              thiểu {formatMoney(deposit)} (
               {moneyInWords(deposit).toLowerCase()}), bằng tiền mặt, chuyển
               khoản hoặc thanh toán trực tuyến. Khoản cọc được xử lý theo Điều
               328 Bộ luật Dân sự.
@@ -283,17 +285,16 @@ export function ContractDocument({ view }: { view: ContractView }) {
           <ol>
             <li>Không dời ngày tổ chức đã thỏa thuận.</li>
             <li>
-              Đổi món đã chọn khi còn ít nhất{" "}
-              {BUSINESS_SETTINGS.dishChangeCutoffDays} ngày trước giờ bắt đầu
-              bữa; không thêm món mới.
+              Đổi món đã chọn khi còn ít nhất {settings.dishChangeDeadlineDays}{" "}
+              ngày trước giờ bắt đầu bữa; không thêm món mới.
             </li>
             <li>
               Tăng, giảm bàn ăn khi còn ít nhất{" "}
-              {BUSINESS_SETTINGS.tableChangeCutoffDays} ngày; giảm tối đa{" "}
-              {percent(BUSINESS_SETTINGS.maxTableReductionRate)} số bàn ký ban
-              đầu. Tăng trên {BUSINESS_SETTINGS.extraDepositTableThreshold} bàn
-              trong một lần thì Bên A cọc bổ sung{" "}
-              {percent(BUSINESS_SETTINGS.extraDepositRate)} giá trị phần tăng.
+              {settings.tableChangeDeadlineDays} ngày; giảm tối đa{" "}
+              {percent(settings.maximumTableReductionRate)} số bàn ký ban đầu.
+              Tăng trên {BUSINESS_RULES.extraDepositTableThreshold} bàn trong
+              một lần thì Bên A cọc bổ sung{" "}
+              {percent(BUSINESS_RULES.extraDepositRate)} giá trị phần tăng.
             </li>
             <li>
               Mọi điều chỉnh lập thành phụ lục ghi rõ nội dung trước, sau và
@@ -322,17 +323,15 @@ export function ContractDocument({ view }: { view: ContractView }) {
                 <td>Chưa đặt cọc</td>
                 <td>Hủy miễn phí</td>
               </tr>
+              {refundPolicyRows(settings.depositRefundTiers).map((row) => (
+                <tr key={row.window}>
+                  <td>{row.window}</td>
+                  <td>{refundRateLabel(row.refundRate)}</td>
+                </tr>
+              ))}
               <tr>
-                <td>Còn ít nhất 30 ngày</td>
-                <td>100%</td>
-              </tr>
-              <tr>
-                <td>Còn từ 15 đến dưới 30 ngày</td>
-                <td>50%</td>
-              </tr>
-              <tr>
-                <td>Còn dưới 15 ngày, sau giờ bắt đầu hoặc vắng mặt</td>
-                <td>0%</td>
+                <td>Sau giờ bắt đầu hoặc vắng mặt</td>
+                <td>{refundRateLabel(0)}</td>
               </tr>
             </tbody>
           </table>

@@ -12,7 +12,7 @@ import { TextareaField } from "@/components/ui/TextareaField";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { Button } from "@/components/ui/Button";
-import { BUSINESS_SETTINGS } from "@/constants/settings";
+
 import { formatMoney, formatNumber, formatPercent } from "@/lib/format";
 import { MEDIA_FOLDER, newMediaKey } from "@/lib/media";
 import { recipeCost, suggestedDishPrice } from "@/lib/pricing";
@@ -27,6 +27,8 @@ import { type CatalogDish } from "@/models/catalog";
 import { readDemoState, updateDemoState, useDemoState } from "@/lib/demoStore";
 
 import { parseRecipe, RecipeTable, type DraftRecipeLine } from "./RecipeTable";
+import { BUSINESS_RULES } from "@/constants/settings";
+import { useBusinessSettings } from "@/hooks/useBusinessSettings";
 
 export const NEW_DISH_ID = "new";
 
@@ -47,6 +49,7 @@ export function DishForm({
   dish: CatalogDish | null;
   onSaved: () => void;
 }) {
+  const settings = useBusinessSettings();
   const showToast = useToast();
   const [category, setCategory] = useState<DishCategory>(
     dish?.category ?? "main"
@@ -81,8 +84,8 @@ export function DishForm({
   );
   const parsedRecipe = parseRecipe(recipe);
   const cost = recipeCost(parsedRecipe, ingredients);
-  const suggested = suggestedDishPrice(cost);
-  const target = BUSINESS_SETTINGS.foodCostTarget;
+  const suggested = suggestedDishPrice(cost, settings);
+  const target = settings.targetFoodCost;
   const save = handleSubmit((values) => {
     const { dishes, recipes, mediaUploads } = readDemoState();
     const imageKey = upload ? newMediaKey(MEDIA_FOLDER.Dishes) : undefined;
@@ -150,7 +153,10 @@ export function DishForm({
         {...register("description")}
       />
       <fieldset className="form-section">
-        <legend>Định lượng cho 1 bàn chuẩn 10 người</legend>
+        <legend>
+          Định lượng cho 1 bàn chuẩn {BUSINESS_RULES.guestsPerStandardTable}{" "}
+          người
+        </legend>
         <RecipeTable
           lines={recipe}
           ingredients={ingredients}

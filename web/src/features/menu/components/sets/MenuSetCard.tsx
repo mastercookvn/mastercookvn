@@ -1,5 +1,8 @@
 import { MaskImage } from "@/components/motion/MaskImage";
 import { Reveal } from "@/components/motion/Reveal";
+import { HighlightText } from "@/components/ui/HighlightText";
+import { BUSINESS_RULES } from "@/constants/settings";
+import { SITE_ANCHOR } from "@/constants/siteAnchors";
 import { formatMoney } from "@/lib/format";
 import {
   menuSetDishes,
@@ -14,17 +17,20 @@ import { MenuSetDetailsDialog } from "./MenuSetDetailsDialog";
 export function MenuSetCard({
   set,
   dishes,
+  query = "",
   index = 0,
 }: {
   set: MenuSet;
   dishes: readonly Dish[];
+  /** Words to highlight from the menu search. */
+  query?: string;
   index?: number;
 }) {
   const setDishes = menuSetDishes(set, dishes);
   const price = menuSetPriceFrom(set, dishes);
 
   return (
-    <article className="set-card">
+    <article id={SITE_ANCHOR.menuSet(set.id)} className="set-card">
       <MaskImage
         imageKey={dishes.find((dish) => dish.id === set.imageDishId)?.imageKey}
         alt={`Minh họa ${set.name}`}
@@ -36,10 +42,13 @@ export function MenuSetCard({
         delayMs={index * 120 + 500}
         className="set-card-head"
       >
-        <h3>{set.name}</h3>
+        <h3>
+          <HighlightText text={set.name} query={query} />
+        </h3>
         <div className="set-card-price">{formatMoney(price)}</div>
         <small>
-          Bàn 10 người · {set.dishIds.length} món · {set.suitableFor}
+          Bàn {BUSINESS_RULES.guestsPerStandardTable} người ·{" "}
+          {set.dishIds.length} món · {set.suitableFor}
         </small>
       </Reveal>
       <Reveal
@@ -49,7 +58,9 @@ export function MenuSetCard({
       >
         <ul>
           {setDishes.map((dish) => (
-            <li key={dish.id}>{dish.name}</li>
+            <li key={dish.id}>
+              <HighlightText text={dish.name} query={query} />
+            </li>
           ))}
         </ul>
         <p className="text-soft text-small flex-1">{set.description}</p>

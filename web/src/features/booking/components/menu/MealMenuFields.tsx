@@ -3,6 +3,7 @@
 import { DishPicker } from "@/components/ui/DishPicker";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { MENU_MODE, MENU_MODE_LABEL } from "@/constants/booking";
+import { useBusinessSettings } from "@/hooks/useBusinessSettings";
 import { useDemoState, type BookingMeal } from "@/lib/demoStore";
 
 import { MenuSetDishList } from "@/features/menu/components/sets/MenuSetDishList";
@@ -23,6 +24,7 @@ export function MealMenuFields({
   idPrefix: string;
   onChange: (patch: Partial<BookingMeal>) => void;
 }) {
+  const { recommendedDishCount } = useBusinessSettings();
   const allDishes = useDemoState((state) => state.dishes);
   const menuSets = useDemoState((state) => state.menuSets);
   const setDishIds =
@@ -53,7 +55,7 @@ export function MealMenuFields({
           selectedIds={meal.dishIds}
           onChange={(dishIds) => onChange({ dishIds })}
           label="Tìm món để thêm vào thực đơn"
-          emptyText="Chưa chọn món nào, gõ tên món để tìm. Nên chọn từ 6 món."
+          emptyText={`Chưa chọn món nào, gõ tên món để tìm. Nên chọn từ ${recommendedDishCount} món.`}
         />
       )}
     </>

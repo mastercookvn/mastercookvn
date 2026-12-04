@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { MENU_MODE } from "@/constants/booking";
+import { DEFAULT_BUSINESS_SETTINGS } from "@/constants/settings";
 import { formatDayMonthYear } from "@/lib/format";
 import { lunarToSolar } from "@/lib/lunar";
 import { NEW_BOOKING_MEAL, type BookingMeal } from "@/lib/demoStore";
@@ -11,6 +12,7 @@ import {
   estimateMeal,
   isHoliday,
   mealInfoErrors,
+  mealInfoFieldErrors,
   mealMenuErrors,
   mealMenuWarnings,
 } from "./estimate";
@@ -57,32 +59,84 @@ const meal = (patch: Partial<BookingMeal>): BookingMeal => ({
 
 describe("booking estimate", () => {
   it("accepts a complete meal", () => {
-    expect(mealInfoErrors(meal({}), TODAY)).toEqual([]);
-    expect(estimateMeal(meal({}), catalog, TODAY).price?.total).toBeGreaterThan(
-      0
+    expect(mealInfoErrors(meal({}), TODAY, DEFAULT_BUSINESS_SETTINGS)).toEqual(
+      []
     );
+    expect(
+      estimateMeal(meal({}), catalog, TODAY, DEFAULT_BUSINESS_SETTINGS).price
+        ?.total
+    ).toBeGreaterThan(0);
   });
 
   it("books between 3 and 90 days ahead (TS08, TS09)", () => {
-    expect(mealInfoErrors(meal({ date: "30/11/2026" }), TODAY)).toEqual([
-      expect.stringContaining("ít nhất 3 ngày"),
-    ]);
-    expect(mealInfoErrors(meal({ date: "15/03/2027" }), TODAY)).toEqual([
-      expect.stringContaining("tối đa 90 ngày"),
-    ]);
+    expect(
+      mealInfoErrors(
+        meal({ date: "30/11/2026" }),
+        TODAY,
+        DEFAULT_BUSINESS_SETTINGS
+      )
+    ).toEqual([expect.stringContaining("ít nhất 3 ngày")]);
+    expect(
+      mealInfoErrors(
+        meal({ date: "15/03/2027" }),
+        TODAY,
+        DEFAULT_BUSINESS_SETTINGS
+      )
+    ).toEqual([expect.stringContaining("tối đa 90 ngày")]);
   });
 
   it("needs the end after the start and set-up tables within the serving tables", () => {
     expect(
-      mealInfoErrors(meal({ startTime: "14:00", endTime: "11:00" }), TODAY)
+      mealInfoErrors(
+        meal({ startTime: "14:00", endTime: "11:00" }),
+        TODAY,
+        DEFAULT_BUSINESS_SETTINGS
+      )
     ).toContain("Giờ kết thúc phải sau giờ bắt đầu.");
     expect(
-      mealInfoErrors(meal({ servingTables: 5, setupTables: 6 }), TODAY)
-    ).toContain("Số bàn bố trí từ 1 đến số bàn ăn.");
+      mealInfoErrors(
+        meal({ servingTables: 5, setupTables: 6 }),
+        TODAY,
+        DEFAULT_BUSINESS_SETTINGS
+      )
+    ).toContain("Số bàn bố trí không vượt số bàn ăn.");
+  });
+
+  it("asks only for the date while it is missing", () => {
+    expect(
+      mealInfoFieldErrors(meal({ date: "" }), TODAY, DEFAULT_BUSINESS_SETTINGS)
+    ).toEqual({ date: "Chọn ngày tổ chức." });
+  });
+
+  it("points at the time that was typed wrong, not at the date", () => {
+    expect(
+      mealInfoFieldErrors(
+        meal({ startTime: "25:00", endTime: "17:9" }),
+        TODAY,
+        DEFAULT_BUSINESS_SETTINGS
+      )
+    ).toEqual({
+      startTime: "Nhập giờ bắt đầu dạng giờ:phút, ví dụ 17:30.",
+      endTime: "Nhập giờ kết thúc dạng giờ:phút, ví dụ 20:30.",
+    });
+  });
+
+  it("accepts a small meal without set-up tables or servers", () => {
+    expect(
+      mealInfoErrors(
+        meal({ servingTables: 1, setupTables: 0 }),
+        TODAY,
+        DEFAULT_BUSINESS_SETTINGS
+      )
+    ).toEqual([]);
   });
 
   it("requires an address and an event type", () => {
-    const errors = mealInfoErrors(meal({ address: " ", eventType: "" }), TODAY);
+    const errors = mealInfoErrors(
+      meal({ address: " ", eventType: "" }),
+      TODAY,
+      DEFAULT_BUSINESS_SETTINGS
+    );
     expect(errors).toContain("Nhập loại tiệc.");
     expect(errors).toContain("Vui lòng nhập địa chỉ.");
   });
@@ -90,8 +144,10 @@ describe("booking estimate", () => {
   it("only warns below the recommended dish count (TS01)", () => {
     const custom = meal({ mode: MENU_MODE.Custom, dishIds: ["goi"] });
     expect(mealMenuErrors(custom, catalog)).toEqual([]);
-    expect(mealMenuWarnings(custom)).toHaveLength(1);
-    expect(estimateMeal(custom, catalog, TODAY).price).not.toBeNull();
+    expect(mealMenuWarnings(custom, DEFAULT_BUSINESS_SETTINGS)).toHaveLength(1);
+    expect(
+      estimateMeal(custom, catalog, TODAY, DEFAULT_BUSINESS_SETTINGS).price
+    ).not.toBeNull();
   });
 
   it("rejects an empty custom menu", () => {
@@ -101,7 +157,12 @@ describe("booking estimate", () => {
   });
 
   it("prices by the standard table, not by guests", () => {
-    const set = estimateMeal(meal({ servingTables: 10 }), catalog, TODAY);
+    const set = estimateMeal(
+      meal({ servingTables: 10 }),
+      catalog,
+      TODAY,
+      DEFAULT_BUSINESS_SETTINGS
+    );
     expect(set.price?.dishAmount).toBe((320 + 280 + 420 + 150) * 1000 * 10);
   });
 

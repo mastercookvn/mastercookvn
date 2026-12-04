@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { VietQrCode } from "@/components/ui/VietQrCode";
-import { BUSINESS_SETTINGS } from "@/constants/settings";
+
 import { PAYMENT_STATUS, type PaymentPurpose } from "@/constants/statuses";
 import { useNow } from "@/hooks/useNow";
 import {
@@ -20,6 +20,7 @@ import type { Contract } from "@/lib/backend/types";
 import { useDemoState } from "@/lib/demoStore";
 import { env } from "@/lib/env";
 import { formatMoney, formatNumber } from "@/lib/format";
+import { useBusinessSettings } from "@/hooks/useBusinessSettings";
 
 export type PaymentOption = {
   value: string;
@@ -53,6 +54,7 @@ export function PaymentCheckout({
   addendumId?: string | null;
   onAmountChange?: (amount: number) => void;
 }) {
+  const settings = useBusinessSettings();
   const showToast = useToast();
   const session = useSession();
   const now = useNow();
@@ -189,9 +191,9 @@ export function PaymentCheckout({
       </h3>
       {expired && !choosing ? (
         <Alert tone="wait">
-          Mã QR trước đã hết hạn sau {BUSINESS_SETTINGS.qrValidityMinutes} phút.
-          Nếu đã chuyển tiền theo mã đó, đừng chuyển lại, chúng tôi sẽ kiểm tra
-          giúp bạn.
+          Mã QR trước đã hết hạn sau {settings.qrValidityMinutes} phút. Nếu đã
+          chuyển tiền theo mã đó, đừng chuyển lại, chúng tôi sẽ kiểm tra giúp
+          bạn.
         </Alert>
       ) : null}
       <div className="pay-options" role="radiogroup">

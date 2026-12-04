@@ -10,7 +10,7 @@ import { PanelHeader } from "@/components/ui/PanelHeader";
 import { Select } from "@/components/ui/Select";
 import { TimeSelect } from "@/components/ui/TimeSelect";
 import { useToast } from "@/components/ui/Toast";
-import { BUSINESS_SETTINGS } from "@/constants/settings";
+import type { BusinessSettings } from "@/constants/settings";
 import {
   STAFF_POSITION,
   STAFF_POSITIONS,
@@ -52,9 +52,10 @@ const EDITABLE: readonly string[] = [
 
 export const toAssignmentInputs = (
   meal: Pick<Meal, "startsAt" | "endsAt">,
-  rows: DraftRow[]
+  rows: DraftRow[],
+  settings: Pick<BusinessSettings, "staffArrivalBeforeHours">
 ): AssignmentInput[] => {
-  const startDate = formatInstantDate(staffWindow(meal).startsAt);
+  const startDate = formatInstantDate(staffWindow(meal, settings).startsAt);
   return rows.map((row) => {
     const startsAt = toInstant(startDate, row.from) ?? meal.startsAt;
     const sameDayEnd = toInstant(startDate, row.to) ?? meal.endsAt;
@@ -74,8 +75,9 @@ export const toAssignmentInputs = (
 
 /** UC-NS-02: one free, active person of the matching position per planned seat. */
 function propose(state: DemoState, meal: Meal): DraftRow[] {
-  const planned = plannedStaff(meal);
-  const window = staffWindow(meal);
+  const settings = state.businessSettings.values;
+  const planned = plannedStaff(meal, settings);
+  const window = staffWindow(meal, settings);
   const from = formatInstantTime(window.startsAt);
   const to = formatInstantTime(window.endsAt);
   const rows: DraftRow[] = [];
@@ -90,10 +92,14 @@ function propose(state: DemoState, meal: Meal): DraftRow[] {
           assignmentErrors(
             state,
             meal.id,
-            toAssignmentInputs(meal, [
-              ...rows,
-              { staffPhone: member.phone, position, task: "", from, to },
-            ])
+            toAssignmentInputs(
+              meal,
+              [
+                ...rows,
+                { staffPhone: member.phone, position, task: "", from, to },
+              ],
+              settings
+            )
           ).length === 0
       );
       rows.push({
@@ -152,11 +158,12 @@ function StaffingEditor({
   );
   const [submitted, setSubmitted] = useState(false);
 
-  const planned = plannedStaff(meal);
+  const settings = state.businessSettings.values;
+  const planned = plannedStaff(meal, settings);
   const errors = assignmentErrors(
     state,
     meal.id,
-    toAssignmentInputs(meal, draft)
+    toAssignmentInputs(meal, draft, settings)
   );
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   const isProposal = saved.length === 0;
@@ -176,7 +183,7 @@ function StaffingEditor({
     if (errors.length) return;
     const outcome = dispatch(
       saveAssignments,
-      { mealId: meal.id, rows: toAssignmentInputs(meal, draft) },
+      { mealId: meal.id, rows: toAssignmentInputs(meal, draft, settings) },
       session?.name ?? "Quản lý nhân sự"
     );
     showToast(
@@ -229,9 +236,9 @@ function StaffingEditor({
       </ul>
       <p className="text-small text-soft">
         {meal.setupTables} bàn bố trí, {meal.servingTables} bàn ăn. Có mặt trước
-        giờ tiệc ít nhất {BUSINESS_SETTINGS.staffArrivalBeforeHours} giờ, tối đa{" "}
-        {BUSINESS_SETTINGS.maximumWorkingHoursPerDay} giờ một ngày, nghỉ ít nhất{" "}
-        {BUSINESS_SETTINGS.minimumRestHoursBetweenShifts} giờ giữa hai ca.
+        giờ tiệc ít nhất {settings.staffArrivalBeforeHours} giờ, tối đa{" "}
+        {settings.maximumWorkingHoursPerDay} giờ một ngày, nghỉ ít nhất{" "}
+        {settings.minimumRestHoursBetweenShifts} giờ giữa hai ca.
       </p>
 
       {isProposal ? (
@@ -328,7 +335,7 @@ function StaffingEditor({
                   task: "",
                   from:
                     draft.at(-1)?.from ??
-                    formatInstantTime(staffWindow(meal).startsAt),
+                    formatInstantTime(staffWindow(meal, settings).startsAt),
                   to: draft.at(-1)?.to ?? formatInstantTime(meal.endsAt),
                 },
               ])

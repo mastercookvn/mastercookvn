@@ -31,7 +31,10 @@ const neededFor = (state: DemoState, meal: Meal) =>
     const reservation = state.reservations.find(
       (entry) => entry.mealId === meal.id && entry.equipmentName === item.name
     );
-    return reservation?.quantity ?? equipmentDemand(item, meal);
+    return (
+      reservation?.quantity ??
+      equipmentDemand(item, meal, state.businessSettings.values)
+    );
   });
 
 /** UC-KHO-06: one issue slip per meal, never more than is ready. */

@@ -1,10 +1,14 @@
+"use client";
+
 import { StatTile } from "@/components/ui/StatTile";
-import { BUSINESS_SETTINGS } from "@/constants/settings";
+
 import { formatMoney, formatPercent } from "@/lib/format";
 
 import type { InventoryPeriod } from "../../lib/inventoryPeriod";
+import { useBusinessSettings } from "@/hooks/useBusinessSettings";
 
 export function PeriodKpis({ period }: { period: InventoryPeriod }) {
+  const settings = useBusinessSettings();
   return (
     <div className="l-grid l-grid-4">
       <StatTile value={formatMoney(period.cost)} label="Chi phí tiêu thụ" />
@@ -15,7 +19,7 @@ export function PeriodKpis({ period }: { period: InventoryPeriod }) {
             ? "Chưa xác định"
             : formatPercent(period.foodCost)
         }
-        label={`Food cost thực tế toàn cơ sở, mục tiêu ${formatPercent(BUSINESS_SETTINGS.foodCostTarget, 0)}`}
+        label={`Food cost thực tế toàn cơ sở, mục tiêu ${formatPercent(settings.targetFoodCost, 0)}`}
       />
       <StatTile
         value={formatMoney(period.margin)}

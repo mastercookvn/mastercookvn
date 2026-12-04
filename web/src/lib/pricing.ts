@@ -1,15 +1,6 @@
 // BR formulas from section 9, for display. The backend is authoritative.
-import { BUSINESS_SETTINGS } from "@/constants/settings";
-
-/** Nearest 500, half rounds up. */
-export function roundTo500(amount: number): number {
-  return Math.floor(amount / 500 + 0.5) * 500;
-}
-
-/** BR12 */
-export function servingStaffNeeded(setupTables: number): number {
-  return Math.ceil(setupTables / BUSINESS_SETTINGS.tablesPerServer);
-}
+import type { BusinessSettings } from "@/constants/settings";
+import { roundMoney } from "@/lib/backend/rules";
 
 /** Weight of a purchase made this many days before the month starts (BR05). */
 const purchaseWeight = (daysBeforeMonthStart: number) =>
@@ -52,10 +43,12 @@ export function recipeCost(
   );
 }
 
-/** BR04: suggested price = cost / food cost target, shown rounded to 500. */
+/** BR04: suggested price = cost / target food cost, rounded by TS26. */
 export function suggestedDishPrice(
   cost: number,
-  foodCostTarget: number = BUSINESS_SETTINGS.foodCostTarget
+  settings: Pick<BusinessSettings, "targetFoodCost" | "moneyRoundingUnit">
 ): number {
-  return foodCostTarget > 0 ? roundTo500(cost / foodCostTarget) : 0;
+  return settings.targetFoodCost > 0
+    ? roundMoney(cost / settings.targetFoodCost, settings)
+    : 0;
 }

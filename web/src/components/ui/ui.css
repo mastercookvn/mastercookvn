@@ -2187,3 +2187,122 @@
     color: var(--color-ink-muted);
   }
 }
+
+@layer components {
+  .search-field {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .search-field .input {
+    flex: 0 1 520px;
+    min-height: 52px;
+    padding-inline: calc(var(--space-4) + 20px + var(--space-2)) 44px;
+    border-radius: 999px;
+    font-size: var(--text-body);
+  }
+
+  .search-field .input::-webkit-search-cancel-button {
+    appearance: none;
+  }
+
+  .search-field-icon {
+    position: absolute;
+    top: 26px;
+    left: var(--space-4);
+    translate: 0 -50%;
+    color: var(--color-ink-subtle);
+    pointer-events: none;
+    transition: color 0.2s var(--ease-in-out-soft);
+  }
+
+  .search-field:focus-within .search-field-icon {
+    color: var(--color-primary);
+  }
+
+  .search-field-clear {
+    position: absolute;
+    top: 26px;
+    left: min(520px, 100%);
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    margin-left: -40px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--color-blue-50);
+    color: var(--color-ink-muted);
+    translate: 0 -50%;
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease-out,
+      color 0.15s ease-out;
+  }
+
+  .search-field-clear:hover {
+    background: var(--color-blue-100);
+    color: var(--color-ink);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .search-field-clear {
+      animation: search-clear-in 0.25s var(--ease-out-soft);
+    }
+  }
+
+  .search-field-summary {
+    font-size: var(--text-body-sm);
+    line-height: var(--text-body-sm--line-height);
+    color: var(--color-ink-muted);
+  }
+
+  .search-mark {
+    padding: 0 1px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--color-gold-light) 45%, transparent);
+    color: inherit;
+  }
+
+  .search-empty b {
+    font-weight: 600;
+  }
+
+  [data-spotlight] {
+    scroll-margin-block: calc(var(--nav-height) + var(--space-6));
+    border-radius: var(--radius-card);
+    outline: 2px solid var(--color-gold);
+    outline-offset: 6px;
+    transition: outline-color 0.6s ease-out;
+  }
+
+  /* The pulse marks the target; a lasting focus ring on a card would look stuck. */
+  [data-spotlight-target]:focus:not([data-spotlight]) {
+    outline: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-spotlight] {
+      animation: spotlight-pulse 1.2s var(--ease-out-soft) 2;
+    }
+  }
+}
+
+@keyframes search-clear-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+@keyframes spotlight-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-gold) 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 18px transparent;
+  }
+}

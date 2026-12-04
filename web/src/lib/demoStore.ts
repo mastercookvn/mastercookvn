@@ -5,6 +5,10 @@
 import { useSyncExternalStore } from "react";
 
 import { MENU_MODE, type MenuMode } from "@/constants/booking";
+import {
+  DEFAULT_BUSINESS_SETTINGS,
+  type BusinessSettings,
+} from "@/constants/settings";
 import type { PriceProposalDecision } from "@/constants/priceProposal";
 import type { RecipeLine } from "@/lib/pricing";
 import type { MediaKey } from "@/lib/media";
@@ -14,7 +18,7 @@ import type { EquipmentPurchase, EquipmentType } from "@/models/equipment";
 import type { Ingredient, Purchase } from "@/models/inventory";
 import type { Staff, StaffAccount } from "@/models/people";
 
-import type { BackendState } from "./backend/types";
+import type { BackendState, Instant } from "./backend/types";
 
 /** One meal of the booking form, kept in the browser until the order is sent (UC-DT-02 5a). */
 export type BookingMeal = {
@@ -31,6 +35,13 @@ export type BookingMeal = {
   setId: string;
   dishIds: string[];
   services: { serviceId: string; quantity: number }[];
+};
+
+/** Mirrors the API's BusinessSettingsView: current values and who last changed them. */
+export type BusinessSettingsRecord = {
+  values: BusinessSettings;
+  effectiveAt: Instant | null;
+  updatedBy: string | null;
 };
 
 export type BookingContact = {
@@ -72,6 +83,11 @@ const EMPTY_BACKEND: BackendState = {
 
 const INITIAL_STATE = {
   ...EMPTY_BACKEND,
+  businessSettings: {
+    values: DEFAULT_BUSINESS_SETTINGS,
+    effectiveAt: null,
+    updatedBy: null,
+  } as BusinessSettingsRecord,
   estimate: [NEW_BOOKING_MEAL],
   periodClosed: false,
   priceDecisions: {} as Record<number, PriceProposalDecision>,

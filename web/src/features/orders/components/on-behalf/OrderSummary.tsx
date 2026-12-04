@@ -1,6 +1,7 @@
 "use client";
 
 import { MoneyRow } from "@/components/ui/MoneyRow";
+import { useBusinessSettings } from "@/hooks/useBusinessSettings";
 import { useToday } from "@/hooks/useToday";
 import { formatMoney } from "@/lib/format";
 import { useDemoState, type BookingMeal } from "@/lib/demoStore";
@@ -13,8 +14,9 @@ export function OrderSummary({ meals }: { meals: BookingMeal[] }) {
   const menuSets = useDemoState((state) => state.menuSets);
   const services = useDemoState((state) => state.services);
   const today = useToday();
+  const settings = useBusinessSettings();
   const estimates = meals.map((meal) =>
-    estimateMeal(meal, { dishes, menuSets, services }, today)
+    estimateMeal(meal, { dishes, menuSets, services }, today, settings)
   );
   const total = estimates.reduce(
     (sum, estimate) => sum + (estimate.price?.total ?? 0),

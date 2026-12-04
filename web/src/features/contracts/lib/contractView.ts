@@ -16,6 +16,7 @@ import {
   orderOfContract,
   requiredDeposit,
   settlementOf,
+  termsOf,
 } from "@/lib/backend/selectors";
 import type { Contract, Meal } from "@/lib/backend/types";
 import { useDemoLoaded, useDemoState, type DemoState } from "@/lib/demoStore";
@@ -52,6 +53,7 @@ export function contractView(state: DemoState, contract: Contract) {
     settlements: meals.map((meal) => settlementOf(state, meal)),
     value: contractValue(state, contract),
     required: requiredDeposit(state, contract),
+    terms: termsOf(state, contract),
     paid,
     refunded,
   };

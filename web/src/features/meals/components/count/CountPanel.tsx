@@ -13,8 +13,8 @@ import { TextareaField } from "@/components/ui/TextareaField";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { num } from "@/components/ui/tableColumns";
-import { BUSINESS_SETTINGS } from "@/constants/settings";
 import { EQUIPMENT_ISSUE_STATUS, MEAL_STATUS } from "@/constants/statuses";
+import { useBusinessSettings } from "@/hooks/useBusinessSettings";
 import { confirmCount } from "@/lib/backend/actions";
 import { dispatch, useSession } from "@/lib/backend/client";
 import {
@@ -25,7 +25,7 @@ import {
 import { countReportOf, issueOf } from "@/lib/backend/selectors";
 import type { CountLine, EquipmentIssue, Meal } from "@/lib/backend/types";
 import type { DemoState } from "@/lib/demoStore";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, formatPercent } from "@/lib/format";
 
 import { useOperationMeal } from "../../lib/operationMeals";
 import { MealStageNotice } from "../MealStageNotice";
@@ -66,6 +66,7 @@ function CountTable({
   lines: CountLine[];
   onChange?: (lines: CountLine[]) => void;
 }) {
+  const settings = useBusinessSettings();
   return (
     <DataTable
       searchable={false}
@@ -78,7 +79,7 @@ function CountTable({
         ...(onChange ? ["Kiểm tra"] : []),
       ]}
       rows={lines.map((line, lineIndex) => {
-        const problem = countLineProblem(line);
+        const problem = countLineProblem(line, settings);
         return [
           line.equipmentName,
           line.issued,
@@ -189,7 +190,10 @@ function CountForm({ meal, initial }: { meal: Meal; initial: CountLine[] }) {
   const [counter, setCounter] = useState(session?.name ?? "");
   const [note, setNote] = useState("");
   const [photos, setPhotos] = useState<string[]>([]);
-  const problems = lines.filter((line) => countLineProblem(line) !== null);
+  const settings = useBusinessSettings();
+  const problems = lines.filter(
+    (line) => countLineProblem(line, settings) !== null
+  );
 
   return (
     <>
@@ -224,9 +228,9 @@ function CountForm({ meal, initial }: { meal: Meal; initial: CountLine[] }) {
       />
       <CountTable lines={lines} onChange={setLines} />
       <p className="text-small text-soft">
-        Hư và mất không quá {BUSINESS_SETTINGS.compensationExemptLossRate * 100}
-        % số xuất thì khách không phải bồi thường. Hư do nhân viên ghi khách
-        chịu bằng 0.
+        Hư và mất không quá{" "}
+        {formatPercent(settings.compensationExemptLossRate, 0)} số xuất thì
+        khách không phải bồi thường. Hư do nhân viên ghi khách chịu bằng 0.
       </p>
 
       <section className="card l-stack">

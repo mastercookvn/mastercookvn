@@ -1,12 +1,16 @@
+"use client";
+
 import Link from "next/link";
 
 import { LockIcon, PhoneIcon } from "@/components/icons";
 import { Logo } from "@/components/brand/Logo";
 import { ROUTES } from "@/constants/routes";
-import { BUSINESS_SETTINGS } from "@/constants/settings";
+
 import { siteConfig } from "@/config/site";
+import { useBusinessSettings } from "@/hooks/useBusinessSettings";
 
 export function SiteFooter() {
+  const settings = useBusinessSettings();
   return (
     <footer className="footer">
       <div className="footer-inner">
@@ -14,7 +18,7 @@ export function SiteFooter() {
           <Logo tone="dark" size={34} />
           <span>
             Dịch vụ nấu tiệc, giao món và phục vụ tận nơi trong phạm vi{" "}
-            {BUSINESS_SETTINGS.serviceRadiusKm} km.
+            {settings.referenceRadiusKm} km.
           </span>
         </div>
         <div className="l-stack gap-1">

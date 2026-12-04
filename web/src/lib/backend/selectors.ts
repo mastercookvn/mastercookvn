@@ -29,6 +29,7 @@ type State = Pick<
   | "issues"
   | "countReports"
   | "addenda"
+  | "businessSettings"
 >;
 
 export const mealsOfOrder = (state: State, orderId: string) =>
@@ -45,6 +46,10 @@ export const mealsOfContract = (state: State, contract: Contract) =>
 
 export const contractOfMeal = (state: State, meal: Meal) =>
   contractOfOrder(state, meal.orderId);
+
+/** The settings a contract was issued under; current settings before it is issued. */
+export const termsOf = (state: State, contract: Contract | null) =>
+  contract?.terms ?? state.businessSettings.values;
 
 const allocated = (state: State, mealId: string, kind: string) =>
   state.transactions
@@ -80,7 +85,11 @@ export const contractValue = (state: State, contract: Contract) =>
 export const requiredDeposit = (state: State, contract: Contract) =>
   mealsOfContract(state, contract)
     .filter(isLiveMeal)
-    .reduce((sum, meal) => sum + requiredDepositFor(meal.price.total), 0);
+    .reduce(
+      (sum, meal) =>
+        sum + requiredDepositFor(meal.price.total, termsOf(state, contract)),
+      0
+    );
 
 export const contractConfirmation = (state: State, contract: Contract) =>
   state.confirmations.find(

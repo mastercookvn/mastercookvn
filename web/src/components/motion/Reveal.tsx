@@ -16,6 +16,7 @@ type RevealProps = {
   delayMs?: number;
   immediate?: boolean;
   as?: ElementType;
+  id?: string;
   className?: string;
   style?: CSSProperties;
   children?: ReactNode;
@@ -26,6 +27,7 @@ export function Reveal({
   delayMs = 0,
   immediate = false,
   as = "div",
+  id,
   className,
   style,
   children,
@@ -39,6 +41,7 @@ export function Reveal({
     as,
     {
       ref,
+      id,
       className,
       "data-reveal": variant,
       style: { ...style, "--delay": `${delayMs}ms` } as CSSProperties,

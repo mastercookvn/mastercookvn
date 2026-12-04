@@ -1,4 +1,5 @@
 import { Reveal } from "@/components/motion/Reveal";
+import { BUSINESS_RULES } from "@/constants/settings";
 
 export function MenuHeader() {
   return (
@@ -7,8 +8,8 @@ export function MenuHeader() {
         Thực đơn
       </Reveal>
       <p className="text-soft">
-        Giá tính cho một bàn 10 người. Bàn nhiều người hơn được tính thêm theo
-        số người.
+        Giá tính cho một bàn {BUSINESS_RULES.guestsPerStandardTable} người. Bàn
+        nhiều người hơn được tính thêm theo số người.
       </p>
     </div>
   );

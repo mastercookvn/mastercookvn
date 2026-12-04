@@ -7,11 +7,9 @@ import { Button } from "@/components/ui/Button";
 import { MediaImage } from "@/components/ui/MediaImage";
 import { formatMoney } from "@/lib/format";
 import type { MediaKey } from "@/lib/media";
+import { foldText } from "@/lib/search";
 
 const MAX_RESULTS = 8;
-
-const normalize = (text: string) =>
-  text.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").toLowerCase();
 
 export type PickerOption = {
   id: string;
@@ -78,13 +76,13 @@ export function SearchPicker({
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(0);
 
-  const needle = normalize(query.trim());
+  const needle = foldText(query.trim());
   const results = options
     .filter((option) => !selectedIds.includes(option.id))
     .filter(
       (option) =>
         needle === "" ||
-        normalize(`${option.name} ${option.meta}`).includes(needle)
+        foldText(`${option.name} ${option.meta}`).includes(needle)
     )
     .slice(0, MAX_RESULTS);
   const selected = selectedIds

@@ -4,6 +4,7 @@ import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { useState } from "react";
 
 import { CloseIcon } from "@/components/icons";
+import { BUSINESS_RULES } from "@/constants/settings";
 import { formatMoney } from "@/lib/format";
 import type { Dish, MenuSet } from "@/models/catalog";
 
@@ -40,8 +41,9 @@ export function MenuSetDetailsDialog({
                 {set.name}
               </BaseDialog.Title>
               <BaseDialog.Description className="text-small text-soft">
-                {formatMoney(price)} / bàn 10 người · {set.dishIds.length} món ·{" "}
-                {set.suitableFor}
+                {formatMoney(price)} / bàn{" "}
+                {BUSINESS_RULES.guestsPerStandardTable} người ·{" "}
+                {set.dishIds.length} món · {set.suitableFor}
               </BaseDialog.Description>
             </div>
             <BaseDialog.Close className="dialog-close" aria-label="Đóng">

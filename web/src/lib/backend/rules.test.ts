@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { EQUIPMENT_BASIS } from "@/constants/equipment";
+import { DEFAULT_BUSINESS_SETTINGS } from "@/constants/settings";
 import { STAFF_POSITION } from "@/constants/staffing";
 
 import {
@@ -18,6 +19,8 @@ import {
   toInstant,
   withinLossThreshold,
 } from "./rules";
+
+const settings = DEFAULT_BUSINESS_SETTINGS;
 
 describe("time", () => {
   it("reads a Vietnam date and time", () => {
@@ -39,14 +42,14 @@ describe("time", () => {
 
 describe("pricing", () => {
   it("rounds to the nearest 500, a half up", () => {
-    expect(roundMoney(1249)).toBe(1000);
-    expect(roundMoney(1250)).toBe(1500);
+    expect(roundMoney(1249, settings)).toBe(1000);
+    expect(roundMoney(1250, settings)).toBe(1500);
   });
 
   it("charges delivery only past the free radius", () => {
-    expect(deliveryFeeFor(8)).toBe(0);
-    expect(deliveryFeeFor(14)).toBe(60000);
-    expect(deliveryFeeFor(null)).toBe(0);
+    expect(deliveryFeeFor(8, settings)).toBe(0);
+    expect(deliveryFeeFor(14, settings)).toBe(60000);
+    expect(deliveryFeeFor(null, settings)).toBe(0);
   });
 
   it("prices per standard table regardless of guests", () => {
@@ -58,30 +61,88 @@ describe("pricing", () => {
       services: [{ unitPrice: 2000000, quantity: 1 }],
       distanceKm: 14,
       surcharge: 0,
+      settings,
     });
     expect(price.dishAmount).toBe(18000000);
     expect(price.deliveryFee).toBe(60000);
-    expect(price.total).toBe(roundMoney((18000000 + 2000000 + 60000) * 1.08));
+    expect(price.total).toBe(
+      roundMoney((18000000 + 2000000 + 60000) * 1.08, settings)
+    );
+  });
+});
+
+describe("current settings", () => {
+  it("follows the rounding unit and delivery fee the manager saves", () => {
+    const changed = {
+      ...settings,
+      moneyRoundingUnit: 1000,
+      freeDeliveryRadiusKm: 5,
+      deliveryFeePerKm: 20000,
+    };
+    expect(roundMoney(1499, changed)).toBe(1000);
+    expect(roundMoney(1500, changed)).toBe(2000);
+    expect(deliveryFeeFor(8, changed)).toBe(60000);
+  });
+
+  it("refunds by the saved tiers", () => {
+    const changed = {
+      ...settings,
+      depositRefundTiers: [
+        { minimumDays: 10, refundRate: 0.8 },
+        { minimumDays: 0, refundRate: 0.2 },
+      ],
+    };
+    expect(
+      calculateCancellation({
+        mealValue: 10000000,
+        paid: 5000000,
+        daysLeft: 12,
+        noShow: false,
+        settings: changed,
+      }).refund
+    ).toBe(4000000);
+    expect(
+      calculateCancellation({
+        mealValue: 10000000,
+        paid: 5000000,
+        daysLeft: 3,
+        noShow: false,
+        settings: changed,
+      }).refund
+    ).toBe(1000000);
   });
 });
 
 describe("resources", () => {
   it("counts per-person equipment by serving tables × 10 with the default reserve", () => {
     const plate = { basis: EQUIPMENT_BASIS.Person, rate: 1, reserve: null };
-    expect(equipmentDemand(plate, { servingTables: 22, setupTables: 10 })).toBe(
-      242
-    );
+    expect(
+      equipmentDemand(plate, { servingTables: 22, setupTables: 10 }, settings)
+    ).toBe(242);
   });
 
   it("keeps an explicit zero reserve", () => {
     const table = { basis: EQUIPMENT_BASIS.SetupTable, rate: 1, reserve: 0 };
-    expect(equipmentDemand(table, { servingTables: 30, setupTables: 10 })).toBe(
-      10
-    );
+    expect(
+      equipmentDemand(table, { servingTables: 30, setupTables: 10 }, settings)
+    ).toBe(10);
+  });
+
+  it("suggests no servers or drivers when nothing is set up", () => {
+    expect(
+      suggestedStaff({ servingTables: 2, setupTables: 0 }, settings)
+    ).toEqual({
+      [STAFF_POSITION.Server]: 0,
+      [STAFF_POSITION.Cook]: 2,
+      [STAFF_POSITION.Driver]: 0,
+      [STAFF_POSITION.Counter]: 0,
+    });
   });
 
   it("suggests staff by TS22–TS24", () => {
-    expect(suggestedStaff({ servingTables: 30, setupTables: 10 })).toEqual({
+    expect(
+      suggestedStaff({ servingTables: 30, setupTables: 10 }, settings)
+    ).toEqual({
       [STAFF_POSITION.Server]: 4,
       [STAFF_POSITION.Cook]: 6,
       [STAFF_POSITION.Driver]: 2,
@@ -98,6 +159,7 @@ describe("money", () => {
         paid: 5500000,
         daysLeft: 20,
         noShow: false,
+        settings,
       })
     ).toMatchObject({ refund: 2750000, retained: 2750000 });
   });
@@ -109,6 +171,7 @@ describe("money", () => {
         paid: 8000000,
         daysLeft: 5,
         noShow: false,
+        settings,
       })
     ).toMatchObject({ basis: 5000000, refund: 3000000 });
   });
@@ -120,6 +183,7 @@ describe("money", () => {
         paid: 5000000,
         daysLeft: 40,
         noShow: true,
+        settings,
       }).refund
     ).toBe(0);
   });
@@ -149,8 +213,8 @@ describe("count", () => {
   };
 
   it("charges past the 1% loss threshold", () => {
-    expect(withinLossThreshold(line)).toBe(false);
-    expect(countLineProblem(line)).toBeNull();
+    expect(withinLossThreshold(line, settings)).toBe(false);
+    expect(countLineProblem(line, settings)).toBeNull();
   });
 
   it("waives compensation within the threshold", () => {
@@ -161,7 +225,7 @@ describe("count", () => {
       lost: 1,
       customerLiable: 2,
     };
-    expect(withinLossThreshold(small)).toBe(true);
-    expect(countLineProblem(small)).not.toBeNull();
+    expect(withinLossThreshold(small, settings)).toBe(true);
+    expect(countLineProblem(small, settings)).not.toBeNull();
   });
 });

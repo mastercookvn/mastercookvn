@@ -2,11 +2,12 @@
 
 import { Dialog } from "@/components/ui/Dialog";
 import { useToast } from "@/components/ui/Toast";
-import { BUSINESS_SETTINGS } from "@/constants/settings";
+
 import { acceptOrder } from "@/lib/backend/actions";
 import { dispatch, useSession } from "@/lib/backend/client";
 
 import type { WorkspaceOrder } from "@/features/orders/lib/useOrders";
+import { useBusinessSettings } from "@/hooks/useBusinessSettings";
 
 export function AcceptOrderDialog({
   order,
@@ -17,6 +18,7 @@ export function AcceptOrderDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const settings = useBusinessSettings();
   const showToast = useToast();
   const session = useSession();
 
@@ -42,7 +44,7 @@ export function AcceptOrderDialog({
     >
       <p className="text-soft">
         Hệ thống kiểm tra lại tài nguyên, giữ tạm toàn bộ{" "}
-        {order.mealDetails.length} bữa trong {BUSINESS_SETTINGS.holdHours} giờ
+        {order.mealDetails.length} bữa trong {settings.temporaryHoldHours} giờ
         và phát hành hợp đồng với giá đã chốt. Khách cần đồng ý và đặt cọc trong
         thời gian giữ chỗ.
       </p>

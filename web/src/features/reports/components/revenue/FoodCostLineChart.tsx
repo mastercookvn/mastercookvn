@@ -1,6 +1,8 @@
+"use client";
+
 import { Card } from "@/components/ui/Card";
 import { CardTitle } from "@/components/ui/CardTitle";
-import { BUSINESS_SETTINGS } from "@/constants/settings";
+import { useBusinessSettings } from "@/hooks/useBusinessSettings";
 import { formatPercent } from "@/lib/format";
 import type { MonthlyRevenue } from "../../lib/revenueReport";
 
@@ -10,11 +12,11 @@ const x = (index: number, count: number) =>
   36 + (index * (WIDTH - 60)) / Math.max(count - 1, 1);
 const y = (value: number) =>
   HEIGHT - 24 - ((value - 0.3) / 0.1) * (HEIGHT - 40);
-const TARGET = BUSINESS_SETTINGS.foodCostTarget;
 const LINE = "var(--color-wait)";
 const AXIS = "var(--color-ink-subtle)";
 
 export function FoodCostLineChart({ months }: { months: MonthlyRevenue[] }) {
+  const target = useBusinessSettings().targetFoodCost;
   const points = months
     .map(
       (row, index) => `${x(index, months.length)},${y(row.foodCost).toFixed(1)}`
@@ -24,7 +26,7 @@ export function FoodCostLineChart({ months }: { months: MonthlyRevenue[] }) {
   return (
     <Card>
       <CardTitle>
-        Food cost thực tế theo tháng so với mục tiêu {formatPercent(TARGET, 0)}
+        Food cost thực tế theo tháng so với mục tiêu {formatPercent(target, 0)}
       </CardTitle>
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
@@ -35,13 +37,13 @@ export function FoodCostLineChart({ months }: { months: MonthlyRevenue[] }) {
         <line
           x1="36"
           x2={WIDTH - 24}
-          y1={y(TARGET)}
-          y2={y(TARGET)}
+          y1={y(target)}
+          y2={y(target)}
           stroke={AXIS}
           strokeDasharray="4 4"
         />
-        <text x="36" y={y(TARGET) + 15} fontSize="11" fill={AXIS}>
-          Mục tiêu {formatPercent(TARGET, 0)}
+        <text x="36" y={y(target) + 15} fontSize="11" fill={AXIS}>
+          Mục tiêu {formatPercent(target, 0)}
         </text>
         <polyline points={points} fill="none" stroke={LINE} strokeWidth="2" />
         {months.map((row, index) => (

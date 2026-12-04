@@ -3,9 +3,9 @@
 import { useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
-import { BUSINESS_SETTINGS } from "@/constants/settings";
+
 import { CONTRACT_STATUS, PAYMENT_PURPOSE } from "@/constants/statuses";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, formatPercent } from "@/lib/format";
 
 import type { ContractView } from "../../lib/contractView";
 
@@ -14,7 +14,7 @@ import { PaymentCheckout, type PaymentOption } from "./PaymentCheckout";
 
 /** UC-HD-03 for the deposit: TS02 to TS03 of the contract, split by meal value. */
 export function PaymentPanel({ view }: { view: ContractView }) {
-  const { contract } = view;
+  const { contract, terms } = view;
   const due = Math.max(view.required - view.paid, 0);
   const remaining = Math.max(view.value - view.paid, 0);
   const [previewAmount, setPreviewAmount] = useState(due);
@@ -39,7 +39,7 @@ export function PaymentPanel({ view }: { view: ContractView }) {
   const options: PaymentOption[] = [
     {
       value: "minimum",
-      label: `Cọc tối thiểu ${BUSINESS_SETTINGS.minimumDepositRate * 100}%`,
+      label: `Cọc tối thiểu ${formatPercent(terms.minimumDepositRate, 0)}`,
       amount: due,
       hint: "Mức cọc ít nhất để hợp đồng có hiệu lực.",
     },

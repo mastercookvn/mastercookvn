@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { MENU_MODE } from "@/constants/booking";
-import { BUSINESS_SETTINGS as TS } from "@/constants/settings";
+import type { BusinessSettings } from "@/constants/settings";
 import {
   calculateMealPrice,
   daysBetween,
@@ -10,6 +10,7 @@ import {
   isHoliday,
   toInstant,
 } from "@/lib/backend/rules";
+import { isTime } from "@/lib/format";
 import type { MealPrice } from "@/lib/backend/types";
 import { type BookingContact, type BookingMeal } from "@/lib/demoStore";
 import {
@@ -36,49 +37,67 @@ export type MealEstimate = {
 
 export { isHoliday };
 
-/** UC-DT-02 4e: date window, times, place, size and event type. */
-export function mealInfoErrors(
+export type MealInfoField =
+  | "eventType"
+  | "date"
+  | "startTime"
+  | "endTime"
+  | "address"
+  | "servingTables"
+  | "setupTables";
+
+/** UC-DT-02 4e: date window, times, place, size and event type, by the field to fix. */
+export function mealInfoFieldErrors(
   meal: BookingMeal,
-  today: Date | null
-): string[] {
-  const errors: string[] = [];
-  if (!meal.eventType.trim()) errors.push("Nhập loại tiệc.");
+  today: Date | null,
+  settings: BusinessSettings
+): Partial<Record<MealInfoField, string>> {
+  const errors: Partial<Record<MealInfoField, string>> = {};
+  if (!meal.eventType.trim()) errors.eventType = "Nhập loại tiệc.";
   const startsAt = toInstant(meal.date, meal.startTime);
   const endsAt = toInstant(meal.date, meal.endTime);
-  if (!startsAt) {
-    errors.push("Chọn ngày và giờ bắt đầu.");
+  const day = toInstant(meal.date, "00:00");
+  if (!day) {
+    errors.date = "Chọn ngày tổ chức.";
   } else if (today) {
-    const daysAhead = daysBetween(instantOf(today), startsAt);
-    if (daysAhead < TS.minimumAdvanceBookingDays) {
-      errors.push(
-        `Ngày tổ chức phải sau hôm nay ít nhất ${TS.minimumAdvanceBookingDays} ngày.`
-      );
-    } else if (daysAhead > TS.maximumAdvanceBookingDays) {
-      errors.push(
-        `Chỉ nhận đặt trước tối đa ${TS.maximumAdvanceBookingDays} ngày.`
-      );
+    const daysAhead = daysBetween(instantOf(today), startsAt ?? day);
+    if (daysAhead < settings.minimumAdvanceBookingDays) {
+      errors.date = `Ngày tổ chức phải sau hôm nay ít nhất ${settings.minimumAdvanceBookingDays} ngày.`;
+    } else if (daysAhead > settings.maximumAdvanceBookingDays) {
+      errors.date = `Chỉ nhận đặt trước tối đa ${settings.maximumAdvanceBookingDays} ngày.`;
     }
   }
-  if (!endsAt || (startsAt && Date.parse(endsAt) <= Date.parse(startsAt))) {
-    errors.push("Giờ kết thúc phải sau giờ bắt đầu.");
+  if (!isTime(meal.startTime)) {
+    errors.startTime = "Nhập giờ bắt đầu dạng giờ:phút, ví dụ 17:30.";
+  }
+  if (!isTime(meal.endTime)) {
+    errors.endTime = "Nhập giờ kết thúc dạng giờ:phút, ví dụ 20:30.";
+  } else if (startsAt && endsAt && Date.parse(endsAt) <= Date.parse(startsAt)) {
+    errors.endTime = "Giờ kết thúc phải sau giờ bắt đầu.";
   }
   const addressError = firstError(addressSchema, meal.address);
-  if (addressError) errors.push(addressError);
+  if (addressError) errors.address = addressError;
   if (
     !Number.isInteger(meal.servingTables) ||
-    meal.servingTables < TS.minimumServingTables
+    meal.servingTables < settings.minimumServingTables
   ) {
-    errors.push(`Cần ít nhất ${TS.minimumServingTables} bàn ăn.`);
+    errors.servingTables = `Cần ít nhất ${settings.minimumServingTables} bàn ăn.`;
   }
   if (
     !Number.isInteger(meal.setupTables) ||
-    meal.setupTables < 1 ||
+    meal.setupTables < 0 ||
     meal.setupTables > meal.servingTables
   ) {
-    errors.push("Số bàn bố trí từ 1 đến số bàn ăn.");
+    errors.setupTables = "Số bàn bố trí không vượt số bàn ăn.";
   }
   return errors;
 }
+
+export const mealInfoErrors = (
+  meal: BookingMeal,
+  today: Date | null,
+  settings: BusinessSettings
+): string[] => Object.values(mealInfoFieldErrors(meal, today, settings));
 
 const selectedDishes = (meal: BookingMeal, catalog: BookingCatalog) => {
   const ids =
@@ -115,12 +134,15 @@ export function mealMenuErrors(
 }
 
 /** TS01: fewer dishes than recommended only warns, the order can still be sent. */
-export function mealMenuWarnings(meal: BookingMeal): string[] {
+export function mealMenuWarnings(
+  meal: BookingMeal,
+  settings: Pick<BusinessSettings, "recommendedDishCount">
+): string[] {
   return meal.mode === MENU_MODE.Custom &&
     meal.dishIds.length > 0 &&
-    meal.dishIds.length < TS.recommendedDishCount
+    meal.dishIds.length < settings.recommendedDishCount
     ? [
-        `Nên chọn từ ${TS.recommendedDishCount} món trở lên, bạn đang có ${meal.dishIds.length} món. Chúng tôi sẽ tư vấn thêm.`,
+        `Nên chọn từ ${settings.recommendedDishCount} món trở lên, bạn đang có ${meal.dishIds.length} món. Chúng tôi sẽ tư vấn thêm.`,
       ]
     : [];
 }
@@ -142,13 +164,14 @@ export function contactErrors(contact: BookingContact) {
 export function estimateMeal(
   meal: BookingMeal,
   catalog: BookingCatalog,
-  today: Date | null
+  today: Date | null,
+  settings: BusinessSettings
 ): MealEstimate {
   const errors = [
-    ...mealInfoErrors(meal, today),
+    ...mealInfoErrors(meal, today, settings),
     ...mealMenuErrors(meal, catalog),
   ];
-  const warnings = mealMenuWarnings(meal);
+  const warnings = mealMenuWarnings(meal, settings);
   const dishes = selectedDishes(meal, catalog).map((dish) => ({
     unitPrice: dish.price,
   }));
@@ -172,8 +195,7 @@ export function estimateMeal(
           services,
           distanceKm: null,
           surcharge: holidaySurchargeFor(meal.date, dishAmount),
+          settings,
         }),
   };
 }
-
-export const MINIMUM_DEPOSIT_RATE = TS.minimumDepositRate;

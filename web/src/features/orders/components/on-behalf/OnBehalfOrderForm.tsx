@@ -4,11 +4,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 
-import { PlusIcon } from "@/components/icons";
+import { ClipboardIcon, PlusIcon } from "@/components/icons";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { ORDER_CHANNEL } from "@/constants/orders";
+import { useBusinessSettings } from "@/hooks/useBusinessSettings";
 import { useToday } from "@/hooks/useToday";
 import { submitOrder } from "@/lib/backend/actions";
 import { dispatch, useSession } from "@/lib/backend/client";
@@ -20,11 +21,12 @@ import {
 import { LIVE_VALIDATION_MODE, toLocalPhone } from "@/lib/validation";
 
 import { MealInfoCard } from "@/features/booking/components/event/MealInfoCard";
+import { copyMeal } from "@/features/booking/lib/copyMeal";
 import { BookingMealCard } from "@/features/booking/components/flow/BookingMealCard";
 import { MealMenuFields } from "@/features/booking/components/menu/MealMenuFields";
 import { MealServiceFields } from "@/features/booking/components/services/MealServiceFields";
 import {
-  mealInfoErrors,
+  mealInfoFieldErrors,
   mealMenuErrors,
 } from "@/features/booking/lib/estimate";
 
@@ -42,6 +44,7 @@ export function OnBehalfOrderForm({
   const showToast = useToast();
   const session = useSession();
   const today = useToday();
+  const settings = useBusinessSettings();
   const [meals, setMeals] = useState<BookingMeal[]>([NEW_BOOKING_MEAL]);
   const [submissionKey] = useState(() => crypto.randomUUID());
   const [showErrors, setShowErrors] = useState(false);
@@ -56,9 +59,13 @@ export function OnBehalfOrderForm({
     defaultValues: { customerPhone: "", customerName: "", note: "" },
   });
 
-  const mealErrors = meals.map((meal) => [
-    ...mealInfoErrors(meal, today),
-    ...mealMenuErrors(meal, catalog),
+  const infoErrors = meals.map((meal) =>
+    mealInfoFieldErrors(meal, today, settings)
+  );
+  const menuErrors = meals.map((meal) => mealMenuErrors(meal, catalog));
+  const mealErrors = meals.map((_, index) => [
+    ...Object.values(infoErrors[index]),
+    ...menuErrors[index],
   ]);
   const updateMeal = (index: number, patch: Partial<BookingMeal>) =>
     setMeals(
@@ -112,12 +119,28 @@ export function OnBehalfOrderForm({
               <MealInfoCard
                 meal={meal}
                 index={index}
-                errors={showErrors ? mealErrors[index] : []}
+                errors={showErrors ? infoErrors[index] : {}}
                 removable={meals.length > 1}
                 onChange={(patch) => updateMeal(index, patch)}
+                onCopyPrevious={
+                  index > 0
+                    ? () =>
+                        setMeals(
+                          meals.map((current, i) =>
+                            i === index
+                              ? copyMeal(meals[index - 1], current)
+                              : current
+                          )
+                        )
+                    : undefined
+                }
                 onRemove={() => setMeals(meals.filter((_, i) => i !== index))}
               />
-              <BookingMealCard meal={meal} index={index}>
+              <BookingMealCard
+                meal={meal}
+                index={index}
+                errors={showErrors ? menuErrors[index] : []}
+              >
                 <div className="meal-field-group">
                   <h4>Thực đơn</h4>
                   <MealMenuFields
@@ -137,10 +160,21 @@ export function OnBehalfOrderForm({
               </BookingMealCard>
             </div>
           ))}
-          <div>
+          <div className="l-row gap-2">
             <Button onClick={() => setMeals([...meals, NEW_BOOKING_MEAL])}>
               <PlusIcon size={18} />
               Thêm bữa
+            </Button>
+            <Button
+              onClick={() =>
+                setMeals([
+                  ...meals,
+                  copyMeal(meals[meals.length - 1], { date: "" }),
+                ])
+              }
+            >
+              <ClipboardIcon size={18} />
+              Thêm bữa giống bữa {meals.length}
             </Button>
           </div>
           {showErrors && mealErrors.some((errors) => errors.length) ? (

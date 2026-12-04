@@ -20,3 +20,9 @@ export const BOOKING_STEP = {
 } as const;
 
 export type BookingStep = (typeof BOOKING_STEP)[keyof typeof BOOKING_STEP];
+
+/** A meal with no set-up tables gets no servers: the customer seats guests themselves. */
+export const NO_TABLE_SERVICE_LABEL = "Không cần bày bàn và phục vụ";
+
+export const tableSetupLabel = (setupTables: number) =>
+  setupTables > 0 ? `Bày ${setupTables} bàn cùng lúc` : NO_TABLE_SERVICE_LABEL;

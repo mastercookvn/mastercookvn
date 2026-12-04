@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import { MENU_MODE } from "@/constants/booking";
+import { MENU_MODE, tableSetupLabel } from "@/constants/booking";
 import { formatWeekdayDate, parseDayMonthYear } from "@/lib/format";
 import { formatLunarLong, solarToLunar } from "@/lib/lunar";
 import { useDemoState, type BookingMeal } from "@/lib/demoStore";
@@ -64,7 +64,7 @@ export function EstimateMealSummary({
           <dt>Giờ và số bàn</dt>
           <dd>
             {meal.startTime}–{meal.endTime} · {meal.servingTables} bàn ăn
-            <small>Bày {meal.setupTables} bàn cùng lúc</small>
+            <small>{tableSetupLabel(meal.setupTables)}</small>
           </dd>
         </div>
         <div>

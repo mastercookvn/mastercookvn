@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_BUSINESS_SETTINGS } from "@/constants/settings";
 import { EQUIPMENT_BASIS } from "@/constants/equipment";
 import { MENU_MODE } from "@/constants/booking";
 import { ORDER_CHANNEL } from "@/constants/orders";
@@ -23,6 +24,7 @@ import {
 
 import {
   acceptOrder,
+  previewCancellation,
   advanceMeal,
   assignmentErrors,
   cancelMeals,
@@ -100,6 +102,11 @@ const BASE = {
   mediaUploads: {},
   bookingContact: { name: "", phone: "", note: "" },
   bookingSubmissionKey: null,
+  businessSettings: {
+    values: DEFAULT_BUSINESS_SETTINGS,
+    effectiveAt: null,
+    updatedBy: null,
+  },
 } satisfies DemoState;
 
 const booking = (date: string, tables: number): BookingMeal => ({
@@ -288,6 +295,37 @@ describe("order acceptance", () => {
       }
     })();
     expect(outcome).toContain("Thiếu");
+  });
+});
+
+describe("contract terms", () => {
+  it("keeps the deposit and refund terms the contract was issued with", () => {
+    const { state } = acceptedOrder([booking("20/11/2026", 20)]);
+    const contract = state.contracts[0];
+    const meal = mealsOfOrder(state, contract.orderId)[0];
+    const before = requiredDeposit(state, contract);
+    const changed: DemoState = {
+      ...state,
+      businessSettings: {
+        values: {
+          ...DEFAULT_BUSINESS_SETTINGS,
+          minimumDepositRate: 0.8,
+          depositRefundTiers: [{ minimumDays: 0, refundRate: 1 }],
+        },
+        effectiveAt: NOW,
+        updatedBy: "Quản lý",
+      },
+    };
+    expect(contract.terms).toEqual(DEFAULT_BUSINESS_SETTINGS);
+    expect(requiredDeposit(changed, contract)).toBe(before);
+    expect(
+      previewCancellation(
+        changed,
+        meal,
+        "2026-11-10T09:00:00+07:00",
+        CANCELLATION_REASON.Request
+      ).rate
+    ).toBe(0);
   });
 });
 

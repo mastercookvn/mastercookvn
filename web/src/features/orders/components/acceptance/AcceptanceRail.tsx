@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { MoneyRow } from "@/components/ui/MoneyRow";
 import { ROUTES } from "@/constants/routes";
-import { BUSINESS_SETTINGS } from "@/constants/settings";
+import { useBusinessSettings } from "@/hooks/useBusinessSettings";
 import { ORDER_STATUS } from "@/constants/statuses";
 import { formatMoney } from "@/lib/format";
 
@@ -22,6 +22,7 @@ import { AcceptOrderDialog } from "./AcceptOrderDialog";
 import { RejectOrderDialog } from "./RejectOrderDialog";
 
 function Rail({ order }: { order: WorkspaceOrder }) {
+  const settings = useBusinessSettings();
   const checks = useAcceptanceChecks(order);
   const [acceptOpen, setAcceptOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -49,8 +50,7 @@ function Rail({ order }: { order: WorkspaceOrder }) {
       <div className="check-row">
         <span>Khoảng cách xa nhất</span>
         <Badge tone="neutral">
-          {checks.farthest} km · tham khảo {BUSINESS_SETTINGS.serviceRadiusKm}{" "}
-          km
+          {checks.farthest} km · tham khảo {settings.referenceRadiusKm} km
         </Badge>
       </div>
       <MoneyRow label="Tổng đơn" value={formatMoney(order.total)} total />
@@ -61,7 +61,7 @@ function Rail({ order }: { order: WorkspaceOrder }) {
             disabled={!canAccept}
             onClick={() => setAcceptOpen(true)}
           >
-            Nhận đơn, giữ chỗ {BUSINESS_SETTINGS.holdHours} giờ
+            Nhận đơn, giữ chỗ {settings.temporaryHoldHours} giờ
           </Button>
           <Button variant="danger" onClick={() => setRejectOpen(true)}>
             Từ chối đơn

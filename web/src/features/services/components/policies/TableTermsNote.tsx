@@ -1,12 +1,22 @@
 import { Alert } from "@/components/ui/Alert";
-import { servingStaffNeeded } from "@/lib/pricing";
+import type { BusinessSettings } from "@/constants/settings";
+import { STAFF_POSITION } from "@/constants/staffing";
+import { suggestedStaff } from "@/lib/backend/rules";
+import { SITE_ANCHOR } from "@/constants/siteAnchors";
 
-export function TableTermsNote() {
+const EXAMPLE = { servingTables: 30, rounds: 3 };
+
+export function TableTermsNote({ settings }: { settings: BusinessSettings }) {
+  const setupTables = EXAMPLE.servingTables / EXAMPLE.rounds;
+  const servers = suggestedStaff(
+    { servingTables: EXAMPLE.servingTables, setupTables },
+    settings
+  )[STAFF_POSITION.Server];
   return (
-    <Alert tone="info">
+    <Alert id={SITE_ANCHOR.policyTables} tone="info">
       Giá món tính theo số bàn ăn. Nếu khách ngồi theo nhiều lượt, bạn chỉ cần
-      bày ít bàn hơn. Ví dụ 30 bàn ăn chia 3 lượt chỉ cần bày 10 bàn và khoảng{" "}
-      {servingStaffNeeded(10)} nhân viên phục vụ.
+      bày ít bàn hơn. Ví dụ {EXAMPLE.servingTables} bàn ăn chia {EXAMPLE.rounds}{" "}
+      lượt chỉ cần bày {setupTables} bàn và khoảng {servers} nhân viên phục vụ.
     </Alert>
   );
 }

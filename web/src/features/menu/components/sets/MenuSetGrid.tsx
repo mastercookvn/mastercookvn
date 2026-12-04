@@ -1,23 +1,42 @@
 "use client";
 
 import { EmptyState } from "@/components/ui/EmptyState";
-import { useDemoState } from "@/lib/demoStore";
+import type { Dish, MenuSet } from "@/models/catalog";
+
+import { SearchEmptyState } from "../SearchEmptyState";
 
 import { MenuSetCard } from "./MenuSetCard";
 
-export function MenuSetGrid() {
-  const menuSets = useDemoState((state) => state.menuSets);
-  const dishes = useDemoState((state) => state.dishes);
-  const activeSets = menuSets.filter((set) => set.active !== false);
-
-  if (!activeSets.length) {
-    return <EmptyState>Chưa có set thực đơn nào.</EmptyState>;
+export function MenuSetGrid({
+  sets,
+  dishes,
+  query = "",
+  onClearQuery,
+}: {
+  /** Active sets, matching the search when there is one. */
+  sets: readonly MenuSet[];
+  dishes: readonly Dish[];
+  query?: string;
+  onClearQuery?: () => void;
+}) {
+  if (!sets.length) {
+    return query.trim() && onClearQuery ? (
+      <SearchEmptyState query={query} what="set" onClear={onClearQuery} />
+    ) : (
+      <EmptyState>Chưa có set thực đơn nào.</EmptyState>
+    );
   }
 
   return (
     <div className="l-grid l-grid-3">
-      {activeSets.map((set, index) => (
-        <MenuSetCard key={set.id} set={set} dishes={dishes} index={index} />
+      {sets.map((set, index) => (
+        <MenuSetCard
+          key={set.id}
+          set={set}
+          dishes={dishes}
+          query={query}
+          index={index}
+        />
       ))}
     </div>
   );

@@ -87,7 +87,7 @@ export function CustomerOverview({ view }: { view: ContractView }) {
             <MoneyRow label="Đã hoàn" value={formatMoney(view.refunded)} />
           ) : null}
         </section>
-        <ContractTerms />
+        <ContractTerms terms={view.terms} />
         {view.contract.status === CONTRACT_STATUS.Expired ? (
           <Alert tone="error">
             Hợp đồng đã hết hạn vì chưa đủ điều kiện đúng hạn. Tiền đã trả (nếu

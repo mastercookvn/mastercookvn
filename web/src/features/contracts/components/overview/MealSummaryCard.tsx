@@ -1,3 +1,4 @@
+import { tableSetupLabel } from "@/constants/booking";
 import { CalendarIcon, PinIcon } from "@/components/icons";
 import { MealPriceBreakdown } from "@/components/ui/MealPriceBreakdown";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -25,7 +26,8 @@ export function MealSummaryCard({
         {meal.address}
       </p>
       <p className="text-small">
-        {meal.servingTables} bàn ăn, bày {meal.setupTables} bàn cùng lúc
+        {meal.servingTables} bàn ăn,{" "}
+        {tableSetupLabel(meal.setupTables).toLowerCase()}
       </p>
       <p className="text-small">
         <b>{meal.menuSetName ?? "Thực đơn"}:</b>{" "}

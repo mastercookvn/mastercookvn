@@ -4,10 +4,13 @@ import { MediaImage } from "@/components/ui/MediaImage";
 import { useEffect, useRef, useState } from "react";
 
 import { JourneyStep } from "./JourneyStep";
-import { journeyImage, JOURNEY_STEPS } from "./journeySteps";
+import { useBusinessSettings } from "@/hooks/useBusinessSettings";
+
+import { journeyImage, journeyStepsFor } from "./journeySteps";
 
 /** M07 */
 export function JourneyScroller() {
+  const journeySteps = journeyStepsFor(useBusinessSettings());
   const [active, setActive] = useState(0);
   const steps = useRef<(HTMLDivElement | null)[]>([]);
 
@@ -29,7 +32,7 @@ export function JourneyScroller() {
   return (
     <div className="journey-grid">
       <div className="journey-stage">
-        {JOURNEY_STEPS.map((step, index) => (
+        {journeySteps.map((step, index) => (
           <span
             key={step.title}
             className={index === active ? "media is-active" : "media"}
@@ -45,9 +48,9 @@ export function JourneyScroller() {
       <div className="journey-steps">
         <span
           className="journey-progress"
-          style={{ height: `${((active + 1) / JOURNEY_STEPS.length) * 100}%` }}
+          style={{ height: `${((active + 1) / journeySteps.length) * 100}%` }}
         />
-        {JOURNEY_STEPS.map((step, index) => (
+        {journeySteps.map((step, index) => (
           <JourneyStep
             key={step.title}
             step={step}

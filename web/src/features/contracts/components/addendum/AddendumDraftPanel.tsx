@@ -11,7 +11,7 @@ import { SelectField } from "@/components/ui/SelectField";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
-import { BUSINESS_SETTINGS } from "@/constants/settings";
+import { BUSINESS_RULES } from "@/constants/settings";
 import {
   ADDENDUM_STATUS,
   CONFIRMATION_METHOD,
@@ -45,6 +45,7 @@ export function AddendumDraftPanel({ number }: { number: string }) {
   const [dishOut, setDishOut] = useState(NO_CHANGE);
   const [dishIn, setDishIn] = useState(NO_CHANGE);
   if (!view) return null;
+  const settings = view.terms;
   const actor = session?.name ?? "Tư vấn";
 
   const editable =
@@ -96,9 +97,8 @@ export function AddendumDraftPanel({ number }: { number: string }) {
             />
             <p className="text-small text-soft">
               Còn {daysBetween(nowInstant(), meal.startsAt)} ngày. Đổi món cần
-              còn ít nhất {BUSINESS_SETTINGS.dishChangeCutoffDays} ngày, đổi số
-              bàn cần còn ít nhất {BUSINESS_SETTINGS.tableChangeCutoffDays}{" "}
-              ngày.
+              còn ít nhất {settings.dishChangeDeadlineDays} ngày, đổi số bàn cần
+              còn ít nhất {settings.tableChangeDeadlineDays} ngày.
             </p>
             <TextField
               id="addendum-tables"
@@ -111,7 +111,7 @@ export function AddendumDraftPanel({ number }: { number: string }) {
                   Math.max(0, Math.floor(Number(event.target.value) || 0))
                 )
               }
-              hint={`Ký ban đầu ${meal.originalServingTables} bàn, giảm tối đa ${Math.floor(meal.originalServingTables * BUSINESS_SETTINGS.maxTableReductionRate)} bàn.`}
+              hint={`Ký ban đầu ${meal.originalServingTables} bàn, giảm tối đa ${Math.floor(meal.originalServingTables * settings.maximumTableReductionRate)} bàn.`}
             />
             <div className="l-grid l-grid-2">
               <SelectField
@@ -187,7 +187,7 @@ export function AddendumDraftPanel({ number }: { number: string }) {
               value={formatMoney(preview.addendum.difference)}
             />
             <MoneyRow
-              label={`Cọc thêm (tăng trên ${BUSINESS_SETTINGS.extraDepositTableThreshold} bàn)`}
+              label={`Cọc thêm (tăng trên ${BUSINESS_RULES.extraDepositTableThreshold} bàn)`}
               value={formatMoney(preview.addendum.extraDeposit)}
               total
             />

@@ -8,6 +8,7 @@ import { useToast } from "@/components/ui/Toast";
 import { BOOKING_STEP, type BookingStep } from "@/constants/booking";
 import { ROUTES } from "@/constants/routes";
 import { useQueryParam } from "@/hooks/useQueryParam";
+import { useBusinessSettings } from "@/hooks/useBusinessSettings";
 import { useToday } from "@/hooks/useToday";
 import { submitOrder } from "@/lib/backend/actions";
 import { dispatch } from "@/lib/backend/client";
@@ -15,6 +16,7 @@ import { ORDER_CHANNEL } from "@/constants/orders";
 import {
   readDemoState,
   updateDemoState,
+  useDemoLoaded,
   useDemoState,
   type BookingMeal,
 } from "@/lib/demoStore";
@@ -51,6 +53,9 @@ function BookingSteps({ customer }: { customer: SignedInCustomer }) {
   const router = useRouter();
   const showToast = useToast();
   const [showErrors, setShowErrors] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const flowRef = useRef<HTMLDivElement>(null);
+  const loaded = useDemoLoaded();
   const [submitting, setSubmitting] = useState(false);
   const submitLock = useRef(false);
 
@@ -68,22 +73,24 @@ function BookingSteps({ customer }: { customer: SignedInCustomer }) {
   const savedContact = useDemoState((state) => state.bookingContact);
   const contact = customer ? { ...savedContact, ...customer } : savedContact;
   const today = useToday();
-  const estimates = meals.map((meal) => estimateMeal(meal, catalog, today));
+  const settings = useBusinessSettings();
+  const estimates = meals.map((meal) =>
+    estimateMeal(meal, catalog, today, settings)
+  );
 
-  if (param === BOOKING_STEP.Sent) return <OrderSentState />;
-
-  const current = Math.max(
+  const requested = Math.max(
     0,
     STEPS.findIndex(({ step }) => step === param)
   );
-  const { step, next } = STEPS[current];
 
   const mealProblems = (check: (meal: BookingMeal) => string[]) =>
     meals.flatMap((meal, index) =>
       check(meal).map((problem) => `Bữa ${index + 1}: ${problem}`)
     );
   const problemsByStep: Record<BookingStep, string[]> = {
-    [BOOKING_STEP.Event]: mealProblems((meal) => mealInfoErrors(meal, today)),
+    [BOOKING_STEP.Event]: mealProblems((meal) =>
+      mealInfoErrors(meal, today, settings)
+    ),
     [BOOKING_STEP.Contact]: Object.values(contactErrors(contact)).filter(
       (problem) => problem !== null
     ),
@@ -92,7 +99,45 @@ function BookingSteps({ customer }: { customer: SignedInCustomer }) {
     [BOOKING_STEP.Review]: estimates.flatMap((estimate) => estimate.errors),
     [BOOKING_STEP.Sent]: [],
   };
+  const firstIncomplete = STEPS.findIndex(
+    ({ step }) => problemsByStep[step].length > 0
+  );
+  /** The furthest step the customer may open: every step before it is complete. */
+  const reachable = firstIncomplete === -1 ? STEPS.length - 1 : firstIncomplete;
+  // A shared link or the back button can land past an unfinished step: show that step instead.
+  const current = loaded ? Math.min(requested, reachable) : requested;
+  const { step, next } = STEPS[current];
   const problems = problemsByStep[step];
+
+  const correctedStep =
+    loaded && param !== BOOKING_STEP.Sent && requested > reachable
+      ? STEPS[reachable].step
+      : null;
+  // Keep the address bar on the step shown, so finishing it does not jump ahead.
+  useEffect(() => {
+    if (!correctedStep) return;
+    const params = new URLSearchParams(window.location.search);
+    if (correctedStep === BOOKING_STEP.Event) params.delete("step");
+    else params.set("step", correctedStep);
+    const query = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      query ? `${window.location.pathname}?${query}` : window.location.pathname
+    );
+  }, [correctedStep]);
+
+  // Bring the first field to fix into view after a blocked "Tiếp tục".
+  useEffect(() => {
+    if (!attempt) return;
+    const target = flowRef.current?.querySelector<HTMLElement>(
+      '[aria-invalid="true"], .meal-card-foot'
+    );
+    target?.scrollIntoView({ behavior: "smooth", block: "center" });
+    target?.focus({ preventScroll: true });
+  }, [attempt]);
+
+  if (param === BOOKING_STEP.Sent) return <OrderSentState />;
 
   const goTo = (target: BookingStep) => {
     setShowErrors(false);
@@ -145,6 +190,7 @@ function BookingSteps({ customer }: { customer: SignedInCustomer }) {
   const proceed = () => {
     if (problems.length) {
       setShowErrors(true);
+      setAttempt((count) => count + 1);
       return;
     }
     if (step === BOOKING_STEP.Review) {
@@ -159,10 +205,11 @@ function BookingSteps({ customer }: { customer: SignedInCustomer }) {
       <BookingStepper
         steps={STEPS.map(({ label }) => label)}
         current={current}
+        reachable={reachable}
         onSelect={(index) => goTo(STEPS[index].step)}
       />
       <div className="l-grid l-grid-main">
-        <div key={step} className="tab-panel l-stack gap-4">
+        <div ref={flowRef} key={step} className="tab-panel l-stack gap-4">
           {step === BOOKING_STEP.Event ? (
             <EventStep showErrors={showErrors} />
           ) : null}
@@ -190,6 +237,7 @@ function BookingSteps({ customer }: { customer: SignedInCustomer }) {
           meals={meals}
           estimates={estimates}
           problems={showErrors ? problems : []}
+          listProblems={step === BOOKING_STEP.Review}
         >
           <Button variant="primary" disabled={submitting} onClick={proceed}>
             {submitting ? "Đang gửi đơn..." : next}

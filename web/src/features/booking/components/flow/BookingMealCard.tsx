@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { WarningIcon } from "@/components/icons";
 import { Alert } from "@/components/ui/Alert";
+import { cn } from "@/lib/utils";
 import { type BookingMeal } from "@/lib/demoStore";
 
 import { mealTitle, mealWhen } from "@/features/booking/lib/mealTitle";
@@ -12,6 +13,7 @@ export function BookingMealCard({
   aside,
   errors = [],
   showHeader = true,
+  className,
   children,
 }: {
   meal: BookingMeal;
@@ -20,10 +22,14 @@ export function BookingMealCard({
   errors?: string[];
   /** The first step is where the meal gets its details, so it has nothing to show yet. */
   showHeader?: boolean;
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <section className="card meal-card">
+    <section
+      id={`booking-meal-${index}`}
+      className={cn("card meal-card", className)}
+    >
       {showHeader ? (
         <header className="meal-card-head">
           <div>
