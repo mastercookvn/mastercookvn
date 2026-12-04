@@ -58,7 +58,9 @@ export function EquipmentPurchaseForm({
     const short = equipment.filter((item) => shortfall(item) > 0);
     return fillShortfall && short.length > 0
       ? short.map((item) => lineFor(item, shortfall(item)))
-      : [lineFor(equipment[0])];
+      : equipment[0]
+        ? [lineFor(equipment[0])]
+        : [];
   });
   const [photos, setPhotos] = useState<string[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
