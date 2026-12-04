@@ -76,7 +76,7 @@ export function MenuSetForm({
         ? sets.map((other) =>
             other.id === set.id ? { ...other, ...fields } : other
           )
-        : [{ id: `set-${sets.length + 1}`, ...fields }, ...sets],
+        : [{ id: `set-${crypto.randomUUID()}`, ...fields }, ...sets],
     });
     showToast(
       `${set ? "Đã lưu" : "Đã thêm"} ${fields.name}, ${formatMoney(price)} / bàn chuẩn`
