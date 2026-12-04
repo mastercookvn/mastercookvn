@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  firstFieldErrors,
-  loginSchema,
-  newPasswordPairSchema,
-  registerSchema,
-} from "./schemas";
+import { firstFieldErrors, loginSchema, registerSchema } from "./schemas";
 
 describe("loginSchema", () => {
   it("accepts any common way of writing a Vietnamese mobile", () => {
@@ -26,7 +21,9 @@ describe("loginSchema", () => {
 
 describe("new passwords", () => {
   it("needs eight characters and a matching confirmation", () => {
-    const short = newPasswordPairSchema.safeParse({
+    const short = registerSchema.safeParse({
+      name: "Mai",
+      phone: "0903123456",
       password: "abc",
       confirmPassword: "abc",
     });

@@ -1,0 +1,71 @@
+import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
+
+import type { components } from "./schema";
+
+export type ApiProblem = components["schemas"]["ApiProblem"];
+
+export type Violation = components["schemas"]["Violation"];
+
+export const API_ERROR_CODE = {
+  NotImplemented: "NOT_IMPLEMENTED",
+  Unauthenticated: "UNAUTHENTICATED",
+  Forbidden: "FORBIDDEN",
+  ApiUrlMissing: "API_URL_MISSING",
+} as const;
+
+const FALLBACK_MESSAGE = "Có lỗi xảy ra. Vui lòng thử lại.";
+
+const NETWORK_MESSAGE =
+  "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.";
+
+/** A failed backend call, carrying the RFC 9457 problem the server sent. */
+export class ApiError extends Error {
+  readonly status: number;
+
+  readonly code: string | undefined;
+
+  readonly violations: Violation[];
+
+  readonly errorId: string | undefined;
+
+  constructor(status: number, problem: ApiProblem) {
+    super(problem.detail ?? problem.title ?? FALLBACK_MESSAGE);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = problem.code;
+    this.violations = problem.errors ?? [];
+    this.errorId = problem.errorId;
+  }
+}
+
+/** Vietnamese message for any error thrown by an API call. */
+export function apiErrorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    return error.errorId
+      ? `${error.message} (Mã lỗi: ${error.errorId})`
+      : error.message;
+  }
+  if (error instanceof TypeError) return NETWORK_MESSAGE;
+  return FALLBACK_MESSAGE;
+}
+
+/** "meals[0].date" from Spring becomes "meals.0.date" for React Hook Form. */
+const toFormPath = (field: string) => field.replace(/\[(\d+)\]/g, ".$1");
+
+/** Puts server validation messages under their inputs. False when there were none. */
+export function applyFieldErrors<Values extends FieldValues>(
+  error: unknown,
+  setError: UseFormSetError<Values>
+): boolean {
+  if (!(error instanceof ApiError) || error.violations.length === 0) {
+    return false;
+  }
+  for (const violation of error.violations) {
+    if (!violation.field) continue;
+    setError(toFormPath(violation.field) as Path<Values>, {
+      type: "server",
+      message: violation.message,
+    });
+  }
+  return true;
+}

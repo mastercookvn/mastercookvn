@@ -43,12 +43,7 @@ export function LoginForm() {
   const values = useWatch({ control });
 
   if (mode === LOGIN_MODE.ForgotPassword) {
-    return (
-      <ForgotPasswordForm
-        initialPhone={values.phone ?? ""}
-        onBack={() => setMode(LOGIN_MODE.SignIn)}
-      />
-    );
+    return <ForgotPasswordForm onBack={() => setMode(LOGIN_MODE.SignIn)} />;
   }
 
   return (

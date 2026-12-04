@@ -30,11 +30,11 @@ export function AuthLayout({ children }: { children: ReactNode }) {
             </li>
             <li>
               <ShieldIcon size={18} />
-              Tài khoản mới cần xác nhận số qua mã SMS.
+              Tạo tài khoản chỉ cần họ tên, số điện thoại và mật khẩu.
             </li>
             <li>
               <LockIcon size={18} />
-              Quên mật khẩu? Xác nhận lại số qua SMS để đặt mật khẩu mới.
+              Quên mật khẩu? Nhân viên cửa hàng sẽ đặt lại giúp bạn.
             </li>
             <li>
               <ClipboardIcon size={18} />

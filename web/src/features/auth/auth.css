@@ -82,66 +82,6 @@
     color: var(--color-gold);
   }
 
-  .auth-steps {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-2);
-    list-style: none;
-  }
-
-  .auth-steps li {
-    display: flex;
-    gap: var(--space-2);
-    align-items: flex-start;
-    padding-top: var(--space-2);
-    border-top: 2px solid var(--color-line);
-    color: var(--color-ink-muted);
-  }
-
-  .auth-steps li.is-active {
-    border-top-color: var(--color-navy-900);
-    color: var(--color-ink);
-  }
-
-  .auth-steps li.is-done {
-    border-top-color: var(--color-good);
-  }
-
-  .auth-step-mark {
-    display: inline-grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    flex: none;
-    border-radius: 50%;
-    border: 1px solid var(--color-line-strong);
-    font-size: var(--text-caption);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .auth-steps li.is-active .auth-step-mark {
-    border-color: var(--color-navy-900);
-    background: var(--color-navy-900);
-    color: var(--color-surface);
-  }
-
-  .auth-steps li.is-done .auth-step-mark {
-    border-color: var(--color-good);
-    color: var(--color-good);
-  }
-
-  .auth-steps b {
-    font-size: var(--text-body-sm);
-    line-height: var(--text-body-sm--line-height);
-    font-weight: 600;
-  }
-
-  .auth-steps small {
-    font-size: var(--text-caption);
-    line-height: var(--text-caption--line-height);
-  }
-
   .auth-form {
     padding: var(--space-7);
     display: flex;
@@ -165,9 +105,6 @@
   }
 
   @media (max-width: 760px) {
-    .auth-steps small {
-      display: none;
-    }
     .auth {
       grid-template-columns: minmax(0, 1fr);
     }

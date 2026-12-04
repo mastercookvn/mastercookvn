@@ -26,6 +26,7 @@ src/
   hooks/                       Shared client hooks
   models/                      Domain types and pure helpers shared across features
   lib/                         Shared logic, auth, environment, media helpers, demoStore
+    api/                       Spring client, generated OpenAPI types, one module per backend feature
     backend/                   Stand-in backend: domain types, rules, state-diagram actions, selectors
   test/setup.ts                Vitest DOM setup
   proxy.ts                     Optimistic session redirects
@@ -55,10 +56,16 @@ src/
 - Keep backend-dependent server work out of prerendering and `use cache` scopes. If it is not already gated by a request-time API, call `await connection()` before reading the URL or fetching. With Cache Components, put that work behind `<Suspense>` so the static shell can still prerender; do not use `dynamic = "force-dynamic"`.
 - Browser requests go directly to Spring, not through a Next.js proxy. Provide the browser-reachable base URL through a request-time Next.js config endpoint with `Cache-Control: no-store`; expose only the public URL, never private URLs or secrets. Cross-origin requests require Spring to allow the frontend origin via CORS.
 - Verify that the same build works with different runtime API URLs and that browser requests reach Spring directly.
+- `API_PUBLIC_URL` (server-only) is served by `GET /api/config`. Browser code calls Spring only through `apiRequest` in `lib/api/client.ts`, which adds `credentials: "include"`, the CSRF header for writes (one retry after a 403), `Idempotency-Key`, and throws `ApiError` for problem responses.
+- `lib/api/schema.ts` is generated: run the backend with `api-review` and `pnpm -F @mastercookvn/web api:types`; never edit it by hand. Type calls with `QueryOf`, `BodyOf` and `ResultOf` from `lib/api/operations.ts`, keyed by Spring `operationId`.
+- Endpoints live in `lib/api/<backend feature>.ts` (accounts, settings, catalog, booking, staffing, reporting, attachments; contracts, payments, inventory and equipment to follow) as named functions. Features import these; components never call `fetch` directly.
+- Commands that require `Idempotency-Key` take the key as an argument: create it with `newIdempotencyKey()` once per user action and reuse it on retry.
+- Show failures with `apiErrorMessage`, `ApiErrorState` and `applyFieldErrors` (Spring `meals[0].date` → form `meals.0.date`). API dates are `yyyy-MM-dd`; convert with `toIsoDate`/`fromIsoDate` from `lib/format.ts`.
+- Feature screens still read `demoStore` until their endpoint is implemented (the backend currently answers 501). Switch a feature in one change and remove its `demoStore` usage then; do not keep both data sources.
 
 ## Scripts and Tests
 
-Package scripts: `dev`, `build`, `start`, `lint`, `lint:fix`, `format`, `format:check`, `typecheck`, `test`, `test:run`, `test:coverage`.
+Package scripts: `dev`, `build`, `start`, `lint`, `lint:fix`, `format`, `format:check`, `typecheck`, `test`, `test:run`, `test:coverage`, `api:types`.
 
 - `typecheck` generates Next.js route types before checking TypeScript.
 - Colocate `*.test.ts` and `*.test.tsx` tests. Use Vitest, jsdom and Testing Library.

@@ -40,6 +40,22 @@ export function parseDayMonthYear(text: string): Date | null {
   return date.getDate() === day && date.getMonth() === month - 1 ? date : null;
 }
 
+/** "14/12/2026" → "2026-12-14", the LocalDate format of the API; null when invalid. */
+export function toIsoDate(dayMonthYear: string): string | null {
+  const date = parseDayMonthYear(dayMonthYear);
+  if (!date) return null;
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+/** "2026-12-14" from the API → "14/12/2026"; null when invalid. */
+export function fromIsoDate(isoDate: string): string | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  if (!match) return null;
+  const [year, month, day] = match.slice(1);
+  const dayMonthYear = `${day}/${month}/${year}`;
+  return parseDayMonthYear(dayMonthYear) ? dayMonthYear : null;
+}
+
 /** "Thứ hai, 14/12/2026" */
 export function formatWeekdayDate(date: Date): string {
   return `${WEEKDAY_NAMES[date.getDay()]}, ${formatDayMonthYear(date)}`;

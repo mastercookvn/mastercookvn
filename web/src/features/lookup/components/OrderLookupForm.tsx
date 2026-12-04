@@ -48,8 +48,7 @@ export function OrderLookupForm() {
     defaultValues: { phone: "", code: "" },
   });
 
-  // Placeholder for GET /orders/lookup. The backend should answer only after an
-  // SMS code for this phone, so a leaked order code alone shows nothing.
+  // Placeholder for GET /orders/lookup, which the backend does not offer yet.
   const lookUp = handleSubmit(({ phone: localPhone, code: wanted }) => {
     const order = orders.find(
       (item) =>
