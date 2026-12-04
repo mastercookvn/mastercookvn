@@ -10,13 +10,20 @@ const WIDTH = 460;
 const HEIGHT = 180;
 const x = (index: number, count: number) =>
   36 + (index * (WIDTH - 60)) / Math.max(count - 1, 1);
-const y = (value: number) =>
-  HEIGHT - 24 - ((value - 0.3) / 0.1) * (HEIGHT - 40);
 const LINE = "var(--color-wait)";
 const AXIS = "var(--color-ink-subtle)";
 
 export function FoodCostLineChart({ months }: { months: MonthlyRevenue[] }) {
   const target = useBusinessSettings().targetFoodCost;
+  const values = [target, ...months.map((row) => row.foodCost)];
+  const minimum = Math.min(0.3, ...values);
+  const maximum = Math.max(0.4, ...values);
+  const padding = (maximum - minimum) * 0.1;
+  const y = (value: number) =>
+    HEIGHT -
+    32 -
+    ((value - minimum + padding) / (maximum - minimum + padding * 2)) *
+      (HEIGHT - 56);
   const points = months
     .map(
       (row, index) => `${x(index, months.length)},${y(row.foodCost).toFixed(1)}`
