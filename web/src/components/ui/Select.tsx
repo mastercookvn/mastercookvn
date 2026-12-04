@@ -18,6 +18,8 @@ export type SelectProps = {
   disabled?: boolean;
   className?: string;
   "aria-label"?: string;
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
 };
 
 /** Styled listbox. Portals into the surface wrapper so it keeps its tokens. */
@@ -32,6 +34,8 @@ export function Select({
   disabled,
   className,
   "aria-label": ariaLabel,
+  "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedBy,
 }: SelectProps) {
   const items = options.map((option) =>
     typeof option === "string" ? { value: option, label: option } : option
@@ -55,7 +59,13 @@ export function Select({
       <BaseSelect.Trigger
         id={id}
         aria-label={ariaLabel}
-        className={cn("input select-trigger", className)}
+        aria-invalid={ariaInvalid}
+        aria-describedby={ariaDescribedBy}
+        className={cn(
+          "input select-trigger",
+          ariaInvalid && "has-error",
+          className
+        )}
       >
         <BaseSelect.Value className="select-value" placeholder={placeholder} />
         <BaseSelect.Icon className="select-icon">
