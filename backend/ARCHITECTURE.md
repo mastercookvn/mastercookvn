@@ -11,27 +11,27 @@ HTTP request
   -> security filter chain: CORS, CSRF, safe authentication/access errors
   -> controller authorization: ApiAccess role policy (except api-review)
   -> feature controller: HTTP binding and request-shape validation
-  -> feature service: typed application entry point (currently throws NotImplementedException)
+  -> feature service: implemented login, otherwise explicit NotImplementedException
 
-Prepared persistence boundary, not yet called by the stubs:
+Persistence boundary (used by login; prepared for other operations):
 feature service -> feature repository -> existing JPA entities -> PostgreSQL
 
 Exceptions -> ApiExceptionHandler -> RFC 9457 ProblemDetail
 ```
 
-The eleven controllers use constructor-injected services and delegate every operation.
-The services are Spring beans with explicit, typed methods, not generic CRUD dispatchers.
-No method returns fabricated data or silently succeeds. There are no workflow transactions,
-database reads/writes, file uploads, payment calls, scheduled jobs, authentication, or authorization
-in these methods yet. A valid request still returns **501**.
+Feature controllers use constructor-injected services with explicit, typed methods, not generic CRUD
+dispatchers. Phone/password login is implemented by `AccountLoginService` and `LoginController`.
+Other feature-service operations remain stubs and return **501**, without fabricated results, file
+uploads, payment calls or workflow changes. The review-only login controller also remains a stub.
 
 Controllers and advice are enabled by either `api-review` or `api`. Both bind to localhost by default.
 `api-review` remains a DB-free, permissive contract surface. `api` uses the normal datasource and enables
-role authorization and session-oriented CSRF protection; it does not implement login or workflows.
+role authorization, phone/password login and session-oriented CSRF protection; workflows remain stubs.
 Combining these two profiles fails startup. Without either profile, the feature controllers are absent.
 
 Repository injection into services is deliberately deferred until an operation actually uses it:
 unused dependencies or fake review repositories would conceal the absence of persistence behavior.
+Login injects the account and settings repositories because it performs real persistence work.
 The repository-to-entity wiring uses Spring Data JPA; separate PostgreSQL integration tests verify it
 when the test database is available. This is a scaffold, not a completed end-to-end use case.
 
@@ -113,17 +113,53 @@ Specification authority: Actors and Permissions, BR02, UC-TK-01–03, and the ac
   and review OpenAPI use the same `ApiRoles` expansion.
 - Only the server's authenticated Spring Security context supplies `ROLE_<enum name>` authorities.
   Request bodies, query parameters, role headers and frontend route guards cannot grant permissions.
-  Basic/form login and Spring's default logout endpoint are disabled; the account endpoints remain stubs.
+  Basic/form login and Spring's default logout endpoint are disabled; the custom login endpoint establishes
+  the authenticated context only after database-backed credential verification.
 - Anonymous protected requests return 401; authenticated but unauthorized requests return 403.
   Method authorization runs before the service call, but MVC argument binding/validation can fail first.
   Filters and MVC both use safe `application/problem+json` errors without exception details.
 - `owner=true` remains a reminder, **not an ownership implementation**. Services must scope customer
   reads/writes to their linked profile and verify nested records. Internal role holders still need
   field/query-level restrictions (for example equipment compensation prices and dashboard blocks).
-- This change does not create authenticated sessions, load account roles from PostgreSQL, revoke stale
-  roles, enforce locked accounts, implement password lockout, or protect direct/background service calls.
-  Implement those with UC-TK-01–03, including subsequent-request role/lock revalidation. Do not accept
-  client-created identities or simply trust a long-lived snapshot of authorities.
+- Login creates authenticated sessions and loads all assigned roles from PostgreSQL. It checks account
+  status and password lockout during login. Subsequent-request role/status revalidation remains pending:
+  a session currently retains its login-time authorities. Do not expose implemented business workflows
+  until that lifecycle safeguard and record/field checks are complete. Direct/background service calls
+  are not protected by the controller gate.
+
+### Phone/password login
+
+`POST /api/v1/auth/session` implements the sign-in part of UC-TK-02, BR02 and TS27 in `api` only.
+`api-review` maps the same route to `ReviewLoginController`, which returns 501 without touching the DB.
+Registration, session lookup, logout, password changes and manager account administration remain stubs.
+
+- The phone lookup strips surrounding whitespace, spaces, parentheses and hyphens, and maps `+84` or
+  `0084` to the local leading zero. It accepts 10–11 digit local numbers beginning with zero; account
+  provisioning must store the same canonical format. This is syntax normalization, not phone verification.
+- The implementation encodes the documented active/locked concepts as `ACTIVE` and `LOCKED` strings.
+  Only `ACTIVE` may log in; unknown legacy statuses fail closed. No existing status strings are rewritten.
+- Password hashes must use the `{bcrypt}` prefix. The encoder writes bcrypt cost 12 and accepts only bcrypt,
+  not plaintext or `{noop}`. Missing/unsupported hash formats are configuration failures, not fallback
+  plaintext checks. Bcrypt's 72-byte input limit is checked on UTF-8 bytes without truncation; all future
+  password-writing operations must enforce it too. There are no seeded users or default credentials.
+- Unknown accounts, inactive/locked accounts and incorrect credentials receive the same typed
+  `InvalidCredentialsException` (`401`, `INVALID_CREDENTIALS`). Unknown/locked accounts perform a dummy
+  password check; this mitigates obvious timing differences, not a guarantee of constant-time requests.
+  Correct credentials without any assigned roles also fail closed.
+- Failed attempts are stored in `accounts.failed_login_attempts` by migration V2. Each login locks its
+  account row for the transaction, serializing competing attempts. Expected credential failures do not
+  roll back the counter update; unexpected failures still roll back. The current effective settings row
+  supplies TS27, with the documented default of five when settings are not provisioned yet. The threshold
+  failure sets `LOCKED`. There is no timer: the documented recovery is manager unlocking, which must reset
+  the counter when that operation is implemented. Successful login resets consecutive failures.
+- After the service transaction commits, `LoginSession` rotates an existing client session ID, resets
+  the CSRF token, and explicitly saves the security context. The serializable principal contains only
+  the account ID; credentials/hashes are never stored in the authentication or returned DTO. Authorities
+  come only from database role assignments, not client data. Re-fetch CSRF after successful login.
+
+This milestone does not provide account provisioning, unlock/reset administration, rate limiting,
+current-session/logout or session revocation after role/status/password changes. Keep it localhost-only
+until these remaining lifecycle controls are implemented.
 
 ### CSRF and browser sessions
 
@@ -131,7 +167,7 @@ The `api` profile uses Spring's session-backed CSRF tokens and default BREACH pr
 `GET /api/v1/auth/csrf` is public and returns `token`, `headerName` and `parameterName`.
 Fetch it with cookies enabled, then send the returned token in the returned header for unsafe requests,
 including sign-in/registration/sign-out. Missing or invalid tokens return a safe 403.
-Fetch a fresh token after successful login/logout when those operations are implemented.
+Fetch a fresh token after successful login, and after logout when it is implemented.
 
 `api` permits credentialed CORS only for configured `app.cors.allowed-origins`; `api-review` remains
 noncredentialed. Cross-origin browser clients must use `credentials: "include"`. CORS is not authorization.
@@ -208,10 +244,17 @@ Key workflow references:
 - `ApiSecurityContextTest`: real application context (database autoconfiguration excluded for this test),
   controller proxies/metadata and denial of unclassified endpoints.
 - `SecurityProfileTest`: incompatible `api` and `api-review` profiles fail startup.
+- `AccountLoginServiceTest` / `LoginPasswordTest`: phone normalization, role loading, configured/default
+  lock thresholds, reset behavior, generic credential failures and real password-hash verification.
+- `LoginFlowTest`: validated/CSRF-protected login, session-ID rotation, saved identity and subsequent
+  role-authorized requests, plus old CSRF-token rejection. The credential service is mocked in this slice.
+- `AccountLoginIT` (`-Pintegration-test`): real PostgreSQL query loading, committed failed-attempt updates,
+  reset on success, and competing transactions locking after five failures. This requires the test DB;
+  DB-free checks do not establish its transaction/concurrency guarantees.
 - `ApiReviewContractIT` (`-Papi-review`): real review context and generated OpenAPI without a database.
 - `RepositoryWiringIT` (`-Pintegration-test`): all prepared repositories load through real JPA;
   save/reload uses the existing PostgreSQL mappings. `DomainPersistenceIT` retains schema coverage.
 
-These checks establish controller-level role authorization, not authenticated account lifecycle,
+These checks cover controller-level role authorization and the login milestone, not the full account lifecycle,
 ownership/field-level authorization, business-rule correctness, payment authenticity, idempotency,
 or capacity/concurrency safety. Those behaviors are intentionally absent.

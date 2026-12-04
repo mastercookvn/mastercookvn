@@ -35,14 +35,6 @@ public class AccountController {
 	}
 
 
-	@PostMapping("/auth/session")
-	@Operation(summary = "Sign in", description = "Proposed session cookie: JSESSIONID (HttpOnly, Secure, SameSite=Lax). Returns all assigned roles. Invalid credentials produce a generic error; repeated failures trigger account locking.")
-	@ApiAccess(rules = "UC-TK-02; BR02; TS27")
-	public AccountView signIn(@Valid @RequestBody SignIn request) {
-		return service.signIn(request);
-	}
-
-
 	@DeleteMapping("/auth/session")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	@Operation(summary = "Sign out")

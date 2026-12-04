@@ -10,6 +10,8 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Profile;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import mastercookvn.mastercookvn.accounts.AccountLoginService;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -25,6 +27,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("api")
 @Import(ApiSecurityContextTest.UnclassifiedController.class)
 class ApiSecurityContextTest {
+	@MockitoBean
+	private AccountLoginService login;
+
 	@Autowired
 	private MockMvc mvc;
 
@@ -34,7 +39,7 @@ class ApiSecurityContextTest {
 	@Test
 	void everyApplicationControllerIsProxiedAndHasExplicitAccessMetadata() {
 		var controllers = context.getBeansWithAnnotation(RestController.class);
-		assertThat(controllers).hasSize(13);
+		assertThat(controllers).hasSize(14);
 		controllers.values().forEach(controller -> {
 			assertThat(AopUtils.isAopProxy(controller)).isTrue();
 			Class<?> target = AopUtils.getTargetClass(controller);

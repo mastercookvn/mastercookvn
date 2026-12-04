@@ -2,7 +2,7 @@ package mastercookvn.mastercookvn.application;
 
 import java.util.Objects;
 
-public final class ApplicationException extends RuntimeException {
+public class ApplicationException extends RuntimeException {
 	public enum Kind {
 		INVALID_INPUT, UNAUTHENTICATED, FORBIDDEN, NOT_FOUND, CONFLICT
 	}
