@@ -24,7 +24,7 @@ export function useQueryParam(
         params.set(name, next);
       }
       const query = params.toString();
-      const url = query ? `${pathname}?${query}` : pathname;
+      const url = `${pathname}${query ? `?${query}` : ""}${window.location.hash}`;
       if (replace) window.history.replaceState(null, "", url);
       else window.history.pushState(null, "", url);
     },
