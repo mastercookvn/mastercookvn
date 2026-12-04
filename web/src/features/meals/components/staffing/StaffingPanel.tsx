@@ -26,6 +26,7 @@ import {
 import { plannedStaff, staffWindow } from "@/lib/backend/capacity";
 import { dispatch, useSession } from "@/lib/backend/client";
 import {
+  addHours,
   formatInstantDate,
   formatInstantTime,
   toInstant,
@@ -36,7 +37,7 @@ import type { DemoState } from "@/lib/demoStore";
 import { useOperationMeal } from "../../lib/operationMeals";
 import { MealStageNotice } from "../MealStageNotice";
 
-type DraftRow = {
+export type DraftRow = {
   staffPhone: string;
   position: StaffPosition;
   task: string;
@@ -49,17 +50,27 @@ const EDITABLE: readonly string[] = [
   MEAL_STATUS.Preparing,
 ];
 
-const toInput = (meal: Meal, rows: DraftRow[]): AssignmentInput[] =>
-  rows.map((row) => {
-    const date = formatInstantDate(meal.startsAt);
+export const toAssignmentInputs = (
+  meal: Pick<Meal, "startsAt" | "endsAt">,
+  rows: DraftRow[]
+): AssignmentInput[] => {
+  const startDate = formatInstantDate(staffWindow(meal).startsAt);
+  return rows.map((row) => {
+    const startsAt = toInstant(startDate, row.from) ?? meal.startsAt;
+    const sameDayEnd = toInstant(startDate, row.to) ?? meal.endsAt;
+    const endsAt =
+      Date.parse(sameDayEnd) <= Date.parse(startsAt)
+        ? addHours(sameDayEnd, 24)
+        : sameDayEnd;
     return {
       staffPhone: row.staffPhone,
       position: row.position,
       task: row.task,
-      startsAt: toInstant(date, row.from) ?? meal.startsAt,
-      endsAt: toInstant(date, row.to) ?? meal.endsAt,
+      startsAt,
+      endsAt,
     };
   });
+};
 
 /** UC-NS-02: one free, active person of the matching position per planned seat. */
 function propose(state: DemoState, meal: Meal): DraftRow[] {
@@ -79,7 +90,7 @@ function propose(state: DemoState, meal: Meal): DraftRow[] {
           assignmentErrors(
             state,
             meal.id,
-            toInput(meal, [
+            toAssignmentInputs(meal, [
               ...rows,
               { staffPhone: member.phone, position, task: "", from, to },
             ])
@@ -142,7 +153,11 @@ function StaffingEditor({
   const [submitted, setSubmitted] = useState(false);
 
   const planned = plannedStaff(meal);
-  const errors = assignmentErrors(state, meal.id, toInput(meal, draft));
+  const errors = assignmentErrors(
+    state,
+    meal.id,
+    toAssignmentInputs(meal, draft)
+  );
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   const isProposal = saved.length === 0;
 
@@ -161,7 +176,7 @@ function StaffingEditor({
     if (errors.length) return;
     const outcome = dispatch(
       saveAssignments,
-      { mealId: meal.id, rows: toInput(meal, draft) },
+      { mealId: meal.id, rows: toAssignmentInputs(meal, draft) },
       session?.name ?? "Quản lý nhân sự"
     );
     showToast(

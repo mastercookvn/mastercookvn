@@ -1462,6 +1462,9 @@ export function issueEquipment(
     return fail("Bữa đã xuất dụng cụ.");
   }
   const lines = input.lines.filter((line) => line.quantity > 0);
+  if (!lines.length) {
+    return fail("Chọn ít nhất một dụng cụ cần xuất.");
+  }
   for (const line of lines) {
     const item = state.equipment.find(
       (type) => type.name === line.equipmentName

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { QrIcon } from "@/components/icons";
 import { Alert } from "@/components/ui/Alert";
@@ -44,12 +44,14 @@ export function PaymentCheckout({
   options,
   mealId = null,
   addendumId = null,
+  onAmountChange,
 }: {
   contract: Contract;
   purpose: PaymentPurpose;
   options: PaymentOption[];
   mealId?: string | null;
   addendumId?: string | null;
+  onAmountChange?: (amount: number) => void;
 }) {
   const showToast = useToast();
   const session = useSession();
@@ -81,8 +83,18 @@ export function PaymentCheckout({
 
   const chosen =
     options.find((option) => option.value === selected) ?? options[0];
+  const amount = chosen
+    ? chosen.range
+      ? parseAmount(customText)
+      : chosen.amount
+    : 0;
+  const previewAmount = live && !choosing ? live.amount : amount;
+
+  useEffect(() => {
+    if (previewAmount > 0) onAmountChange?.(previewAmount);
+  }, [onAmountChange, previewAmount]);
+
   if (!chosen) return null;
-  const amount = chosen.range ? parseAmount(customText) : chosen.amount;
   const rangeError = !chosen.range
     ? null
     : amount < chosen.range.min

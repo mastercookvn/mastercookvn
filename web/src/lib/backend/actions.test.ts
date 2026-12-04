@@ -486,6 +486,18 @@ describe("cancellation and settlement", () => {
     }
     expect(state.meals[0].status).toBe(MEAL_STATUS.AwaitingSettlement);
   });
+
+  it("rejects issuing an empty equipment slip with all zero quantities", () => {
+    const accepted = acceptedOrder([booking("20/11/2026", 20)]);
+    const state = activate(accepted.state);
+    const meal = state.meals[0];
+    const outcome = issueEquipment(
+      state,
+      { mealId: meal.id, lines: [{ equipmentName: "Đĩa", quantity: 0 }] },
+      ctx()
+    );
+    expect(outcome.ok).toBe(false);
+  });
 });
 
 describe("staffing", () => {
