@@ -29,11 +29,12 @@ export function PhotoGalleryField({
   max?: number;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const processing = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const accept = async (files: File[]) => {
-    if (files.length === 0) return;
+    if (files.length === 0 || processing.current) return;
     const room = max - photos.length;
     const problem = files.map(imageFileProblem).find(Boolean) ?? null;
     if (problem) {
@@ -44,6 +45,7 @@ export function PhotoGalleryField({
       setError(`Tối đa ${max} ảnh.`);
       return;
     }
+    processing.current = true;
     setBusy(true);
     try {
       const added = await Promise.all(files.map(resizeImage));
@@ -53,6 +55,7 @@ export function PhotoGalleryField({
       console.error("Photo upload failed", cause);
       setError("Không đọc được ảnh này, hãy thử ảnh khác.");
     } finally {
+      processing.current = false;
       setBusy(false);
     }
   };
@@ -81,6 +84,7 @@ export function PhotoGalleryField({
               type="button"
               className="photo-gallery-remove"
               aria-label={`Gỡ ảnh ${index + 1}`}
+              disabled={busy}
               onClick={() => onChange(photos.filter((_, i) => i !== index))}
             >
               <CloseIcon size={14} />
@@ -107,6 +111,7 @@ export function PhotoGalleryField({
         ref={input}
         id={id}
         type="file"
+        disabled={busy}
         multiple
         accept={ACCEPTED_IMAGE_TYPES.join(",")}
         className="sr-only"

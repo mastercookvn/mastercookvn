@@ -38,17 +38,19 @@ export function ImageUploadField({
   placeholder?: ReactNode;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const processing = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
 
   const accept = async (file: File | undefined) => {
-    if (!file) return;
+    if (!file || processing.current) return;
     const problem = imageFileProblem(file);
     if (problem) {
       setError(problem);
       return;
     }
+    processing.current = true;
     setBusy(true);
     try {
       onChange(await resizeImage(file));
@@ -57,6 +59,7 @@ export function ImageUploadField({
       console.error("Image upload failed", cause);
       setError("Không đọc được ảnh này, hãy thử ảnh khác.");
     } finally {
+      processing.current = false;
       setBusy(false);
     }
   };
@@ -67,6 +70,7 @@ export function ImageUploadField({
       <div className="image-upload">
         <button
           type="button"
+          disabled={busy}
           aria-label={
             value ? `Đổi ${label.toLowerCase()}` : `Chọn ${label.toLowerCase()}`
           }
@@ -110,7 +114,12 @@ export function ImageUploadField({
               {busy ? "Đang xử lý..." : value ? "Đổi ảnh" : "Tải ảnh lên"}
             </Button>
             {value ? (
-              <Button size="sm" variant="text" onClick={() => onChange(null)}>
+              <Button
+                size="sm"
+                variant="text"
+                disabled={busy}
+                onClick={() => onChange(null)}
+              >
                 Gỡ ảnh
               </Button>
             ) : null}
@@ -124,6 +133,7 @@ export function ImageUploadField({
         ref={input}
         id={id}
         type="file"
+        disabled={busy}
         accept={ACCEPTED_IMAGE_TYPES.join(",")}
         className="sr-only"
         onChange={(event) => {
