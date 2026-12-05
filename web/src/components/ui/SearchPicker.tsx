@@ -127,13 +127,24 @@ export function SearchPicker({
             setOpen(true);
           }}
           onKeyDown={(event) => {
+            if (
+              event.nativeEvent.isComposing ||
+              event.nativeEvent.keyCode === 229
+            ) {
+              return;
+            }
             if (event.key === "ArrowDown") {
               event.preventDefault();
-              setHighlight(Math.min(highlight + 1, results.length - 1));
+              setOpen(true);
+              setHighlight(
+                open
+                  ? Math.max(0, Math.min(highlight + 1, results.length - 1))
+                  : 0
+              );
             } else if (event.key === "ArrowUp") {
               event.preventDefault();
               setHighlight(Math.max(highlight - 1, 0));
-            } else if (event.key === "Enter" && results[highlight]) {
+            } else if (event.key === "Enter" && open && results[highlight]) {
               event.preventDefault();
               add(results[highlight]);
             } else if (event.key === "Escape") {

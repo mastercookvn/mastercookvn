@@ -34,9 +34,23 @@ export function DataTableRow({
       className={selected ? "is-clickable is-selected" : "is-clickable"}
       aria-selected={"onSelect" in action ? selected : undefined}
       tabIndex={0}
-      onClick={run}
+      onClick={(event) => {
+        if (
+          event.defaultPrevented ||
+          (event.target as HTMLElement).closest(
+            'a, button, input, select, textarea, label, [role="button"], [role="link"], [contenteditable="true"]'
+          )
+        )
+          return;
+        run();
+      }}
       onKeyDown={(event) => {
-        if (event.key === "Enter") run();
+        if (event.target !== event.currentTarget || event.defaultPrevented)
+          return;
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          run();
+        }
       }}
     >
       {children}

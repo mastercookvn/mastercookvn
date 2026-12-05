@@ -21,9 +21,12 @@ export function useSearchQuery() {
   // A link elsewhere, such as the site search, changed the URL: show what it says.
   if (urlText !== syncedText) {
     setSyncedText(urlText);
-    if (!written.includes(urlText)) {
+    const acknowledged = written.lastIndexOf(urlText);
+    if (acknowledged === -1) {
       setText(urlText);
       setWritten([]);
+    } else {
+      setWritten(written.slice(acknowledged + 1));
     }
   }
 

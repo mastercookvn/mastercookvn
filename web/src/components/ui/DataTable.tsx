@@ -50,7 +50,8 @@ export function DataTable({
   const normalized = columns.map((column) =>
     isColumn(column) ? column : { label: column }
   );
-  const showSearch = searchable && rows.length >= SEARCH_MIN_ROWS;
+  const showSearch =
+    searchable && (rows.length >= SEARCH_MIN_ROWS || query !== "");
   const needle = foldText(query.trim());
   const visible = rows
     .map((cells, index) => ({ cells, index }))

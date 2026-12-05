@@ -44,7 +44,6 @@ export function MenuSetForm({
 }) {
   const showToast = useToast();
   const allDishes = useDemoState((state) => state.dishes);
-  const dishes = allDishes.filter((dish) => dish.active);
   const {
     register,
     handleSubmit,
@@ -61,6 +60,9 @@ export function MenuSetForm({
     },
   });
   const dishIds = useWatch({ control, name: "dishIds" });
+  const dishes = allDishes.filter(
+    (dish) => dish.active || dishIds.includes(dish.id)
+  );
 
   const price = dishes
     .filter((dish) => dishIds.includes(dish.id))
@@ -74,7 +76,7 @@ export function MenuSetForm({
         ? sets.map((other) =>
             other.id === set.id ? { ...other, ...fields } : other
           )
-        : [{ id: `set-${sets.length + 1}`, ...fields }, ...sets],
+        : [{ id: `set-${crypto.randomUUID()}`, ...fields }, ...sets],
     });
     showToast(
       `${set ? "Đã lưu" : "Đã thêm"} ${fields.name}, ${formatMoney(price)} / bàn chuẩn`

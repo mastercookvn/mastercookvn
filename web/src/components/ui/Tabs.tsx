@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, type ReactNode } from "react";
+import { Suspense, useId, type ReactNode } from "react";
 
 import { useQueryParam } from "@/hooks/useQueryParam";
 
@@ -21,33 +21,52 @@ function TabsView({
   panelClassName = "tab-panel l-stack",
   header,
   headerClassName = "l-stack gap-2",
-  param,
   active,
   onSelect,
 }: TabsProps & { active: string; onSelect?: (value: string) => void }) {
+  const id = useId();
   return (
     <>
       <div className={headerClassName}>
         {header}
         <div className="tabs" role="tablist">
-          {items.map((item) => (
-            <a
+          {items.map((item, index) => (
+            <button
               key={item.value}
+              id={`${id}-${item.value}`}
+              type="button"
               role="tab"
               className="tab"
-              href={`?${param}=${item.value}`}
+              tabIndex={item.value === active ? 0 : -1}
               aria-selected={item.value === active}
-              onClick={(event) => {
+              onClick={() => onSelect?.(item.value)}
+              onKeyDown={(event) => {
+                let next: number;
+                if (event.key === "ArrowRight")
+                  next = (index + 1) % items.length;
+                else if (event.key === "ArrowLeft")
+                  next = (index - 1 + items.length) % items.length;
+                else if (event.key === "Home") next = 0;
+                else if (event.key === "End") next = items.length - 1;
+                else return;
                 event.preventDefault();
-                onSelect?.(item.value);
+                event.currentTarget.parentElement
+                  ?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
+                  [next]?.focus();
               }}
             >
               {item.label}
-            </a>
+            </button>
           ))}
         </div>
       </div>
-      <div key={active} role="tabpanel" className={panelClassName}>
+      <div
+        key={active}
+        role="tabpanel"
+        aria-labelledby={`${id}-${active}`}
+        tabIndex={0}
+        className={panelClassName}
+      >
         {panels[active]}
       </div>
     </>
@@ -64,6 +83,7 @@ function TabsFromUrl(props: TabsProps) {
 }
 
 export function Tabs({ param = "tab", ...props }: TabsProps) {
+  if (!props.items.length) return null;
   return (
     <Suspense
       fallback={
