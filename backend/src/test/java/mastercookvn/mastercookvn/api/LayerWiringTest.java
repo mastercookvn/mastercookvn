@@ -18,6 +18,7 @@ import mastercookvn.mastercookvn.attachments.AttachmentDtos.Upload;
 import mastercookvn.mastercookvn.application.NotImplementedException;
 import mastercookvn.mastercookvn.booking.BookingController;
 import mastercookvn.mastercookvn.catalog.CatalogController;
+import mastercookvn.mastercookvn.catalog.CatalogService;
 import mastercookvn.mastercookvn.contracts.ContractController;
 import mastercookvn.mastercookvn.equipment.EquipmentController;
 import mastercookvn.mastercookvn.inventory.InventoryController;
@@ -39,6 +40,8 @@ class LayerWiringTest {
 			BookingController.class, CatalogController.class, ContractController.class, EquipmentController.class,
 			InventoryController.class, PaymentController.class, ReportingController.class, SettingsController.class,
 			StaffingController.class);
+
+	private static final Set<Class<?>> IMPLEMENTED_SERVICES = Set.of(CatalogService.class);
 
 	@Test
 	void everyControllerPassesItsArgumentsToTheMatchingService() throws Exception {
@@ -103,6 +106,9 @@ class LayerWiringTest {
 	void everyServiceOperationFailsExplicitlyUntilImplemented() throws Exception {
 		for (Class<?> type : CONTROLLERS) {
 			Class<?> serviceType = type.getConstructors()[0].getParameterTypes()[0];
+			if (IMPLEMENTED_SERVICES.contains(serviceType)) {
+				continue;
+			}
 			Object service = serviceType.getConstructor().newInstance();
 			for (Method method : serviceType.getDeclaredMethods()) {
 				Object[] arguments = Arrays.stream(method.getParameterTypes()).map(LayerWiringTest::sample).toArray();

@@ -3,6 +3,7 @@ package mastercookvn.mastercookvn.catalog;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -19,8 +20,12 @@ public final class CatalogDtos {
 			@Schema(description = "Price in VND for one standard table of 10 servings.") @NotNull @Positive @Digits(integer = 15, fraction = 0) BigDecimal standardPrice,
 			@NotNull Boolean available) {
 	}
-	public record DishView(UUID id, UUID categoryId, String name, String description, UUID imageId, String imageUrl,
-			BigDecimal standardPrice, boolean available) {
+	public record DishView(UUID id, UUID categoryId, String name, String description, UUID imageId,
+			@Schema(description = "Not generated until attachment storage is implemented; currently null.") String imageUrl,
+			BigDecimal standardPrice, boolean available,
+			@Schema(description = "Only returned by PUT /dishes/{dishId} when the dish is unavailable after the update: menu sets that still contain the dish (UC-DM-01 2b).") @JsonInclude(JsonInclude.Include.NON_NULL) List<MenuSetReference> affectedMenuSets) {
+	}
+	public record MenuSetReference(UUID id, String name, boolean available) {
 	}
 	public record MenuSetInput(@NotBlank String name, String description, @NotEmpty List<@NotNull UUID> dishIds,
 			@NotNull Boolean available) {

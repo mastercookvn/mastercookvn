@@ -11,7 +11,7 @@ HTTP request
   -> security filter chain: CORS, CSRF, safe authentication/access errors
   -> controller authorization: ApiAccess role policy (except api-review)
   -> feature controller: HTTP binding and request-shape validation
-  -> feature service: typed application entry point (currently throws NotImplementedException)
+  -> feature service: typed application entry point (catalog implemented; others throw NotImplementedException)
 
 Prepared persistence boundary, not yet called by the stubs:
 feature service -> feature repository -> existing JPA entities -> PostgreSQL
@@ -24,6 +24,13 @@ The services are Spring beans with explicit, typed methods, not generic CRUD dis
 No method returns fabricated data or silently succeeds. There are no workflow transactions,
 database reads/writes, file uploads, payment calls, scheduled jobs, authentication, or authorization
 in these methods yet. A valid request still returns **501**.
+
+Exception: `CatalogService` implements UC-DM-01–04 (categories, dishes, menu sets, ingredients, recipes and
+services) with repositories, transactions and typed catalog errors. It receives its collaborators lazily so the
+DB-free `api-review` context still starts; calling a catalog endpoint there fails instead of returning 501.
+Suggested prices use `PricingSettings`, which temporarily reads `app.business-defaults.target-food-cost` and
+`app.business-defaults.money-rounding-unit` (TS26) until `business_settings` has a seeded row.
+Image URLs stay null until attachment storage is implemented.
 
 Controllers and advice are enabled by either `api-review` or `api`. Both bind to localhost by default.
 `api-review` remains a DB-free, permissive contract surface. `api` uses the normal datasource and enables
@@ -199,7 +206,9 @@ Key workflow references:
 ## Verification boundaries
 
 - `LayerWiringTest`: every controller delegates its arguments and returns its feature service's result
-  unchanged; every current service operation fails explicitly rather than returning fake success.
+  unchanged; every operation of a service not listed in `IMPLEMENTED_SERVICES` fails explicitly.
+- `CatalogServiceTest` / `RecipePricingTest` / `PageQueriesTest`: catalog business rules, TS26 rounding and
+  paging/sorting; `CatalogServiceIT` (`-Pintegration-test`) runs the catalog queries against PostgreSQL.
 - `ApiContractShapeTest` / `ApiErrorBoundaryTest`: validation, planned-failure translation, framework
   statuses and diagnostic redaction at the HTTP boundary.
 - `ApiReviewProfileTest` / `CorsConfigurationTest`: review isolation and existing CORS behavior.
