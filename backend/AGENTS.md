@@ -59,3 +59,12 @@ These are unresolved review questions, not additional business rules. Confirm th
 - Run `just backend-format` and `just backend-check` for backend changes, plus `./mvnw -B -ntp -pl backend -am -Pintegration-test verify` for persistence changes. Do not report integration tests as covered by the DB-free check. Report commands run, results, and concrete blockers.
 - For contract changes, also run `./mvnw -B -ntp -pl backend -am -Papi-review verify`; this checks the generated OpenAPI without PostgreSQL. For persistence tests use `-Pintegration-test verify` as documented in the README.
 - Use the repository Prettier/lint/typecheck checks for affected JS/TS/configuration files before committing. Maven compilation is the Java type check; Spotless is the Java formatting gate.
+- `just backend-lint` runs the focused production-source PMD rules in `pmd-ruleset.xml`; `just backend-check` and CI enforce them at `verify`. Keep checks strict: no blanket suppressions, legacy baseline or threshold increases to hide findings. PMD does not enforce builder use at call sites or inspect generated constructors; review those explicitly.
+
+## Object Construction & Builder Pattern (Java / Spring)
+
+- **Use Builders (`@Builder` / fluent builders)** when constructing DTOs, domain models, configs, or test fixtures with **4 or more fields**, **multiple optional parameters**, or **complex setup** where positional constructors hurt readability.
+- **Use `@Builder(toBuilder = true)` (or explicit `withX` copy methods)** when creating modified copies of immutable objects/records instead of mutating state or manually copying fields.
+- **Prefer standard constructors or static factory methods** (e.g., `UserDto.from(entity)`) for simple classes/records with **3 or fewer required fields** or straightforward 1-to-1 mappings.
+- **Do not use `@Builder` on JPA `@Entity` classes** unless paired with proper no-args/all-args constructors and carefully managed defaults/relationships; prefer controlled factory methods or constructors to protect entity invariants.
+- **Keep builder chains flat and readable:** Format each chained setter on its own line, and avoid embedding complex `if/else` branching inside builder chains—extract conditional logic into helper variables or methods beforehand.

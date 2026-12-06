@@ -103,6 +103,50 @@ just backend-format
 just backend-check
 ```
 
+### Readability checks
+
+`just backend-check` and backend CI run Maven `verify`: DB-free tests, Spotless formatting,
+and the focused rules in `pmd-ruleset.xml`. Run only readability analysis with:
+
+```sh
+just backend-lint
+```
+
+PMD findings and analysis failures block verification. There is no legacy baseline or allowed-violation
+budget: existing violations must be resolved before verification and CI can pass.
+The initial rollout intentionally leaves application code unchanged.
+Details are printed in the build output and saved to `backend/target/pmd.xml`.
+
+| Rule                     | Report threshold                              |
+| ------------------------ | --------------------------------------------- |
+| ExcessiveParameterList   | 5 or more declared parameters                 |
+| CyclomaticComplexity     | Method score ≥ 10; class total ≥ 80           |
+| CognitiveComplexity      | Method score ≥ 15                             |
+| AvoidDeeplyNestedIfStmts | 3 nested `if` levels                          |
+| NcssCount                | 50 method/constructor or 500 class statements |
+| TooManyFields            | More than 12 non-static, non-final fields     |
+
+PMD 7.30.0 is pinned separately from Maven PMD Plugin 3.28.0 to support Java 27.
+These checks currently cover production Java sources, not tests.
+Spotless owns whitespace and wrapping; no overlapping Checkstyle gate is added.
+Statement count ignores comments and blank lines, preserving the project's readability spacing.
+Cognitive complexity penalizes nested control flow; NPath is omitted to avoid another overlapping
+complexity gate.
+
+Treat findings as prompts for meaningful design improvements, not metric gaming.
+Prefer cohesive parameter objects for related inputs and builders for object construction.
+Do not hide excessive injected dependencies behind a builder; review service responsibilities.
+Field-heavy entities need a domain/persistence review, not an automatic schema rewrite.
+Do not add blanket suppressions or raise limits merely to pass the build.
+
+The parameter rule checks declarations, not positional call sites, implicit record constructors,
+or Lombok-generated constructors. It does not enforce builder usage; the construction guidance
+in `AGENTS.md` still applies during review.
+
+For Neovim, use this same ruleset with your PMD diagnostic integration and a Java-27-capable PMD
+version matching the POM. Editor configuration is managed outside this repository; Maven/CI remain
+the authoritative gate.
+
 The default check runs DB-free tests. For migrations and persistence, provision a **separate, disposable**
 PostgreSQL database named `mastercookvn_test`, owned by a login of the same name with password `mastercookvn_test`, then run:
 
