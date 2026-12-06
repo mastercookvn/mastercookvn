@@ -18,6 +18,15 @@ public final class AccountDtos {
 	public record SignIn(@NotBlank String phone,
 			@Schema(format = "password", accessMode = Schema.AccessMode.WRITE_ONLY) @NotBlank String password) {
 	}
+	public enum TokenType {
+		Bearer
+	}
+	public record LoginTokens(String accessToken, TokenType tokenType, long expiresIn,
+			@Schema(description = "Opaque single-use refresh credential. Never log it or persist it in browser localStorage.") String refreshToken,
+			AccountView account) {
+	}
+	public record RefreshCredentials(@NotBlank @jakarta.validation.constraints.Size(max = 128) String refreshToken) {
+	}
 	public record ChangePassword(
 			@Schema(format = "password", accessMode = Schema.AccessMode.WRITE_ONLY) @NotBlank String currentPassword,
 			@Schema(format = "password", accessMode = Schema.AccessMode.WRITE_ONLY) @NotBlank String newPassword) {

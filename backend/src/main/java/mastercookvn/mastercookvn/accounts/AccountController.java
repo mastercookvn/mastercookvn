@@ -28,19 +28,10 @@ public class AccountController {
 
 	@PostMapping("/auth/registrations")
 	@ResponseStatus(HttpStatus.CREATED)
-	@Operation(summary = "Register a customer", description = "Creates a cookie session and links any existing customer profile by phone number instead of creating a duplicate.")
+	@Operation(summary = "Register a customer", description = "Links any existing customer profile by phone number instead of creating a duplicate. Registration and token issuance for new accounts are not implemented.")
 	@ApiAccess(rules = "UC-TK-01; BR02")
 	public AccountView register(@Valid @RequestBody RegisterCustomer request) {
 		return service.register(request);
-	}
-
-
-	@DeleteMapping("/auth/session")
-	@ResponseStatus(HttpStatus.NO_CONTENT)
-	@Operation(summary = "Sign out")
-	@ApiAccess(value = {CUSTOMER, CONSULTANT, ACCOUNTANT, STOREKEEPER, HR_MANAGER}, rules = "UC-TK-02; BR02")
-	public void signOut() {
-		service.signOut();
 	}
 
 

@@ -13,6 +13,9 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.savedrequest.NullRequestCache;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.context.NullSecurityContextRepository;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.stereotype.Controller;
 import tools.jackson.databind.json.JsonMapper;
 import static org.springframework.security.config.Customizer.withDefaults;
@@ -31,13 +34,31 @@ public class ApiSecurityConfiguration {
 
 
 	@Bean
-	SecurityFilterChain applicationSecurity(HttpSecurity http, JsonMapper mapper) throws Exception {
+	@Profile("api")
+	SecurityFilterChain applicationSecurity(HttpSecurity http, JsonMapper mapper, JwtDecoder decoder,
+			CurrentAccountJwtConverter converter) throws Exception {
 		SecurityProblemHandler problems = new SecurityProblemHandler(mapper);
 		return http.cors(withDefaults())
 				.authorizeHttpRequests(auth -> auth.requestMatchers("/api/v1/**").permitAll().anyRequest().denyAll())
 				.exceptionHandling(errors -> errors.authenticationEntryPoint(problems).accessDeniedHandler(problems))
-				.csrf(withDefaults()).requestCache(cache -> cache.requestCache(new NullRequestCache()))
+				.csrf(csrf -> csrf.disable())
+				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+				.securityContext(context -> context.securityContextRepository(new NullSecurityContextRepository()))
+				.requestCache(cache -> cache.requestCache(new NullRequestCache()))
+				.oauth2ResourceServer(
+						resource -> resource.jwt(jwt -> jwt.decoder(decoder).jwtAuthenticationConverter(converter))
+								.authenticationEntryPoint(problems).accessDeniedHandler(problems))
 				.formLogin(form -> form.disable()).httpBasic(basic -> basic.disable())
 				.logout(logout -> logout.disable()).build();
+	}
+
+
+	@Bean
+	@Profile("!api & !api-review")
+	SecurityFilterChain inactiveSecurity(HttpSecurity http, JsonMapper mapper) throws Exception {
+		var problems = new SecurityProblemHandler(mapper);
+		return http.authorizeHttpRequests(auth -> auth.anyRequest().denyAll())
+				.exceptionHandling(errors -> errors.authenticationEntryPoint(problems).accessDeniedHandler(problems))
+				.build();
 	}
 }

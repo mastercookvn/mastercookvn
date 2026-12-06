@@ -15,12 +15,13 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.json.JsonMapper;
 import static org.assertj.core.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
+@SpringBootTest(properties = "app.jwt.secret=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
 @AutoConfigureMockMvc
 @ActiveProfiles({"integration-test", "api"})
 class AccountLoginIT {
@@ -35,6 +36,9 @@ class AccountLoginIT {
 
 	@Autowired
 	private JdbcTemplate jdbc;
+
+	@Autowired
+	private JsonMapper mapper;
 
 	private UUID accountId;
 
@@ -61,6 +65,10 @@ class AccountLoginIT {
 	@AfterEach
 	void cleanUp() {
 		if (accountId != null) {
+			jdbc.update(
+					"delete from refresh_tokens where session_id in (select id from refresh_sessions where account_id = ?)",
+					accountId);
+			jdbc.update("delete from refresh_sessions where account_id = ?", accountId);
 			jdbc.update("delete from account_roles where account_id = ?", accountId);
 			jdbc.update("delete from accounts where id = ?", accountId);
 		}
@@ -84,16 +92,72 @@ class AccountLoginIT {
 
 
 	@Test
-	void databaseCredentialsCreateSessionWithDatabaseRoles() throws Exception {
-		var result = mvc.perform(post("/api/v1/auth/session").with(csrf()).contentType("application/json").content("""
+	void databaseCredentialsIssueTokensWithDatabaseRolesAndLogoutRevokesThem() throws Exception {
+		var result = mvc.perform(post("/api/v1/auth/session").contentType("application/json").content("""
 				{"phone":"%s","password":"correct"}
 				""".formatted(phone))).andExpect(status().isOk())
-				.andExpect(jsonPath("$.id").value(accountId.toString()))
-				.andExpect(jsonPath("$.roles[0]").value("CONSULTANT")).andReturn();
-		var session = (org.springframework.mock.web.MockHttpSession) result.getRequest().getSession(false);
-		assertThat(session).isNotNull();
-		mvc.perform(get("/api/v1/orders").session(session)).andExpect(status().isNotImplemented());
-		mvc.perform(get("/api/v1/business-settings").session(session)).andExpect(status().isForbidden());
+				.andExpect(jsonPath("$.account.id").value(accountId.toString()))
+				.andExpect(jsonPath("$.account.roles[0]").value("CONSULTANT")).andReturn();
+		assertThat(result.getRequest().getSession(false)).isNull();
+		var json = mapper.readTree(result.getResponse().getContentAsString());
+		String access = json.get("accessToken").asString();
+		String refresh = json.get("refreshToken").asString();
+		mvc.perform(get("/api/v1/orders").header("Authorization", "Bearer " + access))
+				.andExpect(status().isNotImplemented());
+		mvc.perform(get("/api/v1/business-settings").header("Authorization", "Bearer " + access))
+				.andExpect(status().isForbidden());
+		mvc.perform(delete("/api/v1/auth/session").contentType("application/json")
+				.content(mapper.writeValueAsString(new AccountDtos.RefreshCredentials(refresh))))
+				.andExpect(status().isNoContent());
+		mvc.perform(get("/api/v1/orders").header("Authorization", "Bearer " + access))
+				.andExpect(status().isUnauthorized());
+		mvc.perform(post("/api/v1/auth/refresh").contentType("application/json")
+				.content(mapper.writeValueAsString(new AccountDtos.RefreshCredentials(refresh))))
+				.andExpect(status().isUnauthorized());
+	}
+
+
+	@Test
+	void refreshReplayCommitsRevocationAndInvalidatesReplacementAccess() {
+		var first = tokens.issue(accountId);
+		var next = tokens.refresh(new AccountDtos.RefreshCredentials(first.refreshToken()));
+		assertThat(next.refreshToken()).isNotEqualTo(first.refreshToken());
+		assertThatThrownBy(() -> tokens.refresh(new AccountDtos.RefreshCredentials(first.refreshToken())))
+				.isInstanceOf(InvalidRefreshTokenException.class);
+		assertThatThrownBy(() -> tokens.refresh(new AccountDtos.RefreshCredentials(next.refreshToken())))
+				.isInstanceOf(InvalidRefreshTokenException.class);
+		assertThat(jdbc.queryForObject(
+				"select count(*) from refresh_sessions where account_id = ? and revoked_at is not null", Integer.class,
+				accountId)).isEqualTo(1);
+	}
+
+
+	@Autowired
+	private TokenLifecycleService tokens;
+
+
+	@Test
+	void competingRefreshesCannotBothSucceedAndReplayRevokesTheFamily() throws Exception {
+		var issued = tokens.issue(accountId);
+		List<Callable<Boolean>> attempts = List.of(() -> attemptRefresh(issued.refreshToken()),
+				() -> attemptRefresh(issued.refreshToken()));
+		try (var executor = Executors.newFixedThreadPool(2)) {
+			var results = executor.invokeAll(attempts);
+			assertThat(List.of(results.get(0).get(), results.get(1).get())).containsExactlyInAnyOrder(true, false);
+		}
+		assertThat(jdbc.queryForObject(
+				"select count(*) from refresh_sessions where account_id = ? and revoked_at is not null", Integer.class,
+				accountId)).isEqualTo(1);
+	}
+
+
+	private boolean attemptRefresh(String refresh) {
+		try {
+			tokens.refresh(new AccountDtos.RefreshCredentials(refresh));
+			return true;
+		} catch (InvalidRefreshTokenException exception) {
+			return false;
+		}
 	}
 
 

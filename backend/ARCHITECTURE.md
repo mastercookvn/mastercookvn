@@ -8,30 +8,32 @@ creating an interface for each service, or adding empty adapter packages.
 
 ```text
 HTTP request
-  -> security filter chain: CORS, CSRF, safe authentication/access errors
+  -> security filter chain: CORS, JWT validation + live account/family checks, safe errors
   -> controller authorization: ApiAccess role policy (except api-review)
   -> feature controller: HTTP binding and request-shape validation
-  -> feature service: implemented login, otherwise explicit NotImplementedException
+  -> feature service: login/token lifecycle, otherwise explicit NotImplementedException
 
-Persistence boundary (used by login; prepared for other operations):
+Persistence boundary (used by login/token lifecycle; prepared for other operations):
 feature service -> feature repository -> existing JPA entities -> PostgreSQL
 
 Exceptions -> ApiExceptionHandler -> RFC 9457 ProblemDetail
 ```
 
 Feature controllers use constructor-injected services with explicit, typed methods, not generic CRUD
-dispatchers. Phone/password login is implemented by `AccountLoginService` and `LoginController`.
+dispatchers. Phone/password login is implemented by `AccountLoginService` and `LoginController`;
+`TokenLifecycleService` implements token issuance, refresh rotation and logout.
 Other feature-service operations remain stubs and return **501**, without fabricated results, file
 uploads, payment calls or workflow changes. The review-only login controller also remains a stub.
 
 Controllers and advice are enabled by either `api-review` or `api`. Both bind to localhost by default.
 `api-review` remains a DB-free, permissive contract surface. `api` uses the normal datasource and enables
-role authorization, phone/password login and session-oriented CSRF protection; workflows remain stubs.
+role authorization, phone/password login and JWT bearer access with rotating refresh tokens; business
+workflows remain stubs. Both tokens are returned in JSON, not authentication cookies.
 Combining these two profiles fails startup. Without either profile, the feature controllers are absent.
 
 Repository injection into services is deliberately deferred until an operation actually uses it:
 unused dependencies or fake review repositories would conceal the absence of persistence behavior.
-Login injects the account and settings repositories because it performs real persistence work.
+Login and token lifecycle inject account/settings/token repositories because they perform real persistence work.
 The repository-to-entity wiring uses Spring Data JPA; separate PostgreSQL integration tests verify it
 when the test database is available. This is a scaffold, not a completed end-to-end use case.
 
@@ -42,7 +44,7 @@ repositories and entities together. Split a feature internally only when impleme
 
 | Package / service                   | Responsibility and source contract                                                                                                 | Prepared persistence entry points                                         |
 | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `accounts` / `AccountService`       | Phone/password account access, customer linkage and internal accounts; UC-TK-01–03, BR02                                           | Account, Customer                                                         |
+| `accounts` / `AccountService`       | Phone/password access, token lifecycle, customer linkage and internal accounts; UC-TK-01–03, BR02                                  | Account, Customer, RefreshSession, RefreshToken                           |
 | `catalog` / `CatalogService`        | Categories, dishes, menu sets, ingredients, recipes and additional services; UC-DM-01–05, BR03–06                                  | DishCategory, Dish, MenuSet, Ingredient, Service                          |
 | `settings` / `SettingsService`      | Public booking-policy projection and manager settings; UC-DM-07, TS01–27                                                           | BusinessSettings                                                          |
 | `booking` / `BookingService`        | Estimates, online/on-behalf orders, individual meal surveys, resource plans and whole-order acceptance; UC-DT-01–06, BR01–04, BR07 | Order, Meal                                                               |
@@ -55,7 +57,7 @@ repositories and entities together. Split a feature internally only when impleme
 | `attachments` / `AttachmentService` | Attachment metadata and future object-storage upload boundary                                                                      | Attachment                                                                |
 | `application`                       | Transport-neutral expected failures and explicit unimplemented-operation failures                                                  | None                                                                      |
 | `api`                               | HTTP error translation, shared contract types, review OpenAPI/access metadata and CORS                                             | None                                                                      |
-| `security`                          | Executable controller role policy, filter-chain errors, CSRF token endpoint and secured-profile configuration                      | None                                                                      |
+| `security`                          | Executable role policy, JWT signing/validation, live-account conversion and safe filter errors                                     | None                                                                      |
 | `persistence`                       | Existing base entity, persisted enums/converters, selective repository base                                                        | None                                                                      |
 
 Feature DTOs are application input/output contracts reused by MVC. They still carry validation and
@@ -96,8 +98,8 @@ domain collaborators. Do not use HTTP calls between features of this monolith.
 External adapters are also deferred: verified payment-provider callbacks, object storage, current-actor
 lookup and scheduled tasks need real contracts/configuration, not successful dummy implementations.
 The current payment-notification contract remains a draft. Its signature verification is not implemented.
-Before exposing implemented business behavior, complete authentication, current-account state/role
-revalidation and record/field-level authorization; the role gate alone is not sufficient.
+Before exposing implemented business behavior, complete account provisioning/password administration,
+rate limiting and record/field-level authorization; the role gate alone is not sufficient.
 
 ## Authorization boundary
 
@@ -113,25 +115,25 @@ Specification authority: Actors and Permissions, BR02, UC-TK-01–03, and the ac
   and review OpenAPI use the same `ApiRoles` expansion.
 - Only the server's authenticated Spring Security context supplies `ROLE_<enum name>` authorities.
   Request bodies, query parameters, role headers and frontend route guards cannot grant permissions.
-  Basic/form login and Spring's default logout endpoint are disabled; the custom login endpoint establishes
-  the authenticated context only after database-backed credential verification.
+  Basic/form login and Spring's default logout endpoint are disabled. Only a verified bearer JWT and
+  successful live account/token-family checks establish authentication for a protected request.
 - Anonymous protected requests return 401; authenticated but unauthorized requests return 403.
   Method authorization runs before the service call, but MVC argument binding/validation can fail first.
   Filters and MVC both use safe `application/problem+json` errors without exception details.
 - `owner=true` remains a reminder, **not an ownership implementation**. Services must scope customer
   reads/writes to their linked profile and verify nested records. Internal role holders still need
   field/query-level restrictions (for example equipment compensation prices and dashboard blocks).
-- Login creates authenticated sessions and loads all assigned roles from PostgreSQL. It checks account
-  status and password lockout during login. Subsequent-request role/status revalidation remains pending:
-  a session currently retains its login-time authorities. Do not expose implemented business workflows
-  until that lifecycle safeguard and record/field checks are complete. Direct/background service calls
-  are not protected by the controller gate.
+- Each bearer request checks the family against PostgreSQL, requires an `ACTIVE` account and reloads
+  its assigned roles. Tokens do not contain authoritative role claims. Changes committed before a later
+  request are therefore reflected without waiting for access-token expiry. This does not retroactively
+  cancel an already executing request. Direct/background service calls are not protected by the controller
+  gate. Record/field checks remain necessary.
 
 ### Phone/password login
 
 `POST /api/v1/auth/session` implements the sign-in part of UC-TK-02, BR02 and TS27 in `api` only.
 `api-review` maps the same route to `ReviewLoginController`, which returns 501 without touching the DB.
-Registration, session lookup, logout, password changes and manager account administration remain stubs.
+Registration, current-account lookup, password changes and manager account administration remain stubs.
 
 - The phone lookup strips surrounding whitespace, spaces, parentheses and hyphens, and maps `+84` or
   `0084` to the local leading zero. It accepts 10–11 digit local numbers beginning with zero; account
@@ -152,29 +154,57 @@ Registration, session lookup, logout, password changes and manager account admin
   supplies TS27, with the documented default of five when settings are not provisioned yet. The threshold
   failure sets `LOCKED`. There is no timer: the documented recovery is manager unlocking, which must reset
   the counter when that operation is implemented. Successful login resets consecutive failures.
-- After the service transaction commits, `LoginSession` rotates an existing client session ID, resets
-  the CSRF token, and explicitly saves the security context. The serializable principal contains only
-  the account ID; credentials/hashes are never stored in the authentication or returned DTO. Authorities
-  come only from database role assignments, not client data. Re-fetch CSRF after successful login.
+- After the credential transaction commits, token issuance rechecks the account and creates a token
+  family. The response contains `accessToken`, `tokenType=Bearer`, `expiresIn` (seconds), `refreshToken`
+  and the account projection. The security principal contains only the account ID; passwords/hashes are
+  never returned or stored as authentication credentials.
 
 This milestone does not provide account provisioning, unlock/reset administration, rate limiting,
-current-session/logout or session revocation after role/status/password changes. Keep it localhost-only
-until these remaining lifecycle controls are implemented.
+current-account lookup or password-change revocation. Keep it localhost-only until the remaining account
+and ownership controls are implemented.
 
-### CSRF and browser sessions
+### JWT access and rotating refresh tokens
 
-The `api` profile uses Spring's session-backed CSRF tokens and default BREACH protection.
-`GET /api/v1/auth/csrf` is public and returns `token`, `headerName` and `parameterName`.
-Fetch it with cookies enabled, then send the returned token in the returned header for unsafe requests,
-including sign-in/registration/sign-out. Missing or invalid tokens return a safe 403.
-Fetch a fresh token after successful login, and after logout when it is implemented.
+This transport is an explicit implementation choice, not a new business rule in the specification.
+Access lifetime is 15 minutes; refresh families have a fixed 30-day lifetime from login. Refreshing
+does not extend that deadline. These are technical authentication policies, not new TS business settings.
 
-`api` permits credentialed CORS only for configured `app.cors.allowed-origins`; `api-review` remains
-noncredentialed. Cross-origin browser clients must use `credentials: "include"`. CORS is not authorization.
-Session cookies default to HttpOnly, Secure and SameSite=Lax. Use HTTPS; an explicit Secure-cookie
-override is only appropriate for local HTTP development. These settings do not configure TLS.
-No callback is exempted from CSRF yet; define the provider's authenticated notification contract
-before adding a narrowly scoped exception. Do not disable CSRF globally to make callbacks work.
+- JWTs use HS256 with a provisioned base64 signing secret of at least 32 cryptographically random bytes.
+  `JWT_SECRET` is mandatory for `api`, with no development/default signing key. Issuer/audience are
+  configured as `mastercookvn` / `mastercookvn-api`. Validation checks the signature, algorithm, issuer,
+  audience, expiry and not-before timestamps without a grace period; keep server clocks synchronized.
+  Claims contain account ID (`sub`), family ID (`sid`), unique token ID and timestamps, not phone,
+  passwords or roles. Never commit or log the secret. Changing it invalidates existing access tokens;
+  operational key rotation and multi-key rollout are not implemented.
+- Refresh tokens are opaque, cryptographically random 256-bit credentials, not JWTs. Migration V3 adds
+  `refresh_sessions` (one login family) and `refresh_tokens` (SHA-256 hashes only). Raw refresh values
+  appear only in request/response JSON. Consumed hashes are retained to recognize replay.
+- `POST /api/v1/auth/refresh` accepts `{"refreshToken":"..."}` without an access token. It locks the
+  family row, consumes the submitted token and returns a replacement pair atomically. Reuse of any
+  consumed token revokes the whole family and returns `401 INVALID_REFRESH_TOKEN`; that revocation
+  commits despite the expected failure. Revoked/expired families and inactive/roleless accounts cannot
+  refresh. Storage failures roll back rather than returning fake success.
+  Omit the `Authorization` header on refresh/logout: a supplied invalid or expired bearer token is
+  rejected by the filter before even a public operation can run.
+- `DELETE /api/v1/auth/session` accepts the same JSON shape without requiring an access token.
+  It revokes that family; an unknown token is an idempotent 204. Because each bearer request checks
+  family state, logout/replay also invalidate otherwise unexpired access tokens on later requests.
+  This is intentionally not a database-free JWT design.
+- Clients must serialize refresh calls (single flight), discard each old refresh value and replace
+  both credentials on success. A lost response followed by retrying the consumed value revokes the
+  family, requiring login again; no retry grace window is invented. Keep tokens out of URLs, logs and
+  browser `localStorage`. In-memory browser storage avoids persistent bearer-token storage but means
+  losing login on reload; persistent client storage needs a separately reviewed design. JSON transport
+  does not protect credentials from XSS. Use HTTPS outside isolated local development.
+- The API neither creates nor restores authentication from servlet sessions/cookies. Access credentials
+  are accepted only in `Authorization: Bearer <accessToken>`, not query/form parameters. CORS is
+  noncredentialed and limited to configured origins; browser clients should omit cookies.
+  `GET /api/v1/auth/csrf` and cookie-session login have been removed. CSRF is disabled only because this
+  API accepts no automatically attached browser authentication credentials; reassess it if cookies,
+  Basic authentication or any other ambient credential mechanism is introduced.
+- Expired-family/token cleanup is not scheduled yet. Retention/deletion must remove children before
+  parents and never erase consumed hashes while their family can still authenticate. Rate limiting,
+  password administration and revocation of all families on password reset remain follow-up work.
 
 ## Errors
 
@@ -240,17 +270,23 @@ Key workflow references:
   statuses and diagnostic redaction at the HTTP boundary.
 - `ApiReviewProfileTest` / `CorsConfigurationTest`: review isolation and existing CORS behavior.
 - `ApiRolesTest` / `ApiAuthorizationTest`: role unions/inheritance, allowed/denied/anonymous requests,
-  CSRF round trips, credentialed CORS and filter-chain problem responses.
+  header-based mutations without CSRF, noncredentialed CORS and filter-chain problem responses.
 - `ApiSecurityContextTest`: real application context (database autoconfiguration excluded for this test),
   controller proxies/metadata and denial of unclassified endpoints.
 - `SecurityProfileTest`: incompatible `api` and `api-review` profiles fail startup.
 - `AccountLoginServiceTest` / `LoginPasswordTest`: phone normalization, role loading, configured/default
   lock thresholds, reset behavior, generic credential failures and real password-hash verification.
-- `LoginFlowTest`: validated/CSRF-protected login, session-ID rotation, saved identity and subsequent
-  role-authorized requests, plus old CSRF-token rejection. The credential service is mocked in this slice.
+- `JwtTokenTest`: real signing/validation, claims/lifetime, issuer/audience/required timestamps and rejection
+  of expired, tampered or incorrectly signed tokens.
+- `TokenLifecycleServiceTest`: hash-only persistence, rotation, replay/expiry/lockout, fresh roles and revocation.
+  Mocked repositories do not establish database locking or transaction-commit behavior.
+- `LoginFlowTest`: JSON token responses without cookies/sessions, real bearer validation, fresh-role/status
+  conversion, refresh/logout HTTP shapes and redacted authentication-infrastructure failures. Credential
+  and token lifecycle services are mocked in this slice.
 - `AccountLoginIT` (`-Pintegration-test`): real PostgreSQL query loading, committed failed-attempt updates,
-  reset on success, and competing transactions locking after five failures. This requires the test DB;
-  DB-free checks do not establish its transaction/concurrency guarantees.
+  reset on success, competing failed logins, real token login/logout, committed replay revocation and
+  competing refreshes. This requires the test DB; DB-free checks do not establish its transaction/concurrency
+  guarantees.
 - `ApiReviewContractIT` (`-Papi-review`): real review context and generated OpenAPI without a database.
 - `RepositoryWiringIT` (`-Pintegration-test`): all prepared repositories load through real JPA;
   save/reload uses the existing PostgreSQL mappings. `DomainPersistenceIT` retains schema coverage.
