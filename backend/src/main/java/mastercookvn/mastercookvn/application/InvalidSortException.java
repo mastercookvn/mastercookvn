@@ -1,6 +1,4 @@
-package mastercookvn.mastercookvn.persistence;
-
-import mastercookvn.mastercookvn.application.ApplicationException;
+package mastercookvn.mastercookvn.application;
 
 public final class InvalidSortException extends ApplicationException {
 	public InvalidSortException() {

@@ -9,7 +9,7 @@ import java.util.List;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import mastercookvn.mastercookvn.api.ApiTypes.PageQuery;
-import mastercookvn.mastercookvn.persistence.InvalidSortException;
+import mastercookvn.mastercookvn.application.InvalidSortException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
