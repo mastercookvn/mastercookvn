@@ -56,7 +56,9 @@ class CatalogServiceTest {
 			ingredients, recipeLines, services, attachments,
 			new PricingSettings(new BusinessDefaults(new BigDecimal("0.35"), new BigDecimal("500"))));
 
-	private final DishCategory mainCourse = category("Món chính");
+	private final DishCategory mainCourse = category("Món chính", true);
+
+	private final DishCategory stoppedCategory = category("Món cũ", false);
 
 	@BeforeEach
 	void setUp() {
@@ -69,8 +71,9 @@ class CatalogServiceTest {
 		when(services.save(any(Service.class))).thenAnswer(returnsFirstArg());
 		when(categories.findByActive(anyBoolean(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
 		when(categories.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
-		when(dishes.search(any(), any(), any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
-		when(categories.findById(mainCourse.getId())).thenReturn(Optional.of(mainCourse));
+		when(dishes.search(any(), any(), any(), any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+		when(categories.findByIdForShare(mainCourse.getId())).thenReturn(Optional.of(mainCourse));
+		when(categories.findByIdForShare(stoppedCategory.getId())).thenReturn(Optional.of(stoppedCategory));
 	}
 
 
@@ -110,16 +113,36 @@ class CatalogServiceTest {
 
 
 	@Test
-	void publicDishSearchOnlyReturnsAvailableDishesAndEscapesWildcards() {
+	void publicDishSearchOnlyReturnsServingDishesAndEscapesWildcards() {
 		catalog.dishes("50%", null, null, DEFAULT_PAGE);
 
-		verify(dishes).search(eq("%50\\%%"), isNull(), eq(true), any(Pageable.class));
+		verify(dishes).search(eq("%50\\%%"), isNull(), eq(true), eq(true), any(Pageable.class));
+	}
+
+
+	@Test
+	void managerDishSearchIncludesDishesOfStoppedCategories() {
+		signInAs("ROLE_BRANCH_MANAGER");
+
+		catalog.dishes(null, null, null, DEFAULT_PAGE);
+
+		verify(dishes).search(isNull(), isNull(), isNull(), isNull(), any(Pageable.class));
 	}
 
 
 	@Test
 	void publicViewerCannotOpenUnavailableDish() {
 		Dish dish = dish("Gà hấp", "450000", false);
+		when(dishes.findById(dish.getId())).thenReturn(Optional.of(dish));
+
+		assertThatThrownBy(() -> catalog.dish(dish.getId())).isInstanceOf(DishNotFoundException.class);
+	}
+
+
+	@Test
+	void publicViewerCannotOpenDishOfStoppedCategory() {
+		Dish dish = dish("Gà hấp", "450000", true);
+		dish.setCategory(stoppedCategory);
 		when(dishes.findById(dish.getId())).thenReturn(Optional.of(dish));
 
 		assertThatThrownBy(() -> catalog.dish(dish.getId())).isInstanceOf(DishNotFoundException.class);
@@ -136,10 +159,65 @@ class CatalogServiceTest {
 
 
 	@Test
+	void stoppingCategorySwitchesOffMenuSetsContainingItsDishes() {
+		DishCategory category = category("Lẩu", true);
+		when(categories.findByIdForUpdate(category.getId())).thenReturn(Optional.of(category));
+
+		CategoryView updated = catalog.updateCategory(category.getId(), new CategoryInput("Lẩu", 3, false));
+
+		assertThat(updated.active()).isFalse();
+		verify(menuSets).deactivateContainingCategory(category.getId());
+	}
+
+
+	@Test
+	void activeCategoryUpdateLeavesMenuSetsAlone() {
+		DishCategory category = category("Lẩu", true);
+		when(categories.findByIdForUpdate(category.getId())).thenReturn(Optional.of(category));
+
+		catalog.updateCategory(category.getId(), new CategoryInput("Lẩu & nướng", 3, true));
+
+		verify(menuSets, never()).deactivateContainingCategory(any());
+	}
+
+
+	@Test
 	void rejectsDishInMissingCategory() {
 		assertThatThrownBy(() -> catalog.createDish(
 				new DishInput(UUID.randomUUID(), "Gà hấp", null, null, new BigDecimal("450000"), true)))
 				.isInstanceOf(DishCategoryNotFoundException.class);
+	}
+
+
+	@Test
+	void rejectsNewDishInStoppedCategory() {
+		assertThatThrownBy(() -> catalog.createDish(
+				new DishInput(stoppedCategory.getId(), "Gà hấp", null, null, new BigDecimal("450000"), true)))
+				.isInstanceOf(InactiveDishCategoryException.class);
+	}
+
+
+	@Test
+	void rejectsMovingDishIntoStoppedCategory() {
+		Dish dish = dish("Gà hấp", "450000", true);
+		when(dishes.findByIdForUpdate(dish.getId())).thenReturn(Optional.of(dish));
+
+		assertThatThrownBy(() -> catalog.updateDish(dish.getId(),
+				new DishInput(stoppedCategory.getId(), "Gà hấp", null, null, new BigDecimal("450000"), true)))
+				.isInstanceOf(InactiveDishCategoryException.class);
+	}
+
+
+	@Test
+	void allowsEditingDishThatStaysInItsStoppedCategory() {
+		Dish dish = dish("Gà hấp", "450000", true);
+		dish.setCategory(stoppedCategory);
+		when(dishes.findByIdForUpdate(dish.getId())).thenReturn(Optional.of(dish));
+
+		DishView updated = catalog.updateDish(dish.getId(),
+				new DishInput(stoppedCategory.getId(), "Gà hấp lá chanh", null, null, new BigDecimal("480000"), true));
+
+		assertThat(updated.name()).isEqualTo("Gà hấp lá chanh");
 	}
 
 
@@ -156,30 +234,31 @@ class CatalogServiceTest {
 
 
 	@Test
-	void listsMenuSetsContainingDishWhenItIsDeactivated() {
+	void stoppingDishSwitchesOffAndListsMenuSetsContainingIt() {
 		Dish dish = dish("Gà hấp", "450000", true);
-		MenuSet weddingSet = menuSet("Tiệc cưới A", true);
-		when(dishes.findById(dish.getId())).thenReturn(Optional.of(dish));
+		MenuSet weddingSet = menuSet("Tiệc cưới A", false);
+		when(dishes.findByIdForUpdate(dish.getId())).thenReturn(Optional.of(dish));
 		when(menuSetDishes.findWithMenuSetByDishId(dish.getId())).thenReturn(List.of(item(weddingSet, dish, 0)));
 
 		DishView updated = catalog.updateDish(dish.getId(),
 				new DishInput(mainCourse.getId(), "Gà hấp", null, null, new BigDecimal("450000"), false));
 
+		verify(menuSets).deactivateContainingDish(dish.getId());
 		assertThat(updated.affectedMenuSets())
-				.containsExactly(new MenuSetReference(weddingSet.getId(), "Tiệc cưới A", true));
+				.containsExactly(new MenuSetReference(weddingSet.getId(), "Tiệc cưới A", false));
 	}
 
 
 	@Test
 	void hidesMenuSetListWhileDishStaysAvailable() {
 		Dish dish = dish("Gà hấp", "450000", true);
-		when(dishes.findById(dish.getId())).thenReturn(Optional.of(dish));
+		when(dishes.findByIdForUpdate(dish.getId())).thenReturn(Optional.of(dish));
 
 		DishView updated = catalog.updateDish(dish.getId(),
 				new DishInput(mainCourse.getId(), "Gà hấp", null, null, new BigDecimal("480000"), true));
 
 		assertThat(updated.affectedMenuSets()).isNull();
-		verify(menuSetDishes, never()).findWithMenuSetByDishId(any());
+		verify(menuSets, never()).deactivateContainingDish(any());
 	}
 
 
@@ -187,7 +266,7 @@ class CatalogServiceTest {
 	void calculatesMenuSetPriceFromDishesInChosenOrder() {
 		Dish salad = dish("Gỏi ngó sen", "300000", true);
 		Dish chicken = dish("Gà hấp", "450000", true);
-		when(dishes.findByIdIn(anyCollection())).thenReturn(List.of(chicken, salad));
+		when(dishes.findWithCategoryForShareByIdIn(anyCollection())).thenReturn(List.of(chicken, salad));
 
 		MenuSetView created = catalog
 				.createMenuSet(new MenuSetInput("Tiệc cưới A", null, List.of(salad.getId(), chicken.getId()), true));
@@ -210,7 +289,7 @@ class CatalogServiceTest {
 	@Test
 	void rejectsAddingUnavailableDishToMenuSet() {
 		Dish stopped = dish("Gà hấp", "450000", false);
-		when(dishes.findByIdIn(anyCollection())).thenReturn(List.of(stopped));
+		when(dishes.findWithCategoryForShareByIdIn(anyCollection())).thenReturn(List.of(stopped));
 
 		assertThatThrownBy(
 				() -> catalog.createMenuSet(new MenuSetInput("Set", null, List.of(stopped.getId()), false)))
@@ -219,12 +298,23 @@ class CatalogServiceTest {
 
 
 	@Test
+	void rejectsAddingDishOfStoppedCategoryToMenuSet() {
+		Dish dish = dish("Gà hấp", "450000", true);
+		dish.setCategory(stoppedCategory);
+		when(dishes.findWithCategoryForShareByIdIn(anyCollection())).thenReturn(List.of(dish));
+
+		assertThatThrownBy(() -> catalog.createMenuSet(new MenuSetInput("Set", null, List.of(dish.getId()), false)))
+				.isInstanceOf(UnavailableDishInMenuSetException.class);
+	}
+
+
+	@Test
 	void refusesToTurnOnMenuSetThatStillHasUnavailableDish() {
 		MenuSet weddingSet = menuSet("Tiệc cưới A", false);
 		Dish stopped = dish("Gà hấp", "450000", false);
-		when(menuSets.findById(weddingSet.getId())).thenReturn(Optional.of(weddingSet));
+		when(menuSets.findByIdForUpdate(weddingSet.getId())).thenReturn(Optional.of(weddingSet));
 		when(menuSetDishes.findDishIdsByMenuSetId(weddingSet.getId())).thenReturn(List.of(stopped.getId()));
-		when(dishes.findByIdIn(anyCollection())).thenReturn(List.of(stopped));
+		when(dishes.findWithCategoryForShareByIdIn(anyCollection())).thenReturn(List.of(stopped));
 
 		assertThatThrownBy(() -> catalog.updateMenuSet(weddingSet.getId(),
 				new MenuSetInput("Tiệc cưới A", null, List.of(stopped.getId()), true)))
@@ -235,17 +325,43 @@ class CatalogServiceTest {
 
 	@Test
 	void keepsExistingUnavailableDishWhileMenuSetIsOff() {
-		MenuSet weddingSet = menuSet("Tiệc cưới A", true);
+		MenuSet weddingSet = menuSet("Tiệc cưới A", false);
 		Dish stopped = dish("Gà hấp", "450000", false);
-		when(menuSets.findById(weddingSet.getId())).thenReturn(Optional.of(weddingSet));
+		when(menuSets.findByIdForUpdate(weddingSet.getId())).thenReturn(Optional.of(weddingSet));
 		when(menuSetDishes.findDishIdsByMenuSetId(weddingSet.getId())).thenReturn(List.of(stopped.getId()));
-		when(dishes.findByIdIn(anyCollection())).thenReturn(List.of(stopped));
+		when(dishes.findWithCategoryForShareByIdIn(anyCollection())).thenReturn(List.of(stopped));
 
 		MenuSetView updated = catalog.updateMenuSet(weddingSet.getId(),
 				new MenuSetInput("Tiệc cưới A", null, List.of(stopped.getId()), false));
 
 		assertThat(updated.available()).isFalse();
 		verify(menuSetDishes).deleteByMenuSetId(weddingSet.getId());
+	}
+
+
+	@Test
+	void rejectsChangingIngredientUnit() {
+		Ingredient chicken = ingredient("Gà", "35000", true);
+		when(ingredients.findById(chicken.getId())).thenReturn(Optional.of(chicken));
+
+		assertThatThrownBy(() -> catalog.updateIngredient(chicken.getId(),
+				new IngredientInput("Gà", "g", new BigDecimal("35"), true)))
+				.isInstanceOfSatisfying(IngredientUnitChangeNotAllowedException.class,
+						failure -> assertThat(failure.kind()).isEqualTo(Kind.CONFLICT));
+		verify(ingredients, never()).save(any(Ingredient.class));
+	}
+
+
+	@Test
+	void updatesIngredientWhenUnitIsUnchanged() {
+		Ingredient chicken = ingredient("Gà", "35000", true);
+		when(ingredients.findById(chicken.getId())).thenReturn(Optional.of(chicken));
+
+		IngredientView updated = catalog.updateIngredient(chicken.getId(),
+				new IngredientInput("Gà ta", " kg ", new BigDecimal("40000"), true));
+
+		assertThat(updated.currentPrice()).isEqualByComparingTo("40000");
+		assertThat(updated.standardUnit()).isEqualTo("kg");
 	}
 
 
@@ -268,7 +384,7 @@ class CatalogServiceTest {
 	void replacesRecipeAndSuggestsRoundedPrice() {
 		Dish dish = dish("Gà hấp", "450000", true);
 		Ingredient chicken = ingredient("Gà", "35000", true);
-		when(dishes.findById(dish.getId())).thenReturn(Optional.of(dish));
+		when(dishes.findByIdForUpdate(dish.getId())).thenReturn(Optional.of(dish));
 		when(ingredients.findByIdIn(anyCollection())).thenReturn(List.of(chicken));
 
 		RecipeView recipe = catalog.updateRecipe(dish.getId(),
@@ -281,10 +397,27 @@ class CatalogServiceTest {
 
 
 	@Test
+	void showsCostsInWholeDongButSuggestsPriceFromExactCost() {
+		Dish dish = dish("Gà hấp", "450000", true);
+		Ingredient lemongrass = ingredient("Sả", "3001", true);
+		when(dishes.findByIdForUpdate(dish.getId())).thenReturn(Optional.of(dish));
+		when(ingredients.findByIdIn(anyCollection())).thenReturn(List.of(lemongrass));
+
+		RecipeView recipe = catalog.updateRecipe(dish.getId(),
+				new RecipeInput(List.of(new RecipeLineInput(lemongrass.getId(), new BigDecimal("0.5")))));
+
+		assertThat(recipe.estimatedCost()).isEqualByComparingTo("1501");
+		assertThat(recipe.estimatedCost().scale()).isZero();
+		assertThat(recipe.lines().getFirst().estimatedCost()).isEqualByComparingTo("1501");
+		assertThat(recipe.suggestedPrice()).isEqualByComparingTo("4500");
+	}
+
+
+	@Test
 	void rejectsDuplicateRecipeIngredient() {
 		Dish dish = dish("Gà hấp", "450000", true);
 		UUID ingredientId = UUID.randomUUID();
-		when(dishes.findById(dish.getId())).thenReturn(Optional.of(dish));
+		when(dishes.findByIdForUpdate(dish.getId())).thenReturn(Optional.of(dish));
 
 		assertThatThrownBy(() -> catalog.updateRecipe(dish.getId(),
 				new RecipeInput(List.of(new RecipeLineInput(ingredientId, BigDecimal.ONE),
@@ -297,7 +430,7 @@ class CatalogServiceTest {
 	void rejectsInactiveIngredientForNewRecipeLine() {
 		Dish dish = dish("Gà hấp", "450000", true);
 		Ingredient stopped = ingredient("Muối hột", "3000", false);
-		when(dishes.findById(dish.getId())).thenReturn(Optional.of(dish));
+		when(dishes.findByIdForUpdate(dish.getId())).thenReturn(Optional.of(dish));
 		when(ingredients.findByIdIn(anyCollection())).thenReturn(List.of(stopped));
 
 		assertThatThrownBy(() -> catalog.updateRecipe(dish.getId(),
@@ -311,7 +444,7 @@ class CatalogServiceTest {
 	void keepsInactiveIngredientAlreadyInRecipe() {
 		Dish dish = dish("Gà hấp", "450000", true);
 		Ingredient stopped = ingredient("Muối hột", "3000", false);
-		when(dishes.findById(dish.getId())).thenReturn(Optional.of(dish));
+		when(dishes.findByIdForUpdate(dish.getId())).thenReturn(Optional.of(dish));
 		when(ingredients.findByIdIn(anyCollection())).thenReturn(List.of(stopped));
 		when(recipeLines.findIngredientIdsByDishId(dish.getId())).thenReturn(List.of(stopped.getId()));
 
@@ -348,10 +481,10 @@ class CatalogServiceTest {
 	}
 
 
-	private static DishCategory category(String name) {
+	private static DishCategory category(String name, boolean active) {
 		DishCategory category = withId(new DishCategory());
 		category.setName(name);
-		category.setActive(true);
+		category.setActive(active);
 		return category;
 	}
 

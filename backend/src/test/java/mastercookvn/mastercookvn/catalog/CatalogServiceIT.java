@@ -61,8 +61,10 @@ class CatalogServiceIT {
 
 		DishView stopped = catalog.updateDish(chicken.id(),
 				new DishInput(category.id(), "ITCAT Gà hấp lá chanh", null, null, new BigDecimal("450000"), false));
-		assertThat(stopped.affectedMenuSets()).extracting(MenuSetReference::id).containsExactly(created.id());
+		assertThat(stopped.affectedMenuSets()).containsExactly(
+				new MenuSetReference(created.id(), "ITCAT Tiệc cưới A", false));
 		flushAndClear();
+		assertThat(catalog.menuSet(created.id()).available()).isFalse();
 
 		assertThatThrownBy(() -> catalog.updateMenuSet(created.id(),
 				new MenuSetInput("ITCAT Tiệc cưới A", null, List.of(salad.id(), chicken.id()), true)))
@@ -90,7 +92,7 @@ class CatalogServiceIT {
 		IngredientView chicken = catalog
 				.createIngredient(new IngredientInput("ITCAT Gà ta", "kg", new BigDecimal("35000"), true));
 		IngredientView lemongrass = catalog
-				.createIngredient(new IngredientInput("ITCAT Sả", "kg", new BigDecimal("20000.5"), true));
+				.createIngredient(new IngredientInput("ITCAT Sả", "kg", new BigDecimal("20002"), true));
 
 		catalog.updateRecipe(hotpot.id(),
 				new RecipeInput(List.of(new RecipeLineInput(chicken.id(), new BigDecimal("2")))));
@@ -102,7 +104,7 @@ class CatalogServiceIT {
 		RecipeView recipe = catalog.recipe(hotpot.id());
 		assertThat(recipe.lines()).extracting(RecipeLineView::ingredientId).containsExactly(chicken.id(),
 				lemongrass.id());
-		assertThat(recipe.estimatedCost()).isEqualByComparingTo("57500.125");
+		assertThat(recipe.estimatedCost()).isEqualByComparingTo("57501");
 		assertThat(recipe.suggestedPrice()).isEqualByComparingTo("164500");
 
 		catalog.updateIngredient(chicken.id(), new IngredientInput("ITCAT Gà ta", "kg", new BigDecimal("40000"), true));
@@ -112,6 +114,39 @@ class CatalogServiceIT {
 		assertThat(affected.items()).extracting(RecipeView::dishId).containsExactly(hotpot.id());
 		assertThat(affected.items().getFirst().suggestedPrice()).isEqualByComparingTo("185500");
 		assertThat(affected.items().getFirst().currentSellingPrice()).isEqualByComparingTo("650000");
+	}
+
+
+	@Test
+	void stoppingCategoryHidesItsDishesAndSwitchesOffTheirMenuSets() {
+		CategoryView desserts = catalog.createCategory(new CategoryInput("ITCAT tráng miệng", 5, true));
+		CategoryView drinks = catalog.createCategory(new CategoryInput("ITCAT đồ uống", 6, true));
+		DishView pudding = catalog.createDish(
+				new DishInput(desserts.id(), "ITCAT Chè hạt sen", null, null, new BigDecimal("120000"), true));
+		DishView tea = catalog
+				.createDish(new DishInput(drinks.id(), "ITCAT Trà đá", null, null, new BigDecimal("20000"), true));
+		MenuSetView withPudding = catalog
+				.createMenuSet(new MenuSetInput("ITCAT Set có chè", null, List.of(pudding.id(), tea.id()), true));
+		MenuSetView teaOnly = catalog.createMenuSet(new MenuSetInput("ITCAT Set trà", null, List.of(tea.id()), true));
+		flushAndClear();
+
+		catalog.updateCategory(desserts.id(), new CategoryInput("ITCAT tráng miệng", 5, false));
+		flushAndClear();
+
+		assertThat(catalog.menuSet(withPudding.id()).available()).isFalse();
+		assertThat(catalog.menuSet(teaOnly.id()).available()).isTrue();
+		assertThatThrownBy(() -> catalog.createDish(
+				new DishInput(desserts.id(), "ITCAT Chè khúc bạch", null, null, new BigDecimal("150000"), true)))
+				.isInstanceOf(InactiveDishCategoryException.class);
+		assertThatThrownBy(() -> catalog.updateMenuSet(teaOnly.id(),
+				new MenuSetInput("ITCAT Set trà", null, List.of(tea.id(), pudding.id()), true)))
+				.isInstanceOf(UnavailableDishInMenuSetException.class);
+
+		signInAs("ROLE_CUSTOMER");
+		assertThat(catalog.dishes("ITCAT ", null, null, DEFAULT_PAGE).items()).extracting(DishView::id)
+				.containsExactly(tea.id());
+		assertThatThrownBy(() -> catalog.dish(pudding.id())).isInstanceOf(DishNotFoundException.class);
+		assertThatThrownBy(() -> catalog.menuSet(withPudding.id())).isInstanceOf(MenuSetNotFoundException.class);
 	}
 
 

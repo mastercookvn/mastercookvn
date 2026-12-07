@@ -79,6 +79,14 @@ class RecipePricingTest {
 
 
 	@Test
+	void roundsDisplayedCostToWholeDong() {
+		assertThat(RecipePricing.toWholeDong(new BigDecimal("1500.5"))).isEqualByComparingTo("1501");
+		assertThat(RecipePricing.toWholeDong(new BigDecimal("1500.49"))).isEqualByComparingTo("1500");
+		assertThat(RecipePricing.toWholeDong(null)).isNull();
+	}
+
+
+	@Test
 	void rejectsInvalidParameters() {
 		assertThatThrownBy(() -> new PricingParameters(BigDecimal.ZERO, new BigDecimal("500")))
 				.isInstanceOf(IllegalArgumentException.class);

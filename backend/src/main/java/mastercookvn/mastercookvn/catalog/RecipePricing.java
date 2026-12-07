@@ -28,4 +28,9 @@ final class RecipePricing {
 				.divide(costPerRoundingUnit, 0, RoundingMode.HALF_UP)
 				.multiply(roundingUnit);
 	}
+
+
+	static BigDecimal toWholeDong(BigDecimal amount) {
+		return amount == null ? null : amount.setScale(0, RoundingMode.HALF_UP);
+	}
 }

@@ -31,6 +31,10 @@ DB-free `api-review` context still starts; calling a catalog endpoint there fail
 Suggested prices use `PricingSettings`, which temporarily reads `app.business-defaults.target-food-cost` and
 `app.business-defaults.money-rounding-unit` (TS26) until `business_settings` has a seeded row.
 Image URLs stay null until attachment storage is implemented.
+Catalog writes that replace child rows or depend on another row's status lock in a fixed order: dish
+categories, then dishes, then menu sets (`findByIdForUpdate` / `...ForShare` repository methods). Recipe and
+menu-set replacements therefore run one at a time per dish or set, and stopping a dish or category switches off
+the menu sets that contain it in the same transaction.
 
 Controllers and advice are enabled by either `api-review` or `api`. Both bind to localhost by default.
 `api-review` remains a DB-free, permissive contract surface. `api` uses the normal datasource and enables

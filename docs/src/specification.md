@@ -70,7 +70,7 @@ Giá và định lượng theo bàn ăn chuẩn 10 suất; hệ thống không n
 
 ### BR04 — Pricing and price snapshots
 
-- Giá gợi ý món/bàn ăn chuẩn = Σ(định lượng × giá nguyên liệu hiện hành) / food cost mục tiêu. Quản lý chấp nhận hoặc nhập giá khác, không tự đổi giá bán.
+- Giá gợi ý món/bàn ăn chuẩn = Σ(định lượng × giá nguyên liệu hiện hành) / food cost mục tiêu, làm tròn theo TS26 (chỉ làm tròn kết quả cuối). Quản lý chấp nhận hoặc nhập giá khác, không tự đổi giá bán. Làm tròn tổng bữa vẫn áp dụng riêng như dưới đây.
 - Set là tổng giá bán món trong set, không cộng lợi nhuận lần nữa. Thực đơn tự chọn phải có ít nhất một món đang phục vụ; dưới ngưỡng khuyến nghị hiện hành (mặc định 6 món) thì cảnh báo nhưng vẫn được tạm tính và gửi đơn để tư vấn xem xét.
 - Tiền món bữa = tổng giá món chuẩn × số bàn ăn. Cộng dịch vụ (đơn giá × lượng), phí vận chuyển theo khảo sát, phụ thu thỏa thuận, rồi thuế theo tham số; không cộng phí vận chuyển hai lần. Phụ thu lễ dùng danh sách ngày cố định âm/dương, không có UC quản lý ngày lễ riêng.
 - Tạm tính chưa phải cam kết. Phát hành hợp đồng lưu bản chốt tên, lượng, đơn giá, thuế, phụ thu, điều khoản và giá bồi thường; sửa danh mục không đổi hợp đồng cũ.
@@ -78,7 +78,7 @@ Giá và định lượng theo bàn ăn chuẩn 10 suất; hệ thống không n
 
 ### BR05 — Monthly ingredient price proposals
 
-Đầu tháng tạo một đợt cho nguyên liệu có phiếu nhập trong 30 ngày trước mốc đầu tháng. Chia ba khoảng 10 ngày từ cũ đến mới, trọng số 1,5; 1,5; 2. Giá đề xuất = Σ(lượng nhập × đơn giá × trọng số) / Σ(lượng nhập × trọng số). Dùng cùng đơn vị chuẩn mỗi nguyên liệu; không có nhập thì giữ giá, không đề xuất 0.
+Đầu tháng tạo một đợt cho nguyên liệu có phiếu nhập trong 30 ngày trước mốc đầu tháng. Chia ba khoảng 10 ngày từ cũ đến mới, trọng số 1,5; 1,5; 2. Giá đề xuất = Σ(lượng nhập × đơn giá × trọng số) / Σ(lượng nhập × trọng số), làm tròn theo TS26 (chỉ làm tròn kết quả cuối). Giá nguyên liệu và đơn giá nhập là VNĐ nguyên. Dùng cùng đơn vị chuẩn mỗi nguyên liệu, không đổi đơn vị chuẩn sau khi tạo; không có nhập thì giữ giá, không đề xuất 0.
 
 Cron và kiểm tra bù trên server dùng chung thao tác: tháng hiện tại chưa có đợt thì tạo theo cùng mốc đầu tháng, kể cả chạy muộn. Khóa duy nhất theo tháng, tạo đợt và chi tiết nguyên tử. Lưu giá cũ/đề xuất/được chọn, người và thời điểm xử lý. Quản lý chấp nhận, chỉnh hoặc bỏ qua từng dòng. Giá nguyên liệu đổi thì liệt kê món bị ảnh hưởng và giá món gợi ý; quản lý quyết định giá bán.
 

@@ -7,6 +7,7 @@ import static java.util.stream.Collectors.toMap;
 import static mastercookvn.mastercookvn.catalog.CatalogDtos.*;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -114,18 +115,24 @@ public class CatalogService {
 
 	@Transactional
 	public CategoryView updateCategory(UUID categoryId, CategoryInput request) {
-		DishCategory category = dishCategoryRepository.findById(categoryId)
+		DishCategory category = dishCategoryRepository.findByIdForUpdate(categoryId)
 				.orElseThrow(DishCategoryNotFoundException::new);
 		applyCategory(category, request);
-		return toCategoryView(dishCategoryRepository.save(category));
+		DishCategory saved = dishCategoryRepository.save(category);
+		if (!saved.isActive()) {
+			menuSetRepository.deactivateContainingCategory(categoryId);
+		}
+		return toCategoryView(saved);
 	}
 
 
 	@Transactional(readOnly = true)
 	public PageResponse<DishView> dishes(String q, UUID categoryId, Boolean available, PageQuery page) {
 		Pageable pageable = PageQueries.toPageable(page, NAME_ASC, DISH_SORT_FIELDS);
-		Page<Dish> dishes = dishRepository.search(SearchPatterns.contains(q), categoryId, visibleState(available),
-				pageable);
+		Boolean visibleAvailable = visibleState(available);
+		Boolean categoryActive = viewerIsManager() ? null : Boolean.TRUE;
+		Page<Dish> dishes = dishRepository.search(SearchPatterns.contains(q), categoryId, visibleAvailable,
+				categoryActive, pageable);
 		return PageQueries.toResponse(dishes, dish -> toDishView(dish, null));
 	}
 
@@ -133,7 +140,7 @@ public class CatalogService {
 	@Transactional(readOnly = true)
 	public DishView dish(UUID dishId) {
 		Dish dish = dishRepository.findById(dishId)
-				.filter(found -> found.isAvailable() || viewerIsManager())
+				.filter(found -> isServing(found) || viewerIsManager())
 				.orElseThrow(DishNotFoundException::new);
 		return toDishView(dish, null);
 	}
@@ -141,23 +148,35 @@ public class CatalogService {
 
 	@Transactional
 	public DishView createDish(DishInput request) {
+		DishCategory category = dishCategoryRepository.findByIdForShare(request.categoryId())
+				.orElseThrow(DishCategoryNotFoundException::new);
+		if (!category.isActive()) {
+			throw new InactiveDishCategoryException();
+		}
 		Dish dish = new Dish();
-		applyDish(dish, request);
+		applyDish(dish, category, request);
 		return toDishView(dishRepository.save(dish), null);
 	}
 
 
 	@Transactional
 	public DishView updateDish(UUID dishId, DishInput request) {
-		Dish dish = dishRepository.findById(dishId).orElseThrow(DishNotFoundException::new);
-		applyDish(dish, request);
+		DishCategory category = dishCategoryRepository.findByIdForShare(request.categoryId())
+				.orElseThrow(DishCategoryNotFoundException::new);
+		Dish dish = dishRepository.findByIdForUpdate(dishId).orElseThrow(DishNotFoundException::new);
+		if (!category.isActive() && !category.getId().equals(dish.getCategory().getId())) {
+			throw new InactiveDishCategoryException();
+		}
+		applyDish(dish, category, request);
 		Dish saved = dishRepository.save(dish);
-		List<MenuSetReference> affectedMenuSets = saved.isAvailable()
-				? null
-				: menuSetDishRepository.findWithMenuSetByDishId(dishId).stream()
-						.map(MenuSetDish::getMenuSet)
-						.map(menuSet -> new MenuSetReference(menuSet.getId(), menuSet.getName(), menuSet.isAvailable()))
-						.toList();
+		if (saved.isAvailable()) {
+			return toDishView(saved, null);
+		}
+		menuSetRepository.deactivateContainingDish(dishId);
+		List<MenuSetReference> affectedMenuSets = menuSetDishRepository.findWithMenuSetByDishId(dishId).stream()
+				.map(MenuSetDish::getMenuSet)
+				.map(menuSet -> new MenuSetReference(menuSet.getId(), menuSet.getName(), menuSet.isAvailable()))
+				.toList();
 		return toDishView(saved, affectedMenuSets);
 	}
 
@@ -185,7 +204,8 @@ public class CatalogService {
 
 	@Transactional
 	public MenuSetView createMenuSet(MenuSetInput request) {
-		List<Dish> dishes = menuSetDishes(request, Set.of());
+		List<Dish> dishes = lockMenuSetDishes(request.dishIds());
+		validateMenuSetDishes(dishes, Set.of(), request.available());
 		MenuSet menuSet = new MenuSet();
 		applyMenuSet(menuSet, request);
 		MenuSet saved = menuSetRepository.save(menuSet);
@@ -196,8 +216,10 @@ public class CatalogService {
 
 	@Transactional
 	public MenuSetView updateMenuSet(UUID menuSetId, MenuSetInput request) {
-		MenuSet menuSet = menuSetRepository.findById(menuSetId).orElseThrow(MenuSetNotFoundException::new);
-		List<Dish> dishes = menuSetDishes(request, Set.copyOf(menuSetDishRepository.findDishIdsByMenuSetId(menuSetId)));
+		List<Dish> dishes = lockMenuSetDishes(request.dishIds());
+		MenuSet menuSet = menuSetRepository.findByIdForUpdate(menuSetId).orElseThrow(MenuSetNotFoundException::new);
+		validateMenuSetDishes(dishes, Set.copyOf(menuSetDishRepository.findDishIdsByMenuSetId(menuSetId)),
+				request.available());
 		applyMenuSet(menuSet, request);
 		MenuSet saved = menuSetRepository.save(menuSet);
 		menuSetDishRepository.deleteByMenuSetId(menuSetId);
@@ -226,6 +248,9 @@ public class CatalogService {
 	public IngredientView updateIngredient(UUID ingredientId, IngredientInput request) {
 		Ingredient ingredient = ingredientRepository.findById(ingredientId)
 				.orElseThrow(IngredientNotFoundException::new);
+		if (!ingredient.getStandardUnit().equals(request.standardUnit().strip())) {
+			throw new IngredientUnitChangeNotAllowedException();
+		}
 		applyIngredient(ingredient, request);
 		return toIngredientView(ingredientRepository.save(ingredient));
 	}
@@ -256,7 +281,7 @@ public class CatalogService {
 
 	@Transactional
 	public RecipeView updateRecipe(UUID dishId, RecipeInput request) {
-		Dish dish = dishRepository.findById(dishId).orElseThrow(DishNotFoundException::new);
+		Dish dish = dishRepository.findByIdForUpdate(dishId).orElseThrow(DishNotFoundException::new);
 		Map<UUID, Ingredient> ingredients = recipeIngredients(request,
 				Set.copyOf(recipeLineRepository.findIngredientIdsByDishId(dishId)));
 		recipeLineRepository.deleteByDishId(dishId);
@@ -313,9 +338,8 @@ public class CatalogService {
 	}
 
 
-	private void applyDish(Dish dish, DishInput request) {
-		dish.setCategory(dishCategoryRepository.findById(request.categoryId())
-				.orElseThrow(DishCategoryNotFoundException::new));
+	private void applyDish(Dish dish, DishCategory category, DishInput request) {
+		dish.setCategory(category);
 		dish.setName(request.name().strip());
 		dish.setDescription(blankToNull(request.description()));
 		dish.setImage(request.imageId() == null
@@ -326,29 +350,40 @@ public class CatalogService {
 	}
 
 
-	private List<Dish> menuSetDishes(MenuSetInput request, Set<UUID> currentDishIds) {
-		List<UUID> dishIds = request.dishIds();
+	private List<Dish> lockMenuSetDishes(List<UUID> dishIds) {
 		if (new HashSet<>(dishIds).size() != dishIds.size()) {
 			throw new DuplicateMenuSetDishException();
 		}
-		Map<UUID, Dish> found = dishRepository.findByIdIn(dishIds).stream()
+		List<UUID> categoryIds = dishRepository.findCategoryIdsByIdIn(dishIds);
+		if (!categoryIds.isEmpty()) {
+			dishCategoryRepository.findForShareByIdIn(categoryIds);
+		}
+		Map<UUID, Dish> found = dishRepository.findWithCategoryForShareByIdIn(dishIds).stream()
 				.collect(toMap(Dish::getId, Function.identity()));
-		List<Dish> dishes = dishIds.stream().map(dishId -> {
+		return dishIds.stream().map(dishId -> {
 			Dish dish = found.get(dishId);
 			if (dish == null) {
 				throw new DishNotFoundException();
 			}
 			return dish;
 		}).toList();
+	}
+
+
+	private static void validateMenuSetDishes(List<Dish> dishes, Set<UUID> currentDishIds, boolean available) {
 		for (Dish dish : dishes) {
-			if (!dish.isAvailable() && !currentDishIds.contains(dish.getId())) {
+			if (!isServing(dish) && !currentDishIds.contains(dish.getId())) {
 				throw new UnavailableDishInMenuSetException();
 			}
-			if (!dish.isAvailable() && request.available()) {
+			if (!isServing(dish) && available) {
 				throw new MenuSetHasUnavailableDishException();
 			}
 		}
-		return dishes;
+	}
+
+
+	private static boolean isServing(Dish dish) {
+		return dish.isAvailable() && dish.getCategory().isActive();
 	}
 
 
@@ -465,16 +500,21 @@ public class CatalogService {
 
 
 	private static RecipeView toRecipeView(Dish dish, List<RecipeLine> lines, PricingParameters parameters) {
-		List<RecipeLineView> lineViews = lines.stream().map(line -> {
+		List<BigDecimal> lineCosts = lines.stream()
+				.map(line -> line.getStandardQuantity().multiply(line.getIngredient().getCurrentPrice()))
+				.toList();
+		List<RecipeLineView> lineViews = new ArrayList<>();
+		for (int index = 0; index < lines.size(); index++) {
+			RecipeLine line = lines.get(index);
 			Ingredient ingredient = line.getIngredient();
-			return new RecipeLineView(ingredient.getId(), ingredient.getName(), ingredient.getStandardUnit(),
+			lineViews.add(new RecipeLineView(ingredient.getId(), ingredient.getName(), ingredient.getStandardUnit(),
 					line.getStandardQuantity(), ingredient.getCurrentPrice(),
-					line.getStandardQuantity().multiply(ingredient.getCurrentPrice()));
-		}).toList();
-		BigDecimal estimatedCost = RecipePricing.estimatedCost(
-				lineViews.stream().map(RecipeLineView::estimatedCost).toList());
-		return new RecipeView(dish.getId(), lineViews, estimatedCost, parameters.targetFoodCost(),
-				RecipePricing.suggestedPrice(estimatedCost, parameters), dish.getStandardPrice());
+					RecipePricing.toWholeDong(lineCosts.get(index))));
+		}
+		BigDecimal estimatedCost = RecipePricing.estimatedCost(lineCosts);
+		return new RecipeView(dish.getId(), lineViews, RecipePricing.toWholeDong(estimatedCost),
+				parameters.targetFoodCost(), RecipePricing.suggestedPrice(estimatedCost, parameters),
+				dish.getStandardPrice());
 	}
 
 

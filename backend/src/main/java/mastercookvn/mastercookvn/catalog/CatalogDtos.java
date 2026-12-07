@@ -23,7 +23,7 @@ public final class CatalogDtos {
 	public record DishView(UUID id, UUID categoryId, String name, String description, UUID imageId,
 			@Schema(description = "Not generated until attachment storage is implemented; currently null.") String imageUrl,
 			BigDecimal standardPrice, boolean available,
-			@Schema(description = "Only returned by PUT /dishes/{dishId} when the dish is unavailable after the update: menu sets that still contain the dish (UC-DM-01 2b).") @JsonInclude(JsonInclude.Include.NON_NULL) List<MenuSetReference> affectedMenuSets) {
+			@Schema(description = "Only returned by PUT /dishes/{dishId} when the dish is unavailable after the update: menu sets containing the dish, which the same request switches off.") @JsonInclude(JsonInclude.Include.NON_NULL) List<MenuSetReference> affectedMenuSets) {
 	}
 	public record MenuSetReference(UUID id, String name, boolean available) {
 	}
@@ -34,13 +34,15 @@ public final class CatalogDtos {
 			BigDecimal standardPrice) {
 	}
 	public record IngredientInput(@NotBlank String name, @NotBlank String standardUnit,
-			@NotNull @PositiveOrZero BigDecimal currentPrice, @NotNull Boolean active) {
+			@Schema(description = "Whole VND per standard unit.") @NotNull @PositiveOrZero @Digits(integer = 15, fraction = 0) BigDecimal currentPrice,
+			@NotNull Boolean active) {
 	}
 	public record IngredientView(UUID id, String name, String standardUnit, BigDecimal currentPrice, boolean active) {
 	}
 	public record RecipeInput(@NotEmpty List<@NotNull @Valid RecipeLineInput> lines) {
 	}
-	public record RecipeLineInput(@NotNull UUID ingredientId, @NotNull @Positive BigDecimal standardQuantity) {
+	public record RecipeLineInput(@NotNull UUID ingredientId,
+			@NotNull @Positive @Digits(integer = 18, fraction = 6) BigDecimal standardQuantity) {
 	}
 	public record RecipeLineView(UUID ingredientId, String ingredientName, String standardUnit,
 			BigDecimal standardQuantity, BigDecimal currentUnitPrice, BigDecimal estimatedCost) {
