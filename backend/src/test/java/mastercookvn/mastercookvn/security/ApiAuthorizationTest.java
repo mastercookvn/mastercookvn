@@ -6,6 +6,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.web.servlet.MockMvc;
 import mastercookvn.mastercookvn.api.ApiExceptionHandler;
 import mastercookvn.mastercookvn.api.CorsConfiguration;
@@ -21,11 +22,17 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest({SettingsController.class, BookingController.class, CatalogController.class, CsrfController.class})
+@WebMvcTest({SettingsController.class, BookingController.class, CatalogController.class})
 @Import({ApiSecurityConfiguration.class, CorsConfiguration.class, ApiExceptionHandler.class, SettingsService.class,
 		BookingService.class})
 @ActiveProfiles("api")
 class ApiAuthorizationTest {
+	@MockitoBean
+	private JwtDecoder decoder;
+
+	@MockitoBean
+	private CurrentAccountJwtConverter converter;
+
 	@Autowired
 	private MockMvc mvc;
 
@@ -84,24 +91,8 @@ class ApiAuthorizationTest {
 
 
 	@Test
-	void unsafeRequestRequiresCsrfEvenForManager() throws Exception {
+	void authorizedBearerStyleMutationDoesNotRequireCsrf() throws Exception {
 		mvc.perform(post("/api/v1/dish-categories").with(user("manager").roles("BRANCH_MANAGER"))
-				.contentType("application/json").content("{\"name\":\"Món chính\",\"active\":true,\"sortOrder\":0}"))
-				.andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("FORBIDDEN"));
-	}
-
-
-	@Test
-	void csrfDoesNotGrantRolePermission() throws Exception {
-		mvc.perform(post("/api/v1/dish-categories").with(user("customer").roles("CUSTOMER")).with(csrf())
-				.contentType("application/json").content("{\"name\":\"Món chính\",\"active\":true,\"sortOrder\":0}"))
-				.andExpect(status().isForbidden());
-	}
-
-
-	@Test
-	void authorizedMutationWithCsrfReachesService() throws Exception {
-		mvc.perform(post("/api/v1/dish-categories").with(user("manager").roles("BRANCH_MANAGER")).with(csrf())
 				.contentType("application/json").content("{\"name\":\"Món chính\",\"active\":true,\"sortOrder\":0}"))
 				.andExpect(status().isCreated());
 		verify(catalogService).createCategory(any());
@@ -109,26 +100,19 @@ class ApiAuthorizationTest {
 
 
 	@Test
-	void csrfTokenCanBeFetchedAndUsedInSameSession() throws Exception {
-		var result = mvc.perform(get("/api/v1/auth/csrf")).andExpect(status().isOk())
-				.andExpect(jsonPath("$.headerName").value("X-CSRF-TOKEN")).andExpect(jsonPath("$.token").isNotEmpty())
-				.andReturn();
-		var json = new tools.jackson.databind.json.JsonMapper().readTree(result.getResponse().getContentAsString());
-		mvc.perform(post("/api/v1/dish-categories")
-				.session((org.springframework.mock.web.MockHttpSession) result.getRequest().getSession(false))
-				.with(user("manager").roles("BRANCH_MANAGER"))
-				.header(json.get("headerName").asString(), json.get("token").asString()).contentType("application/json")
-				.content("{\"name\":\"Món chính\",\"active\":true,\"sortOrder\":0}"))
-				.andExpect(status().isCreated());
+	void customerCannotCreateCategory() throws Exception {
+		mvc.perform(post("/api/v1/dish-categories").with(user("customer").roles("CUSTOMER"))
+				.contentType("application/json").content("{\"name\":\"Món chính\",\"active\":true,\"sortOrder\":0}"))
+				.andExpect(status().isForbidden());
 	}
 
 
 	@Test
-	void credentialedPreflightDoesNotRequireAuthentication() throws Exception {
+	void bearerPreflightDoesNotRequireAuthenticationOrCookies() throws Exception {
 		mvc.perform(options("/api/v1/business-settings").header("Origin", "http://localhost:3000")
 				.header("Access-Control-Request-Method", "PUT")
-				.header("Access-Control-Request-Headers", "X-CSRF-TOKEN,Content-Type")).andExpect(status().isOk())
-				.andExpect(header().string("Access-Control-Allow-Credentials", "true"))
+				.header("Access-Control-Request-Headers", "Authorization,Content-Type")).andExpect(status().isOk())
+				.andExpect(header().doesNotExist("Access-Control-Allow-Credentials"))
 				.andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:3000"));
 	}
 

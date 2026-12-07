@@ -1,0 +1,172 @@
+package mastercookvn.mastercookvn.security;
+
+import java.util.Set;
+import java.util.UUID;
+import mastercookvn.mastercookvn.accounts.AccountDtos.*;
+import mastercookvn.mastercookvn.accounts.AccountLoginService;
+import mastercookvn.mastercookvn.accounts.InvalidCredentialsException;
+import mastercookvn.mastercookvn.accounts.LoginController;
+import mastercookvn.mastercookvn.accounts.TokenLifecycleService;
+import mastercookvn.mastercookvn.api.ApiExceptionHandler;
+import mastercookvn.mastercookvn.api.ApiTypes.Role;
+import mastercookvn.mastercookvn.api.CorsConfiguration;
+import mastercookvn.mastercookvn.settings.SettingsController;
+import mastercookvn.mastercookvn.settings.SettingsService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.json.JsonMapper;
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.hamcrest.Matchers.*;
+
+@WebMvcTest(value = {LoginController.class,
+		SettingsController.class}, properties = "app.jwt.secret=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
+@Import({ApiSecurityConfiguration.class, LoginConfiguration.class, JwtConfiguration.class, JwtAccessTokens.class,
+		CurrentAccountJwtConverter.class, CorsConfiguration.class, ApiExceptionHandler.class, SettingsService.class})
+@ActiveProfiles("api")
+class LoginFlowTest {
+	private static final String CREDENTIALS = """
+			{"phone":"0901234567","password":"correct"}
+			""";
+
+	@Autowired
+	private MockMvc mvc;
+
+	@Autowired
+	private JsonMapper mapper;
+
+	@Autowired
+	private JwtAccessTokens jwt;
+
+	@MockitoBean
+	private AccountLoginService login;
+
+	@MockitoBean
+	private TokenLifecycleService lifecycle;
+
+	@Test
+	void loginReturnsTokensWithoutCookiesOrSessionAndBearerReachesProtectedEndpoint() throws Exception {
+		var account = account(Role.BRANCH_MANAGER);
+		String access = jwt.issue(account.id(), UUID.randomUUID());
+		when(login.authenticate(any())).thenReturn(account);
+		when(lifecycle.issue(account.id()))
+				.thenReturn(new LoginTokens(access, TokenType.Bearer, 900, "refresh", account));
+		when(lifecycle.authenticate(eq(account.id()), any())).thenReturn(account);
+		var result = mvc.perform(post("/api/v1/auth/session").contentType("application/json").content(CREDENTIALS))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.accessToken").value(access))
+				.andExpect(jsonPath("$.refreshToken").value("refresh")).andExpect(jsonPath("$.expiresIn").value(900))
+				.andExpect(jsonPath("$.account.roles[0]").value("BRANCH_MANAGER"))
+				.andExpect(jsonPath("$.account.passwordHash").doesNotExist())
+				.andExpect(header().string("Cache-Control", containsString("no-store")))
+				.andExpect(header().doesNotExist("Set-Cookie")).andReturn();
+		assertThat(result.getRequest().getSession(false)).isNull();
+		mvc.perform(get("/api/v1/business-settings").header("Authorization", "Bearer " + access))
+				.andExpect(status().isNotImplemented());
+		mvc.perform(get("/api/v1/business-settings")).andExpect(status().isUnauthorized());
+	}
+
+
+	@Test
+	void currentRolesAndStatusAreCheckedOnEveryBearerRequest() throws Exception {
+		var manager = account(Role.BRANCH_MANAGER);
+		String access = jwt.issue(manager.id(), UUID.randomUUID());
+		when(lifecycle.authenticate(eq(manager.id()), any())).thenReturn(manager);
+		mvc.perform(get("/api/v1/business-settings").header("Authorization", "Bearer " + access))
+				.andExpect(status().isNotImplemented());
+		when(lifecycle.authenticate(eq(manager.id()), any())).thenReturn(
+				new AccountView(manager.id(), "Khách", manager.phone(), Set.of(Role.CUSTOMER), false, null, null));
+		mvc.perform(get("/api/v1/business-settings").header("Authorization", "Bearer " + access))
+				.andExpect(status().isForbidden());
+		when(lifecycle.authenticate(eq(manager.id()), any())).thenThrow(new BadCredentialsException("secret"));
+		mvc.perform(get("/api/v1/business-settings").header("Authorization", "Bearer " + access))
+				.andExpect(status().isUnauthorized()).andExpect(content().string(not(containsString("secret"))));
+	}
+
+
+	@Test
+	void invalidBearerIsRejectedBeforeAccountLookup() throws Exception {
+		mvc.perform(get("/api/v1/business-settings").header("Authorization", "Bearer invalid"))
+				.andExpect(status().isUnauthorized()).andExpect(header().string("WWW-Authenticate", "Bearer"))
+				.andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+		verifyNoInteractions(lifecycle);
+	}
+
+
+	@Test
+	void sessionCookieAndUrlTokenCannotAuthenticate() throws Exception {
+		mvc.perform(get("/api/v1/business-settings").cookie(new jakarta.servlet.http.Cookie("JSESSIONID", "old")))
+				.andExpect(status().isUnauthorized());
+		var oldSession = new org.springframework.mock.web.MockHttpSession();
+		var oldAuthentication = org.springframework.security.authentication.UsernamePasswordAuthenticationToken
+				.authenticated(new AccountPrincipal(UUID.randomUUID()), null, java.util.List.of(
+						new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_BRANCH_MANAGER")));
+		oldSession.setAttribute("SPRING_SECURITY_CONTEXT",
+				new org.springframework.security.core.context.SecurityContextImpl(oldAuthentication));
+		mvc.perform(get("/api/v1/business-settings").session(oldSession)).andExpect(status().isUnauthorized());
+		mvc.perform(
+				get("/api/v1/business-settings").param("access_token", jwt.issue(UUID.randomUUID(), UUID.randomUUID())))
+				.andExpect(status().isUnauthorized());
+		verifyNoInteractions(lifecycle);
+	}
+
+
+	@Test
+	void databaseFailureIsSafeServerErrorNotInvalidCredentials() throws Exception {
+		String access = jwt.issue(UUID.randomUUID(), UUID.randomUUID());
+		when(lifecycle.authenticate(any(), any())).thenThrow(new IllegalStateException("secret database"));
+		mvc.perform(get("/api/v1/business-settings").header("Authorization", "Bearer " + access))
+				.andExpect(status().isInternalServerError()).andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
+				.andExpect(jsonPath("$.errorId").isNotEmpty())
+				.andExpect(content().string(not(containsString("secret database"))));
+	}
+
+
+	@Test
+	void failedLoginDoesNotIssueTokens() throws Exception {
+		when(login.authenticate(any())).thenThrow(new InvalidCredentialsException());
+		mvc.perform(post("/api/v1/auth/session").contentType("application/json").content(CREDENTIALS))
+				.andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"))
+				.andExpect(header().doesNotExist("Set-Cookie"));
+		verifyNoInteractions(lifecycle);
+	}
+
+
+	@Test
+	void malformedCredentialsFailBeforeService() throws Exception {
+		mvc.perform(post("/api/v1/auth/session").contentType("application/json").content("{\"phone\":\"0901234567\"}"))
+				.andExpect(status().isBadRequest());
+		verifyNoInteractions(login, lifecycle);
+	}
+
+
+	@Test
+	void refreshAndLogoutUseExplicitJsonWithoutAccessToken() throws Exception {
+		var account = account(Role.CUSTOMER);
+		var response = new LoginTokens("new-access", TokenType.Bearer, 900, "new-refresh", account);
+		when(lifecycle.refresh(new RefreshCredentials("old-refresh"))).thenReturn(response);
+		mvc.perform(post("/api/v1/auth/refresh").contentType("application/json").content("""
+				{"refreshToken":"old-refresh"}
+				""")).andExpect(status().isOk()).andExpect(jsonPath("$.refreshToken").value("new-refresh"))
+				.andExpect(header().string("Cache-Control", containsString("no-store")));
+		mvc.perform(delete("/api/v1/auth/session").contentType("application/json").content("""
+				{"refreshToken":"new-refresh"}
+				""")).andExpect(status().isNoContent()).andExpect(header().doesNotExist("Set-Cookie"));
+		verify(lifecycle).revoke(new RefreshCredentials("new-refresh"));
+		mvc.perform(post("/api/v1/auth/refresh").contentType("application/json").content("{}"))
+				.andExpect(status().isBadRequest());
+	}
+
+
+	private AccountView account(Role role) {
+		return new AccountView(UUID.randomUUID(), "Thử nghiệm", "0901234567", Set.of(role), false, null, null);
+	}
+}

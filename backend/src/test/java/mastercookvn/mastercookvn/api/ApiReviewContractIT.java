@@ -60,6 +60,23 @@ class ApiReviewContractIT {
 
 
 	@Test
+	void authContractUsesBearerAndJsonRefreshRatherThanCookies() throws Exception {
+		var schemes = api.path("components").path("securitySchemes");
+		assertThat(schemes.path("bearerAuth").path("scheme").asString()).isEqualTo("bearer");
+		assertThat(schemes.has("sessionCookie")).isFalse();
+		assertThat(api.path("paths").has("/api/v1/auth/csrf")).isFalse();
+		assertThat(api.path("components").path("schemas").path("LoginTokens").path("properties").propertyNames())
+				.contains("accessToken", "refreshToken", "expiresIn", "account", "tokenType");
+		mvc.perform(post("/api/v1/auth/refresh").contentType("application/json").content("""
+				{"refreshToken":"review-only"}
+				""")).andExpect(status().isNotImplemented());
+		mvc.perform(delete("/api/v1/auth/session").contentType("application/json").content("""
+				{"refreshToken":"review-only"}
+				""")).andExpect(status().isNotImplemented());
+	}
+
+
+	@Test
 	void allOperationsHaveUniqueIdsRulesRolesAndNotImplementedResponse() {
 		Set<String> operationIds = new HashSet<>();
 		Set<String> useCases = new HashSet<>();

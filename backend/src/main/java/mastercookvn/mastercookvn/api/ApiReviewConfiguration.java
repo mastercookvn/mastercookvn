@@ -47,7 +47,8 @@ public class ApiReviewConfiguration {
 								Authentication, authorization, persistence, pricing, and resource checks are not implemented.
 								Permissions are the union of assigned roles; branch managers inherit all internal permissions.
 								Customers must be scoped to their own records when authorization is implemented.
-								Cookie sessions and CSRF protection are proposals, not implemented features. No OTP or email flow.
+								The api profile uses JWT bearer access tokens and rotating refresh tokens returned in JSON.
+								Review mode does not issue or validate tokens. No OTP or email flow.
 
 								IDs are UUIDs. Dates use ISO-8601; timestamps include an offset, such as +07:00.
 								Monthly periods use YYYY-MM in Asia/Ho_Chi_Minh.
@@ -58,10 +59,9 @@ public class ApiReviewConfiguration {
 								the same key with a different body returns 409. Key storage is not implemented.
 								Bean Validation currently checks request shape only; business settings and cross-field rules are checked later.
 								"""))
-				.components(new Components().addSecuritySchemes("sessionCookie",
-						new SecurityScheme().type(SecurityScheme.Type.APIKEY).in(SecurityScheme.In.COOKIE)
-								.name("JSESSIONID")
-								.description("Proposed login session. api-review does not authenticate requests.")));
+				.components(new Components().addSecuritySchemes("bearerAuth",
+						new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")
+								.description("JWT access token. api-review does not authenticate requests.")));
 	}
 
 
@@ -79,11 +79,10 @@ public class ApiReviewConfiguration {
 			List<String> roles = Arrays.stream(Role.values()).filter(effectiveRoles::contains).map(Enum::name).toList();
 			operation.addExtension("x-roles", roles);
 			operation.setDescription((operation.getDescription() == null ? "" : operation.getDescription() + "\n\n")
-					+ "**Planned access:** "
-					+ (roles.isEmpty() ? "No account session required" : String.join(", ", roles))
+					+ "**Planned access:** " + (roles.isEmpty() ? "No access token required" : String.join(", ", roles))
 					+ (access.owner() ? ". Customers may only access their own records." : "."));
 			if (!roles.isEmpty()) {
-				operation.setSecurity(List.of(new SecurityRequirement().addList("sessionCookie")));
+				operation.setSecurity(List.of(new SecurityRequirement().addList("bearerAuth")));
 			}
 			Map<String, String> errors = Map.of("400", "Invalid input, format, or business setting", "401",
 					"Authentication required (planned)", "403",

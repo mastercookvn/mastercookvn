@@ -1,6 +1,20 @@
 package mastercookvn.mastercookvn.accounts;
 
 import mastercookvn.mastercookvn.persistence.EntityRepository;
+import mastercookvn.mastercookvn.persistence.DomainTypes.RoleCode;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
 
 public interface AccountRepository extends EntityRepository<Account> {
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select a from Account a where a.phone = :phone")
+	Optional<Account> findForLogin(String phone);
+
+
+	@Query("select assignment.role.code from AccountRole assignment where assignment.account.id = :accountId")
+	Set<RoleCode> findRoleCodes(UUID accountId);
 }

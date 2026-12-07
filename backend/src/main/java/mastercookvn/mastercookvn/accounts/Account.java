@@ -15,6 +15,10 @@ import mastercookvn.mastercookvn.staffing.Staff;
 @Getter
 @Setter
 public class Account extends BaseEntity {
+	public static final String ACTIVE_STATUS = "ACTIVE";
+
+	public static final String LOCKED_STATUS = "LOCKED";
+
 	private String phone;
 
 	private String passwordHash;
@@ -22,6 +26,8 @@ public class Account extends BaseEntity {
 	private String displayName;
 
 	private String status;
+
+	private int failedLoginAttempts;
 
 	@OneToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "customer_id", unique = true)
