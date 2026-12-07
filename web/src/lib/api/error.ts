@@ -10,6 +10,8 @@ export const API_ERROR_CODE = {
   NotImplemented: "NOT_IMPLEMENTED",
   Unauthenticated: "UNAUTHENTICATED",
   Forbidden: "FORBIDDEN",
+  InvalidCredentials: "INVALID_CREDENTIALS",
+  InvalidRefreshToken: "INVALID_REFRESH_TOKEN",
   ApiUrlMissing: "API_URL_MISSING",
 } as const;
 
@@ -36,6 +38,14 @@ export class ApiError extends Error {
     this.violations = problem.errors ?? [];
     this.errorId = problem.errorId;
   }
+}
+
+export async function problemFrom(response: Response): Promise<ApiError> {
+  const isJson = /json/.test(response.headers.get("Content-Type") ?? "");
+  const problem: ApiProblem = isJson
+    ? ((await response.json()) as ApiProblem)
+    : { status: response.status, title: response.statusText };
+  return new ApiError(response.status, problem);
 }
 
 /** Vietnamese message for any error thrown by an API call. */

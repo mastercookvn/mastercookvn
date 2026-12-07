@@ -1,8 +1,11 @@
-import { ApiError, type ApiProblem } from "./error";
+import { problemFrom } from "./error";
 
 /**
- * Browser-side client for the Spring API. Requests go straight to Spring with
- * the session cookie; the base URL comes from /api/config at runtime.
+ * Browser-side client for the Spring API. Requests go straight to Spring as
+ * non-credentialed CORS: Spring authenticates with a Bearer header, never cookies,
+ * so no cookie or CSRF token is sent. The base URL comes from /api/config at runtime.
+ * The access token lives only in memory; /api/auth/token mints it from the
+ * httpOnly refresh cookie, so the refresh token never reaches browser JavaScript.
  */
 
 export const API_PREFIX = "/api/v1";
@@ -35,11 +38,22 @@ export type ApiRequest = {
   signal?: AbortSignal;
 };
 
-type CsrfToken = { token: string; headerName: string };
+/** Answer of POST /api/auth/token. */
+export type AccessTokenResponse = { accessToken: string; expiresIn: number };
+
+type AccessToken = { value: string; expiresAt: number };
 
 const CONFIG_ENDPOINT = "/api/config";
 
-const CSRF_PATH = "/auth/csrf";
+export const ACCESS_TOKEN_ENDPOINT = "/api/auth/token";
+
+/** Spring revokes the whole token family when a refresh token is replayed, so tabs refresh one at a time. */
+const REFRESH_LOCK = "mastercookvn:auth-refresh";
+
+/** Refresh slightly early so a request never leaves with a token about to expire. */
+const ACCESS_TOKEN_EXPIRY_MARGIN_MS = 30_000;
+
+const AUTHORIZATION_HEADER = "Authorization";
 
 const IDEMPOTENCY_HEADER = "Idempotency-Key";
 
@@ -59,14 +73,6 @@ export function buildApiUrl(
   return url.toString();
 }
 
-async function problemFrom(response: Response): Promise<ApiError> {
-  const isJson = /json/.test(response.headers.get("Content-Type") ?? "");
-  const problem: ApiProblem = isJson
-    ? ((await response.json()) as ApiProblem)
-    : { status: response.status, title: response.statusText };
-  return new ApiError(response.status, problem);
-}
-
 let baseUrlRequest: Promise<string> | null = null;
 
 function apiBaseUrl(): Promise<string> {
@@ -83,38 +89,71 @@ function apiBaseUrl(): Promise<string> {
   return baseUrlRequest;
 }
 
-let csrfRequest: Promise<CsrfToken | null> | null = null;
+let cachedAccessToken: AccessToken | null = null;
 
-function csrfToken(baseUrl: string): Promise<CsrfToken | null> {
-  csrfRequest ??= fetch(buildApiUrl(baseUrl, CSRF_PATH), {
-    credentials: "include",
-    cache: "no-store",
-  })
-    .then(async (response) => {
-      // The DB-free api-review profile has no CSRF protection and no token endpoint.
-      if (response.status === 404) return null;
-      if (!response.ok) throw await problemFrom(response);
-      return (await response.json()) as CsrfToken;
-    })
-    .catch((error: unknown) => {
-      csrfRequest = null;
-      throw error;
+let accessTokenRequest: Promise<AccessToken | null> | null = null;
+
+const withRefreshLock = <Result>(task: () => Promise<Result>) =>
+  typeof navigator !== "undefined" && navigator.locks
+    ? navigator.locks.request(REFRESH_LOCK, task)
+    : task();
+
+/** Null means nobody is signed in; it is not cached so a later sign-in is picked up. */
+function refreshAccessToken(): Promise<AccessToken | null> {
+  accessTokenRequest ??= withRefreshLock(async () => {
+    const response = await fetch(ACCESS_TOKEN_ENDPOINT, {
+      method: HTTP_METHOD.Post,
+      cache: "no-store",
     });
-  return csrfRequest;
+    if (response.status === 401) return null;
+    if (!response.ok) throw await problemFrom(response);
+    const body = (await response.json()) as AccessTokenResponse;
+    return {
+      value: body.accessToken,
+      expiresAt: Date.now() + body.expiresIn * 1000,
+    };
+  })
+    .then((token) => {
+      cachedAccessToken = token;
+      return token;
+    })
+    .finally(() => {
+      accessTokenRequest = null;
+    });
+  return accessTokenRequest;
 }
 
-async function send(baseUrl: string, request: ApiRequest): Promise<Response> {
+async function accessToken(): Promise<string | null> {
+  if (
+    cachedAccessToken &&
+    cachedAccessToken.expiresAt - ACCESS_TOKEN_EXPIRY_MARGIN_MS > Date.now()
+  ) {
+    return cachedAccessToken.value;
+  }
+  return (await refreshAccessToken())?.value ?? null;
+}
+
+/** Call after signing in or out so the next request does not reuse another account's token. */
+export function forgetAccessToken() {
+  cachedAccessToken = null;
+}
+
+/** Shared by the browser client and server-side calls (lib/api/server.ts). */
+export async function sendApiRequest(
+  baseUrl: string,
+  request: ApiRequest,
+  bearerToken: string | null = null
+): Promise<Response> {
   const headers = new Headers({ Accept: "application/json" });
+  if (bearerToken) {
+    headers.set(AUTHORIZATION_HEADER, `Bearer ${bearerToken}`);
+  }
   const isFormData = request.body instanceof FormData;
   if (request.body !== undefined && !isFormData) {
     headers.set("Content-Type", "application/json");
   }
   if (request.idempotencyKey) {
     headers.set(IDEMPOTENCY_HEADER, request.idempotencyKey);
-  }
-  if (request.method !== HTTP_METHOD.Get) {
-    const csrf = await csrfToken(baseUrl);
-    if (csrf) headers.set(csrf.headerName, csrf.token);
   }
 
   return fetch(buildApiUrl(baseUrl, request.path, request.query), {
@@ -126,25 +165,34 @@ async function send(baseUrl: string, request: ApiRequest): Promise<Response> {
         : isFormData
           ? (request.body as FormData)
           : JSON.stringify(request.body),
-    credentials: "include",
+    mode: "cors",
+    credentials: "omit",
     cache: "no-store",
     signal: request.signal,
   });
 }
 
-/** Calls Spring and returns the parsed body; throws ApiError on any non-2xx answer. */
-export async function apiRequest<Result>(request: ApiRequest): Promise<Result> {
-  const baseUrl = await apiBaseUrl();
-  let response = await send(baseUrl, request);
-
-  // Spring answers a stale CSRF token with the same 403 as a missing role, so
-  // a write gets one retry with a fresh token; a real 403 simply repeats.
-  if (response.status === 403 && request.method !== HTTP_METHOD.Get) {
-    csrfRequest = null;
-    response = await send(baseUrl, request);
-  }
-
+/** Parsed body of a Spring answer; throws ApiError on any non-2xx answer. */
+export async function readApiResponse<Result>(
+  response: Response
+): Promise<Result> {
   if (!response.ok) throw await problemFrom(response);
   if (response.status === 204) return undefined as Result;
   return (await response.json()) as Result;
+}
+
+/** Calls Spring as the signed-in account, or anonymously when nobody is signed in. */
+export async function apiRequest<Result>(request: ApiRequest): Promise<Result> {
+  const baseUrl = await apiBaseUrl();
+  const token = await accessToken();
+  let response = await sendApiRequest(baseUrl, request, token);
+
+  // The access token can be revoked or expire early (sign-out elsewhere, role change).
+  // A 401 means Spring did not run the command, so one retry with a fresh token is safe.
+  if (response.status === 401 && token) {
+    forgetAccessToken();
+    response = await sendApiRequest(baseUrl, request, await accessToken());
+  }
+
+  return readApiResponse<Result>(response);
 }

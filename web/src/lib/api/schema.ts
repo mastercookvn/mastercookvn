@@ -89,7 +89,7 @@ export interface paths {
      * Get a menu set
      * @description Only managers can retrieve unavailable menu sets.
      *
-     *     **Planned access:** No account session required.
+     *     **Planned access:** No access token required.
      */
     get: operations["menuSet"];
     /**
@@ -329,7 +329,7 @@ export interface paths {
      * Get a dish
      * @description Only managers can retrieve unavailable dishes through the catalog. Historical records use separate snapshots.
      *
-     *     **Planned access:** No account session required.
+     *     **Planned access:** No access token required.
      */
     get: operations["dish"];
     /**
@@ -545,7 +545,7 @@ export interface paths {
      * List services
      * @description Sort fields: name (default: ascending), unitPrice. Public requests only see active services; only managers may filter for inactive ones.
      *
-     *     **Planned access:** No account session required.
+     *     **Planned access:** No access token required.
      */
     get: operations["services"];
     put?: never;
@@ -617,7 +617,7 @@ export interface paths {
      * Receive a payment provider callback (DRAFT)
      * @description No provider has been selected. The payload and signature header are proposals, not an implemented integration. Requires raw-body signature, source, reference, and amount verification plus replay protection; does not use a customer session. Provider transaction IDs must be unique; duplicate notifications return 204 without double counting. Late payments are recorded with a refund obligation and do not restore expired holds.
      *
-     *     **Planned access:** No account session required.
+     *     **Planned access:** No access token required.
      */
     post: operations["notification"];
     delete?: never;
@@ -823,7 +823,7 @@ export interface paths {
      * List menu sets
      * @description Default sort: name,asc. The price is the sum of dish prices. Public requests only see available menu sets.
      *
-     *     **Planned access:** No account session required.
+     *     **Planned access:** No access token required.
      */
     get: operations["menuSets"];
     put?: never;
@@ -1111,7 +1111,7 @@ export interface paths {
      * Estimate a multi-meal booking
      * @description Does not save an order or reserve resources. Fewer dishes than recommended produces a warning only. Delivery fees remain provisional until the survey.
      *
-     *     **Planned access:** No account session required.
+     *     **Planned access:** No access token required.
      */
     post: operations["estimate"];
     delete?: never;
@@ -1259,7 +1259,7 @@ export interface paths {
      * Search dishes
      * @description Sort fields: name (default: ascending), standardPrice. Public requests only see available dishes; only managers may filter for unavailable ones.
      *
-     *     **Planned access:** No account session required.
+     *     **Planned access:** No access token required.
      */
     get: operations["dishes"];
     put?: never;
@@ -1285,7 +1285,7 @@ export interface paths {
      * List dish categories
      * @description Sort fields: sortOrder (default: ascending), name. Public requests only see active categories; only managers may filter for inactive ones.
      *
-     *     **Planned access:** No account session required.
+     *     **Planned access:** No access token required.
      */
     get: operations["categories"];
     put?: never;
@@ -1445,14 +1445,16 @@ export interface paths {
     put?: never;
     /**
      * Sign in
-     * @description Proposed session cookie: JSESSIONID (HttpOnly, Secure, SameSite=Lax). Returns all assigned roles. Invalid credentials produce a generic error; repeated failures trigger account locking.
+     * @description Contract review only: returns 501 without checking credentials or issuing tokens. The separate api profile implements JWT login.
      *
-     *     **Planned access:** No account session required.
+     *     **Planned access:** No access token required.
      */
     post: operations["signIn"];
     /**
      * Sign out
-     * @description **Planned access:** CUSTOMER, BRANCH_MANAGER, CONSULTANT, ACCOUNTANT, STOREKEEPER, HR_MANAGER.
+     * @description Revokes the supplied refresh token family. Review mode does not revoke tokens.
+     *
+     *     **Planned access:** No access token required.
      */
     delete: operations["signOut"];
     options?: never;
@@ -1471,11 +1473,33 @@ export interface paths {
     put?: never;
     /**
      * Register a customer
-     * @description Creates a cookie session and links any existing customer profile by phone number instead of creating a duplicate.
+     * @description Links any existing customer profile by phone number instead of creating a duplicate. Registration and token issuance for new accounts are not implemented.
      *
-     *     **Planned access:** No account session required.
+     *     **Planned access:** No access token required.
      */
     post: operations["register"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/auth/refresh": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Refresh access
+     * @description Returns a replacement token pair. Review mode does not issue tokens.
+     *
+     *     **Planned access:** No access token required.
+     */
+    post: operations["refresh"];
     delete?: never;
     options?: never;
     head?: never;
@@ -2257,7 +2281,7 @@ export interface paths {
      * Get the current booking policy
      * @description Only exposes settings customers need for estimates, bookings, and cancellations. Internal security and food cost settings are excluded.
      *
-     *     **Planned access:** No account session required.
+     *     **Planned access:** No access token required.
      */
     get: operations["policy"];
     put?: never;
@@ -3508,6 +3532,16 @@ export interface components {
       /** Format: password */
       password: string;
     };
+    LoginTokens: {
+      accessToken?: string;
+      /** @enum {string} */
+      tokenType?: "Bearer";
+      /** Format: int64 */
+      expiresIn?: number;
+      /** @description Opaque single-use refresh credential. Never log it or persist it in browser localStorage. */
+      refreshToken?: string;
+      account?: components["schemas"]["AccountView"];
+    };
     RegisterCustomer: {
       name: string;
       /**
@@ -3517,6 +3551,9 @@ export interface components {
       phone: string;
       /** Format: password */
       password: string;
+    };
+    RefreshCredentials: {
+      refreshToken: string;
     };
     AttachmentView: {
       /** Format: uuid */
@@ -11738,7 +11775,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "*/*": components["schemas"]["AccountView"];
+          "*/*": components["schemas"]["LoginTokens"];
         };
       };
       /** @description Invalid input, format, or business setting */
@@ -11795,7 +11832,11 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RefreshCredentials"];
+      };
+    };
     responses: {
       /** @description No Content */
       204: {
@@ -11806,24 +11847,6 @@ export interface operations {
       };
       /** @description Invalid input, format, or business setting */
       400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["ApiProblem"];
-        };
-      };
-      /** @description Authentication required (planned) */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["ApiProblem"];
-        };
-      };
-      /** @description Insufficient permissions or record ownership (planned) */
-      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -11889,6 +11912,75 @@ export interface operations {
         };
         content: {
           "*/*": components["schemas"]["AccountView"];
+        };
+      };
+      /** @description Invalid input, format, or business setting */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Record not found (planned) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description State, resource, or duplicate transaction conflict (planned) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Unexpected server failure; internal diagnostics are not exposed */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Business operation not implemented (actual response) */
+      501: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+    };
+  };
+  refresh: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RefreshCredentials"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["LoginTokens"];
         };
       };
       /** @description Invalid input, format, or business setting */

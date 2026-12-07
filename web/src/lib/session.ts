@@ -1,4 +1,5 @@
-import type { Role } from "@/constants/roles";
+import { ALL_ROLES, type Role } from "@/constants/roles";
+import type { components } from "@/lib/api/schema";
 
 export const SESSION_COOKIE = "session";
 
@@ -17,4 +18,19 @@ export function parseSession(raw: string | undefined): Session | null {
   } catch {
     return null;
   }
+}
+
+type AccountView = components["schemas"]["AccountView"];
+
+const isStaffRole = (role: string): role is Role =>
+  (ALL_ROLES as readonly string[]).includes(role);
+
+/** Staff roles win: an employee who also books as a customer works in the workspace. */
+export function sessionFromAccount(account: AccountView): Session {
+  const name = account.displayName ?? "";
+  const phone = account.phone ?? "";
+  const roles = (account.roles ?? []).filter(isStaffRole);
+  return roles.length > 0
+    ? { kind: "staff", name, phone, roles }
+    : { kind: "customer", name, phone };
 }

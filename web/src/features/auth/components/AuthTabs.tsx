@@ -1,11 +1,9 @@
 import { Suspense } from "react";
 
 import { Tabs } from "@/components/ui/Tabs";
-import { env } from "@/lib/env";
 
 import { LoginForm } from "./LoginForm";
 import { RegisterForm } from "./RegisterForm";
-import { DevAdminSignIn } from "./DevAdminSignIn";
 
 const ITEMS = [
   { value: "login", label: "Đăng nhập" },
@@ -19,16 +17,9 @@ export function AuthTabs() {
       panelClassName="tab-panel flex flex-col gap-[18px]"
       panels={{
         login: (
-          <>
-            <Suspense fallback={null}>
-              <LoginForm />
-            </Suspense>
-            {env.NEXT_PUBLIC_SHOW_SAMPLE_ACCOUNTS === "true" ? (
-              <Suspense fallback={null}>
-                <DevAdminSignIn />
-              </Suspense>
-            ) : null}
-          </>
+          <Suspense fallback={null}>
+            <LoginForm />
+          </Suspense>
         ),
         register: <RegisterForm />,
       }}

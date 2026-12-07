@@ -4,11 +4,17 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { ROUTES } from "@/constants/routes";
-import { env } from "@/lib/env";
+import { signIn, signOut } from "@/lib/api/accountTokens";
+import { apiErrorMessage, ApiError } from "@/lib/api/error";
+import { clearLogin, readRefreshToken, saveLogin } from "@/lib/auth";
 import { encodeFlash, FLASH_COOKIE, type FlashKey } from "@/lib/flash";
-import { encodeSession, SESSION_COOKIE, type Session } from "@/lib/session";
+import {
+  encodeSession,
+  sessionFromAccount,
+  SESSION_COOKIE,
+  type Session,
+} from "@/lib/session";
 
-import { DEV_ADMIN_ACCOUNT } from "./devAccount";
 import {
   firstFieldErrors,
   loginSchema,
@@ -17,8 +23,6 @@ import {
 } from "./schemas";
 
 export type AuthFormState = { error?: string; fieldErrors?: FieldErrors };
-
-const normalizePhone = (phone: string) => phone.replaceAll(" ", "");
 
 async function writeSession(session: Session) {
   const store = await cookies();
@@ -55,25 +59,7 @@ function landingPage(session: Session, next: string | null) {
   return next && !nextIsWorkspace ? next : ROUTES.account;
 }
 
-const DEMO_MODE = env.NEXT_PUBLIC_SHOW_SAMPLE_ACCOUNTS === "true";
-
-const CUSTOMER_PLACEHOLDER_NAME = "Khách hàng";
-
-function sessionForPhone(phone: string): Session {
-  const isDevAdmin =
-    DEMO_MODE &&
-    normalizePhone(phone) === normalizePhone(DEV_ADMIN_ACCOUNT.phone);
-  return isDevAdmin
-    ? {
-        kind: "staff",
-        name: DEV_ADMIN_ACCOUNT.name,
-        phone: DEV_ADMIN_ACCOUNT.phone,
-        roles: DEV_ADMIN_ACCOUNT.roles,
-      }
-    : { kind: "customer", name: CUSTOMER_PLACEHOLDER_NAME, phone };
-}
-
-// Placeholder for POST /auth/login: any password passes; the dev admin phone opens the workspace.
+/** UC-TK-02. Spring answers a wrong password and a locked account with the same INVALID_CREDENTIALS. */
 export async function login(
   _previous: AuthFormState,
   formData: FormData
@@ -86,18 +72,18 @@ export async function login(
     return { fieldErrors: firstFieldErrors(parsed.error) };
   }
 
-  const session = sessionForPhone(parsed.data.phone);
+  let session: Session;
+  try {
+    const tokens = await signIn(parsed.data);
+    await saveLogin(tokens);
+    session = sessionFromAccount(tokens.account ?? {});
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status >= 500) {
+      console.error("Sign-in failed", error);
+    }
+    return { error: apiErrorMessage(error) };
+  }
 
-  await writeSession(session);
-  await writeFlash("login", session.name);
-  redirect(landingPage(session, safeNext(formData.get("next"))));
-}
-
-export async function signInAsDevAdmin(formData: FormData) {
-  if (!DEMO_MODE) return;
-  const session = sessionForPhone(DEV_ADMIN_ACCOUNT.phone);
-
-  await writeSession(session);
   await writeFlash("login", session.name);
   redirect(landingPage(session, safeNext(formData.get("next"))));
 }
@@ -123,9 +109,17 @@ export async function register(
   redirect(ROUTES.account);
 }
 
+/** Revokes the token family in Spring, then forgets the login here even if Spring is unreachable. */
 export async function logout(redirectTo: string) {
-  const store = await cookies();
-  store.delete(SESSION_COOKIE);
+  const refreshToken = await readRefreshToken();
+  if (refreshToken) {
+    try {
+      await signOut(refreshToken);
+    } catch (error) {
+      console.error("Revoking the refresh token failed", error);
+    }
+  }
+  await clearLogin();
   await writeFlash("logout");
   redirect(redirectTo);
 }

@@ -16,19 +16,24 @@ const json = (
 
 type Call = { url: string; init: RequestInit | undefined };
 
+const SIGNED_OUT = () =>
+  json(401, { code: "UNAUTHENTICATED" }, "application/problem+json");
+
+/** Records Spring calls only; /api/auth/token answers "signed out" unless `answer` handles it. */
 function stubFetch(answer: (url: string, init?: RequestInit) => Response) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn((url: string, init?: RequestInit) => {
-      calls.push({ url, init });
-      return Promise.resolve(answer(url, init));
+      const response = answer(url, init);
+      if (url !== "/api/auth/token") calls.push({ url, init });
+      return Promise.resolve(response);
     })
   );
   return calls;
 }
 
-// The client caches the base URL and CSRF token per module instance.
+// The client caches the base URL per module instance.
 const loadClient = async () => {
   vi.resetModules();
   return { ...(await import("./client")), ...(await import("./error")) };
@@ -56,12 +61,10 @@ describe("apiRequest", () => {
   beforeEach(() => vi.unstubAllGlobals());
   afterEach(() => vi.unstubAllGlobals());
 
-  it("sends writes with the session cookie, CSRF token and idempotency key", async () => {
+  it("sends writes cross-origin without credentials and with the idempotency key", async () => {
     const calls = stubFetch((url) => {
       if (url === "/api/config") return json(200, { apiBaseUrl: BASE_URL });
-      if (url.endsWith("/auth/csrf")) {
-        return json(200, { token: "t1", headerName: "X-CSRF-TOKEN" });
-      }
+      if (url === "/api/auth/token") return SIGNED_OUT();
       return json(201, { id: "order-1" });
     });
     const { apiRequest, HTTP_METHOD } = await loadClient();
@@ -74,59 +77,121 @@ describe("apiRequest", () => {
     });
 
     expect(order).toEqual({ id: "order-1" });
-    const send = calls.at(-1);
-    const headers = new Headers(send?.init?.headers);
-    expect(send?.url).toBe(`${BASE_URL}/api/v1/orders`);
-    expect(send?.init?.credentials).toBe("include");
-    expect(send?.init?.body).toBe('{"note":"x"}');
-    expect(headers.get("X-CSRF-TOKEN")).toBe("t1");
-    expect(headers.get("Idempotency-Key")).toBe("key-1");
-    expect(headers.get("Content-Type")).toBe("application/json");
-  });
-
-  it("does not fetch a CSRF token for reads", async () => {
-    const calls = stubFetch((url) =>
-      url === "/api/config"
-        ? json(200, { apiBaseUrl: BASE_URL })
-        : json(200, { items: [] })
-    );
-    const { apiRequest, HTTP_METHOD } = await loadClient();
-
-    await apiRequest({ method: HTTP_METHOD.Get, path: "/dishes" });
-
     expect(calls.map((call) => call.url)).toEqual([
       "/api/config",
-      `${BASE_URL}/api/v1/dishes`,
+      `${BASE_URL}/api/v1/orders`,
     ]);
+    const send = calls.at(-1);
+    const headers = new Headers(send?.init?.headers);
+    expect(send?.init?.mode).toBe("cors");
+    expect(send?.init?.credentials).toBe("omit");
+    expect(send?.init?.body).toBe('{"note":"x"}');
+    expect(headers.get("Idempotency-Key")).toBe("key-1");
+    expect(headers.get("Content-Type")).toBe("application/json");
+    expect(headers.has("Authorization")).toBe(false);
   });
 
-  it("retries a write once with a fresh CSRF token after a 403", async () => {
-    let tokens = 0;
-    let writes = 0;
+  it("sends the access token as a Bearer header and reuses it until it expires", async () => {
+    let refreshes = 0;
+    const calls = stubFetch((url) => {
+      if (url === "/api/config") return json(200, { apiBaseUrl: BASE_URL });
+      if (url === "/api/auth/token") {
+        refreshes += 1;
+        return json(200, { accessToken: "access-1", expiresIn: 900 });
+      }
+      return json(200, { items: [] });
+    });
+    const { apiRequest, HTTP_METHOD } = await loadClient();
+
+    await apiRequest({ method: HTTP_METHOD.Get, path: "/accounts" });
+    await apiRequest({ method: HTTP_METHOD.Get, path: "/accounts" });
+
+    expect(refreshes).toBe(1);
+    for (const call of calls.slice(1)) {
+      expect(new Headers(call.init?.headers).get("Authorization")).toBe(
+        "Bearer access-1"
+      );
+    }
+  });
+
+  it("refreshes concurrent requests only once", async () => {
+    let refreshes = 0;
     stubFetch((url) => {
       if (url === "/api/config") return json(200, { apiBaseUrl: BASE_URL });
-      if (url.endsWith("/auth/csrf")) {
-        tokens += 1;
-        return json(200, { token: `t${tokens}`, headerName: "X-CSRF-TOKEN" });
+      if (url === "/api/auth/token") {
+        refreshes += 1;
+        return json(200, { accessToken: "access-1", expiresIn: 900 });
       }
-      writes += 1;
-      return writes === 1
-        ? json(403, { code: "FORBIDDEN" }, "application/problem+json")
-        : new Response(null, { status: 204 });
+      return json(200, {});
+    });
+    const { apiRequest, HTTP_METHOD } = await loadClient();
+
+    await Promise.all(
+      [1, 2, 3].map(() =>
+        apiRequest({ method: HTTP_METHOD.Get, path: "/accounts" })
+      )
+    );
+
+    expect(refreshes).toBe(1);
+  });
+
+  it("retries once with a fresh token after Spring rejects the access token", async () => {
+    let refreshes = 0;
+    const calls = stubFetch((url, init) => {
+      if (url === "/api/config") return json(200, { apiBaseUrl: BASE_URL });
+      if (url === "/api/auth/token") {
+        refreshes += 1;
+        return json(200, {
+          accessToken: `access-${refreshes}`,
+          expiresIn: 900,
+        });
+      }
+      return new Headers(init?.headers).get("Authorization") ===
+        "Bearer access-1"
+        ? SIGNED_OUT()
+        : json(200, { id: "a-1" });
     });
     const { apiRequest, HTTP_METHOD } = await loadClient();
 
     await expect(
-      apiRequest({ method: HTTP_METHOD.Delete, path: "/auth/session" })
-    ).resolves.toBeUndefined();
-    expect(tokens).toBe(2);
-    expect(writes).toBe(2);
+      apiRequest({ method: HTTP_METHOD.Get, path: "/accounts/a-1" })
+    ).resolves.toEqual({ id: "a-1" });
+    expect(refreshes).toBe(2);
+    expect(calls).toHaveLength(3);
+  });
+
+  it("does not retry a 401 sent without a token", async () => {
+    const calls = stubFetch((url) =>
+      url === "/api/config" ? json(200, { apiBaseUrl: BASE_URL }) : SIGNED_OUT()
+    );
+    const { apiRequest, HTTP_METHOD } = await loadClient();
+
+    await expect(
+      apiRequest({ method: HTTP_METHOD.Get, path: "/accounts" })
+    ).rejects.toMatchObject({ status: 401, code: "UNAUTHENTICATED" });
+    expect(calls).toHaveLength(2);
+  });
+
+  it("does not retry a forbidden write", async () => {
+    let writes = 0;
+    stubFetch((url) => {
+      if (url === "/api/config") return json(200, { apiBaseUrl: BASE_URL });
+      if (url === "/api/auth/token") return SIGNED_OUT();
+      writes += 1;
+      return json(403, { code: "FORBIDDEN" }, "application/problem+json");
+    });
+    const { apiRequest, HTTP_METHOD } = await loadClient();
+
+    await expect(
+      apiRequest({ method: HTTP_METHOD.Delete, path: "/accounts/a-1" })
+    ).rejects.toMatchObject({ status: 403 });
+    expect(writes).toBe(1);
   });
 
   it("turns a problem response into an ApiError with field violations", async () => {
     stubFetch((url) => {
       if (url === "/api/config") return json(200, { apiBaseUrl: BASE_URL });
-      if (url.endsWith("/auth/csrf")) return json(404, {});
+      if (url === "/api/auth/token") return SIGNED_OUT();
       return json(
         400,
         {

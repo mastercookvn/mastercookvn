@@ -15,11 +15,11 @@ pnpm --filter @mastercookvn/web dev
 
 Mở <http://localhost:3000>.
 
-## Tài khoản phát triển
+## Đăng nhập và dữ liệu
 
 Chưa có dữ liệu mẫu: danh mục, đơn, hợp đồng, nhân sự, kho đều bắt đầu trống. Dữ liệu nhập trên giao diện được giữ trong `localStorage` của trình duyệt (`src/lib/demoStore.ts`) cho đến khi có API; nút "Xóa dữ liệu cục bộ" ở sidebar xóa toàn bộ.
 
-Vào `/login`, bấm "Vào trang quản lý" để đăng nhập tài khoản quản trị phát triển (đủ mọi vai trò), hoặc nhập số `0900000000` với mật khẩu bất kỳ. Số khác đăng nhập thành khách. Tắt tài khoản này bằng `NEXT_PUBLIC_SHOW_SAMPLE_ACCOUNTS=false`.
+Đăng nhập tại `/login` đi qua Spring (`POST /api/v1/auth/session`), nên cần chạy backend với profile `api` (xem `backend/README.md`) và có tài khoản trong database. Backend không tạo sẵn tài khoản nào. Tài khoản có vai trò nội bộ vào trang quản lý, tài khoản chỉ có vai trò khách vào trang tài khoản.
 
 ## Lệnh
 

@@ -2,6 +2,7 @@ import { apiRequest, HTTP_METHOD } from "./client";
 import type { BodyOf, QueryOf, ResultOf } from "./operations";
 
 // UC-TK-01..03: registration, session, password and internal accounts.
+// Sign-in, refresh and sign-out are server-only, in accountTokens.ts.
 
 export const registerCustomer = (body: BodyOf<"register">) =>
   apiRequest<ResultOf<"register">>({
@@ -9,16 +10,6 @@ export const registerCustomer = (body: BodyOf<"register">) =>
     path: "/auth/registrations",
     body,
   });
-
-export const signIn = (body: BodyOf<"signIn">) =>
-  apiRequest<ResultOf<"signIn">>({
-    method: HTTP_METHOD.Post,
-    path: "/auth/session",
-    body,
-  });
-
-export const signOut = () =>
-  apiRequest<void>({ method: HTTP_METHOD.Delete, path: "/auth/session" });
 
 export const getCurrentSession = () =>
   apiRequest<ResultOf<"session">>({

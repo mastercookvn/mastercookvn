@@ -9,6 +9,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { PasswordField } from "@/components/ui/PasswordField";
 import { TextField } from "@/components/ui/TextField";
+import { forgetAccessToken } from "@/lib/api/client";
 import { LIVE_VALIDATION_MODE } from "@/lib/validation";
 
 import { login } from "@/features/auth/actions";
@@ -52,7 +53,10 @@ export function LoginForm() {
       className="contents"
       noValidate
       onSubmit={(event) => {
-        if (loginSchema.safeParse(getValues()).success) return;
+        if (loginSchema.safeParse(getValues()).success) {
+          forgetAccessToken();
+          return;
+        }
         event.preventDefault();
         void trigger();
       }}
