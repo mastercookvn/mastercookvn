@@ -22,5 +22,8 @@ backend-api-review:
 backend-format:
     ./mvnw -B -ntp -pl backend spotless:apply
 
+backend-lint:
+    ./mvnw -B -ntp -pl backend pmd:check
+
 backend-check:
     ./mvnw -B -ntp -pl backend -am verify
