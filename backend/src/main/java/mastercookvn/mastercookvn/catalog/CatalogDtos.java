@@ -21,7 +21,7 @@ public final class CatalogDtos {
 			@NotNull Boolean available) {
 	}
 	public record DishView(UUID id, UUID categoryId, String name, String description, UUID imageId,
-			@Schema(description = "Not generated until attachment storage is implemented; currently null.") String imageUrl,
+			@Schema(description = "Public image URL built from the storage configuration and the image's stored key. Null without an image, a stored key or a configured storage address. Anyone with the URL can read the file.") String imageUrl,
 			BigDecimal standardPrice, boolean available,
 			@Schema(description = "Only returned by PUT /dishes/{dishId} when the dish is unavailable after the update: menu sets containing the dish, which the same request switches off.") @JsonInclude(JsonInclude.Include.NON_NULL) List<MenuSetReference> affectedMenuSets) {
 	}

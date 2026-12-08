@@ -8,11 +8,13 @@ import jakarta.persistence.LockModeType;
 import mastercookvn.mastercookvn.persistence.EntityRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface DishRepository extends EntityRepository<Dish> {
+	@EntityGraph(attributePaths = {"category", "image"})
 	@Query("""
 			select d from Dish d
 			where (:namePattern is null or lower(d.name) like :namePattern escape '\\')

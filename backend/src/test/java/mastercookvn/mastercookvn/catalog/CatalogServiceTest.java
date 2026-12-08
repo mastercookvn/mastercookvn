@@ -21,8 +21,10 @@ import java.util.Optional;
 import java.util.UUID;
 import mastercookvn.mastercookvn.api.ApiTypes.PageQuery;
 import mastercookvn.mastercookvn.application.ApplicationException.Kind;
+import mastercookvn.mastercookvn.attachments.Attachment;
 import mastercookvn.mastercookvn.attachments.AttachmentRepository;
-import mastercookvn.mastercookvn.settings.BusinessDefaults;
+import mastercookvn.mastercookvn.attachments.AttachmentUrls;
+import mastercookvn.mastercookvn.settings.PricingParameters;
 import mastercookvn.mastercookvn.settings.PricingSettings;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,9 +54,11 @@ class CatalogServiceTest {
 
 	private final AttachmentRepository attachments = mock(AttachmentRepository.class);
 
+	private final PricingSettings pricing = mock(PricingSettings.class);
+
 	private final CatalogService catalog = new CatalogService(categories, dishes, menuSets, menuSetDishes,
-			ingredients, recipeLines, services, attachments,
-			new PricingSettings(new BusinessDefaults(new BigDecimal("0.35"), new BigDecimal("500"))));
+			ingredients, recipeLines, services, attachments, new AttachmentUrls("https://cdn.example.test/images/"),
+			pricing);
 
 	private final DishCategory mainCourse = category("Món chính", true);
 
@@ -62,6 +66,7 @@ class CatalogServiceTest {
 
 	@BeforeEach
 	void setUp() {
+		when(pricing.current()).thenReturn(new PricingParameters(new BigDecimal("0.35"), new BigDecimal("500")));
 		when(categories.save(any(DishCategory.class))).thenAnswer(returnsFirstArg());
 		when(dishes.save(any(Dish.class))).thenAnswer(returnsFirstArg());
 		when(menuSets.save(any(MenuSet.class))).thenAnswer(returnsFirstArg());
@@ -230,6 +235,41 @@ class CatalogServiceTest {
 		assertThat(created.description()).isNull();
 		assertThat(created.imageUrl()).isNull();
 		assertThat(created.affectedMenuSets()).isNull();
+	}
+
+
+	@Test
+	void buildsImageUrlFromStorageKeyNotStoredUrl() {
+		Attachment image = withId(new Attachment());
+		image.setStorageKey("dishes/gà hấp.png");
+		when(attachments.findById(image.getId())).thenReturn(Optional.of(image));
+
+		DishView created = catalog.createDish(
+				new DishInput(mainCourse.getId(), "Gà hấp", null, image.getId(), new BigDecimal("450000"), true));
+
+		assertThat(created.imageId()).isEqualTo(image.getId());
+		assertThat(created.imageUrl()).isEqualTo("https://cdn.example.test/images/dishes/g%C3%A0%20h%E1%BA%A5p.png");
+	}
+
+
+	@Test
+	void suggestedPriceUsesPricingInEffectAtCalculationTime() {
+		Dish dish = dish("Gà hấp", "450000", true);
+		Ingredient chicken = ingredient("Gà", "100000", true);
+		RecipeLine line = new RecipeLine();
+		line.setId(new RecipeLine.Key(dish.getId(), chicken.getId()));
+		line.setDish(dish);
+		line.setIngredient(chicken);
+		line.setStandardQuantity(new BigDecimal("1"));
+		when(dishes.findById(dish.getId())).thenReturn(Optional.of(dish));
+		when(recipeLines.findWithIngredientByDishIdIn(List.of(dish.getId()))).thenReturn(List.of(line));
+		when(pricing.current()).thenReturn(new PricingParameters(new BigDecimal("0.35"), new BigDecimal("500")),
+				new PricingParameters(new BigDecimal("0.40"), new BigDecimal("1000")));
+
+		assertThat(catalog.recipe(dish.getId()).suggestedPrice()).isEqualByComparingTo("285500");
+		RecipeView afterSettingsChange = catalog.recipe(dish.getId());
+		assertThat(afterSettingsChange.targetFoodCost()).isEqualByComparingTo("0.40");
+		assertThat(afterSettingsChange.suggestedPrice()).isEqualByComparingTo("250000");
 	}
 
 

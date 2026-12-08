@@ -11,7 +11,8 @@ import org.springframework.data.repository.query.Param;
 public interface MenuSetDishRepository extends Repository<MenuSetDish, MenuSetDish.Key> {
 	@Query("""
 			select item from MenuSetDish item
-			join fetch item.dish
+			join fetch item.dish dish
+			left join fetch dish.image
 			where item.menuSet.id in :menuSetIds
 			order by item.sortOrder
 			""")

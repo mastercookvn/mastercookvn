@@ -21,6 +21,7 @@ import mastercookvn.mastercookvn.api.ApiTypes.PageQuery;
 import mastercookvn.mastercookvn.api.ApiTypes.PageResponse;
 import mastercookvn.mastercookvn.api.ApiTypes.Role;
 import mastercookvn.mastercookvn.attachments.AttachmentRepository;
+import mastercookvn.mastercookvn.attachments.AttachmentUrls;
 import mastercookvn.mastercookvn.persistence.PageQueries;
 import mastercookvn.mastercookvn.persistence.SearchPatterns;
 import mastercookvn.mastercookvn.security.ApiRoles;
@@ -73,6 +74,8 @@ public class CatalogService {
 
 	private final AttachmentRepository attachmentRepository;
 
+	private final AttachmentUrls attachmentUrls;
+
 	private final PricingSettings pricingSettings;
 
 	// Lazy: the DB-free api-review profile starts without repository beans.
@@ -81,7 +84,7 @@ public class CatalogService {
 			MenuSetRepository menuSetRepository, MenuSetDishRepository menuSetDishRepository,
 			IngredientRepository ingredientRepository, RecipeLineRepository recipeLineRepository,
 			ServiceRepository serviceRepository, AttachmentRepository attachmentRepository,
-			PricingSettings pricingSettings) {
+			AttachmentUrls attachmentUrls, PricingSettings pricingSettings) {
 		this.dishCategoryRepository = dishCategoryRepository;
 		this.dishRepository = dishRepository;
 		this.menuSetRepository = menuSetRepository;
@@ -90,6 +93,7 @@ public class CatalogService {
 		this.recipeLineRepository = recipeLineRepository;
 		this.serviceRepository = serviceRepository;
 		this.attachmentRepository = attachmentRepository;
+		this.attachmentUrls = attachmentUrls;
 		this.pricingSettings = pricingSettings;
 	}
 
@@ -479,14 +483,14 @@ public class CatalogService {
 	}
 
 
-	private static DishView toDishView(Dish dish, List<MenuSetReference> affectedMenuSets) {
+	private DishView toDishView(Dish dish, List<MenuSetReference> affectedMenuSets) {
 		UUID imageId = dish.getImage() == null ? null : dish.getImage().getId();
 		return new DishView(dish.getId(), dish.getCategory().getId(), dish.getName(), dish.getDescription(), imageId,
-				null, dish.getStandardPrice(), dish.isAvailable(), affectedMenuSets);
+				attachmentUrls.urlFor(dish.getImage()), dish.getStandardPrice(), dish.isAvailable(), affectedMenuSets);
 	}
 
 
-	private static MenuSetView toMenuSetView(MenuSet menuSet, List<Dish> dishes) {
+	private MenuSetView toMenuSetView(MenuSet menuSet, List<Dish> dishes) {
 		BigDecimal price = dishes.stream().map(Dish::getStandardPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
 		return new MenuSetView(menuSet.getId(), menuSet.getName(), menuSet.getDescription(), menuSet.isAvailable(),
 				dishes.stream().map(dish -> toDishView(dish, null)).toList(), price);

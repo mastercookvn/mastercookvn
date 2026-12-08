@@ -78,7 +78,7 @@ Giá và định lượng theo bàn ăn chuẩn 10 suất; hệ thống không n
 
 ### BR05 — Monthly ingredient price proposals
 
-Đầu tháng tạo một đợt cho nguyên liệu có phiếu nhập trong 30 ngày trước mốc đầu tháng. Chia ba khoảng 10 ngày từ cũ đến mới, trọng số 1,5; 1,5; 2. Giá đề xuất = Σ(lượng nhập × đơn giá × trọng số) / Σ(lượng nhập × trọng số), làm tròn theo TS26 (chỉ làm tròn kết quả cuối). Giá nguyên liệu và đơn giá nhập là VNĐ nguyên. Dùng cùng đơn vị chuẩn mỗi nguyên liệu, không đổi đơn vị chuẩn sau khi tạo; không có nhập thì giữ giá, không đề xuất 0.
+Đầu tháng tạo một đợt cho nguyên liệu có phiếu nhập trong 30 ngày trước mốc đầu tháng. Chia ba khoảng 10 ngày từ cũ đến mới, trọng số 1,5; 1,5; 2. Giá đề xuất = Σ(lượng nhập × đơn giá × trọng số) / Σ(lượng nhập × trọng số), làm tròn tới đồng gần nhất, đúng nửa làm tròn lên (chỉ làm tròn kết quả cuối). Không áp dụng TS26 cho giá nguyên liệu vì đơn giá theo đơn vị chuẩn (gram, ml) có thể nhỏ hơn 500đ. Giá nguyên liệu và đơn giá nhập là VNĐ nguyên. Dùng cùng đơn vị chuẩn mỗi nguyên liệu, không đổi đơn vị chuẩn sau khi tạo; không có nhập thì không đưa vào đợt, giữ giá, không tạo giá đề xuất 0 thay cho dữ liệu thiếu. Vì đơn giá nhập là VNĐ nguyên, kết quả không nhỏ hơn đơn giá nhập thấp nhất của nguyên liệu đó, nên làm tròn không tự biến giá dương thành 0.
 
 Cron và kiểm tra bù trên server dùng chung thao tác: tháng hiện tại chưa có đợt thì tạo theo cùng mốc đầu tháng, kể cả chạy muộn. Khóa duy nhất theo tháng, tạo đợt và chi tiết nguyên tử. Lưu giá cũ/đề xuất/được chọn, người và thời điểm xử lý. Quản lý chấp nhận, chỉnh hoặc bỏ qua từng dòng. Giá nguyên liệu đổi thì liệt kê món bị ảnh hưởng và giá món gợi ý; quản lý quyết định giá bán.
 
