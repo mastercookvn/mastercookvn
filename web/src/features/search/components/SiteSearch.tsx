@@ -37,6 +37,10 @@ import {
   type SearchEntry,
   type SearchGroup,
 } from "@/features/search/lib/siteSearch";
+import {
+  CATALOG_STATUS,
+  useStorefrontCatalog,
+} from "@/features/menu/lib/storefrontCatalog";
 
 const RESULTS_PER_GROUP = 4;
 
@@ -100,14 +104,18 @@ export function SiteSearch() {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
 
-  const dishes = useDemoState((state) => state.dishes);
-  const menuSets = useDemoState((state) => state.menuSets);
+  // Every storefront page has the header: load the catalog once the search opens.
+  const catalogState = useStorefrontCatalog({ enabled: open });
+  const catalog =
+    catalogState.status === CATALOG_STATUS.Ready
+      ? catalogState.catalog
+      : undefined;
   const services = useDemoState((state) => state.services);
 
   const searching = Boolean(query.trim());
   const groups = searching
     ? searchSite(
-        siteSearchEntries({ dishes, menuSets, services }),
+        siteSearchEntries({ catalog, services }),
         query,
         RESULTS_PER_GROUP
       )
@@ -311,6 +319,7 @@ export function SiteSearch() {
                       <span className="site-search-thumb">
                         <MediaImage
                           imageKey={option.entry.imageKey}
+                          src={option.entry.imageUrl}
                           alt=""
                           sizes="44px"
                           fallback={GROUP_ICON[option.entry.group]}

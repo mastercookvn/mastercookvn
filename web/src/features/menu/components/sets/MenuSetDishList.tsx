@@ -3,50 +3,67 @@
 import { BowlIcon } from "@/components/icons";
 import { MediaImage } from "@/components/ui/MediaImage";
 import { formatMoney } from "@/lib/format";
-import { DISH_CATEGORY_LABEL, type DishCategory } from "@/constants/catalog";
-import { type Dish } from "@/models/catalog";
+import type { MediaKey } from "@/lib/media";
 
-const CATEGORY_ORDER = Object.keys(DISH_CATEGORY_LABEL) as DishCategory[];
+export type CourseDish = {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  imageKey?: MediaKey;
+  imageUrl?: string;
+};
+
+/** Dishes of one category, in the order they are served. */
+export type DishCourse = {
+  id: string;
+  name: string;
+  dishes: readonly CourseDish[];
+};
 
 /** Every dish of a set with photo, description and price, grouped by course. */
-export function MenuSetDishList({ dishes }: { dishes: readonly Dish[] }) {
-  const courses = CATEGORY_ORDER.map((category) => ({
-    category,
-    dishes: dishes.filter((dish) => dish.category === category),
-  })).filter((course) => course.dishes.length > 0);
-
+export function MenuSetDishList({
+  courses,
+}: {
+  courses: readonly DishCourse[];
+}) {
   return (
     <div className="set-dishes">
-      {courses.map((course) => (
-        <section key={course.category} className="set-dishes-course">
-          <h4>
-            {DISH_CATEGORY_LABEL[course.category]}
-            <span>{course.dishes.length} món</span>
-          </h4>
-          <ul>
-            {course.dishes.map((dish) => (
-              <li key={dish.id} className="set-dish">
-                <span className="set-dish-photo">
-                  <MediaImage
-                    imageKey={dish.imageKey}
-                    alt={dish.name}
-                    sizes="72px"
-                    fallback={<BowlIcon size={24} />}
-                  />
-                </span>
-                <span className="set-dish-text">
-                  <b>{dish.name}</b>
-                  {dish.description ? <small>{dish.description}</small> : null}
-                </span>
-                <span className="set-dish-price">
-                  {formatMoney(dish.price)}
-                  <small>/ bàn</small>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+      {courses
+        .filter((course) => course.dishes.length > 0)
+        .map((course) => (
+          <section key={course.id} className="set-dishes-course">
+            <h4>
+              {course.name}
+              <span>{course.dishes.length} món</span>
+            </h4>
+            <ul>
+              {course.dishes.map((dish) => (
+                <li key={dish.id} className="set-dish">
+                  <span className="set-dish-photo">
+                    <MediaImage
+                      imageKey={dish.imageKey}
+                      src={dish.imageUrl}
+                      alt={dish.name}
+                      sizes="72px"
+                      fallback={<BowlIcon size={24} />}
+                    />
+                  </span>
+                  <span className="set-dish-text">
+                    <b>{dish.name}</b>
+                    {dish.description ? (
+                      <small>{dish.description}</small>
+                    ) : null}
+                  </span>
+                  <span className="set-dish-price">
+                    {formatMoney(dish.price)}
+                    <small>/ bàn</small>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
     </div>
   );
 }

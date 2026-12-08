@@ -1,22 +1,27 @@
 "use client";
 
 import { Select } from "@/components/ui/Select";
-import { DISH_CATEGORY_LABEL, type DishCategory } from "@/constants/catalog";
 
-const CATEGORIES = Object.keys(DISH_CATEGORY_LABEL) as DishCategory[];
+import type { StorefrontCategory } from "@/features/menu/lib/storefrontCatalog";
+
 const ALL_CATEGORIES = "all";
 
 export function DishCategoryFilter({
-  active,
+  categories,
+  activeId,
   counts,
   onChange,
 }: {
-  active: DishCategory | null;
-  /** Dishes per category among those matching the search. */
-  counts: Record<DishCategory, number>;
-  onChange: (category: DishCategory | null) => void;
+  categories: readonly StorefrontCategory[];
+  activeId: string | null;
+  /** Dishes per category id among those matching the search. */
+  counts: ReadonlyMap<string, number>;
+  onChange: (categoryId: string | null) => void;
 }) {
-  const total = CATEGORIES.reduce((sum, category) => sum + counts[category], 0);
+  const total = categories.reduce(
+    (sum, category) => sum + (counts.get(category.id) ?? 0),
+    0
+  );
   return (
     <div className="dish-category-filter">
       <label htmlFor="dish-category">Loại món</label>
@@ -25,14 +30,14 @@ export function DishCategoryFilter({
         className="dish-category-select"
         options={[
           { value: ALL_CATEGORIES, label: `Tất cả · ${total}` },
-          ...CATEGORIES.map((category) => ({
-            value: category,
-            label: `${DISH_CATEGORY_LABEL[category]} · ${counts[category]}`,
+          ...categories.map((category) => ({
+            value: category.id,
+            label: `${category.name} · ${counts.get(category.id) ?? 0}`,
           })),
         ]}
-        value={active ?? ALL_CATEGORIES}
+        value={activeId ?? ALL_CATEGORIES}
         onValueChange={(value) =>
-          onChange(value === ALL_CATEGORIES ? null : (value as DishCategory))
+          onChange(value === ALL_CATEGORIES ? null : value)
         }
       />
     </div>

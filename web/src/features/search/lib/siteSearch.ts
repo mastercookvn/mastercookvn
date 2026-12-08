@@ -1,15 +1,14 @@
-import { DISH_CATEGORY_LABEL } from "@/constants/catalog";
 import { ROUTES } from "@/constants/routes";
 import { MENU_TAB, SITE_ANCHOR, SITE_LINK } from "@/constants/siteAnchors";
 import type { MediaKey } from "@/lib/media";
 import { foldText, matchesSearch } from "@/lib/search";
+import type { Service } from "@/models/catalog";
+
 import {
-  menuSetDishes,
-  menuSetPriceFrom,
-  type CatalogDish,
-  type MenuSet,
-  type Service,
-} from "@/models/catalog";
+  categoryNameOf,
+  menuSetImageUrl,
+  type StorefrontCatalog,
+} from "@/features/menu/lib/storefrontCatalog";
 
 export const SEARCH_GROUP = {
   Dish: "dish",
@@ -45,6 +44,7 @@ export type SearchEntry = {
   price?: number;
   priceUnit?: string;
   imageKey?: MediaKey;
+  imageUrl?: string;
   /** Text matched besides the title. */
   keywords: string[];
 };
@@ -164,52 +164,44 @@ const POLICY_ENTRIES: SearchEntry[] = [
   ),
 ];
 
-/** What a customer can find: active dishes, sets and services, pages and policies. */
+/** What a customer can find: serving dishes, sets and services, pages and policies. */
 export function siteSearchEntries({
-  dishes,
-  menuSets,
+  catalog,
   services,
 }: {
-  dishes: readonly CatalogDish[];
-  menuSets: readonly MenuSet[];
+  /** Absent until the catalog has loaded. */
+  catalog?: StorefrontCatalog;
   services: readonly Service[];
 }): SearchEntry[] {
-  const activeDishes = dishes.filter((dish) => dish.active);
+  const categories = catalog?.categories ?? [];
   return [
-    ...activeDishes.map((dish): SearchEntry => ({
-      key: `dish-${dish.id}`,
-      group: SEARCH_GROUP.Dish,
-      title: dish.name,
-      meta: DISH_CATEGORY_LABEL[dish.category],
-      href: SITE_LINK.dish(dish.id),
-      anchor: SITE_ANCHOR.dish(dish.id),
-      price: dish.price,
+    ...(catalog?.dishes ?? []).map((dish): SearchEntry => {
+      const categoryName = categoryNameOf(categories, dish.categoryId);
+      return {
+        key: `dish-${dish.id}`,
+        group: SEARCH_GROUP.Dish,
+        title: dish.name,
+        meta: categoryName,
+        href: SITE_LINK.dish(dish.id),
+        anchor: SITE_ANCHOR.dish(dish.id),
+        price: dish.price,
+        priceUnit: "bàn",
+        imageUrl: dish.imageUrl,
+        keywords: [categoryName, dish.description],
+      };
+    }),
+    ...(catalog?.menuSets ?? []).map((set): SearchEntry => ({
+      key: `set-${set.id}`,
+      group: SEARCH_GROUP.MenuSet,
+      title: set.name,
+      meta: `${set.dishes.length} món`,
+      href: SITE_LINK.menuSet(set.id),
+      anchor: SITE_ANCHOR.menuSet(set.id),
+      price: set.price,
       priceUnit: "bàn",
-      imageKey: dish.imageKey,
-      keywords: [DISH_CATEGORY_LABEL[dish.category], dish.description],
+      imageUrl: menuSetImageUrl(set),
+      keywords: [set.description, ...set.dishes.map((dish) => dish.name)],
     })),
-    ...menuSets
-      .filter((set) => set.active !== false)
-      .map((set): SearchEntry => {
-        const setDishes = menuSetDishes(set, activeDishes);
-        return {
-          key: `set-${set.id}`,
-          group: SEARCH_GROUP.MenuSet,
-          title: set.name,
-          meta: `${set.dishIds.length} món · ${set.suitableFor}`,
-          href: SITE_LINK.menuSet(set.id),
-          anchor: SITE_ANCHOR.menuSet(set.id),
-          price: menuSetPriceFrom(set, dishes),
-          priceUnit: "bàn",
-          imageKey: dishes.find((dish) => dish.id === set.imageDishId)
-            ?.imageKey,
-          keywords: [
-            set.suitableFor,
-            set.description,
-            ...setDishes.map((dish) => dish.name),
-          ],
-        };
-      }),
     ...services
       .filter((service) => service.active !== false)
       .map((service): SearchEntry => ({

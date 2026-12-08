@@ -6,20 +6,19 @@ import { useState } from "react";
 import { CloseIcon } from "@/components/icons";
 import { BUSINESS_RULES } from "@/constants/settings";
 import { formatMoney } from "@/lib/format";
-import type { Dish, MenuSet } from "@/models/catalog";
+
+import type { StorefrontMenuSet } from "@/features/menu/lib/storefrontCatalog";
 
 import { ChooseSetButton } from "./ChooseSetButton";
-import { MenuSetDishList } from "./MenuSetDishList";
+import { MenuSetDishList, type DishCourse } from "./MenuSetDishList";
 
 /** The whole card opens it; the trigger's hit area is stretched over the card in CSS. */
 export function MenuSetDetailsDialog({
   set,
-  dishes,
-  price,
+  courses,
 }: {
-  set: MenuSet;
-  dishes: Dish[];
-  price: number;
+  set: StorefrontMenuSet;
+  courses: readonly DishCourse[];
 }) {
   const [open, setOpen] = useState(false);
   const container =
@@ -30,7 +29,7 @@ export function MenuSetDetailsDialog({
   return (
     <BaseDialog.Root open={open} onOpenChange={setOpen}>
       <BaseDialog.Trigger className="btn btn-text set-card-open">
-        Xem {set.dishIds.length} món
+        Xem {set.dishes.length} món
       </BaseDialog.Trigger>
       <BaseDialog.Portal container={container}>
         <BaseDialog.Backdrop className="dialog-backdrop" />
@@ -41,9 +40,9 @@ export function MenuSetDetailsDialog({
                 {set.name}
               </BaseDialog.Title>
               <BaseDialog.Description className="text-small text-soft">
-                {formatMoney(price)} / bàn{" "}
+                {formatMoney(set.price)} / bàn{" "}
                 {BUSINESS_RULES.guestsPerStandardTable} người ·{" "}
-                {set.dishIds.length} món · {set.suitableFor}
+                {set.dishes.length} món
               </BaseDialog.Description>
             </div>
             <BaseDialog.Close className="dialog-close" aria-label="Đóng">
@@ -54,7 +53,7 @@ export function MenuSetDetailsDialog({
             {set.description ? (
               <p className="text-small text-soft">{set.description}</p>
             ) : null}
-            <MenuSetDishList dishes={dishes} />
+            <MenuSetDishList courses={courses} />
           </div>
           <footer className="dialog-set-foot">
             <BaseDialog.Close className="btn">Đóng</BaseDialog.Close>

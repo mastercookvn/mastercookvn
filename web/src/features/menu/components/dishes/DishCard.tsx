@@ -4,7 +4,8 @@ import { Reveal } from "@/components/motion/Reveal";
 import { HighlightText } from "@/components/ui/HighlightText";
 import { SITE_ANCHOR } from "@/constants/siteAnchors";
 import { formatMoney } from "@/lib/format";
-import type { Dish } from "@/models/catalog";
+
+import type { StorefrontDish } from "@/features/menu/lib/storefrontCatalog";
 
 const SIZES = "(max-width: 760px) 100vw, (max-width: 1080px) 50vw, 25vw";
 
@@ -13,7 +14,7 @@ export function DishCard({
   query = "",
   index = 0,
 }: {
-  dish: Dish;
+  dish: StorefrontDish;
   /** Words to highlight from the menu search. */
   query?: string;
   index?: number;
@@ -21,7 +22,7 @@ export function DishCard({
   return (
     <article id={SITE_ANCHOR.dish(dish.id)} className="dish-card">
       <MaskImage
-        imageKey={dish.imageKey}
+        src={dish.imageUrl}
         alt={`Minh họa ${dish.name}`}
         sizes={SIZES}
         delayMs={index * 120}

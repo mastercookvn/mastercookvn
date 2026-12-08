@@ -1,7 +1,11 @@
 "use client";
 
 import { EmptyState } from "@/components/ui/EmptyState";
-import type { Dish, MenuSet } from "@/models/catalog";
+
+import type {
+  StorefrontCategory,
+  StorefrontMenuSet,
+} from "@/features/menu/lib/storefrontCatalog";
 
 import { SearchEmptyState } from "../SearchEmptyState";
 
@@ -9,13 +13,13 @@ import { MenuSetCard } from "./MenuSetCard";
 
 export function MenuSetGrid({
   sets,
-  dishes,
+  categories,
   query = "",
   onClearQuery,
 }: {
-  /** Active sets, matching the search when there is one. */
-  sets: readonly MenuSet[];
-  dishes: readonly Dish[];
+  /** Serving sets, matching the search when there is one. */
+  sets: readonly StorefrontMenuSet[];
+  categories: readonly StorefrontCategory[];
   query?: string;
   onClearQuery?: () => void;
 }) {
@@ -33,7 +37,7 @@ export function MenuSetGrid({
         <MenuSetCard
           key={set.id}
           set={set}
-          dishes={dishes}
+          categories={categories}
           query={query}
           index={index}
         />

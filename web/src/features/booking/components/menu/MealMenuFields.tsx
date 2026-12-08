@@ -3,12 +3,15 @@
 import { DishPicker } from "@/components/ui/DishPicker";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { MENU_MODE, MENU_MODE_LABEL } from "@/constants/booking";
+import { DISH_CATEGORY_LABEL, type DishCategory } from "@/constants/catalog";
 import { useBusinessSettings } from "@/hooks/useBusinessSettings";
 import { useDemoState, type BookingMeal } from "@/lib/demoStore";
 
 import { MenuSetDishList } from "@/features/menu/components/sets/MenuSetDishList";
 
 import { MenuSetSelect } from "./MenuSetSelect";
+
+const DISH_CATEGORIES = Object.keys(DISH_CATEGORY_LABEL) as DishCategory[];
 
 const MODE_OPTIONS = Object.values(MENU_MODE).map((value) => ({
   value,
@@ -46,7 +49,14 @@ export function MealMenuFields({
             onChange={(setId) => onChange({ setId })}
           />
           <MenuSetDishList
-            dishes={allDishes.filter((dish) => setDishIds.includes(dish.id))}
+            courses={DISH_CATEGORIES.map((category) => ({
+              id: category,
+              name: DISH_CATEGORY_LABEL[category],
+              dishes: allDishes.filter(
+                (dish) =>
+                  dish.category === category && setDishIds.includes(dish.id)
+              ),
+            }))}
           />
         </>
       ) : (

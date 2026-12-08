@@ -1,33 +1,22 @@
 import { describe, expect, it } from "vitest";
 
-import type { CatalogDish, MenuSet, Service } from "@/models/catalog";
+import type { StorefrontDish } from "@/features/menu/lib/storefrontCatalog";
+import type { Service } from "@/models/catalog";
 
 import { SEARCH_GROUP, searchSite, siteSearchEntries } from "./siteSearch";
 
-const dish = (id: string, name: string, active = true): CatalogDish => ({
+const dish = (id: string, name: string): StorefrontDish => ({
   id,
+  categoryId: "main",
   name,
-  category: "main",
   price: 100000,
   description: "",
-  active,
 });
 
 const DISHES = [
   dish("d1", "Gà nướng muối ớt"),
   dish("d2", "Gỏi gà xé phay"),
   dish("d3", "Bò lúc lắc"),
-  dish("d4", "Gà hấp lá chanh", false),
-];
-const SETS: MenuSet[] = [
-  {
-    id: "s1",
-    name: "Set Sum Vầy",
-    suitableFor: "Họp mặt gia đình",
-    description: "",
-    dishIds: ["d1", "d3"],
-    imageDishId: "d1",
-  },
 ];
 const SERVICES: Service[] = [
   {
@@ -40,13 +29,24 @@ const SERVICES: Service[] = [
 ];
 
 const entries = siteSearchEntries({
-  dishes: DISHES,
-  menuSets: SETS,
+  catalog: {
+    categories: [{ id: "main", name: "Món chính" }],
+    dishes: DISHES,
+    menuSets: [
+      {
+        id: "s1",
+        name: "Set Sum Vầy",
+        description: "",
+        price: 200000,
+        dishes: [DISHES[0], DISHES[2]],
+      },
+    ],
+  },
   services: SERVICES,
 });
 
 describe("searchSite", () => {
-  it("finds dishes without tone marks, title starts first, skipping stopped dishes", () => {
+  it("finds dishes without tone marks, title starts first", () => {
     const [dishes] = searchSite(entries, "ga", 4);
 
     expect(dishes.group).toBe(SEARCH_GROUP.Dish);

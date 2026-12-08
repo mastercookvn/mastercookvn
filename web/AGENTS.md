@@ -65,6 +65,7 @@ src/
 - Commands that require `Idempotency-Key` take the key as an argument: create it with `newIdempotencyKey()` once per user action and reuse it on retry.
 - Show failures with `apiErrorMessage`, `ApiErrorState` and `applyFieldErrors` (Spring `meals[0].date` → form `meals.0.date`). API dates are `yyyy-MM-dd`; convert with `toIsoDate`/`fromIsoDate` from `lib/format.ts`.
 - Feature screens still read `demoStore` until their endpoint is implemented (the backend currently answers 501). Switch a feature in one change and remove its `demoStore` usage then; do not keep both data sources.
+- Switched: the storefront catalog (UC-DT-01: home featured dishes and sets, menu page, header search dishes and sets) reads Spring through `useStorefrontCatalog` (`features/menu/lib/storefrontCatalog.ts`), which requests serving records only and shares one in-flight request. Categories are Spring records (id, name, sort order), not `DISH_CATEGORY_LABEL`. Dish photos use the API's `imageUrl` via the `src` prop of `MediaImage`/`MaskImage`. Booking, catalog admin and services still read `demoStore`. Run Spring with the `api` profile (and `JWT_SECRET`); without it every request answers 401.
 
 ## Scripts and Tests
 

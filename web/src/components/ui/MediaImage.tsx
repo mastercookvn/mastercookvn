@@ -16,18 +16,22 @@ export function useMediaSrc(imageKey: MediaKey | undefined) {
 
 export function MediaImage({
   imageKey,
+  src: sourceUrl,
   alt,
   sizes,
   fallback = null,
   priority = false,
 }: {
-  imageKey: MediaKey | undefined;
+  imageKey?: MediaKey;
+  /** A ready URL from Spring (e.g. DishView.imageUrl); wins over imageKey. */
+  src?: string;
   alt: string;
   sizes: string;
   fallback?: ReactNode;
   priority?: boolean;
 }) {
-  const src = useMediaSrc(imageKey);
+  const mediaSrc = useMediaSrc(imageKey);
+  const src = sourceUrl ?? mediaSrc;
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
   if (!src || failedSrc === src) return fallback;
@@ -43,7 +47,7 @@ export function MediaImage({
       unoptimized
       className="object-cover"
       onError={() => {
-        console.warn(`Media ${imageKey} could not be loaded`);
+        console.warn(`Media ${imageKey ?? src} could not be loaded`);
         setFailedSrc(src);
       }}
     />
