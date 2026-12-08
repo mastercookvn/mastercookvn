@@ -115,7 +115,7 @@ order: 10
 
 **Luồng chính**
 
-1. Hệ thống (đầu tháng) tạo một đợt: với mỗi nguyên liệu có nhập trong 30 ngày, giá đề xuất = Σ(lượng × giá × trọng số) / Σ(lượng × trọng số), trọng số 1,5; 1,5; 2 cho ba khoảng 10 ngày cũ → mới.
+1. Hệ thống (đầu tháng) tạo một đợt: với mỗi nguyên liệu có nhập trong 30 ngày, giá đề xuất = Σ(lượng × giá × trọng số) / Σ(lượng × trọng số), trọng số 1,5; 1,5; 2 cho ba khoảng 10 ngày cũ → mới, làm tròn tới đồng (không dùng TS26; xem BR05).
 2. Quản lý mở đợt, xem từng dòng: giá hiện hành, giá đề xuất, chênh lệch.
 3. Quản lý chọn mỗi dòng: chấp nhận / chỉnh giá khác / bỏ qua.
 4. Hệ thống cập nhật giá nguyên liệu được chọn, lưu người, thời điểm quyết định.

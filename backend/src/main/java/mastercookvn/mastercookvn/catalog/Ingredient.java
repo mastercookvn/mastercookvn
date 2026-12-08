@@ -17,7 +17,7 @@ public class Ingredient extends BaseEntity {
 
 	private String standardUnit;
 
-	@Column(precision = 24, scale = 6)
+	@Column(precision = 24, scale = 0)
 	private BigDecimal currentPrice;
 
 	private boolean active;

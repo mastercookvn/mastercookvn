@@ -122,12 +122,14 @@ order: 10
 **Luồng thay thế**
 
 - 2a. Sửa món: đổi thông tin/giá; hợp đồng đã chốt giữ giá cũ.
-- 2b. Ngưng phục vụ: món ẩn khỏi tạm tính/đơn mới; hệ thống liệt kê set chứa món để điều chỉnh (UC-DM-02).
+- 2b. Ngưng phục vụ: món ẩn khỏi tạm tính/đơn mới; trong cùng thao tác hệ thống tự ngưng các set đang phục vụ có chứa món và liệt kê các set đó để điều chỉnh (UC-DM-02). Set đang phục vụ luôn chỉ gồm món đang phục vụ.
+- 2c. Ngưng loại món: món thuộc loại ẩn khỏi tạm tính/đơn mới (coi như ngưng phục vụ, trạng thái từng món giữ nguyên); hệ thống tự ngưng các set đang phục vụ có chứa món thuộc loại đó.
 - 3a. Món chưa có định lượng: không có giá gợi ý, quản lý nhập giá tay.
 
 **Ngoại lệ**
 
 - 5e. Thiếu tên/loại hoặc giá không dương: không lưu.
+- 5g. Loại món đã ngưng: không tạo món mới hoặc chuyển món vào loại đó; món đang thuộc loại vẫn được sửa.
 - 5f. Xóa món/loại đã dùng trong đơn hoặc hợp đồng: chỉ cho ngưng, không xóa.
 
 ## UC-DM-02: Manage menu sets {#uc-dm-02}
@@ -158,8 +160,8 @@ order: 10
 
 **Ngoại lệ**
 
-- 2e. Chọn món đã ngưng: không cho thêm.
-- 4e. Set chứa món đã ngưng: không cho bật phục vụ tới khi bỏ món đó.
+- 2e. Chọn món đã ngưng hoặc thuộc loại món đã ngưng: không cho thêm.
+- 4e. Set chứa món đã ngưng hoặc thuộc loại món đã ngưng: không cho bật phục vụ tới khi bỏ món đó.
 
 ## UC-DM-03: Manage ingredients and recipes {#uc-dm-03}
 
@@ -177,9 +179,9 @@ order: 10
 
 **Luồng chính**
 
-1. Quản lý nhập nguyên liệu: tên, đơn vị chuẩn, giá hiện hành/đơn vị.
+1. Quản lý nhập nguyên liệu: tên, đơn vị chuẩn, giá hiện hành/đơn vị (VNĐ nguyên).
 2. Quản lý chọn món, thêm dòng định lượng: nguyên liệu, lượng cho một bàn ăn chuẩn 10 người.
-3. Hệ thống tính chi phí ước tính = Σ(lượng × giá hiện hành) và giá gợi ý = chi phí / food cost mục tiêu.
+3. Hệ thống tính chi phí ước tính = Σ(lượng × giá hiện hành) và giá gợi ý = chi phí / food cost mục tiêu, làm tròn theo TS26; không làm tròn chi phí trước khi chia.
 4. Hệ thống lưu định lượng, hiển thị giá gợi ý so với giá bán hiện tại.
 
 **Luồng thay thế**
@@ -190,6 +192,7 @@ order: 10
 **Ngoại lệ**
 
 - 1e. Giá âm, thiếu đơn vị: không lưu.
+- 1f. Đổi đơn vị chuẩn của nguyên liệu đã tạo: không cho đổi; cần đơn vị khác thì tạo nguyên liệu mới (giữ đúng nghĩa lượng trong định lượng, phiếu nhập và kiểm kê đã có).
 - 2e. Lượng không dương hoặc nguyên liệu trùng trong cùng món: yêu cầu sửa.
 
 ## UC-DM-04: Manage services {#uc-dm-04}

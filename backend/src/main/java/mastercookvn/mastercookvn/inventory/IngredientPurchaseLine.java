@@ -30,6 +30,6 @@ public class IngredientPurchaseLine extends BaseEntity {
 	@Column(precision = 24, scale = 6)
 	private BigDecimal quantity;
 
-	@Column(precision = 24, scale = 6)
+	@Column(precision = 24, scale = 0)
 	private BigDecimal unitPrice;
 }

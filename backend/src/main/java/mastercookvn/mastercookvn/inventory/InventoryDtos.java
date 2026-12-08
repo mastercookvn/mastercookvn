@@ -15,7 +15,8 @@ public final class InventoryDtos {
 	}
 	public record IngredientPurchaseLineInput(@NotNull UUID ingredientId,
 			@Schema(description = "Must match the ingredient's standard unit. No automatic unit conversion.") @NotBlank String standardUnit,
-			@NotNull @Positive BigDecimal quantity, @NotNull @PositiveOrZero BigDecimal unitPrice) {
+			@NotNull @Positive BigDecimal quantity,
+			@NotNull @PositiveOrZero @Digits(integer = 15, fraction = 0) BigDecimal unitPrice) {
 	}
 	public record IngredientPurchaseInput(@NotNull OffsetDateTime enteredAt, @NotBlank String supplierName,
 			String supplierPhone, String notes, @NotEmpty List<@NotNull @Valid IngredientPurchaseLineInput> lines) {
@@ -70,6 +71,6 @@ public final class InventoryDtos {
 			OffsetDateTime processedAt) {
 	}
 	public record PriceDecisionInput(@NotNull PriceDecision decision,
-			@Schema(description = "Required for ADJUSTED. ACCEPTED uses proposedPrice; SKIPPED leaves the price unchanged.") @PositiveOrZero BigDecimal selectedPrice) {
+			@Schema(description = "Required for ADJUSTED. ACCEPTED uses proposedPrice; SKIPPED leaves the price unchanged.") @PositiveOrZero @Digits(integer = 15, fraction = 0) BigDecimal selectedPrice) {
 	}
 }

@@ -53,7 +53,7 @@ class DomainPersistenceIT {
 		var ingredient = new Ingredient();
 		ingredient.setName("Gạo");
 		ingredient.setStandardUnit("kg");
-		ingredient.setCurrentPrice(new BigDecimal("12345.123456"));
+		ingredient.setCurrentPrice(new BigDecimal("12345"));
 		ingredient.setActive(true);
 		entityManager.persist(ingredient);
 
@@ -69,7 +69,7 @@ class DomainPersistenceIT {
 
 		var stored = entityManager.find(RecipeLine.class, key);
 		assertThat(stored.getStandardQuantity()).isEqualByComparingTo("0.123456");
-		assertThat(stored.getIngredient().getCurrentPrice()).isEqualByComparingTo("12345.123456");
+		assertThat(stored.getIngredient().getCurrentPrice()).isEqualByComparingTo("12345");
 		assertThat(stored.getDish().getId()).isEqualTo(dish.getId());
 	}
 

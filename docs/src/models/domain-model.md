@@ -360,7 +360,7 @@ classDiagram
         +UUID id
         +string name
         +string standardUnit
-        +decimal_money currentPrice
+        +money currentPrice
         +bool active
         +updatePrice()
         +affectedDishes()
@@ -442,7 +442,7 @@ classDiagram
         +UUID ingredientId
         +string unitSnapshot
         +decimal quantity
-        +decimal_money unitPrice
+        +money unitPrice
         +calculateAmount()
     }
 
@@ -498,9 +498,9 @@ classDiagram
         +UUID id
         +UUID batchId
         +UUID ingredientId
-        +decimal_money previousPrice
-        +decimal_money proposedPrice
-        +decimal_money? selectedPrice
+        +money previousPrice
+        +money proposedPrice
+        +money? selectedPrice
         +string status
         +UUID? processedById
         +datetime? processedAt
@@ -1297,10 +1297,10 @@ paymentTransaction9 *-- paymentAllocation13 : allocate
 
 ### Ràng buộc nghiệp vụ
 
-- **DishCategory & Dish**: Phân nhóm để lọc danh mục; thực đơn tự chọn không được rỗng, dưới ngưỡng khuyến nghị thì cảnh báo nhưng không chặn. Đơn giá chuẩn áp dụng cho bàn ăn chuẩn 10 suất. Ảnh món tùy chọn, tham chiếu `Attachment` qua `imageId`; không lưu URL ảnh trực tiếp.
-- **MenuSet**: Đơn giá set tính bằng tổng đơn giá các món thành phần, không cộng thêm biên lợi nhuận kép. Bữa tiệc lưu danh sách món chốt, không trỏ động vào set.
+- **DishCategory & Dish**: Phân nhóm để lọc danh mục; thực đơn tự chọn không được rỗng, dưới ngưỡng khuyến nghị thì cảnh báo nhưng không chặn. Đơn giá chuẩn áp dụng cho bàn ăn chuẩn 10 suất. Ảnh món tùy chọn, tham chiếu `Attachment` qua `imageId`; không lưu URL ảnh trực tiếp. Loại món đã ngưng thì món thuộc loại coi như không phục vụ; không tạo hoặc chuyển món vào loại đã ngưng.
+- **MenuSet**: Đơn giá set tính bằng tổng đơn giá các món thành phần, không cộng thêm biên lợi nhuận kép. Bữa tiệc lưu danh sách món chốt, không trỏ động vào set. Set đang phục vụ chỉ gồm món đang phục vụ; ngưng món hoặc loại món thì set chứa món đó tự ngưng.
 - **MenuSetDish**: Cặp set–món là duy nhất.
-- **Ingredient & RecipeLine**: Định lượng xác định lượng nguyên liệu cho 1 bàn ăn chuẩn 10 người (cặp món–nguyên liệu là duy nhất). Đơn giá hiện hành dùng để tính chi phí ước tính và đề xuất giá bán món.
+- **Ingredient & RecipeLine**: Định lượng xác định lượng nguyên liệu cho 1 bàn ăn chuẩn 10 người (cặp món–nguyên liệu là duy nhất). Đơn giá hiện hành (VNĐ nguyên) dùng để tính chi phí ước tính và đề xuất giá bán món. Đơn vị chuẩn không đổi sau khi tạo nguyên liệu.
 - **Service**: Do cơ sở tự cung cấp (trang trí, âm thanh,...); không quản lý đối tác thuê ngoài.
 - **BusinessSettings**: Tham số nghiệp vụ toàn hệ thống theo TS01–TS27, food cost mục tiêu và thuế suất. Bảng tham số là chuẩn giá trị/giới hạn; thay đổi không sửa cam kết đã chốt. `depositRefundTiers` lưu mốc số ngày và tỷ lệ hoàn của TS14.
 

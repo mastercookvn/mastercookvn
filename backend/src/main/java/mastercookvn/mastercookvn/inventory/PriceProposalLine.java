@@ -30,13 +30,13 @@ public class PriceProposalLine extends BaseEntity {
 	@JoinColumn(name = "ingredient_id")
 	private Ingredient ingredient;
 
-	@Column(precision = 24, scale = 6)
+	@Column(precision = 24, scale = 0)
 	private BigDecimal previousPrice;
 
-	@Column(precision = 24, scale = 6)
+	@Column(precision = 24, scale = 0)
 	private BigDecimal proposedPrice;
 
-	@Column(precision = 24, scale = 6)
+	@Column(precision = 24, scale = 0)
 	private BigDecimal selectedPrice;
 
 	@Enumerated(EnumType.STRING)

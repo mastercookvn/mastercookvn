@@ -16,13 +16,15 @@ import mastercookvn.mastercookvn.catalog.CatalogController;
 import mastercookvn.mastercookvn.catalog.CatalogService;
 import mastercookvn.mastercookvn.settings.SettingsController;
 import mastercookvn.mastercookvn.settings.SettingsService;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest({SettingsController.class, BookingController.class, CatalogController.class})
 @Import({ApiSecurityConfiguration.class, CorsConfiguration.class, ApiExceptionHandler.class, SettingsService.class,
-		BookingService.class, CatalogService.class})
+		BookingService.class})
 @ActiveProfiles("api")
 class ApiAuthorizationTest {
 	@MockitoBean
@@ -34,9 +36,12 @@ class ApiAuthorizationTest {
 	@Autowired
 	private MockMvc mvc;
 
+	@MockitoBean
+	private CatalogService catalogService;
+
 	@Test
 	void anonymousCanReadPublicCatalog() throws Exception {
-		mvc.perform(get("/api/v1/dishes")).andExpect(status().isNotImplemented());
+		mvc.perform(get("/api/v1/dishes")).andExpect(status().isOk());
 	}
 
 
@@ -89,23 +94,16 @@ class ApiAuthorizationTest {
 	void authorizedBearerStyleMutationDoesNotRequireCsrf() throws Exception {
 		mvc.perform(post("/api/v1/dish-categories").with(user("manager").roles("BRANCH_MANAGER"))
 				.contentType("application/json").content("{\"name\":\"Món chính\",\"active\":true,\"sortOrder\":0}"))
-				.andExpect(status().isNotImplemented());
+				.andExpect(status().isCreated());
+		verify(catalogService).createCategory(any());
 	}
 
 
 	@Test
-	void csrfDoesNotGrantRolePermission() throws Exception {
-		mvc.perform(post("/api/v1/dish-categories").with(user("customer").roles("CUSTOMER")).with(csrf())
+	void customerCannotCreateCategory() throws Exception {
+		mvc.perform(post("/api/v1/dish-categories").with(user("customer").roles("CUSTOMER"))
 				.contentType("application/json").content("{\"name\":\"Món chính\",\"active\":true,\"sortOrder\":0}"))
 				.andExpect(status().isForbidden());
-	}
-
-
-	@Test
-	void authorizedMutationWithCsrfReachesStub() throws Exception {
-		mvc.perform(post("/api/v1/dish-categories").with(user("manager").roles("BRANCH_MANAGER")).with(csrf())
-				.contentType("application/json").content("{\"name\":\"Món chính\",\"active\":true,\"sortOrder\":0}"))
-				.andExpect(status().isNotImplemented());
 	}
 
 
