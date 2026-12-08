@@ -1,0 +1,409 @@
+# Backend Authentication Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Complete backend UC-TK-01–03 within the existing structure without changing the selected JWT/JSON transport.
+
+**Architecture:** Feature-based layered monolith with shared controllers and contracts across `api`/`api-review`.
+Real services execute transactions; review services return 501. Preserve existing security filters/method
+gates, live-account checks, token-family storage, and safe error boundaries.
+
+**Tech Stack:** Java 27, Spring Boot 4.1.2 as declared in the POM, Spring Security, Spring Data JPA,
+PostgreSQL, Flyway, Maven wrapper; use existing dependencies.
+
+**Spec:** `docs/superpowers/specs/2026-12-08-backend-authentication-design.md` (DRAFT).
+
+## Global Constraints
+
+- **DRAFT, NOT APPROVED:** Do not write production code, install dependencies, run migrations, or bootstrap accounts yet.
+- Backend only; no OTP/email/MFA/social login, forced-first-login reset, or automatic timed unlocking.
+- BR02, UC-TK-01–03, TS27, and the domain model take precedence over this design/plan.
+- D1–D8 and the no-OTP linking risk require approval before their tasks; do not silently substitute rejected decisions.
+- New passwords follow D2: at least 8 Unicode code points, at most 72 UTF-8 bytes; never trim passwords.
+- TS27 defaults to 5; currently effective settings override the default; unlocking resets the counter.
+- Access JWT lifetime is 15 minutes; refresh families have a fixed 30-day lifetime; JSON/header transport, no cookie/session fallback.
+- Preserve role unions and manager inheritance of internal roles, not implicit CUSTOMER; reload roles/status from the database on every bearer request.
+- No HTTP/servlet types in application operations; never obtain the actor from body/query parameters.
+- Forward-only migrations; do not modify V1–V3 or automatically backfill conflicting data.
+- Typed feature errors, safe Vietnamese public messages, English identifiers/Swagger; never log credentials/hashes/PII.
+- Follow builder/format/PMD rules in backend/AGENTS.md; do not raise thresholds or suppress checks to bypass them.
+- Each task has appropriate red → green → integration evidence; mock tests do not establish database behavior.
+- Commit only with user permission; use conventional commit scope `backend` or `docs`.
+
+## Review Focus
+
+1. Registration with a phone matching a Customer with history: preserve ownership/history and reveal no profile on conflict — Task 5.
+2. Multibyte passwords at the 72-byte boundary: no truncation/normalization; legacy short passwords still work for login — Task 2.
+3. Login/refresh waiting on password change or locking: no newly issued family may escape revocation — Tasks 4, 6, 8.
+4. Two managers concurrently removing roles/locking each other: never bypass the manual last-active-manager guard — Tasks 7, 8.
+5. IP spoofing, quota rollback, and exact cleanup expiry boundaries: no budget bypass or removal of still-valid replay evidence — Tasks 10, 11.
+
+---
+
+## Approval and execution gates
+
+- [ ] The user approves the design and D1–D8; record answers in the design, not only in chat.
+- [ ] Update UC/BR for approved clarifications; do not turn technical token TTLs/rate windows into business TS parameters.
+- [ ] The user selects native or subagent-driven execution; neither has been selected yet.
+- [ ] Check git status and preserve existing changes; create an isolated worktree when execution begins, not during planning.
+- [ ] Confirm a separate PostgreSQL test database is available; otherwise block acceptance of database tasks, never use the application database.
+
+## File structure and dependency map
+
+All Java files are under `backend/src/main/java/mastercookvn/mastercookvn/`; tasks provide full paths.
+
+| Responsibility                   | Main files                                                                                                                                                               | Depends on                |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- |
+| Shared route/operation contracts | accounts/AuthenticationController, AuthenticationOperations, DefaultAuthenticationOperations, ReviewAuthenticationOperations, AccountOperations, ReviewAccountOperations | Existing login/JWT        |
+| Identity policy                  | accounts/AccountIdentityPolicy, expected exception types                                                                                                                 | D1/D2                     |
+| Trusted current actor            | accounts/CurrentAccount, security/SecurityCurrentAccount                                                                                                                 | Existing AccountPrincipal |
+| Token concurrency                | accounts/TokenLifecycleService, account/family repositories                                                                                                              | Actor/policy not required |
+| Registration                     | accounts/AccountRegistrationService, AccountRoleAssignments, AccountSecurityAudit, V4                                                                                    | Tasks 1–4                 |
+| Password change                  | accounts/AccountPasswordService                                                                                                                                          | Tasks 2–5                 |
+| Administration                   | accounts/AccountService, AccountAdministrationGuard, V5                                                                                                                  | Tasks 2–6                 |
+| Provision/recovery               | accounts/BootstrapAdminService, BootstrapAdminRunner                                                                                                                     | Administration guard      |
+| Abuse protection                 | accounts/AuthRateLimitService, api/AuthenticationRateLimitFilter, V6                                                                                                     | D7, shared routes         |
+| Cleanup                          | accounts/ExpiredAuthenticationCleanup                                                                                                                                    | Token/limiter stores      |
+
+Do not create all exception classes in advance; add each when its first task needs it.
+V4/V5/V6 are tentative migration names based on the current repository; check and use subsequent
+numbers if main has changed.
+
+### Task 1: One shared authentication/account contract
+
+**Files:**
+
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AuthenticationController.java`
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AuthenticationOperations.java`
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/DefaultAuthenticationOperations.java`
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/ReviewAuthenticationOperations.java`
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AccountOperations.java`
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/ReviewAccountOperations.java`
+- Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AccountController.java`
+- Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AccountService.java`
+- Delete after migration: `backend/src/main/java/mastercookvn/mastercookvn/accounts/LoginController.java`
+- Delete after migration: `backend/src/main/java/mastercookvn/mastercookvn/accounts/ReviewLoginController.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/api/AccountContractParityTest.java`
+- Update tests: `backend/src/test/java/mastercookvn/mastercookvn/api/LayerWiringTest.java`
+- Update tests: `backend/src/test/java/mastercookvn/mastercookvn/api/ApiContractShapeTest.java`
+- Update tests: `backend/src/test/java/mastercookvn/mastercookvn/security/LoginFlowTest.java`
+- Update tests: `backend/src/test/java/mastercookvn/mastercookvn/security/ApiSecurityContextTest.java`
+- Update integration contract: `backend/src/test/java/mastercookvn/mastercookvn/api/ApiReviewContractIT.java`
+
+**Interfaces:**
+
+- Produces AuthenticationOperations: `LoginTokens register(RegisterCustomer)`, `LoginTokens signIn(SignIn)`,
+  `AccountView current()`, `void changePassword(ChangePassword)`, `LoginTokens refresh(RefreshCredentials)`,
+  `void signOut(RefreshCredentials)`.
+- Produces AccountOperations: the seven administration/query methods in the design, preserving current return types.
+- The real facade uses existing AccountLoginService/TokenLifecycleService; unimplemented operations still return 501.
+- Remove authentication methods from AccountService; real implementations use `@Profile("api")`, review implementations only `api-review`.
+
+- [ ] **Step 1 — Red:** Add parity tests for the same controller classes in both MVC contexts, the exact 13 route/verb pairs from the design, parameter/return DTOs, and ApiAccess metadata. Registration returns LoginTokens with status 201; every valid review operation returns 501. Pin operationIds: `registerCustomer`, `signIn`, `currentAccount`, `changePassword`, `refreshAccess`, `signOut`, `listAccounts`, `createInternalAccount`, `getAccount`, `updateAccount`, `setAccountLock`, `resetAccountPassword`, `listCustomers`.
+- [ ] **Step 2 — Verify red:** Run focused AccountContractParityTest; expect FAIL for missing shared controller/interfaces or registration still returning AccountView.
+- [ ] **Step 3 — Implement:** Move the six authentication routes to the shared controller; controllers must not inspect profiles. Use facade adapters and remove duplicate routes/old authentication stubs. Explicitly update the registration response in Swagger for both profiles; update existing fixture constructors.
+- [ ] **Step 4 — Green:** Run focused parity, LoginFlowTest, and ApiSecurityContextTest; `-Papi-review verify` must preserve database-free review without a JWT secret and reject combined profiles. Tests must not require every service to remain a stub after use cases are implemented.
+- [ ] **Step 5 — Checkpoint:** Review the diff; if commits are authorized: `refactor(backend): share authentication contracts across profiles`.
+
+### Task 2: Shared phone/password policy
+
+**Files:**
+
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AccountIdentityPolicy.java`
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/InvalidPhoneException.java`
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/PasswordPolicyViolationException.java`
+- Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AccountLoginService.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AccountIdentityPolicyTest.java`
+- Update: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AccountLoginServiceTest.java`
+
+**Interfaces:** `String normalizePhone(String raw)`, `void validateNewPassword(String raw)` in AccountIdentityPolicy;
+login translates InvalidPhoneException into generic InvalidCredentialsException without applying the new
+minimum length to existing login passwords.
+
+- [ ] **Step 1 — Red:** Pin `normalizePhone("+84 (901) 234-567") == "0901234567"`, 0084/local variants, and malformed/null/empty inputs. Passwords with 7 code points fail, 8 pass; 72 ASCII bytes pass, 73 fail; `"ế".repeat(24)` passes at 72 bytes, 25 fails. Whitespace in passwords is not trimmed; hashing/matching uses the exact input.
+- [ ] **Step 2 — Verify red:** AccountIdentityPolicyTest fails because the policy is missing.
+- [ ] **Step 3 — Implement:** Extract the exact existing normalization algorithm; validate new passwords according to D2 with explicit errors; preserve login dummy checks and TS27 semantics.
+- [ ] **Step 4 — Green:** Run policy/login/password-encoder tests; a legacy 4-character password still authenticates with its matching hash; malformed phones do not reveal account existence.
+- [ ] **Step 5 — Checkpoint:** `feat(backend): centralize account identity validation` if commits are authorized.
+
+### Task 3: Current account from trusted principal
+
+**Files:**
+
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/CurrentAccount.java`
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/security/SecurityCurrentAccount.java`
+- Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/DefaultAuthenticationOperations.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/security/CurrentAccountTest.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/CurrentAccountFlowTest.java`
+
+**Interfaces:** CurrentAccount exposes `Optional<UUID> accountId()` and `UUID requireAccountId()`.
+AuthenticationOperations.current() returns the current database AccountView without issuing tokens.
+
+- [ ] **Step 1 — Red:** Anonymous GET auth/session returns 401; token A with forged account B in body/query/header still returns A; response roles/status reflect current database values; AccountView contains no hash/failed counter/token.
+- [ ] **Step 2 — Verify red:** Focused CurrentAccountFlowTest fails with 501 or a missing resolver.
+- [ ] **Step 3 — Implement:** SecurityCurrentAccount accepts only an authenticated AccountPrincipal; incorrect/missing principals fail closed. The facade reads AccountRepository/AccountViews in a read-only transaction, requiring ACTIVE status and nonempty roles.
+- [ ] **Step 4 — Green:** Assert `assertThat(result.id()).isEqualTo(accountA)` on AccountView; actual HTTP JSON `$.id` equals A with response `Cache-Control: no-store`.
+- [ ] **Step 5 — Checkpoint:** `feat(backend): expose the current authenticated account` if commits are authorized.
+
+### Task 4: One lock protocol for token issue, refresh and revocation
+
+**Files:**
+
+- Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AccountRepository.java`
+- Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/RefreshSessionRepository.java`
+- Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/RefreshTokenRepository.java`
+- Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/TokenLifecycleService.java`
+- Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/DefaultAuthenticationOperations.java`
+- Update: `backend/src/test/java/mastercookvn/mastercookvn/accounts/TokenLifecycleServiceTest.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/TokenRevocationConcurrencyIT.java`
+
+**Interfaces:**
+
+- Add `Optional<Account> findForUpdate(UUID id)` for account-row locking.
+- Add `void revokeAll(UUID accountId)` to TokenLifecycleService; the caller must hold the account lock within a transaction.
+- Add projection `Optional<UUID> findAccountId(String hash)` to RefreshTokenRepository; add locked
+  `List<RefreshSession> findAllForRevocation(UUID accountId)` to RefreshSessionRepository in ascending id order.
+- Preserve public signatures `issue(UUID)`, `refresh(RefreshCredentials)`, and `revoke(RefreshCredentials)`.
+
+- [ ] **Step 1 — Red:** Integration latch/barrier tests: issuance waits for the account lock; refresh/logout never lock a family before its account; rotate-versus-revoke does not deadlock and revoked tokens cannot authenticate. Existing replay-commit and exactly-one-success concurrent refresh tests remain valid.
+- [ ] **Step 2 — Verify red:** Run TokenRevocationConcurrencyIT alone against the test database; expect failure from the old lock protocol or an observed race. Timeout/network failures do not count as red evidence.
+- [ ] **Step 3 — Implement:** Apply account → family lock order and reread token relationships after locking; rename private `rotate` to `issueTokenPair`. Make the sign-in facade transactional across verification and issuance, preserving `noRollbackFor=InvalidCredentialsException`; refresh/logout facades must not introduce an outer transaction that rolls back replay revocation.
+- [ ] **Step 4 — Green:** Run real PostgreSQL concurrency integration tests plus login/refresh/replay regressions; database outages must remain safe 500 errors, not token-invalid 401 responses.
+- [ ] **Step 5 — Checkpoint:** `fix(backend): serialize token issuance with account revocation` if commits are authorized.
+
+### Task 5: Atomic customer registration and automatic sign-in
+
+**Files:**
+
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AccountRegistrationService.java`
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AccountRoleAssignments.java`
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AccountSecurityAudit.java`
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AccountPhoneConflictException.java`
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/CustomerProfileConflictException.java`
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AlreadyAuthenticatedException.java`
+- Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AccountRepository.java`, `CustomerRepository.java`
+- Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/DefaultAuthenticationOperations.java`
+- Create: `backend/src/main/resources/db/migration/V4__account_roles_and_security_events.sql`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AccountRegistrationTest.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AccountRegistrationIT.java`
+
+**Interfaces:**
+
+- `UUID AccountRegistrationService.register(RegisterCustomer request)`.
+- `Set<RoleCode> AccountRoleAssignments.codes(UUID accountId)`,
+  `void assignCustomer(Account account)`, `void replaceInternal(Account account, Set<Role> internalRoles)`.
+- `void AccountSecurityAudit.record(UUID actorId, UUID subjectId, Action action)`; actorId is null only for defined operator/system paths.
+- The facade's registration transaction returns `tokens.issue(registration.register(request))`; reject already-authenticated callers through CurrentAccount.
+
+- [ ] **Step 1 — Red:** Unit/MVC: duplicate account phone returns 409, D1 mismatch reveals no existing name/id, public payloads cannot assign manager. Integration: new Customer + account + CUSTOMER role + token family commit together; existing profiles preserve id/notes/history; token-signing failure rolls everything back; two registrations for the same canonical phone produce only one success.
+- [ ] **Step 2 — Verify red:** Registration unit/integration tests fail because the use case is missing, not because of database connectivity.
+- [ ] **Step 3 — Implement:** V4 seeds all 6 fixed role codes if missing without overwriting existing roles and creates the security-event table. Translate only known account/customer phone/link constraints into typed errors. Use a conflict-safe Customer insert followed by read/lock; do not continue a failed transaction after a constraint exception.
+- [ ] **Step 4 — Implement:** Add registration service, role assignments, audit, and atomic facade issuance. CUSTOMER requires a Customer link; preserve existing Customers. Anonymous success returns 201 LoginTokens/no-store; already authenticated returns 409.
+- [ ] **Step 5 — Green:** Assert `assertThat(result.account().customerId()).isEqualTo(existingCustomerId)`; roles are exactly CUSTOMER; persisted passwords differ from raw input and match correctly; row counts do not increase after failures. Real competing-writer integration tests leave no orphan profiles.
+- [ ] **Step 6 — Checkpoint:** `feat(backend): register customers with atomic profile linkage` if commits are authorized.
+
+### Task 6: Password change revokes every login family
+
+**Files:**
+
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AccountPasswordService.java`
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/CurrentPasswordMismatchException.java`
+- Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/DefaultAuthenticationOperations.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AccountPasswordTest.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AccountPasswordIT.java`
+- Extend: `backend/src/test/java/mastercookvn/mastercookvn/accounts/TokenRevocationConcurrencyIT.java`
+
+**Interfaces:** `void AccountPasswordService.change(UUID actorId, ChangePassword input)`;
+`void reset(UUID accountId, String newPassword)` for the later manager task, whose caller holds
+administrative authorization/the guard. Password changes do not automatically mint tokens.
+
+- [ ] **Step 1 — Red:** Wrong current password → 400 CURRENT_PASSWORD_MISMATCH without changing hash/counter/families; correct password → new hash, counter=0, every family revoked, old access/refresh returns 401. Verify old/new Unicode limits; no password appears in audit/log/response.
+- [ ] **Step 2 — Verify red:** Focused password tests fail because the operation returns 501 or lacks revocation.
+- [ ] **Step 3 — Implement:** Lock the account, recheck ACTIVE status/actor identity, verify the current password, validate/write the new hash, revokeAll, and audit within one transaction. The facade takes its actor from CurrentAccount, not the DTO.
+- [ ] **Step 4 — Green:** HTTP 204; fresh login works only with the new password. Paused login/password-change and paused refresh/password-change races must not leave newly issued old-credential tokens valid after commit. Incorrect current passwords do not increment TS27.
+- [ ] **Step 5 — Checkpoint:** `feat(backend): change passwords and revoke account tokens` if commits are authorized.
+
+### Task 7: Manager account creation, updates and account/profile queries
+
+**Files:**
+
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AccountAdministrationGuard.java`
+- Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AccountService.java`
+- Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AccountDtos.java`
+- Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AccountRepository.java`, `CustomerRepository.java`
+- Modify: `backend/src/main/java/mastercookvn/mastercookvn/staffing/StaffRepository.java`
+- Create: `backend/src/main/resources/db/migration/V5__account_administration_guard.sql`
+- Create exceptions in `backend/src/main/java/mastercookvn/mastercookvn/accounts/`:
+  `AccountNotFoundException.java`, `InvalidAccountRoleAssignmentException.java`, `LastActiveManagerException.java`,
+  `CustomerPhoneChangeRequiresReviewException.java`, `StaffNotFoundException.java`, `StaffAlreadyLinkedException.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AccountAdministrationTest.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AccountAdministrationIT.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AccountQueryTest.java`
+
+**Interfaces:** Implement AccountOperations.accounts/createAccount/account/updateAccount/customers.
+`void AccountAdministrationGuard.lock()` locks the singleton row;
+`void lockManagerAccountsAndTargets(Set<UUID> accountIds)` locks the union of all manager account IDs
+and actor/target in ascending UUID order;
+`void requireManager(UUID actorId)` rechecks database roles/status after acquiring all account locks.
+AccountRoleAssignments.replaceInternal never removes CUSTOMER. PageQuery defaults are 0/20, maximum 100.
+
+- [ ] **Step 1 — Red:** Non-managers receive 403. Create ACTIVE accounts with hashed passwords, internal roles, and optional unique Staff links; duplicate canonical phones return 409; no public role assignment. Updating Customer-linked accounts preserves CUSTOMER/Customer ID; an empty internal set is valid only if CUSTOMER remains; reject CUSTOMER input. Last-active-manager removal returns 409 under D3; linked-Customer phone changes return 409 under D4.
+- [ ] **Step 2 — Verify red:** Administration unit/integration tests fail on stubs; query tests pin q/role/locked, allowlisted displayName/phone sorting, id tie-breaker, page 0/20/100, and invalid-sort 400.
+- [ ] **Step 3 — Implement:** V5 guard row; lock guard → all manager accounts + actor/target in UUID order → relevant profiles. Only after all locks are held, reread actor roles/status and count ACTIVE managers from the database; never reuse stale entities/projections. Apply assignments/audit atomically. TS27 does not require the guard but waits on the same account-row lock. Do not change Customer phones or automatically create Staff.
+- [ ] **Step 4 — Implement:** Bounded DTO queries, no unbounded fetches or duplicate multi-role accounts; `/customers` exact canonical-phone filter, q on name/phone, name/phone sorting, and manager inheritance; never expose account passwords/counters.
+- [ ] **Step 5 — Green:** Concurrent two-manager demotions produce exactly one rejection when both attempt removal of the final manager permission. An actor losing manager permissions while waiting on the guard receives 403. If TS27 locks manager B before administration decides to remove A's role, administration must see the new status and reject. In the reverse order, administration commits first and TS27 may still lock the last manager afterward. Existing bearer tokens see updated roles on the next request; CUSTOMER ownership links remain intact. Query integration tests verify counts/page ties.
+- [ ] **Step 6 — Checkpoint:** `feat(backend): manage internal accounts and role assignments` if commits are authorized.
+
+### Task 8: Manager lock, unlock and password reset
+
+**Files:**
+
+- Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AccountService.java`
+- Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AccountPasswordService.java`
+- Update: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AccountAdministrationIT.java`
+- Extend: `backend/src/test/java/mastercookvn/mastercookvn/accounts/TokenRevocationConcurrencyIT.java`
+
+**Interfaces:** Implement `AccountView lock(UUID, AccountLock)` and `void reset(UUID, ResetPassword)`
+from AccountOperations. Reset uses the Task 6 helper; do not expose reset without manager authorization.
+
+- [ ] **Step 1 — Red:** Lock → LOCKED + revoke all; unlock → ACTIVE/counter0 while old tokens stay invalid; reset → new hash/counter0/revoke all without automatically unlocking a LOCKED account. Manually locking the last ACTIVE manager returns 409; TS27 still locks the last manager after the failure threshold.
+- [ ] **Step 2 — Verify red:** Focused AccountAdministrationIT fails on stubs or incorrect state.
+- [ ] **Step 3 — Implement:** Reuse the guard, actor recheck, and lock protocol; include account mutation, revocation, and audit in one transaction. No timer or password notifications.
+- [ ] **Step 4 — Green:** Competing lock/unlock/reset/login flows neither deadlock nor resurrect families; failures roll back mutations; administrators cannot perform unauthorized resets; responses use no-store.
+- [ ] **Step 5 — Checkpoint:** `feat(backend): recover and restrict account access securely` if commits are authorized.
+
+### Task 9: Controlled first-manager provisioning and operator recovery
+
+**Files:**
+
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/BootstrapAdminService.java`
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/BootstrapAdminRunner.java`
+- Create: `backend/src/main/resources/application-bootstrap-admin.properties`
+- Modify: `backend/src/main/java/mastercookvn/mastercookvn/security/LoginConfiguration.java`
+- Modify: `backend/src/main/java/mastercookvn/mastercookvn/security/ApiSecurityConfiguration.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/BootstrapAdminIT.java`
+- Update: `backend/README.md`
+
+**Interfaces:** Nested immutable inputs `ProvisionManager(displayName, phone, password)` and
+`RecoverManager(accountId, password)`; `UUID BootstrapAdminService.provision(ProvisionManager)`,
+`void recover(RecoverManager)`; use the administration guard and identity/password helpers.
+
+- [ ] **Step 1 — Red:** No manager → provision one ACTIVE BRANCH_MANAGER. Existing-phone conflicts never trigger automatic takeover; an existing manager prevents a second provision. Recovery is allowed only when the ACTIVE manager count is 0 and the target already has the manager role; it cannot grant manager to an arbitrary existing account.
+- [ ] **Step 2 — Verify red:** BootstrapAdminIT fails because the runner/service is missing.
+- [ ] **Step 3 — Implement:** Non-web opt-in profile; reject combination with api/api-review before mutations. Read the password from an explicit operator secret file, never argv/default credentials. Make PasswordEncoder/Clock available without requiring a JWT secret; inactive web-security beans must not initialize HttpSecurity in non-web mode.
+- [ ] **Step 4 — Green:** Concurrent bootstrap produces only one provision; recovery resets the counter, changes the password, revokes families, and records operator audit. No HTTP port is opened; logs/exit errors contain no secret; malformed inputs roll back.
+- [ ] **Step 5 — Document/checkpoint:** README covers operator prerequisites, secret-file permissions/deletion, preflight data auditing, and recovery conditions; `feat(backend): provision and recover the initial manager safely` if commits are authorized.
+
+### Task 10: Shared abuse budgets before expensive authentication work
+
+**Files:**
+
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AuthRateLimitService.java`
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AuthenticationRateLimitedException.java`
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/api/AuthenticationRateLimitFilter.java`
+- Create: `backend/src/main/resources/db/migration/V6__authentication_rate_buckets.sql`
+- Modify: `backend/src/main/java/mastercookvn/mastercookvn/security/ApiSecurityConfiguration.java`
+- Modify: `backend/src/main/resources/application-api.properties`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AuthRateLimitTest.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AuthRateLimitIT.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/security/AuthenticationRateLimitFlowTest.java`
+
+**Interfaces:** `void AuthRateLimitService.consume(Operation operation, String peerAddress, String canonicalPhone)`;
+Operation is a fixed LOGIN/REGISTER/REFRESH/LOGOUT enum. Phone is nullable when shape/normalization is
+invalid or the operation does not use it.
+Typed failures expose remaining-window seconds, never raw keys; the filter writes safe 429 + Retry-After.
+
+- [ ] **Step 1 — Red:** With a fixed Clock, login IP request 31 and phone request 11 return 429; registration request 6 and refresh/logout request 61 return 429; quota resets exactly at the 60-second boundary. Invalid credentials still consume quota; simultaneous increments across two service instances cannot exceed the budget.
+- [ ] **Step 2 — Verify red:** Limiter unit/integration/flow tests fail because budget enforcement is missing.
+- [ ] **Step 3 — Implement:** V6 unique keyed-HMAC bucket/window, atomic database increments in independent transactions, IP before phone. If IP is exhausted, commit the count and reject without allocating a phone bucket; otherwise evaluate phone quota. Expected rate-limit/authentication failures must not roll back quota. Require dedicated `AUTH_RATE_LIMIT_SECRET`, never fall back to the JWT key.
+- [ ] **Step 4 — Implement:** Filter only the real profile's exact four public credential operations; cap authentication JSON bodies at 16 KiB before parsing, caching/replaying the bounded body for MVC. Malformed/oversized payloads still consume IP budget; invalid phones do not create account-lockout state; never trust X-Forwarded-For. Return 429 with no-store; database failures produce safe 500/errorId. Handle filter exceptions independently of MVC advice.
+- [ ] **Step 5 — Green:** Password/token services are not called after 429; forged IP headers do not change keys; invalid bodies preserve 400/413 contracts; the database contains no raw phones/IPs. A blocked IP sending random phones must not increase phone-bucket rows. Review logging and memory bounds.
+- [ ] **Step 6 — Checkpoint:** `feat(backend): limit authentication abuse with shared budgets` if commits are authorized.
+
+### Task 11: Expired credential cleanup without losing replay detection
+
+**Files:**
+
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/ExpiredAuthenticationCleanup.java`
+- Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/RefreshSessionRepository.java`, `RefreshTokenRepository.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AuthenticationCleanupIT.java`
+- Update: `backend/ARCHITECTURE.md`
+
+**Interfaces:** `int ExpiredAuthenticationCleanup.deleteExpiredBatch(OffsetDateTime now, int batchSize)` and
+`int deleteExpiredRateBuckets(OffsetDateTime olderThan)`; an hourly real-profile trigger processes batches
+of 500 with bounded per-run work.
+
+- [ ] **Step 1 — Red:** At expiresAt−1ns, preserve the family; at expiresAt, delete the family and children. Preserve consumed hashes for revoked-but-unexpired families and rate buckets within 24 hours. Two workers must not touch active families.
+- [ ] **Step 2 — Verify red:** AuthenticationCleanupIT fails because cleanup is missing.
+- [ ] **Step 3 — Implement:** Bounded indexed selection, children-before-parent transactions, consistent ordering without family→account inversion. Schedule only under `api`, never `api-review`/bootstrap; log counts/errors, not raw rows. This job must not delete audit events.
+- [ ] **Step 4 — Green:** Real-database cleanup/refresh races neither refresh expired families nor delete active ones; database failures roll back the whole batch, allowing safe retry on the next run.
+- [ ] **Step 5 — Checkpoint:** `feat(backend): clean up expired authentication credentials` if commits are authorized.
+
+### Task 12: Documentation alignment and final acceptance
+
+**Files:**
+
+- Modify: `backend/AGENTS.md`, `backend/ARCHITECTURE.md`, `backend/README.md`
+- Modify only approved clarification: `docs/src/business/accounts-and-catalog/use-case.md`
+- Modify only approved clarification: `docs/src/specification.md`, `docs/src/models/domain-model.md`
+- Update: `backend/src/test/java/mastercookvn/mastercookvn/persistence/RepositoryWiringIT.java`
+- Update: `backend/src/test/java/mastercookvn/mastercookvn/api/ApiReviewContractIT.java`
+- New acceptance: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AccountLifecycleIT.java`
+
+**Interfaces:** Add no routes or business rules in the final task; document exactly the approved and
+tested behavior.
+
+- [ ] **Step 1 — Acceptance tests:** Full sequence: registration with existing Customer → current → password change → old access/refresh rejected → new login → manager assigns/removes internal role → next request sees changed roles → lock → unlock → reset → login. Reset/lock preserve history and Customer/Staff links; review exposes the same contract but returns 501.
+- [ ] **Step 2 — Update docs:** Endpoint matrix, named errors, migrations/preflight, operator recovery, limiter secrets/defaults, no-OTP risk, fixed TTL/replay policy, no token logging, and remaining business-ownership exclusions. Document mandatory draining of all old instances/transactions before migration/new code; no mixed-version rolling deployments or reintroduction of old code after enabling password administration. Rollback requires draining, compatibility review, and family revocation; no automatic schema downgrade. Do not claim production readiness before retention/trusted-proxy/HTTPS/ownership review.
+- [ ] **Step 3 — Run required gates:** `just backend-format`, `just backend-check`, `./mvnw -B -ntp -pl backend -am -Papi-review verify`, `./mvnw -B -ntp -pl backend -am -Pintegration-test verify`; all must PASS. Database failures are blockers, not skips.
+- [ ] **Step 4 — Docs/diff:** Run Prettier on changed Markdown and `git diff --check`; inspect generated diagrams to avoid committing SVGs; inspect the diff for secrets/default credentials.
+- [ ] **Step 5 — Report evidence:** List tests/results against the ownership matrix below, remaining risks, and approval conditions; claim completion only after obtaining evidence. `docs(backend): document the completed authentication lifecycle` if commits are authorized.
+
+## Runnable test commands
+
+Focused unit/MVC tests (replace TestName with the task's class):
+
+```sh
+./mvnw -B -ntp -pl backend -am -Dtest=TestName -Dsurefire.failIfNoSpecifiedTests=false test
+```
+
+Focused PostgreSQL integration tests (replace IntegrationTestName with the task's class):
+
+```sh
+./mvnw -B -ntp -pl backend -am -Pintegration-test -Dit.test=IntegrationTestName verify
+```
+
+Integration commands must use only `mastercookvn_test` or a separate test instance configured through
+TEST_DATABASE_*; never run against the application database.
+Format source changes before verification. Before using new APIs, consult Context7 for the correct
+dependency version and inspect the relevant jars.
+
+## Evidence ownership and budget
+
+| Claim                                 | Owner task/test                                          | Minimum decisive evidence                                                               |
+| ------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Contract does not drift               | Task 1 / AccountContractParityTest + ApiReviewContractIT | Shared declarations + both profile mapping/metadata snapshots + generated review schema |
+| Phone/password policy                 | Task 2 / AccountIdentityPolicyTest                       | Boundary and legacy-login tests                                                         |
+| Client cannot forge the current actor | Task 3 / CurrentAccountFlowTest                          | Verified bearer identity vs forged IDs                                                  |
+| Token/account race safety             | Tasks 4, 6, 8 / TokenRevocationConcurrencyIT             | Competing committed transactions on PostgreSQL                                          |
+| Atomic registration/linking           | Task 5 / AccountRegistrationIT                           | Existing-profile history, rollback, and unique-phone races                              |
+| Role/admin invariants                 | Tasks 7, 8 / AccountAdministrationIT                     | Manager race + actor-permission recheck + live JWT roles                                |
+| Operator-only recovery                | Task 9 / BootstrapAdminIT                                | No HTTP port, eligibility/race tests                                                    |
+| Shared/durable abuse budget           | Task 10 / AuthRateLimitIT + flow test                    | Concurrent database budgets + filter prevents expensive service calls                   |
+| Safe cleanup                          | Task 11 / AuthenticationCleanupIT                        | Clock boundary + concurrent refresh                                                     |
+| Lifecycle acceptance                  | Task 12 / AccountLifecycleIT                             | One committed real database/JWT scenario, not duplicated unit assertions                |
+
+Do not rerun cryptographic tests for every query-only edit; run them when token/security code changes or
+at required final gates. Do not repeat the entire suite for every red step; use focused tests, with full
+gates at contract/persistence-changing checkpoints and final acceptance.
+Do not commit/merge/deploy with unmet gates. After user approval, select the execution method before coding.
+
+## Planning self-review
+
+- [x] Coverage: UC-TK-01 → Task 5; UC-TK-02 → Tasks 1–6; UC-TK-03 → Tasks 7–9; safeguards → Tasks 10–12.
+- [x] Each Review Focus entry has an owning task/test.
+- [x] Real/review profiles share route declarations rather than relying on manual synchronization.
+- [x] `owner=true` is not treated as record authorization or implicit expansion of business-ownership scope.
+- [x] Database evidence is separate from mocked/database-free checks; unavailable databases cannot establish concurrency guarantees.
+- [x] Builder review: added maintenance-window rollout, prohibited mixed-version lock protocols, required locking all counted manager accounts before the last-manager decision, and added TS27 interleaving tests.
+- [ ] D1–D8 and the design/plan still require user approval.
