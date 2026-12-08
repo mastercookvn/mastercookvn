@@ -5,7 +5,9 @@ import java.util.UUID;
 import mastercookvn.mastercookvn.accounts.AccountDtos.*;
 import mastercookvn.mastercookvn.accounts.AccountLoginService;
 import mastercookvn.mastercookvn.accounts.InvalidCredentialsException;
-import mastercookvn.mastercookvn.accounts.LoginController;
+import mastercookvn.mastercookvn.accounts.InvalidRefreshTokenException;
+import mastercookvn.mastercookvn.accounts.AuthenticationController;
+import mastercookvn.mastercookvn.accounts.DefaultAuthenticationOperations;
 import mastercookvn.mastercookvn.accounts.TokenLifecycleService;
 import mastercookvn.mastercookvn.api.ApiExceptionHandler;
 import mastercookvn.mastercookvn.api.ApiTypes.Role;
@@ -28,10 +30,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.hamcrest.Matchers.*;
 
-@WebMvcTest(value = {LoginController.class,
+@WebMvcTest(value = {AuthenticationController.class,
 		SettingsController.class}, properties = "app.jwt.secret=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
 @Import({ApiSecurityConfiguration.class, LoginConfiguration.class, JwtConfiguration.class, JwtAccessTokens.class,
-		CurrentAccountJwtConverter.class, CorsConfiguration.class, ApiExceptionHandler.class, SettingsService.class})
+		CurrentAccountJwtConverter.class, CorsConfiguration.class, ApiExceptionHandler.class, SettingsService.class,
+		DefaultAuthenticationOperations.class})
 @ActiveProfiles("api")
 class LoginFlowTest {
 	private static final String CREDENTIALS = """
@@ -145,6 +148,34 @@ class LoginFlowTest {
 		mvc.perform(post("/api/v1/auth/session").contentType("application/json").content("{\"phone\":\"0901234567\"}"))
 				.andExpect(status().isBadRequest());
 		verifyNoInteractions(login, lifecycle);
+	}
+
+
+	@Test
+	void invalidRefreshStillReturnsItsTypedUnauthorizedError() throws Exception {
+		when(lifecycle.refresh(any())).thenThrow(new InvalidRefreshTokenException());
+		mvc.perform(post("/api/v1/auth/refresh").contentType("application/json").content("""
+				{"refreshToken":"invalid"}
+				""")).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("INVALID_REFRESH_TOKEN"))
+				.andExpect(header().string("Cache-Control", containsString("no-store")));
+	}
+
+
+	@Test
+	void deferredAuthenticationUseCasesRemainExplicit501() throws Exception {
+		mvc.perform(post("/api/v1/auth/registrations").contentType("application/json").content("""
+				{"name":"Review","phone":"0901234567","password":"review"}
+				""")).andExpect(status().isNotImplemented()).andExpect(jsonPath("$.code").value("NOT_IMPLEMENTED"));
+		var account = account(Role.CUSTOMER);
+		String access = jwt.issue(account.id(), UUID.randomUUID());
+		when(lifecycle.authenticate(eq(account.id()), any())).thenReturn(account);
+		mvc.perform(get("/api/v1/auth/session").header("Authorization", "Bearer " + access))
+				.andExpect(status().isNotImplemented());
+		mvc.perform(put("/api/v1/auth/password").header("Authorization", "Bearer " + access)
+				.contentType("application/json").content("""
+						{"currentPassword":"old","newPassword":"new"}
+						""")).andExpect(status().isNotImplemented());
+		verifyNoInteractions(login);
 	}
 
 

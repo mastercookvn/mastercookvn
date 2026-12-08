@@ -13,12 +13,11 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import mastercookvn.mastercookvn.accounts.AccountController;
+import mastercookvn.mastercookvn.accounts.AuthenticationController;
 import mastercookvn.mastercookvn.attachments.AttachmentController;
 import mastercookvn.mastercookvn.attachments.AttachmentDtos.Upload;
-import mastercookvn.mastercookvn.application.NotImplementedException;
 import mastercookvn.mastercookvn.booking.BookingController;
 import mastercookvn.mastercookvn.catalog.CatalogController;
-import mastercookvn.mastercookvn.catalog.CatalogService;
 import mastercookvn.mastercookvn.contracts.ContractController;
 import mastercookvn.mastercookvn.equipment.EquipmentController;
 import mastercookvn.mastercookvn.inventory.InventoryController;
@@ -36,12 +35,10 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
 class LayerWiringTest {
-	private static final List<Class<?>> CONTROLLERS = List.of(AccountController.class, AttachmentController.class,
-			BookingController.class, CatalogController.class, ContractController.class, EquipmentController.class,
-			InventoryController.class, PaymentController.class, ReportingController.class, SettingsController.class,
-			StaffingController.class);
-
-	private static final Set<Class<?>> IMPLEMENTED_SERVICES = Set.of(CatalogService.class);
+	private static final List<Class<?>> CONTROLLERS = List.of(AccountController.class, AuthenticationController.class,
+			AttachmentController.class, BookingController.class, CatalogController.class, ContractController.class,
+			EquipmentController.class, InventoryController.class, PaymentController.class, ReportingController.class,
+			SettingsController.class, StaffingController.class);
 
 	@Test
 	void everyControllerPassesItsArgumentsToTheMatchingService() throws Exception {
@@ -97,25 +94,6 @@ class LayerWiringTest {
 				Object[] arguments = Arrays.stream(method.getParameterTypes()).map(LayerWiringTest::sample).toArray();
 				assertThat(method.invoke(controller, arguments)).as(type.getSimpleName() + "." + method.getName())
 						.isSameAs(expected);
-			}
-		}
-	}
-
-
-	@Test
-	void everyServiceOperationFailsExplicitlyUntilImplemented() throws Exception {
-		for (Class<?> type : CONTROLLERS) {
-			Class<?> serviceType = type.getConstructors()[0].getParameterTypes()[0];
-			if (IMPLEMENTED_SERVICES.contains(serviceType)) {
-				continue;
-			}
-			Object service = serviceType.getConstructor().newInstance();
-			for (Method method : serviceType.getDeclaredMethods()) {
-				Object[] arguments = Arrays.stream(method.getParameterTypes()).map(LayerWiringTest::sample).toArray();
-				assertThatThrownBy(() -> method.invoke(service, arguments))
-						.as(serviceType.getSimpleName() + "." + method.getName())
-						.isInstanceOf(InvocationTargetException.class)
-						.hasCauseInstanceOf(NotImplementedException.class);
 			}
 		}
 	}

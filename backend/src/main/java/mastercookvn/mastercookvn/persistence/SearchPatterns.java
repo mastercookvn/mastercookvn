@@ -11,10 +11,8 @@ public final class SearchPatterns {
 		if (text == null || text.isBlank()) {
 			return null;
 		}
-		String escaped = text.strip().toLowerCase(Locale.ROOT)
-				.replace("\\", "\\\\")
-				.replace("%", "\\%")
-				.replace("_", "\\_");
+		String escaped = text.strip().toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_",
+				"\\_");
 		return "%" + escaped + "%";
 	}
 }

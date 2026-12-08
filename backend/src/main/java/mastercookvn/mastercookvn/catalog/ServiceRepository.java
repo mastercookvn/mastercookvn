@@ -12,6 +12,5 @@ public interface ServiceRepository extends EntityRepository<Service> {
 			where (:namePattern is null or lower(s.name) like :namePattern escape '\\')
 				and (:active is null or s.active = :active)
 			""")
-	Page<Service> search(@Param("namePattern") String namePattern, @Param("active") Boolean active,
-			Pageable pageable);
+	Page<Service> search(@Param("namePattern") String namePattern, @Param("active") Boolean active, Pageable pageable);
 }

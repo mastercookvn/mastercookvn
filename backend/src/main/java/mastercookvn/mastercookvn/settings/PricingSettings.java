@@ -9,8 +9,9 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.stereotype.Component;
 
 /**
- * Pricing parameters for new calculations: the business settings in effect now, falling back to the configured
- * defaults when no settings row is in effect yet (or a value is missing).
+ * Pricing parameters for new calculations: the business settings in effect now,
+ * falling back to the configured defaults when no settings row is in effect yet
+ * (or a value is missing).
  */
 @Component
 @EnableConfigurationProperties(BusinessDefaults.class)
@@ -21,13 +22,15 @@ public class PricingSettings {
 
 	private final ObjectProvider<Clock> clock;
 
-	// Providers: the DB-free api-review profile has no repository, and only the api profile defines a Clock.
+	// Providers: the DB-free api-review profile has no repository, and only the api
+	// profile defines a Clock.
 	public PricingSettings(BusinessDefaults defaults, ObjectProvider<BusinessSettingsRepository> settings,
 			ObjectProvider<Clock> clock) {
 		this.defaults = defaults;
 		this.settings = settings;
 		this.clock = clock;
-		// Fail at startup, not at the first catalog request, when the defaults are invalid.
+		// Fail at startup, not at the first catalog request, when the defaults are
+		// invalid.
 		fromDefaults();
 	}
 

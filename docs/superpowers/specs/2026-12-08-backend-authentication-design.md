@@ -1,6 +1,7 @@
 # Backend Authentication Design
 
-**Status:** DRAFT — awaiting user review and approval; implementation is not authorized.
+**Status:** APPROVED — the user approved this design and D1–D8. Only Task 1 is authorized for execution;
+stop for user review before Task 2.
 
 **Scope:** Backend only. The user chose to complete the existing structure, not extract an identity
 service or rewrite the authentication module. This document proposes technical decisions; it does not
@@ -54,9 +55,9 @@ not need.
 
 ## Approval Decisions
 
-The following defaults are **proposals**, not approved rules. Approve or amend them before their
-corresponding tasks. Where they affect business behavior, update the relevant UC/BR before or alongside
-implementation.
+The user approved the following proposals as D1–D8. Where they affect business behavior, update the
+relevant UC/BR before or alongside their corresponding implementation tasks. Approval does not authorize
+execution beyond Task 1 without the user's next instruction.
 
 | ID  | Unresolved area                                                          | Proposal for approval                                                                                                                                                                                                                                                                                                                                                                                    |
 | --- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -301,8 +302,8 @@ case still needs ownership enforcement.
 
 ## Approval gate
 
-- [ ] The user approves the scope and approaches.
-- [ ] D1–D8 are approved or amended; the no-OTP/phone-linking risk is acknowledged.
+- [x] The user approves the scope and approaches.
+- [x] D1–D8 are approved or amended; the no-OTP/phone-linking risk is acknowledged.
 - [ ] Approved business clarifications are reflected in authoritative documentation before their tasks.
-- [ ] The design and implementation plan have been reviewed and approved.
+- [x] The design and implementation plan have been reviewed and approved.
 - [ ] Only then may production coding begin; do not commit documents or code without being asked.

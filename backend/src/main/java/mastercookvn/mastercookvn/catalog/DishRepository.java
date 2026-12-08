@@ -23,8 +23,7 @@ public interface DishRepository extends EntityRepository<Dish> {
 				and (:categoryActive is null or d.category.active = :categoryActive)
 			""")
 	Page<Dish> search(@Param("namePattern") String namePattern, @Param("categoryId") UUID categoryId,
-			@Param("available") Boolean available, @Param("categoryActive") Boolean categoryActive,
-			Pageable pageable);
+			@Param("available") Boolean available, @Param("categoryActive") Boolean categoryActive, Pageable pageable);
 
 
 	@Lock(LockModeType.PESSIMISTIC_WRITE)

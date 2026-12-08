@@ -42,6 +42,11 @@ Selective Spring Data repositories are prepared for persistence entry points, wi
 or repositories for every child entity. They are not called or injected by the service stubs.
 The database-free review profile remains isolated from the normal database-backed application.
 
+Authentication routes are declared once in `AuthenticationController`; account administration and
+Customer queries remain in `AccountController`. Their operation interfaces select real `api` or
+explicit 501 `api-review` implementations, preventing duplicate route declarations. Registration's
+success contract is 201 `LoginTokens` for automatic sign-in, but the operation remains unimplemented.
+
 ## Role authorization
 
 The opt-in `api` profile enables server-side role checks from `ApiAccess`, including role unions and

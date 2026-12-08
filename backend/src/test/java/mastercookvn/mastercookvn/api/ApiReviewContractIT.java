@@ -4,6 +4,11 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.regex.Pattern;
 import javax.sql.DataSource;
+import mastercookvn.mastercookvn.accounts.AccountOperations;
+import mastercookvn.mastercookvn.accounts.AuthenticationOperations;
+import mastercookvn.mastercookvn.accounts.ReviewAccountOperations;
+import mastercookvn.mastercookvn.accounts.ReviewAuthenticationOperations;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -46,6 +51,9 @@ class ApiReviewContractIT {
 	@Test
 	void reviewProfileNeedsNoDatabaseAndServesSwagger() throws Exception {
 		assertThat(context.getBeansOfType(DataSource.class)).isEmpty();
+		assertThat(context.getBeansOfType(JwtDecoder.class)).isEmpty();
+		assertThat(context.getBean(AuthenticationOperations.class)).isInstanceOf(ReviewAuthenticationOperations.class);
+		assertThat(context.getBean(AccountOperations.class)).isInstanceOf(ReviewAccountOperations.class);
 		assertThat(context.getEnvironment().getProperty("server.address")).isEqualTo("127.0.0.1");
 		mvc.perform(get("/swagger-ui.html")).andExpect(status().is3xxRedirection());
 		mvc.perform(get("/swagger-ui/index.html")).andExpect(status().isOk());
@@ -73,6 +81,24 @@ class ApiReviewContractIT {
 		mvc.perform(delete("/api/v1/auth/session").contentType("application/json").content("""
 				{"refreshToken":"review-only"}
 				""")).andExpect(status().isNotImplemented());
+	}
+
+
+	@Test
+	void accountContractsHaveStableOperationIdsAndRegistrationReturnsTokens() {
+		Set<String> ids = new HashSet<>();
+		api.path("paths").properties().stream()
+				.filter(entry -> entry.getKey().startsWith("/api/v1/auth/")
+						|| entry.getKey().startsWith("/api/v1/accounts") || entry.getKey().equals("/api/v1/customers"))
+				.forEach(path -> path.getValue().properties()
+						.forEach(operation -> ids.add(operation.getValue().path("operationId").asString())));
+		assertThat(ids).containsExactlyInAnyOrder("registerCustomer", "signIn", "currentAccount", "changePassword",
+				"refreshAccess", "signOut", "listAccounts", "createInternalAccount", "getAccount", "updateAccount",
+				"setAccountLock", "resetAccountPassword", "listCustomers");
+		var content = api.at("/paths/~1api~1v1~1auth~1registrations/post/responses/201/content");
+		assertThat(content.properties()).isNotEmpty();
+		content.properties().forEach(media -> assertThat(media.getValue().path("schema").path("$ref").asString())
+				.isEqualTo("#/components/schemas/LoginTokens"));
 	}
 
 

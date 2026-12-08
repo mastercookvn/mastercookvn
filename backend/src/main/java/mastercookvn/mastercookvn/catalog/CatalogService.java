@@ -143,8 +143,7 @@ public class CatalogService {
 
 	@Transactional(readOnly = true)
 	public DishView dish(UUID dishId) {
-		Dish dish = dishRepository.findById(dishId)
-				.filter(found -> isServing(found) || viewerIsManager())
+		Dish dish = dishRepository.findById(dishId).filter(found -> isServing(found) || viewerIsManager())
 				.orElseThrow(DishNotFoundException::new);
 		return toDishView(dish, null);
 	}
@@ -200,8 +199,7 @@ public class CatalogService {
 	@Transactional(readOnly = true)
 	public MenuSetView menuSet(UUID menuSetId) {
 		MenuSet menuSet = menuSetRepository.findById(menuSetId)
-				.filter(found -> found.isAvailable() || viewerIsManager())
-				.orElseThrow(MenuSetNotFoundException::new);
+				.filter(found -> found.isAvailable() || viewerIsManager()).orElseThrow(MenuSetNotFoundException::new);
 		return toMenuSetView(menuSet, dishesByMenuSet(List.of(menuSetId)).getOrDefault(menuSetId, List.of()));
 	}
 
@@ -337,8 +335,7 @@ public class CatalogService {
 
 
 	private static boolean viewerIsManager() {
-		return ApiRoles.allows(SecurityContextHolder.getContext().getAuthentication(),
-				new Role[] {Role.BRANCH_MANAGER});
+		return ApiRoles.allows(SecurityContextHolder.getContext().getAuthentication(), new Role[]{Role.BRANCH_MANAGER});
 	}
 
 
@@ -408,9 +405,8 @@ public class CatalogService {
 		if (menuSetIds.isEmpty()) {
 			return Map.of();
 		}
-		return menuSetDishRepository.findWithDishByMenuSetIdIn(menuSetIds).stream()
-				.collect(groupingBy(item -> item.getId().menuSetId(), LinkedHashMap::new,
-						mapping(MenuSetDish::getDish, toList())));
+		return menuSetDishRepository.findWithDishByMenuSetIdIn(menuSetIds).stream().collect(groupingBy(
+				item -> item.getId().menuSetId(), LinkedHashMap::new, mapping(MenuSetDish::getDish, toList())));
 	}
 
 
@@ -505,8 +501,7 @@ public class CatalogService {
 
 	private static RecipeView toRecipeView(Dish dish, List<RecipeLine> lines, PricingParameters parameters) {
 		List<BigDecimal> lineCosts = lines.stream()
-				.map(line -> line.getStandardQuantity().multiply(line.getIngredient().getCurrentPrice()))
-				.toList();
+				.map(line -> line.getStandardQuantity().multiply(line.getIngredient().getCurrentPrice())).toList();
 		List<RecipeLineView> lineViews = new ArrayList<>();
 		for (int index = 0; index < lines.size(); index++) {
 			RecipeLine line = lines.get(index);

@@ -12,6 +12,12 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import mastercookvn.mastercookvn.accounts.AccountLoginService;
+import mastercookvn.mastercookvn.accounts.AccountOperations;
+import mastercookvn.mastercookvn.accounts.AccountService;
+import mastercookvn.mastercookvn.accounts.AuthenticationOperations;
+import mastercookvn.mastercookvn.accounts.DefaultAuthenticationOperations;
+import mastercookvn.mastercookvn.accounts.ReviewAccountOperations;
+import mastercookvn.mastercookvn.accounts.ReviewAuthenticationOperations;
 import mastercookvn.mastercookvn.accounts.TokenLifecycleService;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -56,6 +62,10 @@ class ApiSecurityContextTest {
 			}
 		});
 		assertThat(context.getBeansOfType(ApiReviewConfiguration.class)).isEmpty();
+		assertThat(context.getBean(AuthenticationOperations.class)).isInstanceOf(DefaultAuthenticationOperations.class);
+		assertThat(context.getBean(AccountOperations.class)).isInstanceOf(AccountService.class);
+		assertThat(context.getBeansOfType(ReviewAuthenticationOperations.class)).isEmpty();
+		assertThat(context.getBeansOfType(ReviewAccountOperations.class)).isEmpty();
 	}
 
 

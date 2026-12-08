@@ -20,10 +20,13 @@ Exceptions -> ApiExceptionHandler -> RFC 9457 ProblemDetail
 ```
 
 Feature controllers use constructor-injected services with explicit, typed methods, not generic CRUD
-dispatchers. Phone/password login is implemented by `AccountLoginService` and `LoginController`;
+dispatchers. Phone/password login is implemented by `AccountLoginService` behind `AuthenticationController`
+and `DefaultAuthenticationOperations`;
 `TokenLifecycleService` implements token issuance, refresh rotation and logout.
 Other feature-service operations remain stubs and return **501**, without fabricated results, file
-uploads, payment calls or workflow changes. The review-only login controller also remains a stub.
+uploads, payment calls or workflow changes. Authentication and account administration share controllers
+and DTOs across profiles: `AuthenticationOperations` and `AccountOperations` select the real `api`
+implementations or explicit 501 review implementations. Controllers do not branch on the active profile.
 
 Exception: `CatalogService` implements UC-DM-01–04 (categories, dishes, menu sets, ingredients, recipes and
 services) with repositories, transactions and typed catalog errors. It receives its collaborators lazily so the
@@ -151,7 +154,13 @@ Specification authority: Actors and Permissions, BR02, UC-TK-01–03, and the ac
 ### Phone/password login
 
 `POST /api/v1/auth/session` implements the sign-in part of UC-TK-02, BR02 and TS27 in `api` only.
-`api-review` maps the same route to `ReviewLoginController`, which returns 501 without touching the DB.
+Both profiles map the route through `AuthenticationController`: `api` selects
+`DefaultAuthenticationOperations`, while `api-review` selects `ReviewAuthenticationOperations` and
+returns 501 without touching the DB. `AccountController` handles only account administration and
+Customer queries through `AccountOperations` (`AccountService` or `ReviewAccountOperations`).
+The thirteen account/authentication operations have explicit stable OpenAPI operationIds.
+The registration success contract is now 201 `LoginTokens`, matching automatic sign-in in UC-TK-01;
+registration still returns 501 until that use case is implemented.
 Registration, current-account lookup, password changes and manager account administration remain stubs.
 
 - The phone lookup strips surrounding whitespace, spaces, parentheses and hyphens, and maps `+84` or

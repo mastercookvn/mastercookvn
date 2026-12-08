@@ -24,9 +24,7 @@ final class RecipePricing {
 		}
 		BigDecimal roundingUnit = parameters.moneyRoundingUnit();
 		BigDecimal costPerRoundingUnit = parameters.targetFoodCost().multiply(roundingUnit);
-		return estimatedCost
-				.divide(costPerRoundingUnit, 0, RoundingMode.HALF_UP)
-				.multiply(roundingUnit);
+		return estimatedCost.divide(costPerRoundingUnit, 0, RoundingMode.HALF_UP).multiply(roundingUnit);
 	}
 
 

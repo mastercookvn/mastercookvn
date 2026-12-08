@@ -61,8 +61,8 @@ class CatalogServiceIT {
 
 		DishView stopped = catalog.updateDish(chicken.id(),
 				new DishInput(category.id(), "ITCAT Gà hấp lá chanh", null, null, new BigDecimal("450000"), false));
-		assertThat(stopped.affectedMenuSets()).containsExactly(
-				new MenuSetReference(created.id(), "ITCAT Tiệc cưới A", false));
+		assertThat(stopped.affectedMenuSets())
+				.containsExactly(new MenuSetReference(created.id(), "ITCAT Tiệc cưới A", false));
 		flushAndClear();
 		assertThat(catalog.menuSet(created.id()).available()).isFalse();
 
@@ -87,8 +87,8 @@ class CatalogServiceIT {
 	@Test
 	void replacesRecipesAndListsAffectedDishesAgainstPostgres() {
 		CategoryView category = catalog.createCategory(new CategoryInput("ITCAT lẩu", 2, true));
-		DishView hotpot = catalog.createDish(
-				new DishInput(category.id(), "ITCAT Lẩu gà", null, null, new BigDecimal("650000"), true));
+		DishView hotpot = catalog
+				.createDish(new DishInput(category.id(), "ITCAT Lẩu gà", null, null, new BigDecimal("650000"), true));
 		IngredientView chicken = catalog
 				.createIngredient(new IngredientInput("ITCAT Gà ta", "kg", new BigDecimal("35000"), true));
 		IngredientView lemongrass = catalog
@@ -97,8 +97,9 @@ class CatalogServiceIT {
 		catalog.updateRecipe(hotpot.id(),
 				new RecipeInput(List.of(new RecipeLineInput(chicken.id(), new BigDecimal("2")))));
 		flushAndClear();
-		catalog.updateRecipe(hotpot.id(), new RecipeInput(List.of(new RecipeLineInput(chicken.id(), new BigDecimal("1.5")),
-				new RecipeLineInput(lemongrass.id(), new BigDecimal("0.25")))));
+		catalog.updateRecipe(hotpot.id(),
+				new RecipeInput(List.of(new RecipeLineInput(chicken.id(), new BigDecimal("1.5")),
+						new RecipeLineInput(lemongrass.id(), new BigDecimal("0.25")))));
 		flushAndClear();
 
 		RecipeView recipe = catalog.recipe(hotpot.id());

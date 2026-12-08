@@ -7,8 +7,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriUtils;
 
 /**
- * Builds public object URLs from the storage configuration and an attachment's key. URLs are never stored: the
- * database keeps only the key, so changing the bucket or CDN address changes every generated URL.
+ * Builds public object URLs from the storage configuration and an attachment's
+ * key. URLs are never stored: the database keeps only the key, so changing the
+ * bucket or CDN address changes every generated URL.
  */
 @Component
 public class AttachmentUrls {
@@ -20,8 +21,8 @@ public class AttachmentUrls {
 
 
 	/**
-	 * Returns the public URL, or {@code null} when there is no attachment, no stored key yet, or no storage address
-	 * configured for this environment.
+	 * Returns the public URL, or {@code null} when there is no attachment, no
+	 * stored key yet, or no storage address configured for this environment.
 	 */
 	public String urlFor(Attachment attachment) {
 		if (attachment == null || publicBaseUrl == null) {

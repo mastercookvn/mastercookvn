@@ -56,9 +56,8 @@ class CatalogServiceTest {
 
 	private final PricingSettings pricing = mock(PricingSettings.class);
 
-	private final CatalogService catalog = new CatalogService(categories, dishes, menuSets, menuSetDishes,
-			ingredients, recipeLines, services, attachments, new AttachmentUrls("https://cdn.example.test/images/"),
-			pricing);
+	private final CatalogService catalog = new CatalogService(categories, dishes, menuSets, menuSetDishes, ingredients,
+			recipeLines, services, attachments, new AttachmentUrls("https://cdn.example.test/images/"), pricing);
 
 	private final DishCategory mainCourse = category("Món chính", true);
 
@@ -111,9 +110,9 @@ class CatalogServiceTest {
 	void customerCannotFilterForInactiveRecords() {
 		signInAs("ROLE_CUSTOMER");
 
-		assertThatThrownBy(() -> catalog.services(null, false, DEFAULT_PAGE))
-				.isInstanceOfSatisfying(InactiveCatalogFilterForbiddenException.class,
-						failure -> assertThat(failure.kind()).isEqualTo(Kind.FORBIDDEN));
+		assertThatThrownBy(() -> catalog.services(null, false, DEFAULT_PAGE)).isInstanceOfSatisfying(
+				InactiveCatalogFilterForbiddenException.class,
+				failure -> assertThat(failure.kind()).isEqualTo(Kind.FORBIDDEN));
 	}
 
 
@@ -188,8 +187,8 @@ class CatalogServiceTest {
 
 	@Test
 	void rejectsDishInMissingCategory() {
-		assertThatThrownBy(() -> catalog.createDish(
-				new DishInput(UUID.randomUUID(), "Gà hấp", null, null, new BigDecimal("450000"), true)))
+		assertThatThrownBy(() -> catalog
+				.createDish(new DishInput(UUID.randomUUID(), "Gà hấp", null, null, new BigDecimal("450000"), true)))
 				.isInstanceOf(DishCategoryNotFoundException.class);
 	}
 
@@ -228,8 +227,8 @@ class CatalogServiceTest {
 
 	@Test
 	void createsDishWithoutImageUrlOrMenuSetList() {
-		DishView created = catalog.createDish(
-				new DishInput(mainCourse.getId(), " Gà hấp ", "  ", null, new BigDecimal("450000"), true));
+		DishView created = catalog
+				.createDish(new DishInput(mainCourse.getId(), " Gà hấp ", "  ", null, new BigDecimal("450000"), true));
 
 		assertThat(created.name()).isEqualTo("Gà hấp");
 		assertThat(created.description()).isNull();
@@ -331,8 +330,7 @@ class CatalogServiceTest {
 		Dish stopped = dish("Gà hấp", "450000", false);
 		when(dishes.findWithCategoryForShareByIdIn(anyCollection())).thenReturn(List.of(stopped));
 
-		assertThatThrownBy(
-				() -> catalog.createMenuSet(new MenuSetInput("Set", null, List.of(stopped.getId()), false)))
+		assertThatThrownBy(() -> catalog.createMenuSet(new MenuSetInput("Set", null, List.of(stopped.getId()), false)))
 				.isInstanceOf(UnavailableDishInMenuSetException.class);
 	}
 

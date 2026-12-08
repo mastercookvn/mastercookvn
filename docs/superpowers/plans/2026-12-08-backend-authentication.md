@@ -11,11 +11,11 @@ gates, live-account checks, token-family storage, and safe error boundaries.
 **Tech Stack:** Java 27, Spring Boot 4.1.2 as declared in the POM, Spring Security, Spring Data JPA,
 PostgreSQL, Flyway, Maven wrapper; use existing dependencies.
 
-**Spec:** `docs/superpowers/specs/2026-12-08-backend-authentication-design.md` (DRAFT).
+**Spec:** `docs/superpowers/specs/2026-12-08-backend-authentication-design.md` (approved; only Task 1 authorized).
 
 ## Global Constraints
 
-- **DRAFT, NOT APPROVED:** Do not write production code, install dependencies, run migrations, or bootstrap accounts yet.
+- **EXECUTION LIMITED TO TASK 1:** The user approved the design and D1–D8; stop for review after Task 1. Do not start Task 2, run migrations, or bootstrap accounts.
 - Backend only; no OTP/email/MFA/social login, forced-first-login reset, or automatic timed unlocking.
 - BR02, UC-TK-01–03, TS27, and the domain model take precedence over this design/plan.
 - D1–D8 and the no-OTP linking risk require approval before their tasks; do not silently substitute rejected decisions.
@@ -42,10 +42,10 @@ PostgreSQL, Flyway, Maven wrapper; use existing dependencies.
 
 ## Approval and execution gates
 
-- [ ] The user approves the design and D1–D8; record answers in the design, not only in chat.
+- [x] The user approves the design and D1–D8; record answers in the design, not only in chat.
 - [ ] Update UC/BR for approved clarifications; do not turn technical token TTLs/rate windows into business TS parameters.
-- [ ] The user selects native or subagent-driven execution; neither has been selected yet.
-- [ ] Check git status and preserve existing changes; create an isolated worktree when execution begins, not during planning.
+- [x] Native execution is in progress for Task 1 only; the user will review before authorizing Task 2.
+- [x] Check git status and preserve existing changes; create an isolated worktree when execution begins, not during planning.
 - [ ] Confirm a separate PostgreSQL test database is available; otherwise block acceptance of database tasks, never use the application database.
 
 ## File structure and dependency map
@@ -99,11 +99,18 @@ numbers if main has changed.
 - The real facade uses existing AccountLoginService/TokenLifecycleService; unimplemented operations still return 501.
 - Remove authentication methods from AccountService; real implementations use `@Profile("api")`, review implementations only `api-review`.
 
-- [ ] **Step 1 — Red:** Add parity tests for the same controller classes in both MVC contexts, the exact 13 route/verb pairs from the design, parameter/return DTOs, and ApiAccess metadata. Registration returns LoginTokens with status 201; every valid review operation returns 501. Pin operationIds: `registerCustomer`, `signIn`, `currentAccount`, `changePassword`, `refreshAccess`, `signOut`, `listAccounts`, `createInternalAccount`, `getAccount`, `updateAccount`, `setAccountLock`, `resetAccountPassword`, `listCustomers`.
-- [ ] **Step 2 — Verify red:** Run focused AccountContractParityTest; expect FAIL for missing shared controller/interfaces or registration still returning AccountView.
-- [ ] **Step 3 — Implement:** Move the six authentication routes to the shared controller; controllers must not inspect profiles. Use facade adapters and remove duplicate routes/old authentication stubs. Explicitly update the registration response in Swagger for both profiles; update existing fixture constructors.
-- [ ] **Step 4 — Green:** Run focused parity, LoginFlowTest, and ApiSecurityContextTest; `-Papi-review verify` must preserve database-free review without a JWT secret and reject combined profiles. Tests must not require every service to remain a stub after use cases are implemented.
-- [ ] **Step 5 — Checkpoint:** Review the diff; if commits are authorized: `refactor(backend): share authentication contracts across profiles`.
+- [x] **Step 1 — Red:** Add parity tests for the same controller classes in both MVC contexts, the exact 13 route/verb pairs from the design, parameter/return DTOs, and ApiAccess metadata. Registration returns LoginTokens with status 201; every valid review operation returns 501. Pin operationIds: `registerCustomer`, `signIn`, `currentAccount`, `changePassword`, `refreshAccess`, `signOut`, `listAccounts`, `createInternalAccount`, `getAccount`, `updateAccount`, `setAccountLock`, `resetAccountPassword`, `listCustomers`.
+- [x] **Step 2 — Verify red:** Run focused AccountContractParityTest; expect FAIL for missing shared controller/interfaces or registration still returning AccountView.
+- [x] **Step 3 — Implement:** Move the six authentication routes to the shared controller; controllers must not inspect profiles. Use facade adapters and remove duplicate routes/old authentication stubs. Explicitly update the registration response in Swagger for both profiles; update existing fixture constructors.
+- [x] **Step 4 — Green:** Run focused parity, LoginFlowTest, and ApiSecurityContextTest; `-Papi-review verify` must preserve database-free review without a JWT secret and reject combined profiles. Tests must not require every service to remain a stub after use cases are implemented.
+- [x] **Step 5 — Checkpoint:** Review the diff; if commits are authorized: `refactor(backend): share authentication contracts across profiles`.
+
+**Task 1 review checkpoint:** 161 unit/MVC tests and 11 review integration tests pass.
+Independent review found no Critical/Important issues. Full verification still fails on the exact
+27 pre-existing PMD findings; the user authorized proceeding with that baseline blocker reported
+separately, without weakening rules. A complete independently pinned DTO/status matrix is deferred
+minor test hardening; shared controller declarations establish cross-profile parity.
+No commit is authorized. Stop here for user review before Task 2.
 
 ### Task 2: Shared phone/password policy
 
@@ -406,4 +413,4 @@ Do not commit/merge/deploy with unmet gates. After user approval, select the exe
 - [x] `owner=true` is not treated as record authorization or implicit expansion of business-ownership scope.
 - [x] Database evidence is separate from mocked/database-free checks; unavailable databases cannot establish concurrency guarantees.
 - [x] Builder review: added maintenance-window rollout, prohibited mixed-version lock protocols, required locking all counted manager accounts before the last-manager decision, and added TS27 interleaving tests.
-- [ ] D1–D8 and the design/plan still require user approval.
+- [x] D1–D8 and the design/plan are approved; execution beyond Task 1 still requires user authorization.
