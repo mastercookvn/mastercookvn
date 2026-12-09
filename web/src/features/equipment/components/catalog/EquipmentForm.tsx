@@ -2,134 +2,132 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { z } from "zod";
 
-import { CrateIcon } from "@/components/icons";
-import { ImageUploadField } from "@/components/ui/ImageUploadField";
+import { Alert } from "@/components/ui/Alert";
+import { CheckboxLabel } from "@/components/ui/CheckboxLabel";
 import { SelectField } from "@/components/ui/SelectField";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
+import {
+  EQUIPMENT_BASES,
+  EQUIPMENT_BASIS,
+  EQUIPMENT_BASIS_LABEL,
+  type EquipmentBasis,
+} from "@/constants/equipment";
+import { createEquipmentType, updateEquipmentType } from "@/lib/api/equipment";
+import { apiErrorMessage, applyFieldErrors } from "@/lib/api/error";
 import { formatNumber } from "@/lib/format";
 import {
   amountTextSchema,
   LIVE_VALIDATION_MODE,
   requiredTextSchema,
 } from "@/lib/validation";
-import { readDemoState, updateDemoState } from "@/lib/demoStore";
-import {
-  EQUIPMENT_BASIS,
-  EQUIPMENT_BASES,
-  EQUIPMENT_BASIS_LABEL,
-  type EquipmentBasis,
-} from "@/constants/equipment";
-import { type EquipmentType } from "@/models/equipment";
 
-const parseDecimal = (text: string) => Number(text.replace(",", ".")) || 0;
+import type { EquipmentTypeView } from "../../lib/useEquipment";
 
-/** Rate and reserve unregister on the manual basis, so they are optional here. */
-const equipmentSchema = (ownName: string | undefined) =>
-  z.object({
-    name: requiredTextSchema("tên dụng cụ").refine(
-      (name) =>
-        !readDemoState().equipment.some(
-          (other) =>
-            other.name !== ownName &&
-            other.name.toLowerCase() === name.toLowerCase()
-        ),
-      "Đã có dụng cụ cùng tên"
-    ),
-    unit: requiredTextSchema("đơn vị"),
-    rate: z
-      .string()
-      .transform(parseDecimal)
-      .pipe(z.number().positive("Định mức lớn hơn 0"))
-      .optional(),
-    reserve: z.string().transform(parseDecimal).optional(),
-    minimum: amountTextSchema("Nhập tồn tối thiểu"),
-    purchasePrice: amountTextSchema("Nhập giá mua"),
-    compensation: amountTextSchema("Nhập giá bồi thường"),
-  });
+const MAX_RESERVE_PERCENT = 100;
+
+const parseDecimal = (text: string) => Number(text.replace(",", "."));
+
+/** Rate and reserve are ignored on the manual basis, so they are optional here. */
+const equipmentSchema = z.object({
+  name: requiredTextSchema("tên dụng cụ"),
+  unit: requiredTextSchema("đơn vị"),
+  rate: z.string().trim(),
+  reserve: z.string().trim(),
+  minimum: amountTextSchema("Nhập tồn tối thiểu"),
+  compensation: amountTextSchema("Nhập giá bồi thường"),
+  active: z.boolean(),
+});
+
+type EquipmentFormValues = z.input<typeof equipmentSchema>;
 
 export function EquipmentForm({
   formId,
   item,
-  canEditCompensation,
   onSaved,
 }: {
   formId: string;
-  item: EquipmentType | null;
-  canEditCompensation: boolean;
+  item: EquipmentTypeView | null;
   onSaved: () => void;
 }) {
   const showToast = useToast();
   const [basis, setBasis] = useState<EquipmentBasis>(
     item?.basis ?? EQUIPMENT_BASIS.Person
   );
-  const [image, setImage] = useState<string | null>(item?.image ?? null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
-    control,
+    setError,
     formState: { errors },
-  } = useForm({
-    resolver: zodResolver(equipmentSchema(item?.name)),
+  } = useForm<EquipmentFormValues, unknown, z.output<typeof equipmentSchema>>({
+    resolver: zodResolver(equipmentSchema),
     mode: LIVE_VALIDATION_MODE,
-    shouldUnregister: true,
     defaultValues: {
       name: item?.name ?? "",
       unit: item?.unit ?? "cái",
-      rate: item?.rate ? String(item.rate).replace(".", ",") : "1",
-      reserve: item ? String(Math.round((item.reserve ?? 0) * 100)) : "10",
-      minimum: item ? String(item.minimum) : "",
-      purchasePrice: item ? formatNumber(item.purchasePrice) : "",
-      compensation: item ? formatNumber(item.compensation) : "",
+      rate:
+        item?.rate === undefined ? "1" : String(item.rate).replace(".", ","),
+      reserve:
+        item?.reserveRate === undefined
+          ? ""
+          : String(Math.round(item.reserveRate * 100)),
+      minimum: item ? formatNumber(item.minimumQuantity ?? 0) : "",
+      compensation: item ? formatNumber(item.compensationUnitPrice ?? 0) : "",
+      active: item?.active ?? true,
     },
   });
-  const name = useWatch({ control, name: "name" });
   const manual = basis === EQUIPMENT_BASIS.Manual;
 
-  const save = handleSubmit((values) => {
-    const fields = {
+  const save = handleSubmit(async (values) => {
+    setSubmitError(null);
+    const rate = parseDecimal(values.rate);
+    if (!manual && !(rate > 0)) {
+      setError("rate", { message: "Định mức lớn hơn 0" });
+      return;
+    }
+    const reservePercent = parseDecimal(values.reserve);
+    if (
+      !manual &&
+      values.reserve !== "" &&
+      !(reservePercent >= 0 && reservePercent <= MAX_RESERVE_PERCENT)
+    ) {
+      setError("reserve", { message: "Dự trù từ 0 đến 100%" });
+      return;
+    }
+    const body = {
       name: values.name,
-      image: image ?? undefined,
       unit: values.unit,
       basis,
-      rate: manual ? null : (values.rate ?? null),
-      reserve: manual || !values.reserve ? null : values.reserve / 100,
-      minimum: values.minimum,
-      compensation: values.compensation,
-      purchasePrice: values.purchasePrice,
+      rate: manual ? undefined : rate,
+      reserveRate:
+        manual || values.reserve === "" ? undefined : reservePercent / 100,
+      minimumQuantity: values.minimum,
+      compensationUnitPrice: values.compensation,
+      active: values.active,
     };
-    const equipment = readDemoState().equipment;
-    updateDemoState({
-      equipment: item
-        ? equipment.map((other) =>
-            other.name === item.name ? { ...other, ...fields } : other
-          )
-        : [
-            { ...fields, owned: 0, ready: 0, inUse: 0, damaged: 0 },
-            ...equipment,
-          ],
-    });
-    showToast(
-      item
-        ? `Đã lưu ${fields.name}`
-        : `Đã thêm ${fields.name}. Nhập mua để có tồn kho.`
-    );
-    onSaved();
+    try {
+      if (item) {
+        await updateEquipmentType(item.id ?? "", body);
+        showToast(`Đã lưu ${values.name}`);
+      } else {
+        await createEquipmentType(body);
+        showToast(`Đã thêm ${values.name}. Nhập mua để có tồn kho.`);
+      }
+      onSaved();
+    } catch (error) {
+      if (!applyFieldErrors(error, setError)) {
+        setSubmitError(apiErrorMessage(error));
+      }
+    }
   });
 
   return (
     <form id={formId} className="l-stack" noValidate onSubmit={save}>
-      <ImageUploadField
-        id="equipment-image"
-        label="Ảnh dụng cụ"
-        value={image}
-        alt={name || "Ảnh dụng cụ"}
-        onChange={setImage}
-        placeholder={<CrateIcon size={30} />}
-      />
+      {submitError ? <Alert tone="error">{submitError}</Alert> : null}
       <div className="l-grid l-grid-2">
         <TextField
           id="equipment-name"
@@ -167,6 +165,8 @@ export function EquipmentForm({
               label="Dự trù (%)"
               inputMode="numeric"
               {...register("reserve")}
+              error={errors.reserve?.message}
+              hint="Để trống để dùng tỉ lệ dự trù mặc định trong tham số nghiệp vụ."
             />
           </>
         )}
@@ -178,26 +178,17 @@ export function EquipmentForm({
           error={errors.minimum?.message}
         />
         <TextField
-          id="equipment-price"
-          label="Giá mua (đ)"
-          inputMode="numeric"
-          {...register("purchasePrice")}
-          error={errors.purchasePrice?.message}
-        />
-        <TextField
           id="equipment-compensation"
           label="Giá bồi thường (đ)"
           inputMode="numeric"
           {...register("compensation")}
           error={errors.compensation?.message}
-          disabled={item !== null && !canEditCompensation}
-          hint={
-            item !== null && !canEditCompensation
-              ? "Chỉ Quản lý cơ sở được sửa giá bồi thường."
-              : undefined
-          }
+          hint="Giá mới không đổi hợp đồng đã phát hành."
         />
       </div>
+      {item ? (
+        <CheckboxLabel {...register("active")}>Đang sử dụng</CheckboxLabel>
+      ) : null}
     </form>
   );
 }

@@ -78,7 +78,6 @@ const BASE = {
     ...staff(STAFF_POSITION.Cook, 6),
     ...staff(STAFF_POSITION.Driver, 4),
   ],
-  staffAccounts: [],
   ingredients: [],
   recipes: {},
   purchases: [],

@@ -22,5 +22,11 @@ public class EquipmentIssueLine extends BaseEntity {
 	@JoinColumn(name = "equipment_type_id")
 	private EquipmentType equipmentType;
 
+	private String nameSnapshot;
+
+	private String unitSnapshot;
+
+	private int plannedQuantity;
+
 	private int quantity;
 }

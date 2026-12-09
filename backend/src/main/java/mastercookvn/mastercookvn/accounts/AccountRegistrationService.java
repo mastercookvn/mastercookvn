@@ -2,7 +2,6 @@ package mastercookvn.mastercookvn.accounts;
 
 import java.util.UUID;
 import mastercookvn.mastercookvn.accounts.AccountDtos.RegisterCustomer;
-import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -55,25 +54,10 @@ public class AccountRegistrationService {
 		try {
 			account = accounts.saveAndFlush(account);
 		} catch (DataIntegrityViolationException failure) {
-			throw translateConflict(failure);
+			throw AccountConstraintViolations.translate(failure);
 		}
 		AccountRoleAssignments.assignCustomer(account, accounts);
 		audit.record(account.getId(), account.getId(), AccountSecurityAudit.Action.REGISTER_CUSTOMER);
 		return account.getId();
-	}
-
-
-	private RuntimeException translateConflict(DataIntegrityViolationException failure) {
-		Throwable cause = failure;
-		while (cause != null) {
-			if (cause instanceof ConstraintViolationException violation) {
-				if ("accounts_phone_key".equals(violation.getConstraintName())
-						|| "accounts_customer_id_key".equals(violation.getConstraintName())) {
-					return new AccountPhoneConflictException();
-				}
-			}
-			cause = cause.getCause();
-		}
-		return failure;
 	}
 }

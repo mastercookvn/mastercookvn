@@ -1,39 +1,48 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
+import { Alert } from "@/components/ui/Alert";
 import { CheckboxLabel } from "@/components/ui/CheckboxLabel";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { ALL_ROLES, ROLE, ROLE_LABEL } from "@/constants/roles";
+import { updateAccount } from "@/lib/api/accounts";
+import { apiErrorMessage, applyFieldErrors } from "@/lib/api/error";
 import { LIVE_VALIDATION_MODE, personNameSchema } from "@/lib/validation";
-import { readDemoState, updateDemoState } from "@/lib/demoStore";
-import type { StaffAccount } from "@/models/people";
+
+import type { AccountView } from "../../lib/useAccounts";
 
 export function AccountEditForm({
   formId,
   account,
+  accounts,
   onSaved,
 }: {
   formId: string;
-  account: StaffAccount;
+  account: AccountView;
+  accounts: AccountView[];
   onSaved: () => void;
 }) {
   const showToast = useToast();
-  const accounts = readDemoState().staffAccounts;
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const isLastManager =
-    account.roles.includes(ROLE.BranchManager) &&
+    !account.locked &&
+    (account.roles?.includes(ROLE.BranchManager) ?? false) &&
     !accounts.some(
       (other) =>
-        other.phone !== account.phone &&
-        other.active &&
-        other.roles.includes(ROLE.BranchManager)
+        other.id !== account.id &&
+        !other.locked &&
+        other.roles?.includes(ROLE.BranchManager)
     );
+  const keptCustomerRole = account.roles?.includes("CUSTOMER") ?? false;
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(
@@ -49,7 +58,10 @@ export function AccountEditForm({
       })
     ),
     mode: LIVE_VALIDATION_MODE,
-    defaultValues: { name: account.name, roles: account.roles },
+    defaultValues: {
+      name: account.displayName ?? "",
+      roles: (account.roles ?? []).filter((role) => role !== "CUSTOMER"),
+    },
   });
 
   return (
@@ -57,22 +69,31 @@ export function AccountEditForm({
       id={formId}
       className="l-stack"
       noValidate
-      onSubmit={handleSubmit((values) => {
-        updateDemoState({
-          staffAccounts: accounts.map((other) =>
-            other.phone === account.phone
-              ? { ...other, name: values.name, roles: values.roles }
-              : other
-          ),
-        });
-        showToast(`Đã lưu tài khoản ${values.name}`);
-        onSaved();
+      onSubmit={handleSubmit(async (values) => {
+        setSubmitError(null);
+        try {
+          await updateAccount(account.id ?? "", {
+            displayName: values.name,
+            phone: account.phone ?? "",
+            roles: values.roles,
+            staffId: account.staffId,
+          });
+          showToast(
+            `Đã lưu tài khoản ${values.name}. Phiên đăng nhập cũ của họ bị thu hồi nếu vai trò đổi.`
+          );
+          onSaved();
+        } catch (error) {
+          if (!applyFieldErrors(error, setError)) {
+            setSubmitError(apiErrorMessage(error));
+          }
+        }
       })}
     >
+      {submitError ? <Alert tone="error">{submitError}</Alert> : null}
       <TextField
         id="account-edit-phone"
         label="Số điện thoại"
-        value={account.phone}
+        value={account.phone ?? ""}
         disabled
         hint="SĐT là tên đăng nhập, không đổi được."
       />
@@ -89,6 +110,12 @@ export function AccountEditForm({
             {ROLE_LABEL[role]}
           </CheckboxLabel>
         ))}
+        {keptCustomerRole ? (
+          <p className="text-small text-soft">
+            Tài khoản này đồng thời là khách hàng; vai trò khách hàng được giữ
+            nguyên.
+          </p>
+        ) : null}
         {errors.roles ? (
           <p className="field-error" role="alert">
             {errors.roles.message}

@@ -62,8 +62,13 @@ of at least 32 bytes, kept outside source control. There is no default signing k
 It requires the normal PostgreSQL datasource and binds to localhost by default. It cannot be combined
 with `api-review`. Login verifies database credentials and returns access and refresh tokens in JSON.
 Bearer requests reload current account status/roles and check the token family. Allowed business requests
-still return 501. Password administration, record ownership and workflows
+still return 501 except implemented features. Record ownership and most workflows
 remain unimplemented. This is not production-ready.
+
+The first branch manager has no other way to be created. Set `BOOTSTRAP_MANAGER_PHONE` and
+`BOOTSTRAP_MANAGER_PASSWORD` (optionally `BOOTSTRAP_MANAGER_NAME`) before the first start: the `api` profile
+creates that account only while no active branch manager exists, and ignores the values afterwards. Both values
+are required together, and the password must follow the normal password policy. Remove them after the first start.
 
 `POST /api/v1/auth/registrations` accepts `name`, `phone`, and `password` for anonymous callers.
 It creates or links a Customer by canonical phone and matching name, assigns only CUSTOMER, and returns

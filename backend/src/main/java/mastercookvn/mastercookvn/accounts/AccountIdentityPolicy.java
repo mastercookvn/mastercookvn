@@ -28,6 +28,11 @@ public final class AccountIdentityPolicy {
 	}
 
 
+	public static String normalizeName(String raw) {
+		return raw.replaceAll("(?U)\\s+", " ").strip();
+	}
+
+
 	public static void validateNewPassword(String raw) {
 		if (raw == null || raw.codePointCount(0, raw.length()) < MINIMUM_PASSWORD_CODE_POINTS
 				|| raw.getBytes(StandardCharsets.UTF_8).length > MAXIMUM_PASSWORD_BYTES) {

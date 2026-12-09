@@ -1,6 +1,7 @@
 package mastercookvn.mastercookvn.equipment;
 
 import java.time.OffsetDateTime;
+import java.util.UUID;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
@@ -23,6 +24,10 @@ public class EquipmentPurchase extends BaseEntity {
 	private String supplierName;
 
 	private String supplierPhone;
+
+	private String notes;
+
+	private UUID idempotencyKey;
 
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "entered_by_id")

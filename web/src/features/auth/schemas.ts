@@ -8,7 +8,7 @@ export const PASSWORD_MIN_LENGTH = 8;
 /** Mirrors AccountIdentityPolicy.MAXIMUM_PASSWORD_BYTES (bcrypt reads at most 72 bytes). */
 const PASSWORD_MAX_UTF8_BYTES = 72;
 
-const newPasswordSchema = z
+export const newPasswordSchema = z
   .string()
   .refine(
     (value) => [...value].length >= PASSWORD_MIN_LENGTH,

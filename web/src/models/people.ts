@@ -1,16 +1,8 @@
-import type { Role } from "@/constants/roles";
 import type {
   StaffGender,
   StaffPosition,
   StaffType,
 } from "@/constants/staffing";
-
-export type StaffAccount = {
-  name: string;
-  phone: string;
-  roles: Role[];
-  active: boolean;
-};
 
 export type Staff = {
   name: string;

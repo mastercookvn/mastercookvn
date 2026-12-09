@@ -1,52 +1,92 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
 
-import { CrateIcon } from "@/components/icons";
 import { AddButton } from "@/components/ui/AddButton";
+import { ApiResourceGate } from "@/components/ui/ApiResourceGate";
+import { Badge } from "@/components/ui/Badge";
 import { DataTable } from "@/components/ui/DataTable";
-import { num } from "@/components/ui/tableColumns";
 import { Drawer } from "@/components/ui/Drawer";
-import {
-  ConfirmDelete,
-  type DeleteTarget,
-} from "@/components/ui/ConfirmDelete";
-import { RowMenu } from "@/components/ui/RowMenu";
-import { useToast } from "@/components/ui/Toast";
 import { PanelHeader } from "@/components/ui/PanelHeader";
-import { ROLE, type Role } from "@/constants/roles";
-import { formatMoney, formatNumber } from "@/lib/format";
-import { readDemoState, updateDemoState, useDemoState } from "@/lib/demoStore";
+import { RowMenu } from "@/components/ui/RowMenu";
+import { num } from "@/components/ui/tableColumns";
+import { useToast } from "@/components/ui/Toast";
 import { EQUIPMENT_BASIS_LABEL } from "@/constants/equipment";
-import { type EquipmentType } from "@/models/equipment";
+import { ROLE, type Role } from "@/constants/roles";
+import { updateEquipmentType } from "@/lib/api/equipment";
+import { apiErrorMessage } from "@/lib/api/error";
+import { formatMoney, formatNumber, formatPercent } from "@/lib/format";
 
+import {
+  useEquipmentTypes,
+  type EquipmentTypeView,
+} from "../../lib/useEquipment";
 import { EquipmentForm } from "./EquipmentForm";
 
 const FORM_ID = "equipment-form";
 const NEW_EQUIPMENT = "new";
 
-/** Stock keeps the item; only an unused new item can go. */
-const blockReason = (item: EquipmentType) =>
-  item.owned > 0 ? "còn tồn kho" : null;
-
 export function EquipmentCatalogTable({ roles }: { roles: Role[] }) {
-  const equipment = useDemoState((state) => state.equipment);
-  const [editingName, setEditingName] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState<DeleteTarget>(null);
+  const { state, reload } = useEquipmentTypes();
+
+  return (
+    <ApiResourceGate title="Danh mục dụng cụ" state={state} onRetry={reload}>
+      {(types) => (
+        <EquipmentCatalog
+          types={types}
+          canEdit={roles.includes(ROLE.BranchManager)}
+          reload={reload}
+        />
+      )}
+    </ApiResourceGate>
+  );
+}
+
+function EquipmentCatalog({
+  types,
+  canEdit,
+  reload,
+}: {
+  types: EquipmentTypeView[];
+  canEdit: boolean;
+  reload: () => void;
+}) {
   const showToast = useToast();
-  const editing = equipment.find((item) => item.name === editingName) ?? null;
-  const canEditCompensation = roles.includes(ROLE.BranchManager);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = types.find((item) => item.id === editingId) ?? null;
+
+  const setActive = async (item: EquipmentTypeView, active: boolean) => {
+    try {
+      await updateEquipmentType(item.id ?? "", {
+        name: item.name ?? "",
+        unit: item.unit ?? "",
+        basis: item.basis ?? "MANUAL",
+        rate: item.rate,
+        reserveRate: item.reserveRate,
+        minimumQuantity: item.minimumQuantity ?? 0,
+        compensationUnitPrice: item.compensationUnitPrice ?? 0,
+        active,
+      });
+      showToast(
+        active ? `Đã dùng lại ${item.name}` : `Đã ngừng sử dụng ${item.name}`
+      );
+      reload();
+    } catch (error) {
+      showToast(apiErrorMessage(error), "error");
+    }
+  };
 
   return (
     <>
       <PanelHeader
         title="Danh mục dụng cụ"
-        count={equipment.length}
+        count={types.length}
         actions={
-          <AddButton onClick={() => setEditingName(NEW_EQUIPMENT)}>
-            Thêm dụng cụ
-          </AddButton>
+          canEdit ? (
+            <AddButton onClick={() => setEditingId(NEW_EQUIPMENT)}>
+              Thêm dụng cụ
+            </AddButton>
+          ) : null
         }
       />
       <DataTable
@@ -58,85 +98,68 @@ export function EquipmentCatalogTable({ roles }: { roles: Role[] }) {
           num("Dự trù"),
           num("Tối thiểu"),
           num("Giá bồi thường"),
-          "",
+          "Trạng thái",
+          ...(canEdit ? [""] : []),
         ]}
-        rows={equipment.map((item) => [
-          <span key="name" className="l-row flex-nowrap gap-2.5">
-            <span className="receipt-thumb">
-              {item.image ? (
-                <Image
-                  src={item.image}
-                  alt=""
-                  fill
-                  sizes="40px"
-                  className="object-cover"
-                />
-              ) : (
-                <span className="grid h-full place-items-center text-ink-subtle">
-                  <CrateIcon size={18} />
-                </span>
-              )}
-            </span>
-            {item.name}
-          </span>,
-          item.unit,
-          EQUIPMENT_BASIS_LABEL[item.basis],
+        rows={types.map((item) => [
+          item.name ?? "",
+          item.unit ?? "",
+          item.basis ? EQUIPMENT_BASIS_LABEL[item.basis] : "",
           item.rate ?? "Nhập tay",
-          item.reserve ? `${Math.round(item.reserve * 100)}%` : "Trống",
-          formatNumber(item.minimum),
-          formatMoney(item.compensation),
-          <RowMenu
-            key="actions"
-            label={`Thao tác với ${item.name}`}
-            items={[
-              {
-                label: "Sửa dụng cụ",
-                onSelect: () => setEditingName(item.name),
-              },
-              {
-                label: blockReason(item)
-                  ? `Xóa (${blockReason(item)})`
-                  : "Xóa dụng cụ",
-                danger: true,
-                disabled: blockReason(item) !== null,
-                onSelect: () =>
-                  setDeleting({
-                    name: item.name,
-                    onConfirm: () => {
-                      updateDemoState({
-                        equipment: readDemoState().equipment.filter(
-                          (other) => other.name !== item.name
-                        ),
-                      });
-                      showToast(`Đã xóa ${item.name}`);
+          item.basis === "MANUAL"
+            ? "Trống"
+            : item.reserveRate === undefined
+              ? "Mặc định"
+              : formatPercent(item.reserveRate, 0),
+          formatNumber(item.minimumQuantity ?? 0),
+          formatMoney(item.compensationUnitPrice ?? 0),
+          item.active ? (
+            <Badge key="status" tone="good">
+              Đang dùng
+            </Badge>
+          ) : (
+            <Badge key="status" tone="error">
+              Ngừng dùng
+            </Badge>
+          ),
+          ...(canEdit
+            ? [
+                <RowMenu
+                  key="actions"
+                  label={`Thao tác với ${item.name}`}
+                  items={[
+                    {
+                      label: "Sửa dụng cụ",
+                      onSelect: () => setEditingId(item.id ?? null),
                     },
-                  }),
-              },
-            ]}
-          />,
+                    {
+                      label: item.active ? "Ngừng sử dụng" : "Dùng lại",
+                      onSelect: () => void setActive(item, !item.active),
+                    },
+                  ]}
+                />,
+              ]
+            : []),
         ])}
       />
-      <ConfirmDelete
-        target={deleting}
-        kind="dụng cụ"
-        onClose={() => setDeleting(null)}
-      />
       <Drawer
-        open={editingName !== null}
+        open={editingId !== null}
         onOpenChange={(open) => {
-          if (!open) setEditingName(null);
+          if (!open) setEditingId(null);
         }}
         title={editing ? `Sửa: ${editing.name}` : "Thêm dụng cụ"}
         formId={FORM_ID}
         submitLabel={editing ? "Lưu thay đổi" : "Thêm dụng cụ"}
       >
-        {editingName === null ? null : (
+        {editingId === null ? null : (
           <EquipmentForm
-            key={editingName}
+            key={editingId}
             formId={FORM_ID}
             item={editing}
-            canEditCompensation={canEditCompensation}
-            onSaved={() => setEditingName(null)}
+            onSaved={() => {
+              setEditingId(null);
+              reload();
+            }}
           />
         )}
       </Drawer>

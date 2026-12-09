@@ -528,101 +528,137 @@
     color: var(--color-ink);
   }
 
-  .meal-card.is-added {
+  .meal-pager {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    perspective: 1600px;
+  }
+
+  .meal-pager-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .meal-pager-tabs {
+    display: flex;
+    flex: 1;
+    gap: var(--space-1);
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .meal-pager-tab {
+    flex: none;
+    min-height: 32px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    font-size: var(--text-body-sm);
+    font-weight: 600;
+    color: var(--color-ink-muted);
+    cursor: pointer;
+    transition:
+      background var(--duration-fast) var(--ease-in-out-soft),
+      color var(--duration-fast) var(--ease-in-out-soft),
+      border-color var(--duration-fast) var(--ease-in-out-soft);
+  }
+
+  .meal-pager-tab:hover {
+    border-color: var(--color-primary);
+    color: var(--color-ink);
+  }
+
+  .meal-pager-tab.is-active {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-surface);
+  }
+
+  .meal-pager-tab.is-invalid:not(.is-active) {
+    border-color: var(--color-error-line);
+    color: var(--color-error);
+  }
+
+  .meal-pager-arrow {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    cursor: pointer;
+    transition: background var(--duration-fast) var(--ease-in-out-soft);
+  }
+
+  .meal-pager-arrow:hover:not(:disabled) {
+    border-color: var(--color-primary);
+    background: var(--color-blue-50);
+  }
+
+  .meal-pager-arrow:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .meal-pager-page {
     scroll-margin-top: calc(var(--nav-height) + var(--space-5));
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .meal-card.is-added {
-      animation: meal-card-in 0.5s var(--ease-out-soft) both;
+    .meal-pager-page.is-turning-forward {
+      transform-origin: left center;
+      animation: meal-page-forward 0.55s var(--ease-out-soft) both;
     }
+
+    .meal-pager-page.is-turning-backward {
+      transform-origin: right center;
+      animation: meal-page-backward 0.55s var(--ease-out-soft) both;
+    }
+  }
+
+  .booking-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  [data-surface="site"] .booking-actions .btn {
+    flex: 1 1 auto;
+    min-height: 40px;
+    padding: var(--space-2) var(--space-4);
   }
 
   .meal-add {
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
-    padding-block: var(--space-3) var(--space-2);
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border: 1px dashed var(--color-line-strong);
+    border-radius: var(--radius-card);
+    background: transparent;
   }
 
-  .meal-add-row {
+  .meal-add-text {
     display: flex;
-    align-items: center;
-    gap: var(--space-4);
-    width: 100%;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
   }
 
-  .meal-add-row::before,
-  .meal-add-row::after {
-    content: "";
-    flex: 1;
-    height: 1px;
-  }
-
-  .meal-add-row::before {
-    background: linear-gradient(
-      to right,
-      transparent,
-      var(--color-line-strong)
-    );
-  }
-
-  .meal-add-row::after {
-    background: linear-gradient(to left, transparent, var(--color-line-strong));
-  }
-
-  .meal-add-button {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: 48px;
-    padding: 0 var(--space-5) 0 var(--space-4);
-    border: 1px solid var(--color-primary);
-    border-radius: 999px;
-    background: var(--color-surface);
-    font: inherit;
+  .meal-add-title {
     font-size: var(--text-body-sm);
+    line-height: var(--text-body-sm--line-height);
     font-weight: 600;
-    color: var(--color-primary);
-    white-space: nowrap;
-    cursor: pointer;
-    box-shadow: 0 1px 2px
-      color-mix(in srgb, var(--color-navy-950) 6%, transparent);
-    transition:
-      background-color 0.2s var(--ease-in-out-soft),
-      color 0.2s var(--ease-in-out-soft),
-      box-shadow 0.2s var(--ease-in-out-soft),
-      translate 0.2s var(--ease-out-soft);
-  }
-
-  .meal-add-button .icon {
-    color: var(--color-gold);
-    transition:
-      rotate 0.35s var(--ease-out-soft),
-      color 0.2s var(--ease-in-out-soft);
-  }
-
-  .meal-add-button:hover {
-    background: var(--color-primary);
-    color: var(--color-surface);
-    box-shadow: var(--shadow-raised);
-    translate: 0 -1px;
-  }
-
-  .meal-add-button:hover .icon {
-    color: var(--color-gold-light);
-    rotate: 90deg;
-  }
-
-  .meal-add-button:active {
-    translate: 0 0;
-    scale: 0.98;
-  }
-
-  .meal-add-button:focus-visible {
-    outline: 2px solid var(--color-blue-500);
-    outline-offset: 3px;
+    color: var(--color-ink);
   }
 
   .meal-add-hint {
@@ -631,11 +667,14 @@
     color: var(--color-ink-muted);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .meal-add-button,
-    .meal-add-button .icon {
-      transition: none;
-    }
+  .meal-add-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  [data-surface="site"] .meal-add-actions .btn {
+    min-height: 36px;
   }
 
   .meal-summary {
@@ -845,9 +884,16 @@
   }
 }
 
-@keyframes meal-card-in {
+@keyframes meal-page-forward {
   from {
     opacity: 0;
-    translate: 0 16px;
+    transform: rotateY(-24deg) translateX(32px);
+  }
+}
+
+@keyframes meal-page-backward {
+  from {
+    opacity: 0;
+    transform: rotateY(24deg) translateX(-32px);
   }
 }

@@ -24,6 +24,10 @@ public class EquipmentPurchaseLine extends BaseEntity {
 	@JoinColumn(name = "equipment_type_id")
 	private EquipmentType equipmentType;
 
+	private String nameSnapshot;
+
+	private String unitSnapshot;
+
 	private int quantity;
 
 	@Column(precision = 24, scale = 0)

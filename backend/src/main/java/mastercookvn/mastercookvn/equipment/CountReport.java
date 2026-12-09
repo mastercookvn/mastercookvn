@@ -1,7 +1,10 @@
 package mastercookvn.mastercookvn.equipment;
 
 import java.time.OffsetDateTime;
+import java.util.UUID;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
@@ -27,7 +30,10 @@ public class CountReport extends BaseEntity {
 
 	private OffsetDateTime countedAt;
 
-	private String status;
+	@Enumerated(EnumType.STRING)
+	private CountReportStatus status;
+
+	private UUID idempotencyKey;
 
 	private String notes;
 }

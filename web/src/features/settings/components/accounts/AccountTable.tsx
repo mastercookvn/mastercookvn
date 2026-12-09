@@ -3,166 +3,206 @@
 import { useState } from "react";
 
 import { AddButton } from "@/components/ui/AddButton";
+import { ApiResourceGate } from "@/components/ui/ApiResourceGate";
 import { Badge } from "@/components/ui/Badge";
-import {
-  ConfirmDelete,
-  type DeleteTarget,
-} from "@/components/ui/ConfirmDelete";
 import { DataTable } from "@/components/ui/DataTable";
 import { Drawer } from "@/components/ui/Drawer";
 import { PanelHeader } from "@/components/ui/PanelHeader";
 import { RowMenu } from "@/components/ui/RowMenu";
 import { useToast } from "@/components/ui/Toast";
 import { ROLE, ROLE_LABEL } from "@/constants/roles";
-import { readDemoState, updateDemoState, useDemoState } from "@/lib/demoStore";
-import { type StaffAccount } from "@/models/people";
+import { setAccountLock } from "@/lib/api/accounts";
+import { apiErrorMessage } from "@/lib/api/error";
 
+import { useAccounts, type AccountView } from "../../lib/useAccounts";
 import { AccountEditForm } from "./AccountEditForm";
 import { AccountForm } from "./AccountForm";
+import { ResetPasswordForm } from "./ResetPasswordForm";
 
 const FORM_ID = "account-form";
-const NEW_ACCOUNT = "new";
+
+const DRAWER_MODE = {
+  Create: "create",
+  Edit: "edit",
+  ResetPassword: "reset-password",
+} as const;
+
+type DrawerState =
+  | { mode: typeof DRAWER_MODE.Create }
+  | { mode: typeof DRAWER_MODE.Edit; account: AccountView }
+  | { mode: typeof DRAWER_MODE.ResetPassword; account: AccountView };
 
 export function AccountTable() {
+  const { state, reload } = useAccounts();
+
+  return (
+    <ApiResourceGate
+      title="Tài khoản và phân quyền"
+      state={state}
+      onRetry={reload}
+    >
+      {(accounts) => <AccountPanel accounts={accounts} reload={reload} />}
+    </ApiResourceGate>
+  );
+}
+
+function AccountPanel({
+  accounts,
+  reload,
+}: {
+  accounts: AccountView[];
+  reload: () => void;
+}) {
   const showToast = useToast();
-  const accounts = useDemoState((state) => state.staffAccounts);
-  const [editingPhone, setEditingPhone] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState<DeleteTarget>(null);
-  const editing =
-    accounts.find((account) => account.phone === editingPhone) ?? null;
+  const [drawer, setDrawer] = useState<DrawerState | null>(null);
+  const isInternal = (account: AccountView) =>
+    account.roles?.some((role) => role !== "CUSTOMER") ?? false;
+  const internalAccounts = accounts.filter(isInternal);
 
   /** Spec: the last active branch manager can never lose access. */
-  const isLastManager = (account: StaffAccount) =>
-    account.active &&
-    account.roles.includes(ROLE.BranchManager) &&
+  const isLastManager = (account: AccountView) =>
+    !account.locked &&
+    (account.roles?.includes(ROLE.BranchManager) ?? false) &&
     accounts.filter(
-      (other) => other.active && other.roles.includes(ROLE.BranchManager)
+      (other) => !other.locked && other.roles?.includes(ROLE.BranchManager)
     ).length === 1;
 
-  const setActive = (account: StaffAccount, active: boolean) => {
-    updateDemoState({
-      staffAccounts: readDemoState().staffAccounts.map((other) =>
-        other.phone === account.phone ? { ...other, active } : other
-      ),
-    });
-    showToast(
-      active
-        ? `Đã mở khóa ${account.name}`
-        : `Đã khóa ${account.name}, không đăng nhập được nữa`
-    );
+  const toggleLock = async (account: AccountView) => {
+    const locked = !account.locked;
+    try {
+      await setAccountLock(account.id ?? "", { locked });
+      showToast(
+        locked
+          ? `Đã khóa ${account.displayName}, không đăng nhập được nữa`
+          : `Đã mở khóa ${account.displayName}`
+      );
+      reload();
+    } catch (error) {
+      showToast(apiErrorMessage(error), "error");
+    }
+  };
+
+  const closeDrawer = () => setDrawer(null);
+  const saved = () => {
+    closeDrawer();
+    reload();
+  };
+
+  const drawerTitle = (current: DrawerState | null) => {
+    if (current === null) return "";
+    if (current.mode === DRAWER_MODE.Create) return "Thêm tài khoản nội bộ";
+    const name = current.account.displayName;
+    return current.mode === DRAWER_MODE.Edit
+      ? `Sửa tài khoản: ${name}`
+      : `Đặt lại mật khẩu: ${name}`;
   };
 
   return (
     <>
       <PanelHeader
         title="Tài khoản và phân quyền"
-        count={accounts.length}
+        count={internalAccounts.length}
         actions={
-          <AddButton onClick={() => setEditingPhone(NEW_ACCOUNT)}>
+          <AddButton onClick={() => setDrawer({ mode: DRAWER_MODE.Create })}>
             Thêm tài khoản
           </AddButton>
         }
       />
       <DataTable
+        label="Danh sách tài khoản nội bộ"
         searchPlaceholder="Tìm theo tên, SĐT, vai trò"
         columns={["Họ tên", "SĐT", "Vai trò", "Trạng thái", ""]}
-        rowActions={accounts.map((account) => ({
-          onSelect: () => setEditingPhone(account.phone),
-          selected: account.phone === editingPhone,
+        rowActions={internalAccounts.map((account) => ({
+          onSelect: () => setDrawer({ mode: DRAWER_MODE.Edit, account }),
+          selected:
+            drawer !== null &&
+            "account" in drawer &&
+            drawer.account.id === account.id,
         }))}
-        rows={accounts.map((account) => [
-          account.name,
-          account.phone,
+        rows={internalAccounts.map((account) => [
+          account.displayName ?? "",
+          account.phone ?? "",
           <div key="roles" className="l-row gap-1">
-            {account.roles.map((role) => (
+            {(account.roles ?? []).map((role) => (
               <span key={role} className="role-chip">
-                {ROLE_LABEL[role]}
+                {ROLE_LABEL[role as keyof typeof ROLE_LABEL] ?? "Khách hàng"}
               </span>
             ))}
           </div>,
-          account.active ? (
-            <Badge key="status" tone="good">
-              Hoạt động
-            </Badge>
-          ) : (
+          account.locked ? (
             <Badge key="status" tone="error">
               Đã khóa
+            </Badge>
+          ) : (
+            <Badge key="status" tone="good">
+              Hoạt động
             </Badge>
           ),
           <RowMenu
             key="actions"
-            label={`Thao tác với ${account.name}`}
+            label={`Thao tác với ${account.displayName}`}
             items={[
               {
                 label: "Sửa tên, vai trò",
-                onSelect: () => setEditingPhone(account.phone),
+                onSelect: () => setDrawer({ mode: DRAWER_MODE.Edit, account }),
               },
               {
                 label: "Đặt lại mật khẩu",
                 onSelect: () =>
-                  showToast(
-                    `Đã đặt mật khẩu tạm cho ${account.name}. Báo nhân viên ngoài hệ thống.`
-                  ),
+                  setDrawer({ mode: DRAWER_MODE.ResetPassword, account }),
               },
               {
-                label: account.active
-                  ? isLastManager(account)
+                label: account.locked
+                  ? "Mở khóa"
+                  : isLastManager(account)
                     ? "Khóa (quản lý cuối cùng)"
-                    : "Khóa tài khoản"
-                  : "Mở khóa",
-                disabled: account.active && isLastManager(account),
-                onSelect: () => setActive(account, !account.active),
-              },
-              {
-                label: "Xóa tài khoản",
-                danger: true,
+                    : "Khóa tài khoản",
                 disabled: isLastManager(account),
-                onSelect: () =>
-                  setDeleting({
-                    name: account.name,
-                    onConfirm: () => {
-                      updateDemoState({
-                        staffAccounts: readDemoState().staffAccounts.filter(
-                          (other) => other.phone !== account.phone
-                        ),
-                      });
-                      showToast(`Đã xóa tài khoản ${account.name}`);
-                    },
-                  }),
+                onSelect: () => void toggleLock(account),
               },
             ]}
           />,
         ])}
       />
       <p className="text-small text-soft">
-        Không thể gỡ vai trò Quản lý cơ sở hoặc khóa quản lý cuối cùng.
+        Không thể gỡ vai trò Quản lý cơ sở hoặc khóa quản lý cuối cùng. Bảng chỉ
+        liệt kê tài khoản nội bộ.
       </p>
-      <ConfirmDelete
-        target={deleting}
-        kind="tài khoản"
-        onClose={() => setDeleting(null)}
-      />
       <Drawer
-        open={editingPhone !== null}
+        open={drawer !== null}
         onOpenChange={(open) => {
-          if (!open) setEditingPhone(null);
+          if (!open) closeDrawer();
         }}
-        title={
-          editing ? `Sửa tài khoản: ${editing.name}` : "Thêm tài khoản nội bộ"
-        }
+        title={drawerTitle(drawer)}
         formId={FORM_ID}
-        submitLabel={editing ? "Lưu thay đổi" : "Lưu tài khoản"}
+        submitLabel={
+          drawer?.mode === DRAWER_MODE.Create
+            ? "Lưu tài khoản"
+            : drawer?.mode === DRAWER_MODE.ResetPassword
+              ? "Đặt mật khẩu"
+              : "Lưu thay đổi"
+        }
       >
-        {editingPhone === null ? null : editing ? (
+        {drawer?.mode === DRAWER_MODE.Create ? (
+          <AccountForm formId={FORM_ID} onSaved={saved} />
+        ) : null}
+        {drawer?.mode === DRAWER_MODE.Edit ? (
           <AccountEditForm
-            key={editing.phone}
+            key={drawer.account.id}
             formId={FORM_ID}
-            account={editing}
-            onSaved={() => setEditingPhone(null)}
+            account={drawer.account}
+            accounts={accounts}
+            onSaved={saved}
           />
-        ) : (
-          <AccountForm formId={FORM_ID} onSaved={() => setEditingPhone(null)} />
-        )}
+        ) : null}
+        {drawer?.mode === DRAWER_MODE.ResetPassword ? (
+          <ResetPasswordForm
+            key={drawer.account.id}
+            formId={FORM_ID}
+            account={drawer.account}
+            onSaved={saved}
+          />
+        ) : null}
       </Drawer>
     </>
   );

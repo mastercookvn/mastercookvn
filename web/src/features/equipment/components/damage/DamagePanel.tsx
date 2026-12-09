@@ -2,24 +2,48 @@
 
 import { useState } from "react";
 
+import { ApiResourceGate } from "@/components/ui/ApiResourceGate";
 import { Button } from "@/components/ui/Button";
 import { DataTable } from "@/components/ui/DataTable";
-import { num } from "@/components/ui/tableColumns";
 import { Drawer } from "@/components/ui/Drawer";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PanelHeader } from "@/components/ui/PanelHeader";
+import { num } from "@/components/ui/tableColumns";
 import { formatNumber } from "@/lib/format";
-import { useDemoState } from "@/lib/demoStore";
 
+import {
+  useEquipmentStock,
+  type EquipmentStockView,
+} from "../../lib/useEquipment";
 import { DamageHandlingForm } from "./DamageHandlingForm";
 
 const FORM_ID = "damage-form";
 
 export function DamagePanel() {
-  const equipment = useDemoState((state) => state.equipment);
-  const damaged = equipment.filter((item) => item.damaged > 0);
-  const [handlingName, setHandlingName] = useState<string | null>(null);
-  const handling = damaged.find((item) => item.name === handlingName) ?? null;
+  const { state, reload } = useEquipmentStock();
+
+  return (
+    <ApiResourceGate title="Đồ hư cần xử lý" state={state} onRetry={reload}>
+      {(stock) => (
+        <DamageList
+          damaged={stock.filter((item) => (item.damagedQuantity ?? 0) > 0)}
+          reload={reload}
+        />
+      )}
+    </ApiResourceGate>
+  );
+}
+
+function DamageList({
+  damaged,
+  reload,
+}: {
+  damaged: EquipmentStockView[];
+  reload: () => void;
+}) {
+  const [handlingId, setHandlingId] = useState<string | null>(null);
+  const handling =
+    damaged.find((item) => item.equipmentTypeId === handlingId) ?? null;
 
   return (
     <>
@@ -36,14 +60,14 @@ export function DamagePanel() {
             "",
           ]}
           rows={damaged.map((item) => [
-            item.name,
-            `${item.damaged} ${item.unit}`,
-            formatNumber(item.ready),
-            formatNumber(item.owned),
+            item.name ?? "",
+            `${item.damagedQuantity} ${item.unit}`,
+            formatNumber(item.readyQuantity ?? 0),
+            formatNumber(item.ownedQuantity ?? 0),
             <Button
               key="handle"
               size="sm"
-              onClick={() => setHandlingName(item.name)}
+              onClick={() => setHandlingId(item.equipmentTypeId ?? null)}
             >
               Xử lý
             </Button>,
@@ -53,7 +77,7 @@ export function DamagePanel() {
       <Drawer
         open={handling !== null}
         onOpenChange={(open) => {
-          if (!open) setHandlingName(null);
+          if (!open) setHandlingId(null);
         }}
         title={handling ? `Xử lý đồ hư: ${handling.name}` : "Xử lý đồ hư"}
         formId={FORM_ID}
@@ -61,10 +85,13 @@ export function DamagePanel() {
       >
         {handling ? (
           <DamageHandlingForm
-            key={handling.name}
+            key={handling.equipmentTypeId}
             formId={FORM_ID}
             item={handling}
-            onSaved={() => setHandlingName(null)}
+            onSaved={() => {
+              setHandlingId(null);
+              reload();
+            }}
           />
         ) : null}
       </Drawer>

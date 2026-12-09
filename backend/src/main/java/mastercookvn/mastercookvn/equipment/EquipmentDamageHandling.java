@@ -1,6 +1,7 @@
 package mastercookvn.mastercookvn.equipment;
 
 import java.time.OffsetDateTime;
+import java.util.UUID;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -35,4 +36,6 @@ public class EquipmentDamageHandling extends BaseEntity {
 	private Account recordedBy;
 
 	private OffsetDateTime occurredAt;
+
+	private UUID idempotencyKey;
 }

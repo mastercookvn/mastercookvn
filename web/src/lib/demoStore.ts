@@ -16,7 +16,7 @@ import type { MediaKey } from "@/lib/media";
 import type { CatalogDish, MenuSet, Service } from "@/models/catalog";
 import type { EquipmentPurchase, EquipmentType } from "@/models/equipment";
 import type { Ingredient, Purchase } from "@/models/inventory";
-import type { Staff, StaffAccount } from "@/models/people";
+import type { Staff } from "@/models/people";
 
 import type { BackendState, Instant } from "./backend/types";
 
@@ -95,7 +95,6 @@ const INITIAL_STATE = {
   menuSets: [] as MenuSet[],
   services: [] as Service[],
   staff: [] as Staff[],
-  staffAccounts: [] as StaffAccount[],
   ingredients: [] as Ingredient[],
   recipes: {} as Record<string, RecipeLine[]>,
   purchases: [] as Purchase[],

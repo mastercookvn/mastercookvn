@@ -4,13 +4,21 @@ import { useState } from "react";
 
 import { AddButton } from "@/components/ui/AddButton";
 import { Alert } from "@/components/ui/Alert";
+import { ApiResourceGate } from "@/components/ui/ApiResourceGate";
 import { Button } from "@/components/ui/Button";
 import { Drawer, DRAWER_SIZE } from "@/components/ui/Drawer";
 import { ExportButton } from "@/components/ui/ExportButton";
 import { PanelHeader } from "@/components/ui/PanelHeader";
-import { useDemoState } from "@/lib/demoStore";
+import { formatDayMonthYear } from "@/lib/format";
 
-import { EquipmentPurchaseForm, shortfall } from "./EquipmentPurchaseForm";
+import {
+  lastPurchasePrices,
+  shortfall,
+  useEquipmentPurchases,
+  type EquipmentPurchaseView,
+  type EquipmentStockView,
+} from "../../lib/useEquipment";
+import { EquipmentPurchaseForm } from "./EquipmentPurchaseForm";
 import { SavedEquipmentPurchases } from "./SavedEquipmentPurchases";
 
 const FORM_ID = "equipment-purchase-form";
@@ -24,12 +32,32 @@ const DRAFT = {
 type Draft = (typeof DRAFT)[keyof typeof DRAFT];
 
 export function EquipmentPurchasesPanel() {
-  const purchases = useDemoState((state) => state.equipmentPurchases);
-  const equipment = useDemoState((state) => state.equipment);
+  const { state, reload } = useEquipmentPurchases();
+
+  return (
+    <ApiResourceGate
+      title="Phiếu nhập mua dụng cụ"
+      state={state}
+      onRetry={reload}
+    >
+      {({ stock, purchases }) => (
+        <PurchasesView stock={stock} purchases={purchases} reload={reload} />
+      )}
+    </ApiResourceGate>
+  );
+}
+
+function PurchasesView({
+  stock,
+  purchases,
+  reload,
+}: {
+  stock: EquipmentStockView[];
+  purchases: EquipmentPurchaseView[];
+  reload: () => void;
+}) {
   const [draft, setDraft] = useState<Draft>(DRAFT.Closed);
-  const belowMinimum = equipment.filter((item) => shortfall(item) > 0);
-  const unitOf = (name: string) =>
-    equipment.find((item) => item.name === name)?.unit ?? "";
+  const belowMinimum = stock.filter((item) => shortfall(item) > 0);
 
   return (
     <>
@@ -52,20 +80,23 @@ export function EquipmentPurchasesPanel() {
                 "Thành tiền (đ)",
               ]}
               rows={purchases.flatMap((purchase) =>
-                purchase.lines.map((line) => [
-                  purchase.code,
-                  purchase.date,
-                  purchase.supplier,
-                  purchase.phone,
-                  line.equipment,
-                  line.quantity,
-                  unitOf(line.equipment),
-                  line.price,
-                  line.quantity * line.price,
+                (purchase.lines ?? []).map((line) => [
+                  purchase.code ?? "",
+                  formatDayMonthYear(new Date(purchase.enteredAt ?? "")),
+                  purchase.supplierName ?? "",
+                  purchase.supplierPhone ?? "",
+                  line.nameSnapshot ?? "",
+                  line.quantity ?? 0,
+                  line.unitSnapshot ?? "",
+                  line.unitPrice ?? 0,
+                  line.amount ?? 0,
                 ])
               )}
             />
-            <AddButton onClick={() => setDraft(DRAFT.Blank)}>
+            <AddButton
+              disabled={stock.length === 0}
+              onClick={() => setDraft(DRAFT.Blank)}
+            >
               Tạo phiếu nhập
             </AddButton>
           </>
@@ -87,7 +118,7 @@ export function EquipmentPurchasesPanel() {
         </Alert>
       ) : null}
 
-      <SavedEquipmentPurchases />
+      <SavedEquipmentPurchases purchases={purchases} />
 
       <Drawer
         open={draft !== DRAFT.Closed}
@@ -102,8 +133,13 @@ export function EquipmentPurchasesPanel() {
         {draft === DRAFT.Closed ? null : (
           <EquipmentPurchaseForm
             formId={FORM_ID}
+            stock={stock}
+            lastPrices={lastPurchasePrices(purchases)}
             fillShortfall={draft === DRAFT.Shortfall}
-            onSaved={() => setDraft(DRAFT.Closed)}
+            onSaved={() => {
+              setDraft(DRAFT.Closed);
+              reload();
+            }}
           />
         )}
       </Drawer>

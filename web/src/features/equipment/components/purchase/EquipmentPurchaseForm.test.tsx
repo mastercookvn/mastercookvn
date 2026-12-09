@@ -3,17 +3,14 @@ import { describe, expect, it, vi } from "vitest";
 
 import { EquipmentPurchaseForm } from "./EquipmentPurchaseForm";
 
-vi.mock("@/lib/demoStore", () => ({
-  useDemoState: (select: (state: { equipment: never[] }) => unknown) =>
-    select({ equipment: [] }),
-}));
-
 describe("EquipmentPurchaseForm", () => {
-  it("opens with an empty catalog and reports the missing line on submit", async () => {
+  it("opens with an empty stock list and reports the missing line on submit", async () => {
     const onSaved = vi.fn();
     const { container } = render(
       <EquipmentPurchaseForm
         formId="purchase"
+        stock={[]}
+        lastPrices={new Map()}
         fillShortfall={false}
         onSaved={onSaved}
       />

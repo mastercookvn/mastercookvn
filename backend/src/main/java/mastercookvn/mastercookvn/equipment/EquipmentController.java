@@ -19,9 +19,9 @@ import static mastercookvn.mastercookvn.api.ApiTypes.Role.*;
 @RequestMapping("/api/v1")
 @Tag(name = "09. Equipment")
 public class EquipmentController {
-	private final EquipmentService service;
+	private final EquipmentOperations service;
 
-	public EquipmentController(EquipmentService service) {
+	public EquipmentController(EquipmentOperations service) {
 		this.service = service;
 	}
 

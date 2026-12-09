@@ -1,42 +1,34 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, useWatch } from "react-hook-form";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
 import { z } from "zod";
 
+import { Alert } from "@/components/ui/Alert";
 import { CheckboxLabel } from "@/components/ui/CheckboxLabel";
+import { PasswordField } from "@/components/ui/PasswordField";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { ALL_ROLES, ROLE, ROLE_LABEL } from "@/constants/roles";
+import { createAccount } from "@/lib/api/accounts";
+import { apiErrorMessage, applyFieldErrors } from "@/lib/api/error";
 import {
-  firstError,
   LIVE_VALIDATION_MODE,
   personNameSchema,
   phoneSchema,
-  toLocalPhone,
 } from "@/lib/validation";
-import { readDemoState, updateDemoState } from "@/lib/demoStore";
 
-const MINIMUM_PASSWORD_LENGTH = 8;
+import { newPasswordSchema } from "@/features/auth/schemas";
 
-const findAccount = (phone: string) =>
-  readDemoState().staffAccounts.find(
-    (account) => toLocalPhone(account.phone) === toLocalPhone(phone)
-  );
-
-/** Name and password unregister while the phone already has an account (UC-TK-03 4e), so they are optional here. */
 const accountSchema = z.object({
   phone: phoneSchema,
-  name: personNameSchema.optional(),
-  password: z
-    .string()
-    .min(
-      MINIMUM_PASSWORD_LENGTH,
-      `Mật khẩu tạm tối thiểu ${MINIMUM_PASSWORD_LENGTH} ký tự`
-    )
-    .optional(),
+  name: personNameSchema,
+  password: newPasswordSchema,
   roles: z.array(z.enum(ROLE)).min(1, "Chọn ít nhất một vai trò"),
 });
+
+type AccountFormValues = z.input<typeof accountSchema>;
 
 export function AccountForm({
   formId,
@@ -46,57 +38,39 @@ export function AccountForm({
   onSaved: () => void;
 }) {
   const showToast = useToast();
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
-    control,
+    setError,
     formState: { errors },
-  } = useForm({
+  } = useForm<AccountFormValues, unknown, z.output<typeof accountSchema>>({
     resolver: zodResolver(accountSchema),
     mode: LIVE_VALIDATION_MODE,
-    shouldUnregister: true,
     defaultValues: { phone: "", name: "", password: "", roles: [] },
   });
 
-  const phone = useWatch({ control, name: "phone" });
-  const existing = firstError(phoneSchema, phone)
-    ? undefined
-    : findAccount(phone);
-
-  const save = handleSubmit((values) => {
-    const accounts = readDemoState().staffAccounts;
-    if (existing) {
-      updateDemoState({
-        staffAccounts: accounts.map((account) =>
-          account === existing
-            ? {
-                ...account,
-                roles: [...new Set([...account.roles, ...values.roles])],
-              }
-            : account
-        ),
-      });
-      showToast(`Đã thêm vai trò cho ${existing.name}`);
-    } else {
-      const digits = values.phone;
-      updateDemoState({
-        staffAccounts: [
-          {
-            name: values.name ?? "",
-            phone: `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}`,
-            roles: values.roles,
-            active: true,
-          },
-          ...accounts,
-        ],
+  const save = handleSubmit(async (values) => {
+    setSubmitError(null);
+    try {
+      await createAccount({
+        phone: values.phone,
+        displayName: values.name,
+        temporaryPassword: values.password,
+        roles: values.roles,
       });
       showToast("Đã tạo tài khoản. Báo mật khẩu tạm cho nhân viên.");
+      onSaved();
+    } catch (error) {
+      if (!applyFieldErrors(error, setError)) {
+        setSubmitError(apiErrorMessage(error));
+      }
     }
-    onSaved();
   });
 
   return (
     <form id={formId} className="l-stack" noValidate onSubmit={save}>
+      {submitError ? <Alert tone="error">{submitError}</Alert> : null}
       <TextField
         id="account-phone"
         label="Số điện thoại"
@@ -105,31 +79,22 @@ export function AccountForm({
         autoComplete="off"
         {...register("phone")}
         error={errors.phone?.message}
-        hint={
-          existing
-            ? `Đã có tài khoản ${existing.name}. Lưu sẽ thêm vai trò cho tài khoản này.`
-            : "Trùng SĐT sẽ thêm vai trò vào tài khoản đã có."
-        }
+        hint="SĐT là tên đăng nhập và không đổi được sau này."
       />
-      {existing ? null : (
-        <>
-          <TextField
-            id="account-name"
-            label="Họ tên"
-            {...register("name")}
-            error={errors.name?.message}
-          />
-          <TextField
-            id="account-password"
-            label="Mật khẩu tạm"
-            type="password"
-            autoComplete="new-password"
-            {...register("password")}
-            error={errors.password?.message}
-            hint="Nhân viên đổi mật khẩu ở lần đăng nhập đầu."
-          />
-        </>
-      )}
+      <TextField
+        id="account-name"
+        label="Họ tên"
+        {...register("name")}
+        error={errors.name?.message}
+      />
+      <PasswordField
+        id="account-password"
+        label="Mật khẩu tạm"
+        autoComplete="new-password"
+        {...register("password")}
+        error={errors.password?.message}
+        hint="Báo mật khẩu này cho nhân viên ngoài hệ thống."
+      />
       <fieldset className="l-stack gap-1.5">
         <legend className="field-legend">Vai trò</legend>
         {ALL_ROLES.map((role) => (

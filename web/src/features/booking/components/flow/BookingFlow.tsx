@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 
+import { ChevronLeftIcon } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { BOOKING_STEP, type BookingStep } from "@/constants/booking";
@@ -35,6 +36,11 @@ import {
   mealMenuErrors,
 } from "@/features/booking/lib/estimate";
 
+import {
+  MealPagerProvider,
+  useMealPager,
+} from "@/features/booking/lib/mealPager";
+
 import { BookingStepper } from "./BookingStepper";
 
 const STEPS: { step: BookingStep; label: string; next: string }[] = [
@@ -66,6 +72,7 @@ function BookingSteps({ customer }: { customer: SignedInCustomer }) {
   }, [param]);
 
   const meals = useDemoState((state) => state.estimate);
+  const pager = useMealPager(meals.length);
   const dishes = useDemoState((state) => state.dishes);
   const services = useDemoState((state) => state.services);
   const menuSets = useDemoState((state) => state.menuSets);
@@ -141,6 +148,7 @@ function BookingSteps({ customer }: { customer: SignedInCustomer }) {
 
   const goTo = (target: BookingStep) => {
     setShowErrors(false);
+    pager.settle();
     setParam(target === BOOKING_STEP.Event ? null : target);
     window.scrollTo(0, 0);
   };
@@ -189,6 +197,16 @@ function BookingSteps({ customer }: { customer: SignedInCustomer }) {
 
   const proceed = () => {
     if (problems.length) {
+      const mealErrors = {
+        [BOOKING_STEP.Event]: (meal: BookingMeal) =>
+          mealInfoErrors(meal, today, settings),
+        [BOOKING_STEP.Menu]: (meal: BookingMeal) =>
+          mealMenuErrors(meal, catalog),
+      }[step as string];
+      const firstBadMeal = mealErrors
+        ? meals.findIndex((meal) => mealErrors(meal).length > 0)
+        : -1;
+      if (firstBadMeal !== -1) pager.goTo(firstBadMeal);
       setShowErrors(true);
       setAttempt((count) => count + 1);
       return;
@@ -239,14 +257,26 @@ function BookingSteps({ customer }: { customer: SignedInCustomer }) {
           problems={showErrors ? problems : []}
           listProblems={step === BOOKING_STEP.Review}
         >
-          <Button variant="primary" disabled={submitting} onClick={proceed}>
-            {submitting ? "Đang gửi đơn..." : next}
-          </Button>
-          {current > 0 ? (
-            <Button onClick={() => goTo(STEPS[current - 1].step)}>
-              Quay lại
+          <div className="booking-actions">
+            {current > 0 ? (
+              <Button
+                size="sm"
+                aria-label="Quay lại bước trước"
+                onClick={() => goTo(STEPS[current - 1].step)}
+              >
+                <ChevronLeftIcon size={16} />
+                Quay lại
+              </Button>
+            ) : null}
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={submitting}
+              onClick={proceed}
+            >
+              {submitting ? "Đang gửi đơn..." : next}
             </Button>
-          ) : null}
+          </div>
         </BookingSummary>
       </div>
     </>
@@ -256,7 +286,9 @@ function BookingSteps({ customer }: { customer: SignedInCustomer }) {
 export function BookingFlow({ customer }: { customer: SignedInCustomer }) {
   return (
     <Suspense fallback={null}>
-      <BookingSteps customer={customer} />
+      <MealPagerProvider>
+        <BookingSteps customer={customer} />
+      </MealPagerProvider>
     </Suspense>
   );
 }

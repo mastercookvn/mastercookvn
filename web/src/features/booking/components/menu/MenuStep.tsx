@@ -3,6 +3,7 @@
 import { useDemoState } from "@/lib/demoStore";
 
 import { BookingMealCard } from "@/features/booking/components/flow/BookingMealCard";
+import { MealPager } from "@/features/booking/components/flow/MealPager";
 import { mealMenuErrors } from "@/features/booking/lib/estimate";
 import { useBookingMeals } from "@/features/booking/lib/useBookingMeals";
 
@@ -14,21 +15,29 @@ export function MenuStep({ showErrors }: { showErrors: boolean }) {
   const menuSets = useDemoState((state) => state.menuSets);
   const services = useDemoState((state) => state.services);
   const catalog = { dishes, menuSets, services };
+  const errorsOf = (index: number) =>
+    showErrors ? mealMenuErrors(meals[index], catalog) : [];
 
-  return meals.map((meal, index) => (
-    <BookingMealCard
-      key={index}
-      meal={meal}
-      index={index}
-      errors={showErrors ? mealMenuErrors(meal, catalog) : []}
+  return (
+    <MealPager
+      count={meals.length}
+      invalid={meals.map((_, index) => errorsOf(index).length > 0)}
     >
-      <div className="meal-field-group">
-        <MealMenuFields
-          meal={meal}
-          idPrefix={`menu-${index}`}
-          onChange={(patch) => updateMeal(index, patch)}
-        />
-      </div>
-    </BookingMealCard>
-  ));
+      {(index) => (
+        <BookingMealCard
+          meal={meals[index]}
+          index={index}
+          errors={errorsOf(index)}
+        >
+          <div className="meal-field-group">
+            <MealMenuFields
+              meal={meals[index]}
+              idPrefix={`menu-${index}`}
+              onChange={(patch) => updateMeal(index, patch)}
+            />
+          </div>
+        </BookingMealCard>
+      )}
+    </MealPager>
+  );
 }

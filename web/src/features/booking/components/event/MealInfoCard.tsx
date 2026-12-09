@@ -24,7 +24,6 @@ export function MealInfoCard({
   index,
   errors,
   removable,
-  added = false,
   onChange,
   onCopyPrevious,
   onRemove,
@@ -33,8 +32,6 @@ export function MealInfoCard({
   index: number;
   errors: Partial<Record<MealInfoField, string>>;
   removable: boolean;
-  /** Just added by the customer: it slides in. */
-  added?: boolean;
   onChange: (patch: Partial<BookingMeal>) => void;
   /** Staff fill a meal from the one before; customers add meals already filled. */
   onCopyPrevious?: () => void;
@@ -48,7 +45,6 @@ export function MealInfoCard({
       meal={meal}
       index={index}
       showHeader={removable}
-      className={added ? "is-added" : undefined}
       aside={
         <div className="l-row gap-4">
           {onCopyPrevious ? (

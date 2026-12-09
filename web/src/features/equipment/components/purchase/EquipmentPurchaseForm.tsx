@@ -3,126 +3,139 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { z } from "zod";
 
 import { CloseIcon, PlusIcon } from "@/components/icons";
+import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
-import { PhotoGalleryField } from "@/components/ui/PhotoGalleryField";
 import { Select } from "@/components/ui/Select";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
-import { formatMoney, formatNumber } from "@/lib/format";
+import { newIdempotencyKey } from "@/lib/api/client";
+import { createEquipmentPurchase } from "@/lib/api/equipment";
+import { ApiError, apiErrorMessage } from "@/lib/api/error";
+import { formatMoney, formatNumber, toIsoDate } from "@/lib/format";
 import { LIVE_VALIDATION_MODE, purchaseHeaderSchema } from "@/lib/validation";
-import { readDemoState, updateDemoState, useDemoState } from "@/lib/demoStore";
-import { equipmentPurchaseTotal, type EquipmentType } from "@/models/equipment";
 
-type DraftLine = { equipment: string; quantity: string; price: string };
+import { shortfall, type EquipmentStockView } from "../../lib/useEquipment";
+
+type DraftLine = { equipmentTypeId: string; quantity: string; price: string };
 
 const parseInteger = (text: string) => Number(text.replace(/\D/g, "")) || 0;
 
-export const shortfall = (item: EquipmentType) =>
-  Math.max(item.minimum - item.ready, 0);
+const purchaseSchema = purchaseHeaderSchema.extend({
+  notes: z.string().trim(),
+});
 
 export function EquipmentPurchaseForm({
   formId,
+  stock,
+  lastPrices,
   fillShortfall,
   onSaved,
 }: {
   formId: string;
+  stock: EquipmentStockView[];
+  /** Latest unit price paid per equipment type id. */
+  lastPrices: Map<string, number>;
   fillShortfall: boolean;
   onSaved: () => void;
 }) {
-  const equipment = useDemoState((state) => state.equipment);
   const showToast = useToast();
+  const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const lineFor = (item: EquipmentType, quantity = 0): DraftLine => ({
-    equipment: item.name,
+  const lineFor = (item: EquipmentStockView, quantity = 0): DraftLine => ({
+    equipmentTypeId: item.equipmentTypeId ?? "",
     quantity: quantity > 0 ? formatNumber(quantity) : "",
-    price: formatNumber(item.purchasePrice),
+    price: formatNumber(lastPrices.get(item.equipmentTypeId ?? "") ?? 0),
   });
 
   const firstUnused = (used: DraftLine[]) =>
-    equipment.find(
-      (item) => !used.some((line) => line.equipment === item.name)
-    ) ?? equipment[0];
+    stock.find(
+      (item) =>
+        !used.some((line) => line.equipmentTypeId === item.equipmentTypeId)
+    ) ?? stock[0];
 
   const {
     register,
     handleSubmit,
     formState: { errors: headerErrors },
   } = useForm({
-    resolver: zodResolver(purchaseHeaderSchema),
+    resolver: zodResolver(purchaseSchema),
     mode: LIVE_VALIDATION_MODE,
-    defaultValues: { date: "", supplier: "", phone: "" },
+    defaultValues: { date: "", supplier: "", phone: "", notes: "" },
   });
   const [lines, setLines] = useState<DraftLine[]>(() => {
-    const short = equipment.filter((item) => shortfall(item) > 0);
+    const short = stock.filter((item) => shortfall(item) > 0);
     return fillShortfall && short.length > 0
       ? short.map((item) => lineFor(item, shortfall(item)))
-      : equipment[0]
-        ? [lineFor(equipment[0])]
+      : stock[0]
+        ? [lineFor(stock[0])]
         : [];
   });
-  const [photos, setPhotos] = useState<string[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
 
-  const itemOf = (name: string) => equipment.find((item) => item.name === name);
+  const itemOf = (id: string) =>
+    stock.find((item) => item.equipmentTypeId === id);
   const parsed = lines.map((line) => ({
-    equipment: line.equipment,
+    equipmentTypeId: line.equipmentTypeId,
     quantity: parseInteger(line.quantity),
-    price: parseInteger(line.price),
+    unitPrice: parseInteger(line.price),
   }));
+  const total = parsed.reduce(
+    (sum, line) => sum + line.quantity * line.unitPrice,
+    0
+  );
   const update = (index: number, patch: Partial<DraftLine>) =>
     setLines(
       lines.map((line, i) => (i === index ? { ...line, ...patch } : line))
     );
 
-  const save = handleSubmit(({ date, supplier, phone }) => {
+  const save = handleSubmit(async ({ date, supplier, phone, notes }) => {
+    setSubmitError(null);
     const problems = [
       ...(lines.length === 0 ? ["Thêm ít nhất một dòng dụng cụ."] : []),
-      ...(parsed.some((line) => line.quantity <= 0 || line.price <= 0)
+      ...(parsed.some((line) => line.quantity <= 0 || line.unitPrice <= 0)
         ? ["Mỗi dòng cần số lượng và đơn giá lớn hơn 0."]
         : []),
-      ...(new Set(lines.map((line) => line.equipment)).size !== lines.length
+      ...(new Set(lines.map((line) => line.equipmentTypeId)).size !==
+      lines.length
         ? ["Mỗi dụng cụ chỉ ghi một dòng."]
         : []),
     ];
     setErrors(problems);
     if (problems.length > 0) return;
 
-    const current = readDemoState();
-    const code = `PNDC-${date.slice(0, 2)}${date.slice(3, 5)}-${String(current.equipmentPurchases.length + 1).padStart(2, "0")}`;
-    updateDemoState({
-      equipmentPurchases: [
-        {
-          code,
-          date,
-          supplier,
-          phone,
-          lines: parsed,
-          photos,
-        },
-        ...current.equipmentPurchases,
-      ],
-      equipment: current.equipment.map((item) => {
-        const bought = parsed.find((line) => line.equipment === item.name);
-        return bought
-          ? {
-              ...item,
-              owned: item.owned + bought.quantity,
-              ready: item.ready + bought.quantity,
-              purchasePrice: bought.price,
-            }
-          : item;
-      }),
-    });
-    showToast(
-      `Đã lưu ${code}: ${parsed.length} loại, tăng sở hữu và sẵn sàng tương ứng`
-    );
-    onSaved();
+    const isoDate = toIsoDate(date);
+    if (!isoDate) {
+      setErrors(["Ngày nhập không hợp lệ."]);
+      return;
+    }
+
+    try {
+      const purchase = await createEquipmentPurchase(idempotencyKey, {
+        enteredAt: `${isoDate}T00:00:00+07:00`,
+        supplierName: supplier,
+        supplierPhone: phone || undefined,
+        notes: notes || undefined,
+        lines: parsed,
+      });
+      showToast(
+        `Đã lưu ${purchase.code}: ${parsed.length} loại, tăng sở hữu và sẵn sàng tương ứng`
+      );
+      onSaved();
+    } catch (error) {
+      if (error instanceof ApiError && error.status < 500) {
+        setIdempotencyKey(newIdempotencyKey());
+      }
+      setSubmitError(apiErrorMessage(error));
+    }
   });
 
   return (
     <form id={formId} className="l-stack" noValidate onSubmit={save}>
+      {submitError ? <Alert tone="error">{submitError}</Alert> : null}
       <section className="card l-stack">
         <h3 className="card-title card-title-flush">Thông tin phiếu</h3>
         <div className="l-grid l-grid-3">
@@ -150,6 +163,12 @@ export function EquipmentPurchaseForm({
             error={headerErrors.phone?.message}
           />
         </div>
+        <TextField
+          id="equipment-purchase-notes"
+          label="Ghi chú"
+          {...register("notes")}
+          error={headerErrors.notes?.message}
+        />
       </section>
 
       <section className="card l-stack">
@@ -163,31 +182,35 @@ export function EquipmentPurchaseForm({
             <span />
           </div>
           {lines.map((line, index) => {
-            const item = itemOf(line.equipment);
+            const item = itemOf(line.equipmentTypeId);
             const duplicate =
-              lines.findIndex((other) => other.equipment === line.equipment) !==
-              index;
+              lines.findIndex(
+                (other) => other.equipmentTypeId === line.equipmentTypeId
+              ) !== index;
             return (
               <div key={index} className="purchase-line">
                 <div className="purchase-line-name">
                   <Select
                     aria-label={`Dụng cụ dòng ${index + 1}`}
-                    value={line.equipment}
-                    options={equipment.map((option) => option.name)}
+                    value={line.equipmentTypeId}
+                    options={stock.map((option) => ({
+                      value: option.equipmentTypeId ?? "",
+                      label: option.name ?? "",
+                    }))}
                     onValueChange={(value) => {
-                      const next = itemOf(value);
                       update(index, {
-                        equipment: value,
-                        price: next
-                          ? formatNumber(next.purchasePrice)
-                          : line.price,
+                        equipmentTypeId: value,
+                        price: formatNumber(
+                          lastPrices.get(value) ?? parseInteger(line.price)
+                        ),
                       });
                     }}
                   />
                   {item ? (
                     <small className="text-soft">
-                      Sẵn sàng {formatNumber(item.ready)} / tối thiểu{" "}
-                      {formatNumber(item.minimum)} {item.unit}
+                      Sẵn sàng {formatNumber(item.readyQuantity ?? 0)} / tối
+                      thiểu {formatNumber(item.minimumQuantity ?? 0)}{" "}
+                      {item.unit}
                     </small>
                   ) : null}
                   {duplicate ? (
@@ -220,7 +243,7 @@ export function EquipmentPurchaseForm({
                   <input
                     inputMode="numeric"
                     className={
-                      parsed[index].price > 0
+                      parsed[index].unitPrice > 0
                         ? "input-cell"
                         : "input-cell has-error"
                     }
@@ -233,7 +256,9 @@ export function EquipmentPurchaseForm({
                   />
                 </label>
                 <span className="purchase-line-total">
-                  {formatMoney(parsed[index].quantity * parsed[index].price)}
+                  {formatMoney(
+                    parsed[index].quantity * parsed[index].unitPrice
+                  )}
                 </span>
                 <Button
                   size="sm"
@@ -250,26 +275,16 @@ export function EquipmentPurchaseForm({
         </div>
         <div className="l-between">
           <Button
-            disabled={lines.length >= equipment.length}
+            disabled={lines.length >= stock.length}
             onClick={() => setLines([...lines, lineFor(firstUnused(lines))])}
           >
             <PlusIcon size={18} />
             Thêm dòng
           </Button>
           <p className="purchase-sum">
-            Tổng phiếu <b>{formatMoney(equipmentPurchaseTotal(parsed))}</b>
+            Tổng phiếu <b>{formatMoney(total)}</b>
           </p>
         </div>
-      </section>
-
-      <section className="card l-stack">
-        <PhotoGalleryField
-          id="equipment-purchase-photos"
-          label="Ảnh hóa đơn, phiếu giao hàng"
-          photos={photos}
-          onChange={setPhotos}
-          hint="Không bắt buộc, giúp kế toán đối chiếu."
-        />
       </section>
 
       {errors.length > 0 ? (
