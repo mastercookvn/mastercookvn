@@ -4,6 +4,7 @@ import java.util.Set;
 import java.util.UUID;
 import mastercookvn.mastercookvn.accounts.AccountDtos.*;
 import mastercookvn.mastercookvn.accounts.AccountLoginService;
+import mastercookvn.mastercookvn.accounts.AccountRepository;
 import mastercookvn.mastercookvn.accounts.InvalidCredentialsException;
 import mastercookvn.mastercookvn.accounts.InvalidRefreshTokenException;
 import mastercookvn.mastercookvn.accounts.AuthenticationController;
@@ -34,7 +35,7 @@ import static org.hamcrest.Matchers.*;
 		SettingsController.class}, properties = "app.jwt.secret=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
 @Import({ApiSecurityConfiguration.class, LoginConfiguration.class, JwtConfiguration.class, JwtAccessTokens.class,
 		CurrentAccountJwtConverter.class, CorsConfiguration.class, ApiExceptionHandler.class, SettingsService.class,
-		DefaultAuthenticationOperations.class})
+		DefaultAuthenticationOperations.class, SecurityCurrentAccount.class})
 @ActiveProfiles("api")
 class LoginFlowTest {
 	private static final String CREDENTIALS = """
@@ -55,6 +56,9 @@ class LoginFlowTest {
 
 	@MockitoBean
 	private TokenLifecycleService lifecycle;
+
+	@MockitoBean
+	private AccountRepository accounts;
 
 	@Test
 	void loginReturnsTokensWithoutCookiesOrSessionAndBearerReachesProtectedEndpoint() throws Exception {
@@ -169,8 +173,6 @@ class LoginFlowTest {
 		var account = account(Role.CUSTOMER);
 		String access = jwt.issue(account.id(), UUID.randomUUID());
 		when(lifecycle.authenticate(eq(account.id()), any())).thenReturn(account);
-		mvc.perform(get("/api/v1/auth/session").header("Authorization", "Bearer " + access))
-				.andExpect(status().isNotImplemented());
 		mvc.perform(put("/api/v1/auth/password").header("Authorization", "Bearer " + access)
 				.contentType("application/json").content("""
 						{"currentPassword":"old","newPassword":"new"}

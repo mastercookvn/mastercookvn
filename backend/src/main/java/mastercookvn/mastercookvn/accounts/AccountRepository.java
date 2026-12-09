@@ -15,6 +15,11 @@ public interface AccountRepository extends EntityRepository<Account> {
 	Optional<Account> findForLogin(String phone);
 
 
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select a from Account a where a.id = :id")
+	Optional<Account> findForUpdate(UUID id);
+
+
 	@Query("select assignment.role.code from AccountRole assignment where assignment.account.id = :accountId")
 	Set<RoleCode> findRoleCodes(UUID accountId);
 }

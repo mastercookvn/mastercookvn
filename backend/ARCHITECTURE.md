@@ -117,8 +117,8 @@ Services may collaborate across features for a documented workflow, but avoid mu
 service pairs: put the coordinating transaction in one application operation and share focused
 domain collaborators. Do not use HTTP calls between features of this monolith.
 
-External adapters are also deferred: verified payment-provider callbacks, object storage, current-actor
-lookup and scheduled tasks need real contracts/configuration, not successful dummy implementations.
+External adapters are also deferred: verified payment-provider callbacks, object storage and scheduled
+tasks need real contracts/configuration, not successful dummy implementations.
 The current payment-notification contract remains a draft. Its signature verification is not implemented.
 Before exposing implemented business behavior, complete account provisioning/password administration,
 rate limiting and record/field-level authorization; the role gate alone is not sufficient.
@@ -161,7 +161,15 @@ Customer queries through `AccountOperations` (`AccountService` or `ReviewAccount
 The thirteen account/authentication operations have explicit stable OpenAPI operationIds.
 The registration success contract is now 201 `LoginTokens`, matching automatic sign-in in UC-TK-01;
 registration still returns 501 until that use case is implemented.
-Registration, current-account lookup, password changes and manager account administration remain stubs.
+Registration, password changes and manager account administration remain stubs.
+
+`GET /api/v1/auth/session` returns the current account in `api`. The application `CurrentAccount`
+boundary obtains its ID through `SecurityCurrentAccount`, which accepts only an authenticated
+`AccountPrincipal`, never a client-supplied body/query/header ID or an arbitrary username principal.
+`DefaultAuthenticationOperations.current` reloads the account and assigned roles in a read-only
+transaction, rejects missing/non-ACTIVE/roleless accounts with a safe 401, and maps through `AccountViews`.
+The response contains no password hash, failed-attempt counter or tokens, uses `Cache-Control: no-store`,
+and does not create a token family or servlet session. The same route remains 501 in `api-review`.
 
 - The phone lookup strips surrounding whitespace, spaces, parentheses and hyphens, and maps `+84` or
   `0084` to the local leading zero. It accepts 10–11 digit local numbers beginning with zero; account
@@ -188,13 +196,16 @@ Registration, current-account lookup, password changes and manager account admin
   supplies TS27, with the documented default of five when settings are not provisioned yet. The threshold
   failure sets `LOCKED`. There is no timer: the documented recovery is manager unlocking, which must reset
   the counter when that operation is implemented. Successful login resets consecutive failures.
-- After the credential transaction commits, token issuance rechecks the account and creates a token
-  family. The response contains `accessToken`, `tokenType=Bearer`, `expiresIn` (seconds), `refreshToken`
+- `DefaultAuthenticationOperations.signIn` holds one transaction across credential verification and
+  token issuance, retaining the account write lock until completion. Expected credential failures
+  commit failed counters; unexpected issuance failures roll back the whole sign-in transaction.
+  Issuance rechecks the locked account and creates a token family. The response contains
+  `accessToken`, `tokenType=Bearer`, `expiresIn` (seconds), `refreshToken`
   and the account projection. The security principal contains only the account ID; passwords/hashes are
   never returned or stored as authentication credentials.
 
-This milestone does not provide account provisioning, unlock/reset administration, rate limiting,
-current-account lookup or password-change revocation. Keep it localhost-only until the remaining account
+This milestone does not provide account provisioning, unlock/reset administration, rate limiting
+or password-change revocation. Keep it localhost-only until the remaining account
 and ownership controls are implemented.
 
 ### JWT access and rotating refresh tokens
@@ -213,17 +224,26 @@ does not extend that deadline. These are technical authentication policies, not 
 - Refresh tokens are opaque, cryptographically random 256-bit credentials, not JWTs. Migration V3 adds
   `refresh_sessions` (one login family) and `refresh_tokens` (SHA-256 hashes only). Raw refresh values
   appear only in request/response JSON. Consumed hashes are retained to recognize replay.
-- `POST /api/v1/auth/refresh` accepts `{"refreshToken":"..."}` without an access token. It locks the
-  family row, consumes the submitted token and returns a replacement pair atomically. Reuse of any
+- `POST /api/v1/auth/refresh` accepts `{"refreshToken":"..."}` without an access token. It first projects
+  the account ID without loading entities, locks the account, then resolves and locks the family.
+  It rereads the submitted token and verifies its family/account relationships after locking, consumes
+  the token and returns a replacement pair atomically. Reuse of any
   consumed token revokes the whole family and returns `401 INVALID_REFRESH_TOKEN`; that revocation
   commits despite the expected failure. Revoked/expired families and inactive/roleless accounts cannot
   refresh. Storage failures roll back rather than returning fake success.
   Omit the `Authorization` header on refresh/logout: a supplied invalid or expired bearer token is
   rejected by the filter before even a public operation can run.
 - `DELETE /api/v1/auth/session` accepts the same JSON shape without requiring an access token.
-  It revokes that family; an unknown token is an idempotent 204. Because each bearer request checks
+  It follows the same account-before-family lock order and rereads credential relationships before
+  revoking that family; an unknown or disappeared credential is an idempotent 204.
+  Refresh/logout facades add no outer transaction that could undo expected replay revocation.
+  Because each bearer request checks
   family state, logout/replay also invalidate otherwise unexpired access tokens on later requests.
   This is intentionally not a database-free JWT design.
+- `TokenLifecycleService.revokeAll` is an application primitive for future password/admin use cases,
+  not a new HTTP endpoint. It requires an existing transaction whose caller already holds the account
+  write lock, then locks that account's families in ascending UUID order and revokes them.
+  Password change/reset endpoints remain unimplemented.
 - Clients must serialize refresh calls (single flight), discard each old refresh value and replace
   both credentials on success. A lost response followed by retrying the consumed value revokes the
   family, requiring login again; no retry grace window is invented. Keep tokens out of URLs, logs and
@@ -314,8 +334,14 @@ Key workflow references:
   lock thresholds, reset behavior, generic credential failures and real password-hash verification.
 - `JwtTokenTest`: real signing/validation, claims/lifetime, issuer/audience/required timestamps and rejection
   of expired, tampered or incorrectly signed tokens.
-- `TokenLifecycleServiceTest`: hash-only persistence, rotation, replay/expiry/lockout, fresh roles and revocation.
-  Mocked repositories do not establish database locking or transaction-commit behavior.
+- `TokenLifecycleServiceTest`: hash-only persistence, rotation, replay/expiry/lockout, fresh roles,
+  account-before-family repository call ordering, post-lock credential binding, and all-family revocation.
+- `AuthenticationTransactionTest`: actual Spring transaction proxies with an instrumented, database-free
+  transaction manager establish one sign-in transaction, commit decisions for failed credentials/replay,
+  rollback decisions for unexpected failures, and mandatory caller transactions for `revokeAll`.
+- `TokenRepositoryContractTest`: required write-lock annotations, scoped account projections and ordered
+  family queries. These checks do not execute queries or establish PostgreSQL lock/isolation behavior.
+  The user deferred live-database execution for Task 4; Compose is available for later integration checks.
 - `LoginFlowTest`: JSON token responses without cookies/sessions, real bearer validation, fresh-role/status
   conversion, refresh/logout HTTP shapes and redacted authentication-infrastructure failures. Credential
   and token lifecycle services are mocked in this slice.

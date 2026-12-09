@@ -35,7 +35,7 @@ The unresolved decisions in `AGENTS.md` remain unresolved.
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the feature/layer map, error contract, specification
 traceability and implementation sequence.
 
-Feature controllers delegate to constructor-injected services. Phone/password login and JWT token lifecycle are implemented in
+Feature controllers delegate to constructor-injected services. Phone/password login, current-account lookup and JWT token lifecycle are implemented in
 `api`; other service operations remain explicitly unimplemented (501). All contract operations, including
 login, remain unimplemented in `api-review`.
 Selective Spring Data repositories are prepared for persistence entry points, without blanket delete APIs
@@ -62,8 +62,12 @@ of at least 32 bytes, kept outside source control. There is no default signing k
 It requires the normal PostgreSQL datasource and binds to localhost by default. It cannot be combined
 with `api-review`. Login verifies database credentials and returns access and refresh tokens in JSON.
 Bearer requests reload current account status/roles and check the token family. Allowed business requests
-still return 501. Registration, current-account lookup, password administration, record ownership and workflows
+still return 501. Registration, password administration, record ownership and workflows
 remain unimplemented. This is not production-ready.
+
+`GET /api/v1/auth/session` with a valid bearer token returns the current `AccountView`, reloading
+account status and roles from the database. Client-supplied account IDs are ignored; missing, inactive
+or roleless accounts are rejected. It does not issue tokens, and the response is not cacheable.
 
 Login uses `POST /api/v1/auth/session` with `phone` and `password`. Existing accounts must have a
 canonical local phone number, `status=ACTIVE`, assigned roles and a `{bcrypt}` password hash; no default
@@ -82,6 +86,11 @@ Omit `Authorization` on both operations; a supplied expired bearer token is reje
 Serialize refresh requests and replace both credentials on success.
 Reusing a consumed token revokes the entire family, including when a client blindly retries after losing a response.
 Migration V3 stores token families and refresh hashes, never raw refresh values.
+
+Credential verification and token issuance share one transaction. Token mutations consistently lock
+the account before its refresh family and recheck credential relationships after locking.
+Database-free tests cover call ordering and transaction-advice decisions; live-database concurrency
+checks are deferred. The Compose setup below is available when those checks are needed.
 
 No authentication cookies or server HTTP sessions are used; the old CSRF endpoint is removed. CORS is noncredentialed;
 browser clients should omit cookies. Keep tokens out of URLs, logs and browser `localStorage`, and use HTTPS outside
@@ -163,6 +172,28 @@ Override `TEST_DATABASE_URL`, `TEST_DATABASE_USERNAME`, and `TEST_DATABASE_PASSW
 Do not point integration tests at an application or production database: Flyway applies migrations there.
 Mapping tests roll back their fixtures; authentication tests explicitly clean up their committed fixtures.
 They exercise mappings, exact values, snapshots, optimistic locking, login counters, token rotation/replay and database constraints.
+
+### Dedicated test database with Compose
+
+`backend/compose.yaml` runs only a disposable PostgreSQL test database, not the Java backend.
+It uses a separate Compose project and volume from the root application's database, binds only to
+`127.0.0.1:5433`, and uses the test database/user/password above. These credentials are for local tests only.
+Docker must be running first. From the repository root:
+
+```sh
+docker compose -f backend/compose.yaml up --wait
+TEST_DATABASE_URL=jdbc:postgresql://localhost:5433/mastercookvn_test \
+  ./mvnw -B -ntp -pl backend -am -Pintegration-test verify
+```
+
+The Java application and Maven still run locally. Stop this test database without deleting its volume:
+
+```sh
+docker compose -f backend/compose.yaml down
+```
+
+Do not use this test database for application data. The separate port is intentional; test commands
+must set `TEST_DATABASE_URL` as shown rather than connecting to the application database on port 5432.
 
 The `api-review` profile is a separate, localhost-only, DB-free contract surface whose valid requests return 501:
 

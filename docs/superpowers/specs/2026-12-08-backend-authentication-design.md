@@ -1,7 +1,8 @@
 # Backend Authentication Design
 
-**Status:** APPROVED — the user approved this design and D1–D8. Task 1 is complete and Task 2 is
-authorized; stop for user review before Task 3.
+**Status:** APPROVED — the user approved this design and D1–D8. Tasks 1–3 are complete;
+Task 4 is authorized, with database-free verification and live-database checks deferred by the user.
+Stop for user review before Task 5.
 
 **Scope:** Backend only. The user chose to complete the existing structure, not extract an identity
 service or rewrite the authentication module. This document proposes technical decisions; it does not
@@ -57,7 +58,7 @@ not need.
 
 The user approved the following proposals as D1–D8. Where they affect business behavior, update the
 relevant UC/BR before or alongside their corresponding implementation tasks. Approval does not authorize
-execution beyond Task 2 without the user's next instruction.
+execution beyond Task 3 without the user's next instruction.
 
 | ID  | Unresolved area                                                          | Proposal for approval                                                                                                                                                                                                                                                                                                                                                                                    |
 | --- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -296,7 +297,11 @@ unexpected database failures include errorId without leaking SQL.
 6. Obtain results for `just backend-format`, `just backend-check`, `-Papi-review verify`,
    `-Pintegration-test verify`, documentation Prettier checks, and `git diff --check` before claiming completion.
 
-Without a database, conclusions cover only database-free behavior; persistence tasks remain unaccepted.
+**Task 4 verification amendment:** The user explicitly requested database-free alternatives rather than
+running Docker/PostgreSQL now. Repository-order checks, transaction-proxy tests, and query/lock metadata
+checks support implementation review; they do not establish actual database locking, isolation, or
+committed persistence. Keep Compose for later integration checks rather than blocking Task 4 on startup.
+The PostgreSQL evidence requirements above remain necessary before claiming database concurrency guarantees.
 Completing authentication does not make the entire business API production-ready: each business use
 case still needs ownership enforcement.
 

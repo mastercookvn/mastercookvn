@@ -1,0 +1,24 @@
+name: mastercookvn-backend-test
+
+services:
+  postgres:
+    image: postgres:18.6-alpine3.24
+    ports:
+      - "127.0.0.1:5433:5432"
+    environment:
+      POSTGRES_DB: mastercookvn_test
+      POSTGRES_USER: mastercookvn_test
+      POSTGRES_PASSWORD: mastercookvn_test
+    volumes:
+      - postgres-test-data:/var/lib/postgresql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 2s
+      timeout: 5s
+      retries: 15
+      start_period: 5s
+
+volumes:
+  postgres-test-data:

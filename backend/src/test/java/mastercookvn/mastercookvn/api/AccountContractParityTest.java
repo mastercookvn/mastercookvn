@@ -8,6 +8,8 @@ import java.util.Set;
 import java.util.TreeMap;
 import mastercookvn.mastercookvn.accounts.AccountDtos.*;
 import mastercookvn.mastercookvn.accounts.AccountLoginService;
+import mastercookvn.mastercookvn.accounts.AccountRepository;
+import mastercookvn.mastercookvn.accounts.CurrentAccount;
 import mastercookvn.mastercookvn.accounts.TokenLifecycleService;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.Bean;
@@ -175,6 +177,20 @@ class AccountContractParityTest {
 		@Profile("api")
 		TokenLifecycleService tokens() {
 			return mock(TokenLifecycleService.class);
+		}
+
+
+		@Bean
+		@Profile("api")
+		CurrentAccount actor() {
+			return mock(CurrentAccount.class);
+		}
+
+
+		@Bean
+		@Profile("api")
+		AccountRepository accounts() {
+			return mock(AccountRepository.class);
 		}
 	}
 }

@@ -1,0 +1,241 @@
+package mastercookvn.mastercookvn.accounts;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+import mastercookvn.mastercookvn.persistence.DomainTypes.RoleCode;
+import mastercookvn.mastercookvn.security.JwtAccessTokens;
+import mastercookvn.mastercookvn.settings.BusinessSettingsRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.aop.framework.ProxyFactory;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.IllegalTransactionStateException;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
+import org.springframework.transaction.interceptor.TransactionInterceptor;
+import org.springframework.transaction.support.AbstractPlatformTransactionManager;
+import org.springframework.transaction.support.DefaultTransactionStatus;
+import org.springframework.transaction.support.SmartTransactionObject;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import static mastercookvn.mastercookvn.accounts.AccountDtos.*;
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+class AuthenticationTransactionTest {
+	private final UUID accountId = UUID.randomUUID();
+
+	private final UUID sessionId = UUID.randomUUID();
+
+	private final Clock clock = Clock.fixed(Instant.parse("2026-12-09T00:00:00Z"), ZoneOffset.UTC);
+
+	private final AccountRepository accounts = mock(AccountRepository.class);
+
+	private final RefreshSessionRepository sessions = mock(RefreshSessionRepository.class);
+
+	private final RefreshTokenRepository tokens = mock(RefreshTokenRepository.class);
+
+	private final JwtAccessTokens access = mock(JwtAccessTokens.class);
+
+	private final PasswordEncoder passwords = mock(PasswordEncoder.class);
+
+	private final BusinessSettingsRepository settings = mock(BusinessSettingsRepository.class);
+
+	private final RecordingTransactions transactions = new RecordingTransactions();
+
+	private final AtomicReference<Object> credentialTransaction = new AtomicReference<>();
+
+	private Account account;
+
+	private RefreshSession session;
+
+	private RefreshToken token;
+
+	private TokenLifecycleService lifecycle;
+
+	private AuthenticationOperations operations;
+
+	@BeforeEach
+	void setUp() {
+		account = spy(new Account());
+		doReturn(accountId).when(account).getId();
+		account.setStatus(Account.ACTIVE_STATUS);
+		account.setPasswordHash("stored-hash");
+		when(accounts.findById(accountId)).thenReturn(Optional.of(account));
+		when(accounts.findForLogin("0901234567")).thenAnswer(invocation -> {
+			assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isTrue();
+			credentialTransaction.set(transactions.current.get());
+			return Optional.of(account);
+		});
+		when(accounts.findForUpdate(accountId)).thenAnswer(invocation -> {
+			assertThat(transactions.current.get()).isSameAs(credentialTransaction.get());
+			return Optional.of(account);
+		});
+		when(accounts.findRoleCodes(accountId)).thenReturn(Set.of(RoleCode.CONSULTANT));
+		when(passwords.matches("correct", "stored-hash")).thenReturn(true);
+		when(settings.findFirstByEffectiveAtLessThanEqualOrderByEffectiveAtDescIdDesc(any()))
+				.thenReturn(Optional.empty());
+		session = spy(new RefreshSession());
+		doReturn(sessionId).when(session).getId();
+		session.setAccount(account);
+		session.setExpiresAt(OffsetDateTime.now(clock).plusDays(30));
+		when(sessions.save(any())).thenReturn(session);
+		when(sessions.findForRotation(sessionId)).thenReturn(Optional.of(session));
+		token = new RefreshToken();
+		token.setSession(session);
+		when(tokens.findAccountId(anyString())).thenReturn(Optional.of(accountId));
+		when(tokens.findSessionId(anyString())).thenReturn(Optional.of(sessionId));
+		when(tokens.findByTokenHash(anyString())).thenReturn(Optional.of(token));
+		when(access.issue(accountId, sessionId)).thenReturn("signed-access");
+		lifecycle = proxy(new TokenLifecycleService(sessions, tokens, accounts, access, clock),
+				TokenLifecycleService.class);
+		var login = proxy(new AccountLoginService(accounts, settings, passwords, clock), AccountLoginService.class);
+		operations = proxy(new DefaultAuthenticationOperations(login, lifecycle, mock(CurrentAccount.class), accounts),
+				AuthenticationOperations.class);
+	}
+
+
+	@Test
+	void successfulSignInKeepsCredentialVerificationAndIssuanceInOneTransaction() {
+		var result = operations.signIn(new SignIn("0901234567", "correct"));
+		assertThat(result.accessToken()).isEqualTo("signed-access");
+		assertThat(transactions.begins).isEqualTo(1);
+		assertThat(transactions.commits).isEqualTo(1);
+		assertThat(transactions.rollbacks).isZero();
+		assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
+	}
+
+
+	@Test
+	void invalidCredentialsCommitTheFailedCounterThroughTheOuterFacade() {
+		assertThatThrownBy(() -> operations.signIn(new SignIn("0901234567", "wrong")))
+				.isInstanceOf(InvalidCredentialsException.class);
+		assertThat(account.getFailedLoginAttempts()).isEqualTo(1);
+		assertThat(transactions.begins).isEqualTo(1);
+		assertThat(transactions.commits).isEqualTo(1);
+		assertThat(transactions.rollbacks).isZero();
+		verifyNoInteractions(sessions, tokens, access);
+	}
+
+
+	@Test
+	void unexpectedIssuanceFailureRollsBackTheWholeSignInTransaction() {
+		when(access.issue(accountId, sessionId)).thenThrow(new IllegalStateException("signing unavailable"));
+		assertThatThrownBy(() -> operations.signIn(new SignIn("0901234567", "correct")))
+				.isInstanceOf(IllegalStateException.class);
+		assertThat(transactions.begins).isEqualTo(1);
+		assertThat(transactions.commits).isZero();
+		assertThat(transactions.rollbacks).isEqualTo(1);
+	}
+
+
+	@Test
+	void replayRevocationCommitsThroughTheFacadeDespiteTheTypedFailure() {
+		when(accounts.findForUpdate(accountId)).thenReturn(Optional.of(account));
+		token.setConsumedAt(OffsetDateTime.now(clock).minusMinutes(1));
+		assertThatThrownBy(() -> operations.refresh(new RefreshCredentials("used-token")))
+				.isInstanceOf(InvalidRefreshTokenException.class);
+		assertThat(session.getRevokedAt()).isEqualTo(OffsetDateTime.now(clock));
+		assertThat(transactions.begins).isEqualTo(1);
+		assertThat(transactions.commits).isEqualTo(1);
+		assertThat(transactions.rollbacks).isZero();
+		verifyNoInteractions(access);
+	}
+
+
+	@Test
+	void refreshInfrastructureFailuresRollBackInsteadOfBecomingInvalidCredentials() {
+		when(accounts.findForUpdate(accountId)).thenThrow(new IllegalStateException("database unavailable"));
+		assertThatThrownBy(() -> operations.refresh(new RefreshCredentials("token")))
+				.isInstanceOf(IllegalStateException.class);
+		assertThat(transactions.commits).isZero();
+		assertThat(transactions.rollbacks).isEqualTo(1);
+	}
+
+
+	@Test
+	void revokeAllRequiresAnExistingCallerTransaction() {
+		assertThatThrownBy(() -> lifecycle.revokeAll(accountId)).isInstanceOf(IllegalTransactionStateException.class);
+		verifyNoInteractions(sessions, tokens);
+	}
+
+
+	private <T> T proxy(Object target, Class<T> type) {
+		var factory = new ProxyFactory(target);
+		factory.setProxyTargetClass(true);
+		factory.addAdvice(new TransactionInterceptor(transactions, new AnnotationTransactionAttributeSource()));
+		return type.cast(factory.getProxy());
+	}
+
+
+	private static final class RecordingTransactions extends AbstractPlatformTransactionManager {
+		private final ThreadLocal<State> current = new ThreadLocal<>();
+
+		private int begins;
+
+		private int commits;
+
+		private int rollbacks;
+
+		@Override
+		protected Object doGetTransaction() {
+			return current.get() == null ? new State() : current.get();
+		}
+
+
+		@Override
+		protected boolean isExistingTransaction(Object transaction) {
+			return ((State) transaction).active;
+		}
+
+
+		@Override
+		protected void doBegin(Object transaction, TransactionDefinition definition) {
+			var state = (State) transaction;
+			state.active = true;
+			current.set(state);
+			begins++;
+		}
+
+
+		@Override
+		protected void doCommit(DefaultTransactionStatus status) {
+			commits++;
+		}
+
+
+		@Override
+		protected void doRollback(DefaultTransactionStatus status) {
+			rollbacks++;
+		}
+
+
+		@Override
+		protected void doSetRollbackOnly(DefaultTransactionStatus status) {
+			((State) status.getTransaction()).rollbackOnly = true;
+		}
+
+
+		@Override
+		protected void doCleanupAfterCompletion(Object transaction) {
+			current.remove();
+		}
+	}
+
+	private static final class State implements SmartTransactionObject {
+		private boolean active;
+
+		private boolean rollbackOnly;
+
+		@Override
+		public boolean isRollbackOnly() {
+			return rollbackOnly;
+		}
+	}
+}

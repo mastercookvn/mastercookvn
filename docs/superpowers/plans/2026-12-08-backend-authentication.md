@@ -11,11 +11,11 @@ gates, live-account checks, token-family storage, and safe error boundaries.
 **Tech Stack:** Java 27, Spring Boot 4.1.2 as declared in the POM, Spring Security, Spring Data JPA,
 PostgreSQL, Flyway, Maven wrapper; use existing dependencies.
 
-**Spec:** `docs/superpowers/specs/2026-12-08-backend-authentication-design.md` (approved; Task 1 complete, Task 2 authorized).
+**Spec:** `docs/superpowers/specs/2026-12-08-backend-authentication-design.md` (approved; Tasks 1–4 complete with Task 4 live-database verification deferred).
 
 ## Global Constraints
 
-- **EXECUTION LIMITED TO TASK 2:** The user approved the design and D1–D8 and authorized Task 2 after reviewing Task 1. Stop before Task 3; do not run migrations or bootstrap accounts.
+- **EXECUTION LIMITED TO TASK 4:** The user authorized Task 4 and requested database-free alternatives, keeping Compose for later. Stop before Task 5; do not start Docker, run migrations, or bootstrap accounts.
 - Backend only; no OTP/email/MFA/social login, forced-first-login reset, or automatic timed unlocking.
 - BR02, UC-TK-01–03, TS27, and the domain model take precedence over this design/plan.
 - D1–D8 and the no-OTP linking risk require approval before their tasks; do not silently substitute rejected decisions.
@@ -44,9 +44,9 @@ PostgreSQL, Flyway, Maven wrapper; use existing dependencies.
 
 - [x] The user approves the design and D1–D8; record answers in the design, not only in chat.
 - [ ] Update UC/BR for approved clarifications; do not turn technical token TTLs/rate windows into business TS parameters.
-- [x] Native execution is authorized through Task 2 only; the user will review before authorizing Task 3.
+- [x] Native execution is authorized through Task 4 only; the user will review before authorizing Task 5.
 - [x] Check git status and preserve existing changes. Work directly in the main checkout, without new worktrees, as explicitly requested by the user.
-- [ ] Confirm a separate PostgreSQL test database is available; otherwise block acceptance of database tasks, never use the application database.
+- [ ] Run database evidence against a separate PostgreSQL test database, never the application database. Task 4 live-database execution is explicitly deferred; database-free implementation review may proceed.
 
 ## File structure and dependency map
 
@@ -153,11 +153,18 @@ No commit was authorized. Task 3 has not started and requires user authorization
 **Interfaces:** CurrentAccount exposes `Optional<UUID> accountId()` and `UUID requireAccountId()`.
 AuthenticationOperations.current() returns the current database AccountView without issuing tokens.
 
-- [ ] **Step 1 — Red:** Anonymous GET auth/session returns 401; token A with forged account B in body/query/header still returns A; response roles/status reflect current database values; AccountView contains no hash/failed counter/token.
-- [ ] **Step 2 — Verify red:** Focused CurrentAccountFlowTest fails with 501 or a missing resolver.
-- [ ] **Step 3 — Implement:** SecurityCurrentAccount accepts only an authenticated AccountPrincipal; incorrect/missing principals fail closed. The facade reads AccountRepository/AccountViews in a read-only transaction, requiring ACTIVE status and nonempty roles.
-- [ ] **Step 4 — Green:** Assert `assertThat(result.id()).isEqualTo(accountA)` on AccountView; actual HTTP JSON `$.id` equals A with response `Cache-Control: no-store`.
-- [ ] **Step 5 — Checkpoint:** `feat(backend): expose the current authenticated account` if commits are authorized.
+- [x] **Step 1 — Red:** Anonymous GET auth/session returns 401; token A with forged account B in body/query/header still returns A; response roles/status reflect current database values; AccountView contains no hash/failed counter/token.
+- [x] **Step 2 — Verify red:** Focused CurrentAccountFlowTest fails with 501 or a missing resolver.
+- [x] **Step 3 — Implement:** SecurityCurrentAccount accepts only an authenticated AccountPrincipal; incorrect/missing principals fail closed. The facade reads AccountRepository/AccountViews in a read-only transaction, requiring ACTIVE status and nonempty roles.
+- [x] **Step 4 — Green:** Assert `assertThat(result.id()).isEqualTo(accountA)` on AccountView; actual HTTP JSON `$.id` equals A with response `Cache-Control: no-store`.
+- [x] **Step 5 — Checkpoint:** `feat(backend): expose the current authenticated account` if commits are authorized.
+
+**Task 3 review checkpoint:** 175 unit/MVC tests and 11 review integration tests pass.
+Independent review found no blocking issues; the 27 existing PMD findings still block full verification,
+with no new findings or suppressed checks. Repository behavior is mocked in the endpoint tests; they
+do not establish real PostgreSQL behavior. Minor deferred test hardening: independently observe the
+read-only transaction at repository calls, beyond the production annotation.
+No commit was authorized. The user subsequently authorized Task 4.
 
 ### Task 4: One lock protocol for token issue, refresh and revocation
 
@@ -169,7 +176,10 @@ AuthenticationOperations.current() returns the current database AccountView with
 - Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/TokenLifecycleService.java`
 - Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/DefaultAuthenticationOperations.java`
 - Update: `backend/src/test/java/mastercookvn/mastercookvn/accounts/TokenLifecycleServiceTest.java`
-- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/TokenRevocationConcurrencyIT.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AuthenticationTransactionTest.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/TokenRepositoryContractTest.java`
+- Add runtime support for later: `backend/compose.yaml`
+- Deferred live-database evidence: competing PostgreSQL transactions in `TokenRevocationConcurrencyIT.java`
 
 **Interfaces:**
 
@@ -179,11 +189,19 @@ AuthenticationOperations.current() returns the current database AccountView with
   `List<RefreshSession> findAllForRevocation(UUID accountId)` to RefreshSessionRepository in ascending id order.
 - Preserve public signatures `issue(UUID)`, `refresh(RefreshCredentials)`, and `revoke(RefreshCredentials)`.
 
-- [ ] **Step 1 — Red:** Integration latch/barrier tests: issuance waits for the account lock; refresh/logout never lock a family before its account; rotate-versus-revoke does not deadlock and revoked tokens cannot authenticate. Existing replay-commit and exactly-one-success concurrent refresh tests remain valid.
-- [ ] **Step 2 — Verify red:** Run TokenRevocationConcurrencyIT alone against the test database; expect failure from the old lock protocol or an observed race. Timeout/network failures do not count as red evidence.
-- [ ] **Step 3 — Implement:** Apply account → family lock order and reread token relationships after locking; rename private `rotate` to `issueTokenPair`. Make the sign-in facade transactional across verification and issuance, preserving `noRollbackFor=InvalidCredentialsException`; refresh/logout facades must not introduce an outer transaction that rolls back replay revocation.
-- [ ] **Step 4 — Green:** Run real PostgreSQL concurrency integration tests plus login/refresh/replay regressions; database outages must remain safe 500 errors, not token-invalid 401 responses.
-- [ ] **Step 5 — Checkpoint:** `fix(backend): serialize token issuance with account revocation` if commits are authorized.
+- [x] **Step 1 — Red:** Per the user's verification amendment, add database-free tests for account-before-family repository calls, rereading credential bindings, revoking every family, and actual Spring transaction advice across sign-in/refresh.
+- [x] **Step 2 — Verify red:** Observe missing lock calls, stale-binding acceptance, separate sign-in transactions, and missing mandatory transaction enforcement fail before implementation. Database connectivity is not used as red evidence.
+- [x] **Step 3 — Implement:** Apply account → family lock order and reread token relationships after locking; rename private `rotate` to `issueTokenPair`. Make the sign-in facade transactional across verification and issuance, preserving `noRollbackFor=InvalidCredentialsException`; refresh/logout facades must not introduce an outer transaction that rolls back replay revocation.
+- [x] **Step 4 — Green:** Per the user's amendment, run repository-order/binding tests, actual Spring transaction-advice tests with an instrumented transaction manager, repository metadata tests, and login/refresh/replay regressions. Infrastructure failures remain safe 500 errors, not token-invalid 401 responses. Real PostgreSQL concurrency and durable transaction effects remain deferred.
+- [x] **Step 5 — Checkpoint:** `fix(backend): serialize token issuance with account revocation` if commits are authorized.
+
+**Task 4 review checkpoint:** 193 unit/MVC tests and 11 review integration tests pass.
+Independent review found no blocking issues. Full verification remains blocked by the same 27 existing
+PMD findings, without rule changes or suppressions. Database-free evidence establishes repository-call
+order, relationship checks, and transaction-advice decisions, not actual PostgreSQL blocking,
+deadlock freedom, or durable commits/rollbacks. Compose remains available for later use.
+Minor deferred test hardening: verify successful `revokeAll` participation in an existing caller
+transaction without beginning another transaction. No commit was authorized; stop before Task 5.
 
 ### Task 5: Atomic customer registration and automatic sign-in
 
@@ -420,4 +438,4 @@ Do not commit/merge/deploy with unmet gates. After user approval, select the exe
 - [x] `owner=true` is not treated as record authorization or implicit expansion of business-ownership scope.
 - [x] Database evidence is separate from mocked/database-free checks; unavailable databases cannot establish concurrency guarantees.
 - [x] Builder review: added maintenance-window rollout, prohibited mixed-version lock protocols, required locking all counted manager accounts before the last-manager decision, and added TS27 interleaving tests.
-- [x] D1–D8 and the design/plan are approved; Tasks 1–2 are complete, and execution beyond Task 2 still requires user authorization.
+- [x] D1–D8 and the design/plan are approved; Tasks 1–4 are complete under the Task 4 verification amendment, and execution beyond Task 4 still requires user authorization.

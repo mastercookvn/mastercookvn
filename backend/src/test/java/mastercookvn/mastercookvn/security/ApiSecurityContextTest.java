@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import mastercookvn.mastercookvn.accounts.AccountLoginService;
+import mastercookvn.mastercookvn.accounts.AccountRepository;
 import mastercookvn.mastercookvn.accounts.AccountOperations;
 import mastercookvn.mastercookvn.accounts.AccountService;
 import mastercookvn.mastercookvn.accounts.AuthenticationOperations;
@@ -41,6 +42,9 @@ class ApiSecurityContextTest {
 
 	@MockitoBean
 	private TokenLifecycleService tokens;
+
+	@MockitoBean
+	private AccountRepository accounts;
 
 	@Autowired
 	private MockMvc mvc;
