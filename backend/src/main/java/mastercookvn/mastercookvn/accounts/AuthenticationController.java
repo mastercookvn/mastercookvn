@@ -24,7 +24,7 @@ public class AuthenticationController {
 
 	@PostMapping("/registrations")
 	@ResponseStatus(HttpStatus.CREATED)
-	@Operation(operationId = "registerCustomer", summary = "Register a customer", description = "Links any existing customer profile by phone number instead of creating a duplicate and returns access and refresh tokens in JSON. Registration and automatic token issuance are not implemented yet.")
+	@Operation(operationId = "registerCustomer", summary = "Register a customer", description = "Creates or links a customer profile by canonical phone number and matching name, without overwriting existing history. Creates a CUSTOMER account and returns access and refresh tokens in JSON for automatic sign-in. Already authenticated callers and conflicting profiles are rejected.")
 	@ApiAccess(rules = "UC-TK-01; BR02")
 	public LoginTokens register(@Valid @RequestBody RegisterCustomer request) {
 		return service.register(request);

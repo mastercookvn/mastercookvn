@@ -11,11 +11,11 @@ gates, live-account checks, token-family storage, and safe error boundaries.
 **Tech Stack:** Java 27, Spring Boot 4.1.2 as declared in the POM, Spring Security, Spring Data JPA,
 PostgreSQL, Flyway, Maven wrapper; use existing dependencies.
 
-**Spec:** `docs/superpowers/specs/2026-12-08-backend-authentication-design.md` (approved; Tasks 1–4 complete with Task 4 live-database verification deferred).
+**Spec:** `docs/superpowers/specs/2026-12-08-backend-authentication-design.md` (approved; Tasks 1–5 complete at the database-free checkpoint, with live-database verification deferred).
 
 ## Global Constraints
 
-- **EXECUTION LIMITED TO TASK 4:** The user authorized Task 4 and requested database-free alternatives, keeping Compose for later. Stop before Task 5; do not start Docker, run migrations, or bootstrap accounts.
+- **EXECUTION LIMITED TO TASK 5:** The user authorized Task 5 with database-free alternatives, keeping Compose for later. Stop before Task 6; do not start Docker, run migrations, or bootstrap accounts.
 - Backend only; no OTP/email/MFA/social login, forced-first-login reset, or automatic timed unlocking.
 - BR02, UC-TK-01–03, TS27, and the domain model take precedence over this design/plan.
 - D1–D8 and the no-OTP linking risk require approval before their tasks; do not silently substitute rejected decisions.
@@ -44,9 +44,9 @@ PostgreSQL, Flyway, Maven wrapper; use existing dependencies.
 
 - [x] The user approves the design and D1–D8; record answers in the design, not only in chat.
 - [ ] Update UC/BR for approved clarifications; do not turn technical token TTLs/rate windows into business TS parameters.
-- [x] Native execution is authorized through Task 4 only; the user will review before authorizing Task 5.
+- [x] Native execution is authorized through Task 5 only; the user will review before authorizing Task 6.
 - [x] Check git status and preserve existing changes. Work directly in the main checkout, without new worktrees, as explicitly requested by the user.
-- [ ] Run database evidence against a separate PostgreSQL test database, never the application database. Task 4 live-database execution is explicitly deferred; database-free implementation review may proceed.
+- [ ] Run database evidence against a separate PostgreSQL test database, never the application database. Tasks 4–5 live-database execution is explicitly deferred; database-free implementation review may proceed.
 
 ## File structure and dependency map
 
@@ -58,16 +58,16 @@ All Java files are under `backend/src/main/java/mastercookvn/mastercookvn/`; tas
 | Identity policy                  | accounts/AccountIdentityPolicy, expected exception types                                                                                                                 | D1/D2                     |
 | Trusted current actor            | accounts/CurrentAccount, security/SecurityCurrentAccount                                                                                                                 | Existing AccountPrincipal |
 | Token concurrency                | accounts/TokenLifecycleService, account/family repositories                                                                                                              | Actor/policy not required |
-| Registration                     | accounts/AccountRegistrationService, AccountRoleAssignments, AccountSecurityAudit, V4                                                                                    | Tasks 1–4                 |
+| Registration                     | accounts/AccountRegistrationService, AccountRoleAssignments, AccountSecurityAudit, V5                                                                                    | Tasks 1–4                 |
 | Password change                  | accounts/AccountPasswordService                                                                                                                                          | Tasks 2–5                 |
-| Administration                   | accounts/AccountService, AccountAdministrationGuard, V5                                                                                                                  | Tasks 2–6                 |
+| Administration                   | accounts/AccountService, AccountAdministrationGuard, V6                                                                                                                  | Tasks 2–6                 |
 | Provision/recovery               | accounts/BootstrapAdminService, BootstrapAdminRunner                                                                                                                     | Administration guard      |
-| Abuse protection                 | accounts/AuthRateLimitService, api/AuthenticationRateLimitFilter, V6                                                                                                     | D7, shared routes         |
+| Abuse protection                 | accounts/AuthRateLimitService, api/AuthenticationRateLimitFilter, V7                                                                                                     | D7, shared routes         |
 | Cleanup                          | accounts/ExpiredAuthenticationCleanup                                                                                                                                    | Token/limiter stores      |
 
 Do not create all exception classes in advance; add each when its first task needs it.
-V4/V5/V6 are tentative migration names based on the current repository; check and use subsequent
-numbers if main has changed.
+V5 contains roles/audit because V4 already exists. V6/V7 are tentative future migration numbers;
+recheck numbering if main changes.
 
 ### Task 1: One shared authentication/account contract
 
@@ -215,24 +215,39 @@ transaction without beginning another transaction. No commit was authorized; sto
 - Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AlreadyAuthenticatedException.java`
 - Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AccountRepository.java`, `CustomerRepository.java`
 - Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/DefaultAuthenticationOperations.java`
-- Create: `backend/src/main/resources/db/migration/V4__account_roles_and_security_events.sql`
+- Create: `backend/src/main/resources/db/migration/V5__account_roles_and_security_events.sql`
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AccountSecurityEvent.java`
+- Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AccountLoginService.java`
 - Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AccountRegistrationTest.java`
-- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AccountRegistrationIT.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AccountSecurityAuditTest.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/RegistrationPersistenceContractTest.java`
+- Extend: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AuthenticationTransactionTest.java`
+- Extend: `backend/src/test/java/mastercookvn/mastercookvn/security/LoginFlowTest.java`
+- Deferred live-database acceptance: `AccountRegistrationIT` uniqueness, migration and durable-rollback scenarios.
 
 **Interfaces:**
 
 - `UUID AccountRegistrationService.register(RegisterCustomer request)`.
-- `Set<RoleCode> AccountRoleAssignments.codes(UUID accountId)`,
-  `void assignCustomer(Account account)`, `void replaceInternal(Account account, Set<Role> internalRoles)`.
+- `static void AccountRoleAssignments.assignCustomer(Account account, AccountRepository accounts)`;
+  unused `codes`/internal-role replacement helpers are deferred until their administration tasks.
 - `void AccountSecurityAudit.record(UUID actorId, UUID subjectId, Action action)`; actorId is null only for defined operator/system paths.
 - The facade's registration transaction returns `tokens.issue(registration.register(request))`; reject already-authenticated callers through CurrentAccount.
 
-- [ ] **Step 1 — Red:** Unit/MVC: duplicate account phone returns 409, D1 mismatch reveals no existing name/id, public payloads cannot assign manager. Integration: new Customer + account + CUSTOMER role + token family commit together; existing profiles preserve id/notes/history; token-signing failure rolls everything back; two registrations for the same canonical phone produce only one success.
-- [ ] **Step 2 — Verify red:** Registration unit/integration tests fail because the use case is missing, not because of database connectivity.
-- [ ] **Step 3 — Implement:** V4 seeds all 6 fixed role codes if missing without overwriting existing roles and creates the security-event table. Translate only known account/customer phone/link constraints into typed errors. Use a conflict-safe Customer insert followed by read/lock; do not continue a failed transaction after a constraint exception.
-- [ ] **Step 4 — Implement:** Add registration service, role assignments, audit, and atomic facade issuance. CUSTOMER requires a Customer link; preserve existing Customers. Anonymous success returns 201 LoginTokens/no-store; already authenticated returns 409.
-- [ ] **Step 5 — Green:** Assert `assertThat(result.account().customerId()).isEqualTo(existingCustomerId)`; roles are exactly CUSTOMER; persisted passwords differ from raw input and match correctly; row counts do not increase after failures. Real competing-writer integration tests leave no orphan profiles.
-- [ ] **Step 6 — Checkpoint:** `feat(backend): register customers with atomic profile linkage` if commits are authorized.
+- [x] **Step 1 — Red:** Unit/MVC: duplicate account phone returns 409, D1 mismatch reveals no existing name/id, public payloads cannot assign manager. Spring-proxy tests pin shared registration/issuance transaction participation and signing/audit rollback decisions; profile identity/history and exact CUSTOMER roles remain intact. Real database races/durable rollback are deferred by the user.
+- [x] **Step 2 — Verify red:** Registration tests failed for missing use-case classes, HTTP registration still returning 501, and missing facade transaction participation—not database connectivity.
+- [x] **Step 3 — Implement:** V5 seeds all 6 fixed role codes if missing without overwriting existing roles and creates the security-event table. Translate only known account/customer phone/link constraints into typed errors. Use a conflict-safe Customer insert followed by read/lock; do not continue a failed transaction after a constraint exception.
+- [x] **Step 4 — Implement:** Add registration service, role assignments, audit, and atomic facade issuance. CUSTOMER requires a Customer link; preserve existing Customers. Anonymous success returns 201 LoginTokens/no-store; already authenticated returns 409.
+- [x] **Step 5 — Green:** Assert the returned account retains the existing Customer ID and exactly CUSTOMER roles; preserve exact password input to the encoder. Unit/MVC/proxy/metadata tests cover safe errors, conflict-safe insert declarations, audit content, and transaction decisions. They do not establish actual row counts, concurrent uniqueness, migration compatibility, or persisted orphan prevention.
+- [x] **Step 6 — Checkpoint:** `feat(backend): register customers with atomic profile linkage` if commits are authorized.
+
+**Task 5 review checkpoint:** 209 unit/MVC tests and 11 review integration tests pass.
+Full verification remains blocked by the 27 existing PMD findings, without suppression or weaker rules.
+Independent review found no blocking issues. Its Unicode-whitespace finding was treated as D1 correctness:
+a regression failed before the fix and passed afterward. Returned Customer ID/CUSTOMER-role assertions
+and documentation were also completed. Existing current-account checks moved unchanged into
+`AccountLoginService.current` to keep the facade at four focused dependencies.
+Real migration execution, uniqueness races, durable rollback and orphan-row prevention remain unverified
+under the user's database-free amendment. No commits, Docker startup or Task 6 work were authorized.
 
 ### Task 6: Password change revokes every login family
 
@@ -264,7 +279,7 @@ administrative authorization/the guard. Password changes do not automatically mi
 - Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AccountDtos.java`
 - Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AccountRepository.java`, `CustomerRepository.java`
 - Modify: `backend/src/main/java/mastercookvn/mastercookvn/staffing/StaffRepository.java`
-- Create: `backend/src/main/resources/db/migration/V5__account_administration_guard.sql`
+- Create: `backend/src/main/resources/db/migration/V6__account_administration_guard.sql`
 - Create exceptions in `backend/src/main/java/mastercookvn/mastercookvn/accounts/`:
   `AccountNotFoundException.java`, `InvalidAccountRoleAssignmentException.java`, `LastActiveManagerException.java`,
   `CustomerPhoneChangeRequiresReviewException.java`, `StaffNotFoundException.java`, `StaffAlreadyLinkedException.java`
@@ -281,7 +296,7 @@ AccountRoleAssignments.replaceInternal never removes CUSTOMER. PageQuery default
 
 - [ ] **Step 1 — Red:** Non-managers receive 403. Create ACTIVE accounts with hashed passwords, internal roles, and optional unique Staff links; duplicate canonical phones return 409; no public role assignment. Updating Customer-linked accounts preserves CUSTOMER/Customer ID; an empty internal set is valid only if CUSTOMER remains; reject CUSTOMER input. Last-active-manager removal returns 409 under D3; linked-Customer phone changes return 409 under D4.
 - [ ] **Step 2 — Verify red:** Administration unit/integration tests fail on stubs; query tests pin q/role/locked, allowlisted displayName/phone sorting, id tie-breaker, page 0/20/100, and invalid-sort 400.
-- [ ] **Step 3 — Implement:** V5 guard row; lock guard → all manager accounts + actor/target in UUID order → relevant profiles. Only after all locks are held, reread actor roles/status and count ACTIVE managers from the database; never reuse stale entities/projections. Apply assignments/audit atomically. TS27 does not require the guard but waits on the same account-row lock. Do not change Customer phones or automatically create Staff.
+- [ ] **Step 3 — Implement:** V6 guard row; lock guard → all manager accounts + actor/target in UUID order → relevant profiles. Only after all locks are held, reread actor roles/status and count ACTIVE managers from the database; never reuse stale entities/projections. Apply assignments/audit atomically. TS27 does not require the guard but waits on the same account-row lock. Do not change Customer phones or automatically create Staff.
 - [ ] **Step 4 — Implement:** Bounded DTO queries, no unbounded fetches or duplicate multi-role accounts; `/customers` exact canonical-phone filter, q on name/phone, name/phone sorting, and manager inheritance; never expose account passwords/counters.
 - [ ] **Step 5 — Green:** Concurrent two-manager demotions produce exactly one rejection when both attempt removal of the final manager permission. An actor losing manager permissions while waiting on the guard receives 403. If TS27 locks manager B before administration decides to remove A's role, administration must see the new status and reject. In the reverse order, administration commits first and TS27 may still lock the last manager afterward. Existing bearer tokens see updated roles on the next request; CUSTOMER ownership links remain intact. Query integration tests verify counts/page ties.
 - [ ] **Step 6 — Checkpoint:** `feat(backend): manage internal accounts and role assignments` if commits are authorized.
@@ -333,7 +348,7 @@ from AccountOperations. Reset uses the Task 6 helper; do not expose reset withou
 - Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AuthRateLimitService.java`
 - Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AuthenticationRateLimitedException.java`
 - Create: `backend/src/main/java/mastercookvn/mastercookvn/api/AuthenticationRateLimitFilter.java`
-- Create: `backend/src/main/resources/db/migration/V6__authentication_rate_buckets.sql`
+- Create: `backend/src/main/resources/db/migration/V7__authentication_rate_buckets.sql`
 - Modify: `backend/src/main/java/mastercookvn/mastercookvn/security/ApiSecurityConfiguration.java`
 - Modify: `backend/src/main/resources/application-api.properties`
 - Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AuthRateLimitTest.java`
@@ -347,7 +362,7 @@ Typed failures expose remaining-window seconds, never raw keys; the filter write
 
 - [ ] **Step 1 — Red:** With a fixed Clock, login IP request 31 and phone request 11 return 429; registration request 6 and refresh/logout request 61 return 429; quota resets exactly at the 60-second boundary. Invalid credentials still consume quota; simultaneous increments across two service instances cannot exceed the budget.
 - [ ] **Step 2 — Verify red:** Limiter unit/integration/flow tests fail because budget enforcement is missing.
-- [ ] **Step 3 — Implement:** V6 unique keyed-HMAC bucket/window, atomic database increments in independent transactions, IP before phone. If IP is exhausted, commit the count and reject without allocating a phone bucket; otherwise evaluate phone quota. Expected rate-limit/authentication failures must not roll back quota. Require dedicated `AUTH_RATE_LIMIT_SECRET`, never fall back to the JWT key.
+- [ ] **Step 3 — Implement:** V7 unique keyed-HMAC bucket/window, atomic database increments in independent transactions, IP before phone. If IP is exhausted, commit the count and reject without allocating a phone bucket; otherwise evaluate phone quota. Expected rate-limit/authentication failures must not roll back quota. Require dedicated `AUTH_RATE_LIMIT_SECRET`, never fall back to the JWT key.
 - [ ] **Step 4 — Implement:** Filter only the real profile's exact four public credential operations; cap authentication JSON bodies at 16 KiB before parsing, caching/replaying the bounded body for MVC. Malformed/oversized payloads still consume IP budget; invalid phones do not create account-lockout state; never trust X-Forwarded-For. Return 429 with no-store; database failures produce safe 500/errorId. Handle filter exceptions independently of MVC advice.
 - [ ] **Step 5 — Green:** Password/token services are not called after 429; forged IP headers do not change keys; invalid bodies preserve 400/413 contracts; the database contains no raw phones/IPs. A blocked IP sending random phones must not increase phone-bucket rows. Review logging and memory bounds.
 - [ ] **Step 6 — Checkpoint:** `feat(backend): limit authentication abuse with shared budgets` if commits are authorized.
@@ -438,4 +453,4 @@ Do not commit/merge/deploy with unmet gates. After user approval, select the exe
 - [x] `owner=true` is not treated as record authorization or implicit expansion of business-ownership scope.
 - [x] Database evidence is separate from mocked/database-free checks; unavailable databases cannot establish concurrency guarantees.
 - [x] Builder review: added maintenance-window rollout, prohibited mixed-version lock protocols, required locking all counted manager accounts before the last-manager decision, and added TS27 interleaving tests.
-- [x] D1–D8 and the design/plan are approved; Tasks 1–4 are complete under the Task 4 verification amendment, and execution beyond Task 4 still requires user authorization.
+- [x] D1–D8 and the design/plan are approved; Tasks 1–5 are complete at the database-free checkpoint, and execution beyond Task 5 still requires user authorization.

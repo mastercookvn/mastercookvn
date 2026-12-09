@@ -1,8 +1,8 @@
 # Backend Authentication Design
 
-**Status:** APPROVED — the user approved this design and D1–D8. Tasks 1–3 are complete;
-Task 4 is authorized, with database-free verification and live-database checks deferred by the user.
-Stop for user review before Task 5.
+**Status:** APPROVED — the user approved this design and D1–D8. Tasks 1–5 are complete
+at the database-free checkpoint, with live-database checks deferred by the user.
+Stop for user review before Task 6.
 
 **Scope:** Backend only. The user chose to complete the existing structure, not extract an identity
 service or rewrite the authentication module. This document proposes technical decisions; it does not
@@ -58,7 +58,7 @@ not need.
 
 The user approved the following proposals as D1–D8. Where they affect business behavior, update the
 relevant UC/BR before or alongside their corresponding implementation tasks. Approval does not authorize
-execution beyond Task 3 without the user's next instruction.
+execution beyond Task 5 without the user's next instruction.
 
 | ID  | Unresolved area                                                          | Proposal for approval                                                                                                                                                                                                                                                                                                                                                                                    |
 | --- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -229,10 +229,11 @@ not retroactively canceled; requests beginning after commit must be rejected.
 
 ## Persistence and operational safety
 
-Use forward-only migrations; do not modify V1–V3. Recheck the planned V4/V5 names if newer migrations
-have appeared. V4 provisions the six fixed Roles and the security-event table, not users/passwords.
+Use forward-only migrations; do not modify existing migrations. V4 already contains whole-VND changes;
+V5 provisions the six fixed Roles and the security-event table, not users/passwords.
 Audit schema: id, occurred_at, actor_id nullable for operators, subject_id, action; no credential/PII JSON.
-V5 adds the administration guard row; V6 adds rate buckets and an expiry index if D7 is approved.
+The next planned migrations are V6 for the administration guard and V7 for rate buckets/expiry indexing;
+recheck numbering before those tasks.
 
 Deployment preflight detects noncanonical legacy phones, post-normalization collisions,
 account/customer phone mismatches, CUSTOMER without a link, unknown statuses, and unsupported password
@@ -297,10 +298,12 @@ unexpected database failures include errorId without leaking SQL.
 6. Obtain results for `just backend-format`, `just backend-check`, `-Papi-review verify`,
    `-Pintegration-test verify`, documentation Prettier checks, and `git diff --check` before claiming completion.
 
-**Task 4 verification amendment:** The user explicitly requested database-free alternatives rather than
+**Tasks 4–5 verification amendment:** The user explicitly requested database-free alternatives rather than
 running Docker/PostgreSQL now. Repository-order checks, transaction-proxy tests, and query/lock metadata
 checks support implementation review; they do not establish actual database locking, isolation, or
-committed persistence. Keep Compose for later integration checks rather than blocking Task 4 on startup.
+committed persistence. Registration tests likewise establish application decisions, profile preservation,
+and Spring rollback advice, not executed migrations, uniqueness races, or durable row rollback.
+Keep Compose for later integration checks rather than blocking these tasks on startup.
 The PostgreSQL evidence requirements above remain necessary before claiming database concurrency guarantees.
 Completing authentication does not make the entire business API production-ready: each business use
 case still needs ownership enforcement.

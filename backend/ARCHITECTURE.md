@@ -159,14 +159,37 @@ Both profiles map the route through `AuthenticationController`: `api` selects
 returns 501 without touching the DB. `AccountController` handles only account administration and
 Customer queries through `AccountOperations` (`AccountService` or `ReviewAccountOperations`).
 The thirteen account/authentication operations have explicit stable OpenAPI operationIds.
-The registration success contract is now 201 `LoginTokens`, matching automatic sign-in in UC-TK-01;
-registration still returns 501 until that use case is implemented.
-Registration, password changes and manager account administration remain stubs.
+Registration returns 201 `LoginTokens` in `api`, implementing automatic sign-in in UC-TK-01.
+Password changes and manager account administration remain stubs.
+
+`DefaultAuthenticationOperations.register` rejects authenticated callers and opens one normal
+transaction across `AccountRegistrationService.register` and token issuance. The registration service
+and `AccountSecurityAudit` require that existing transaction. Validation, Customer linkage, ACTIVE account
+creation, CUSTOMER-only assignment, audit persistence, and token creation participate together.
+Unexpected failures request rollback rather than leaving an intentionally partial registration.
+Actual durable rollback and competing-writer behavior still require later database verification.
+
+Customer lookup uses the canonical phone and a write lock. An absent profile is inserted with
+`ON CONFLICT (phone) DO NOTHING`, followed by a locked reread. Matching trims/collapses Unicode
+whitespace and ignores case without removing accents; a mismatch returns `CUSTOMER_PROFILE_CONFLICT`
+without revealing or changing existing data. A matching profile retains its ID, exact stored name,
+notes, address, and history; the stored name becomes the account display name.
+Only named `accounts_phone_key` and `accounts_customer_id_key` failures become
+`ACCOUNT_PHONE_CONFLICT`; unknown integrity errors remain safe 500 responses.
+No failed transaction is continued after a constraint exception.
+
+`AccountRoleAssignments.assignCustomer` is a focused stateless helper using the server-selected
+CUSTOMER enum value. Future internal-role replacement is not implemented yet.
+Migration V5 seeds six fixed roles without overwriting existing codes and adds `account_security_events`.
+`AccountSecurityAudit` persists only actor/subject IDs, occurrence time, and `REGISTER_CUSTOMER`;
+neither profiles nor credentials enter the audit. No default account/password is provisioned.
+Automatic linking without OTP does not establish phone ownership; D1 name matching cannot prevent
+impersonation by someone who knows the name. That approved specification risk remains explicit.
 
 `GET /api/v1/auth/session` returns the current account in `api`. The application `CurrentAccount`
 boundary obtains its ID through `SecurityCurrentAccount`, which accepts only an authenticated
 `AccountPrincipal`, never a client-supplied body/query/header ID or an arbitrary username principal.
-`DefaultAuthenticationOperations.current` reloads the account and assigned roles in a read-only
+`DefaultAuthenticationOperations.current` delegates to `AccountLoginService.current`, which reloads the account and assigned roles in a read-only
 transaction, rejects missing/non-ACTIVE/roleless accounts with a safe 401, and maps through `AccountViews`.
 The response contains no password hash, failed-attempt counter or tokens, uses `Cache-Control: no-store`,
 and does not create a token family or servlet session. The same route remains 501 in `api-review`.
@@ -332,19 +355,26 @@ Key workflow references:
 - `SecurityProfileTest`: incompatible `api` and `api-review` profiles fail startup.
 - `AccountLoginServiceTest` / `LoginPasswordTest`: phone normalization, role loading, configured/default
   lock thresholds, reset behavior, generic credential failures and real password-hash verification.
+- `AccountRegistrationTest` / `AccountSecurityAuditTest`: profile preservation, Unicode whitespace and
+  accent-sensitive matching, fixed CUSTOMER assignment, named constraint translation, safe errors,
+  and identity/time/action-only audit content.
+- `RegistrationPersistenceContractTest`: conflict-safe Customer insert/locking metadata and V5 seed/audit
+  script content. It does not execute the SQL or establish schema/runtime compatibility.
 - `JwtTokenTest`: real signing/validation, claims/lifetime, issuer/audience/required timestamps and rejection
   of expired, tampered or incorrectly signed tokens.
 - `TokenLifecycleServiceTest`: hash-only persistence, rotation, replay/expiry/lockout, fresh roles,
   account-before-family repository call ordering, post-lock credential binding, and all-family revocation.
 - `AuthenticationTransactionTest`: actual Spring transaction proxies with an instrumented, database-free
   transaction manager establish one sign-in transaction, commit decisions for failed credentials/replay,
-  rollback decisions for unexpected failures, and mandatory caller transactions for `revokeAll`.
+  rollback decisions for unexpected failures, mandatory caller transactions for `revokeAll`, and one
+  registration transaction shared with token issuance, including signing/audit failure decisions.
 - `TokenRepositoryContractTest`: required write-lock annotations, scoped account projections and ordered
   family queries. These checks do not execute queries or establish PostgreSQL lock/isolation behavior.
   The user deferred live-database execution for Task 4; Compose is available for later integration checks.
 - `LoginFlowTest`: JSON token responses without cookies/sessions, real bearer validation, fresh-role/status
-  conversion, refresh/logout HTTP shapes and redacted authentication-infrastructure failures. Credential
-  and token lifecycle services are mocked in this slice.
+  conversion, registration 201 tokens/409 conflicts, refresh/logout HTTP shapes and redacted
+  authentication-infrastructure failures. Registration, credential and token lifecycle services are mocked
+  in this slice; separate unit/proxy tests cover their application behavior.
 - `AccountLoginIT` (`-Pintegration-test`): real PostgreSQL query loading, committed failed-attempt updates,
   reset on success, competing failed logins, real token login/logout, committed replay revocation and
   competing refreshes. This requires the test DB; DB-free checks do not establish its transaction/concurrency

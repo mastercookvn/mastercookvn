@@ -35,6 +35,20 @@ public class AccountLoginService {
 	}
 
 
+	@Transactional(readOnly = true)
+	public AccountView current(java.util.UUID accountId) {
+		Account account = accounts.findById(accountId).orElseThrow(InvalidCredentialsException::new);
+		if (!Account.ACTIVE_STATUS.equals(account.getStatus())) {
+			throw new InvalidCredentialsException();
+		}
+		AccountView view = AccountViews.from(account, accounts.findRoleCodes(accountId));
+		if (view.roles().isEmpty()) {
+			throw new InvalidCredentialsException();
+		}
+		return view;
+	}
+
+
 	@Transactional(noRollbackFor = InvalidCredentialsException.class)
 	public AccountView authenticate(SignIn request) {
 		String phone;

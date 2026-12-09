@@ -27,7 +27,7 @@ import static org.hamcrest.Matchers.containsString;
 @WebMvcTest(value = AuthenticationController.class, properties = "app.jwt.secret=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
 @Import({ApiSecurityConfiguration.class, LoginConfiguration.class, JwtConfiguration.class, JwtAccessTokens.class,
 		CurrentAccountJwtConverter.class, CorsConfiguration.class, ApiExceptionHandler.class,
-		DefaultAuthenticationOperations.class, SecurityCurrentAccount.class})
+		DefaultAuthenticationOperations.class, SecurityCurrentAccount.class, AccountLoginService.class})
 @ActiveProfiles("api")
 class CurrentAccountFlowTest {
 	private final UUID accountId = UUID.randomUUID();
@@ -41,8 +41,14 @@ class CurrentAccountFlowTest {
 	@Autowired
 	private JsonMapper mapper;
 
-	@MockitoBean
+	@Autowired
 	private AccountLoginService login;
+
+	@MockitoBean
+	private mastercookvn.mastercookvn.settings.BusinessSettingsRepository settings;
+
+	@MockitoBean
+	private AccountRegistrationService registration;
 
 	@MockitoBean
 	private TokenLifecycleService tokens;
@@ -76,7 +82,7 @@ class CurrentAccountFlowTest {
 	@Test
 	void anonymousCannotReadAnAccount() throws Exception {
 		mvc.perform(get("/api/v1/auth/session")).andExpect(status().isUnauthorized());
-		verifyNoInteractions(accounts, login, tokens);
+		verifyNoInteractions(accounts, tokens);
 	}
 
 
@@ -100,7 +106,6 @@ class CurrentAccountFlowTest {
 		verify(accounts).findById(accountId);
 		verify(accounts, never()).findById(other);
 		verify(tokens, never()).issue(any());
-		verifyNoInteractions(login);
 		assertThat(response.getRequest().getSession(false)).isNull();
 	}
 

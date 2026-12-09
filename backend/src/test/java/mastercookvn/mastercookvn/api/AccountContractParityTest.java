@@ -189,8 +189,8 @@ class AccountContractParityTest {
 
 		@Bean
 		@Profile("api")
-		AccountRepository accounts() {
-			return mock(AccountRepository.class);
+		mastercookvn.mastercookvn.accounts.AccountRegistrationService registration() {
+			return mock(mastercookvn.mastercookvn.accounts.AccountRegistrationService.class);
 		}
 	}
 }

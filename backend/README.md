@@ -35,7 +35,7 @@ The unresolved decisions in `AGENTS.md` remain unresolved.
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the feature/layer map, error contract, specification
 traceability and implementation sequence.
 
-Feature controllers delegate to constructor-injected services. Phone/password login, current-account lookup and JWT token lifecycle are implemented in
+Feature controllers delegate to constructor-injected services. Customer registration, phone/password login, current-account lookup and JWT token lifecycle are implemented in
 `api`; other service operations remain explicitly unimplemented (501). All contract operations, including
 login, remain unimplemented in `api-review`.
 Selective Spring Data repositories are prepared for persistence entry points, without blanket delete APIs
@@ -45,7 +45,7 @@ The database-free review profile remains isolated from the normal database-backe
 Authentication routes are declared once in `AuthenticationController`; account administration and
 Customer queries remain in `AccountController`. Their operation interfaces select real `api` or
 explicit 501 `api-review` implementations, preventing duplicate route declarations. Registration's
-success contract is 201 `LoginTokens` for automatic sign-in, but the operation remains unimplemented.
+success response is 201 `LoginTokens` for automatic sign-in in `api`; review mode remains 501.
 
 ## Role authorization
 
@@ -62,8 +62,22 @@ of at least 32 bytes, kept outside source control. There is no default signing k
 It requires the normal PostgreSQL datasource and binds to localhost by default. It cannot be combined
 with `api-review`. Login verifies database credentials and returns access and refresh tokens in JSON.
 Bearer requests reload current account status/roles and check the token family. Allowed business requests
-still return 501. Registration, password administration, record ownership and workflows
+still return 501. Password administration, record ownership and workflows
 remain unimplemented. This is not production-ready.
+
+`POST /api/v1/auth/registrations` accepts `name`, `phone`, and `password` for anonymous callers.
+It creates or links a Customer by canonical phone and matching name, assigns only CUSTOMER, and returns
+access/refresh tokens without a separate login request. Name matching collapses Unicode whitespace and
+ignores case, but preserves accents; mismatches return a safe 409 without exposing the existing profile.
+Existing names, notes, addresses, and history are never overwritten. Already authenticated callers
+receive 409. New passwords follow the shared 8-code-point/72-UTF-8-byte policy.
+Migration V5 seeds the six fixed roles without replacing existing ones and adds identity/time/action-only
+registration auditing; it creates no accounts or default passwords.
+Registration and token issuance share one transaction, with unexpected failures requesting rollback.
+Database-free tests cover application behavior and transaction advice, not actual database rollback,
+uniqueness races, or migration execution. Live database verification remains deferred.
+Phone linking without OTP does not prove phone ownership; knowing a matching name can still allow
+impersonation. This accepted specification risk must be reviewed before public deployment.
 
 `GET /api/v1/auth/session` with a valid bearer token returns the current `AccountView`, reloading
 account status and roles from the database. Client-supplied account IDs are ignored; missing, inactive

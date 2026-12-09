@@ -5,6 +5,7 @@ import java.util.UUID;
 import mastercookvn.mastercookvn.accounts.AccountDtos.*;
 import mastercookvn.mastercookvn.accounts.AccountLoginService;
 import mastercookvn.mastercookvn.accounts.AccountRepository;
+import mastercookvn.mastercookvn.accounts.AccountRegistrationService;
 import mastercookvn.mastercookvn.accounts.InvalidCredentialsException;
 import mastercookvn.mastercookvn.accounts.InvalidRefreshTokenException;
 import mastercookvn.mastercookvn.accounts.AuthenticationController;
@@ -59,6 +60,64 @@ class LoginFlowTest {
 
 	@MockitoBean
 	private AccountRepository accounts;
+
+	@MockitoBean
+	private AccountRegistrationService registration;
+
+	@Test
+	void registrationFailuresKeepTypedSafeErrorsAndNeverIssueTokens() throws Exception {
+		String payload = """
+				{"name":"Khách","phone":"0901234567","password":"password"}
+				""";
+		var failures = java.util.List.of(new mastercookvn.mastercookvn.accounts.AccountPhoneConflictException(),
+				new mastercookvn.mastercookvn.accounts.CustomerProfileConflictException(),
+				new mastercookvn.mastercookvn.accounts.PasswordPolicyViolationException());
+		for (var failure : failures) {
+			doThrow(failure).when(registration).register(any());
+			mvc.perform(post("/api/v1/auth/registrations").contentType("application/json").content(payload))
+					.andExpect(status().is(
+							failure.kind() == mastercookvn.mastercookvn.application.ApplicationException.Kind.CONFLICT
+									? 409
+									: 400))
+					.andExpect(jsonPath("$.code").value(failure.code()))
+					.andExpect(header().string("Cache-Control", containsString("no-store")));
+		}
+		doThrow(new IllegalStateException("secret SQL or signing key")).when(registration).register(any());
+		mvc.perform(post("/api/v1/auth/registrations").contentType("application/json").content(payload))
+				.andExpect(status().isInternalServerError()).andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
+				.andExpect(jsonPath("$.errorId").isNotEmpty())
+				.andExpect(content().string(not(containsString("secret"))));
+		verify(lifecycle, never()).issue(any());
+	}
+
+
+	@Test
+	void registrationReturnsLoginTokensAndRejectsAuthenticatedCallers() throws Exception {
+		var account = account(Role.CUSTOMER);
+		var input = new RegisterCustomer("Khách", "0901234567", " password ");
+		when(registration.register(input)).thenReturn(account.id());
+		when(lifecycle.issue(account.id()))
+				.thenReturn(new LoginTokens("access", TokenType.Bearer, 900, "refresh", account));
+		String payload = """
+				{"name":"Khách","phone":"0901234567","password":" password ","roles":["BRANCH_MANAGER"],"customerId":"forged"}
+				""";
+		mvc.perform(post("/api/v1/auth/registrations").contentType("application/json").content(payload))
+				.andExpect(status().isCreated()).andExpect(jsonPath("$.accessToken").value("access"))
+				.andExpect(jsonPath("$.refreshToken").value("refresh"))
+				.andExpect(jsonPath("$.account.roles[0]").value("CUSTOMER"))
+				.andExpect(header().string("Cache-Control", containsString("no-store")))
+				.andExpect(header().doesNotExist("Set-Cookie"));
+		verify(registration).register(input);
+		clearInvocations(registration, lifecycle);
+		String access = jwt.issue(account.id(), UUID.randomUUID());
+		when(lifecycle.authenticate(eq(account.id()), any())).thenReturn(account);
+		mvc.perform(post("/api/v1/auth/registrations").header("Authorization", "Bearer " + access)
+				.contentType("application/json").content(payload)).andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("ALREADY_AUTHENTICATED"));
+		verifyNoInteractions(registration);
+		verify(lifecycle, never()).issue(any());
+	}
+
 
 	@Test
 	void loginReturnsTokensWithoutCookiesOrSessionAndBearerReachesProtectedEndpoint() throws Exception {
@@ -167,9 +226,6 @@ class LoginFlowTest {
 
 	@Test
 	void deferredAuthenticationUseCasesRemainExplicit501() throws Exception {
-		mvc.perform(post("/api/v1/auth/registrations").contentType("application/json").content("""
-				{"name":"Review","phone":"0901234567","password":"review"}
-				""")).andExpect(status().isNotImplemented()).andExpect(jsonPath("$.code").value("NOT_IMPLEMENTED"));
 		var account = account(Role.CUSTOMER);
 		String access = jwt.issue(account.id(), UUID.randomUUID());
 		when(lifecycle.authenticate(eq(account.id()), any())).thenReturn(account);

@@ -15,20 +15,24 @@ public class DefaultAuthenticationOperations implements AuthenticationOperations
 
 	private final CurrentAccount actor;
 
-	private final AccountRepository accounts;
+	private final AccountRegistrationService registration;
 
 	public DefaultAuthenticationOperations(AccountLoginService login, TokenLifecycleService tokens,
-			CurrentAccount actor, AccountRepository accounts) {
+			CurrentAccount actor, AccountRegistrationService registration) {
 		this.login = login;
 		this.tokens = tokens;
 		this.actor = actor;
-		this.accounts = accounts;
+		this.registration = registration;
 	}
 
 
 	@Override
+	@Transactional
 	public LoginTokens register(RegisterCustomer request) {
-		throw new NotImplementedException();
+		if (actor.accountId().isPresent()) {
+			throw new AlreadyAuthenticatedException();
+		}
+		return tokens.issue(registration.register(request));
 	}
 
 
@@ -43,16 +47,7 @@ public class DefaultAuthenticationOperations implements AuthenticationOperations
 	@Override
 	@Transactional(readOnly = true)
 	public AccountView current() {
-		var accountId = actor.requireAccountId();
-		Account account = accounts.findById(accountId).orElseThrow(InvalidCredentialsException::new);
-		if (!Account.ACTIVE_STATUS.equals(account.getStatus())) {
-			throw new InvalidCredentialsException();
-		}
-		AccountView view = AccountViews.from(account, accounts.findRoleCodes(accountId));
-		if (view.roles().isEmpty()) {
-			throw new InvalidCredentialsException();
-		}
-		return view;
+		return login.current(actor.requireAccountId());
 	}
 
 

@@ -30,6 +30,19 @@ order: 10
 
 - 3a. Đã có hồ sơ do tư vấn đặt hộ: liên kết hồ sơ đó, không tạo mới; khách thấy ngay đơn/hợp đồng chờ xác nhận.
 
+**Approved profile-linking clarification (D1)**
+
+For an existing Customer with the same canonical phone, compare names after trimming and collapsing
+Unicode whitespace, ignoring case but preserving accents. A match reuses the existing profile and
+its stored name without changing notes, address, or history. A mismatch returns 409
+`CUSTOMER_PROFILE_CONFLICT`, reveals no existing profile details, and requires staff-assisted correction
+outside the system. Public registration cannot select account/customer IDs or assign internal roles.
+Already authenticated callers receive 409 `ALREADY_AUTHENTICATED`; successful registration returns
+access and refresh tokens for automatic sign-in.
+
+Without OTP, matching phone/name does not prove phone ownership. This remains an explicitly accepted
+specification risk rather than an implemented verification mechanism.
+
 **Ngoại lệ**
 
 - 2e. SĐT sai định dạng hoặc đã có tài khoản: báo lỗi, không tạo.

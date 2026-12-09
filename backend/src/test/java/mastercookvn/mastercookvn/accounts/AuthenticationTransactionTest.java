@@ -61,6 +61,10 @@ class AuthenticationTransactionTest {
 
 	private AuthenticationOperations operations;
 
+	private final CustomerRepository customers = mock(CustomerRepository.class);
+
+	private final AccountSecurityAudit audit = mock(AccountSecurityAudit.class);
+
 	@BeforeEach
 	void setUp() {
 		account = spy(new Account());
@@ -96,8 +100,73 @@ class AuthenticationTransactionTest {
 		lifecycle = proxy(new TokenLifecycleService(sessions, tokens, accounts, access, clock),
 				TokenLifecycleService.class);
 		var login = proxy(new AccountLoginService(accounts, settings, passwords, clock), AccountLoginService.class);
-		operations = proxy(new DefaultAuthenticationOperations(login, lifecycle, mock(CurrentAccount.class), accounts),
+		var registration = proxy(new AccountRegistrationService(accounts, customers, passwords, audit),
+				AccountRegistrationService.class);
+		operations = proxy(
+				new DefaultAuthenticationOperations(login, lifecycle, mock(CurrentAccount.class), registration),
 				AuthenticationOperations.class);
+	}
+
+
+	@Test
+	void registrationAndIssuanceShareOneTransactionAndCommitTogether() {
+		prepareRegistration();
+		var result = operations.register(new RegisterCustomer("An", "0901234567", "password"));
+		assertThat(result.accessToken()).isEqualTo("signed-access");
+		assertThat(result.account().customerId()).isEqualTo(account.getCustomer().getId()).isNotNull();
+		assertThat(result.account().roles()).containsExactly(mastercookvn.mastercookvn.api.ApiTypes.Role.CUSTOMER);
+		assertThat(transactions.begins).isEqualTo(1);
+		assertThat(transactions.commits).isEqualTo(1);
+		assertThat(transactions.rollbacks).isZero();
+		verify(audit).record(accountId, accountId, AccountSecurityAudit.Action.REGISTER_CUSTOMER);
+	}
+
+
+	@Test
+	void signingFailureRollsBackTheWholeRegistrationAdvice() {
+		prepareRegistration();
+		when(access.issue(accountId, sessionId)).thenThrow(new IllegalStateException("signing unavailable"));
+		assertThatThrownBy(() -> operations.register(new RegisterCustomer("An", "0901234567", "password")))
+				.isInstanceOf(IllegalStateException.class).hasMessage("signing unavailable");
+		assertThat(transactions.begins).isEqualTo(1);
+		assertThat(transactions.commits).isZero();
+		assertThat(transactions.rollbacks).isEqualTo(1);
+	}
+
+
+	private void prepareRegistration() {
+		var customer = spy(new Customer());
+		doReturn(UUID.randomUUID()).when(customer).getId();
+		customer.setName("An");
+		customer.setPhone("0901234567");
+		when(customers.findForRegistration("0901234567")).thenAnswer(invocation -> {
+			assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isTrue();
+			credentialTransaction.set(transactions.current.get());
+			return Optional.of(customer);
+		});
+		when(accounts.saveAndFlush(any())).thenAnswer(invocation -> {
+			Account created = invocation.getArgument(0);
+			account.setCustomer(created.getCustomer());
+			account.setDisplayName(created.getDisplayName());
+			account.setPhone(created.getPhone());
+			account.setPasswordHash(created.getPasswordHash());
+			return account;
+		});
+		when(accounts.assignRole(accountId, RoleCode.CUSTOMER.name())).thenReturn(1);
+		when(accounts.findRoleCodes(accountId)).thenReturn(Set.of(RoleCode.CUSTOMER));
+	}
+
+
+	@Test
+	void auditFailureRollsBackRegistrationAndPreventsTokenIssuance() {
+		prepareRegistration();
+		doThrow(new IllegalStateException("audit unavailable")).when(audit).record(accountId, accountId,
+				AccountSecurityAudit.Action.REGISTER_CUSTOMER);
+		assertThatThrownBy(() -> operations.register(new RegisterCustomer("An", "0901234567", "password")))
+				.isInstanceOf(IllegalStateException.class).hasMessage("audit unavailable");
+		assertThat(transactions.commits).isZero();
+		assertThat(transactions.rollbacks).isEqualTo(1);
+		verifyNoInteractions(access, sessions, tokens);
 	}
 
 
