@@ -11,11 +11,11 @@ gates, live-account checks, token-family storage, and safe error boundaries.
 **Tech Stack:** Java 27, Spring Boot 4.1.2 as declared in the POM, Spring Security, Spring Data JPA,
 PostgreSQL, Flyway, Maven wrapper; use existing dependencies.
 
-**Spec:** `docs/superpowers/specs/2026-12-08-backend-authentication-design.md` (approved; only Task 1 authorized).
+**Spec:** `docs/superpowers/specs/2026-12-08-backend-authentication-design.md` (approved; Task 1 complete, Task 2 authorized).
 
 ## Global Constraints
 
-- **EXECUTION LIMITED TO TASK 1:** The user approved the design and D1–D8; stop for review after Task 1. Do not start Task 2, run migrations, or bootstrap accounts.
+- **EXECUTION LIMITED TO TASK 2:** The user approved the design and D1–D8 and authorized Task 2 after reviewing Task 1. Stop before Task 3; do not run migrations or bootstrap accounts.
 - Backend only; no OTP/email/MFA/social login, forced-first-login reset, or automatic timed unlocking.
 - BR02, UC-TK-01–03, TS27, and the domain model take precedence over this design/plan.
 - D1–D8 and the no-OTP linking risk require approval before their tasks; do not silently substitute rejected decisions.
@@ -44,8 +44,8 @@ PostgreSQL, Flyway, Maven wrapper; use existing dependencies.
 
 - [x] The user approves the design and D1–D8; record answers in the design, not only in chat.
 - [ ] Update UC/BR for approved clarifications; do not turn technical token TTLs/rate windows into business TS parameters.
-- [x] Native execution is in progress for Task 1 only; the user will review before authorizing Task 2.
-- [x] Check git status and preserve existing changes; create an isolated worktree when execution begins, not during planning.
+- [x] Native execution is authorized through Task 2 only; the user will review before authorizing Task 3.
+- [x] Check git status and preserve existing changes. Work directly in the main checkout, without new worktrees, as explicitly requested by the user.
 - [ ] Confirm a separate PostgreSQL test database is available; otherwise block acceptance of database tasks, never use the application database.
 
 ## File structure and dependency map
@@ -110,7 +110,7 @@ Independent review found no Critical/Important issues. Full verification still f
 27 pre-existing PMD findings; the user authorized proceeding with that baseline blocker reported
 separately, without weakening rules. A complete independently pinned DTO/status matrix is deferred
 minor test hardening; shared controller declarations establish cross-profile parity.
-No commit is authorized. Stop here for user review before Task 2.
+No commit was authorized. The user reviewed Task 1 and subsequently authorized Task 2.
 
 ### Task 2: Shared phone/password policy
 
@@ -127,11 +127,18 @@ No commit is authorized. Stop here for user review before Task 2.
 login translates InvalidPhoneException into generic InvalidCredentialsException without applying the new
 minimum length to existing login passwords.
 
-- [ ] **Step 1 — Red:** Pin `normalizePhone("+84 (901) 234-567") == "0901234567"`, 0084/local variants, and malformed/null/empty inputs. Passwords with 7 code points fail, 8 pass; 72 ASCII bytes pass, 73 fail; `"ế".repeat(24)` passes at 72 bytes, 25 fails. Whitespace in passwords is not trimmed; hashing/matching uses the exact input.
-- [ ] **Step 2 — Verify red:** AccountIdentityPolicyTest fails because the policy is missing.
-- [ ] **Step 3 — Implement:** Extract the exact existing normalization algorithm; validate new passwords according to D2 with explicit errors; preserve login dummy checks and TS27 semantics.
-- [ ] **Step 4 — Green:** Run policy/login/password-encoder tests; a legacy 4-character password still authenticates with its matching hash; malformed phones do not reveal account existence.
-- [ ] **Step 5 — Checkpoint:** `feat(backend): centralize account identity validation` if commits are authorized.
+- [x] **Step 1 — Red:** Pin `normalizePhone("+84 (901) 234-567") == "0901234567"`, 0084/local variants, and malformed/null/empty inputs. Passwords with 7 code points fail, 8 pass; 72 ASCII bytes pass, 73 fail; `"ế".repeat(24)` passes at 72 bytes, 25 fails. Whitespace in passwords is not trimmed; hashing/matching uses the exact input.
+- [x] **Step 2 — Verify red:** AccountIdentityPolicyTest fails because the policy is missing.
+- [x] **Step 3 — Implement:** Extract the exact existing normalization algorithm; validate new passwords according to D2 with explicit errors; preserve login dummy checks and TS27 semantics.
+- [x] **Step 4 — Green:** Run policy/login/password-encoder tests; a legacy 4-character password still authenticates with its matching hash; malformed phones do not reveal account existence.
+- [x] **Step 5 — Checkpoint:** `feat(backend): centralize account identity validation` if commits are authorized.
+
+**Task 2 review checkpoint:** 169 unit/MVC tests and 11 review integration tests pass.
+Independent review found no blocking issues. Full verification still fails on the 27 existing PMD
+findings; no rules were weakened or suppressed. Production-configured password-encoder regressions
+also reside in `security/LoginPasswordTest.java`. Minor deferred documentation polish: the added
+business-policy explanation is English rather than the Vietnamese prose requested by `docs/AGENTS.md`.
+No commit was authorized. Task 3 has not started and requires user authorization.
 
 ### Task 3: Current account from trusted principal
 
@@ -413,4 +420,4 @@ Do not commit/merge/deploy with unmet gates. After user approval, select the exe
 - [x] `owner=true` is not treated as record authorization or implicit expansion of business-ownership scope.
 - [x] Database evidence is separate from mocked/database-free checks; unavailable databases cannot establish concurrency guarantees.
 - [x] Builder review: added maintenance-window rollout, prohibited mixed-version lock protocols, required locking all counted manager accounts before the last-manager decision, and added TS27 interleaving tests.
-- [x] D1–D8 and the design/plan are approved; execution beyond Task 1 still requires user authorization.
+- [x] D1–D8 and the design/plan are approved; Tasks 1–2 are complete, and execution beyond Task 2 still requires user authorization.

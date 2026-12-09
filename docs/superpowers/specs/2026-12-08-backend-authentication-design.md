@@ -1,7 +1,7 @@
 # Backend Authentication Design
 
-**Status:** APPROVED — the user approved this design and D1–D8. Only Task 1 is authorized for execution;
-stop for user review before Task 2.
+**Status:** APPROVED — the user approved this design and D1–D8. Task 1 is complete and Task 2 is
+authorized; stop for user review before Task 3.
 
 **Scope:** Backend only. The user chose to complete the existing structure, not extract an identity
 service or rewrite the authentication module. This document proposes technical decisions; it does not
@@ -57,7 +57,7 @@ not need.
 
 The user approved the following proposals as D1–D8. Where they affect business behavior, update the
 relevant UC/BR before or alongside their corresponding implementation tasks. Approval does not authorize
-execution beyond Task 1 without the user's next instruction.
+execution beyond Task 2 without the user's next instruction.
 
 | ID  | Unresolved area                                                          | Proposal for approval                                                                                                                                                                                                                                                                                                                                                                                    |
 | --- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

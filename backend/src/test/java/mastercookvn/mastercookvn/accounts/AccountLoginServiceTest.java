@@ -119,6 +119,29 @@ class AccountLoginServiceTest {
 
 
 	@Test
+	void malformedPhonesKeepTheGenericCredentialFailureWithoutAccountLookup() {
+		for (String phone : new String[]{null, "", " ", "not a phone", "901234567"}) {
+			assertThatThrownBy(() -> service.authenticate(new AccountDtos.SignIn(phone, "wrong")))
+					.isInstanceOfSatisfying(InvalidCredentialsException.class, error -> {
+						assertThat(error.code()).isEqualTo("INVALID_CREDENTIALS");
+						assertThat(error.getMessage())
+								.isEqualTo("Số điện thoại hoặc mật khẩu không đúng, hoặc tài khoản đã bị khóa.");
+					});
+		}
+		verify(accounts, never()).findForLogin(any());
+	}
+
+
+	@Test
+	void oversizedMultibytePasswordsDoNotReachCredentialVerification() {
+		assertThatThrownBy(() -> service.authenticate(new AccountDtos.SignIn(account.getPhone(), "ế".repeat(25))))
+				.isInstanceOf(InvalidCredentialsException.class);
+		verify(accounts, never()).findForLogin(any());
+		verify(passwords, never()).matches(any(), any());
+	}
+
+
+	@Test
 	void accountWithoutAssignedRolesCannotEstablishSession() {
 		when(passwords.matches("correct", "stored-hash")).thenReturn(true);
 		when(accounts.findRoleCodes(null)).thenReturn(Set.of());

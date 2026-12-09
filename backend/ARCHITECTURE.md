@@ -166,12 +166,18 @@ Registration, current-account lookup, password changes and manager account admin
 - The phone lookup strips surrounding whitespace, spaces, parentheses and hyphens, and maps `+84` or
   `0084` to the local leading zero. It accepts 10–11 digit local numbers beginning with zero; account
   provisioning must store the same canonical format. This is syntax normalization, not phone verification.
+  `AccountIdentityPolicy.normalizePhone` owns this stateless rule; login translates its typed
+  `InvalidPhoneException` into the generic credential failure instead of exposing input-specific details.
 - The implementation encodes the documented active/locked concepts as `ACTIVE` and `LOCKED` strings.
   Only `ACTIVE` may log in; unknown legacy statuses fail closed. No existing status strings are rewritten.
 - Password hashes must use the `{bcrypt}` prefix. The encoder writes bcrypt cost 12 and accepts only bcrypt,
   not plaintext or `{noop}`. Missing/unsupported hash formats are configuration failures, not fallback
   plaintext checks. Bcrypt's 72-byte input limit is checked on UTF-8 bytes without truncation; all future
   password-writing operations must enforce it too. There are no seeded users or default credentials.
+  `AccountIdentityPolicy.validateNewPassword` supplies the approved new-password policy: at least eight
+  Unicode code points and at most 72 UTF-8 bytes, without trimming, Unicode normalization, or composition
+  requirements. Violations use `PasswordPolicyViolationException`. Future password writers must call
+  this policy when implemented; login deliberately does not apply its minimum to existing passwords.
 - Unknown accounts, inactive/locked accounts and incorrect credentials receive the same typed
   `InvalidCredentialsException` (`401`, `INVALID_CREDENTIALS`). Unknown/locked accounts perform a dummy
   password check; this mitigates obvious timing differences, not a guarantee of constant-time requests.

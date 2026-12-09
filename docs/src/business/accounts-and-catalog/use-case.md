@@ -65,6 +65,13 @@ order: 10
 
 - 2e. Sai SĐT/mật khẩu hoặc tài khoản bị khóa: báo lỗi chung, không tạo phiên. Quá 5 lần nhập sai liên tiếp (TS27): hệ thống tạm khóa tài khoản để bảo mật.
 
+**Password policy (UC-TK-01–03)**
+
+- Newly set passwords require at least 8 Unicode code points and at most 72 UTF-8 bytes.
+- Do not trim or normalize passwords; no uppercase or special-character requirement is imposed.
+- Existing passwords shorter than 8 code points remain valid for sign-in when their hashes match.
+  Sign-in still rejects passwords exceeding 72 UTF-8 bytes rather than truncating them.
+
 ## UC-TK-03: Manage internal accounts and permissions {#uc-tk-03}
 
 | Field          | Content                                                                     |

@@ -14,8 +14,6 @@ import static mastercookvn.mastercookvn.accounts.AccountDtos.*;
 public class AccountLoginService {
 	private static final int DEFAULT_MAXIMUM_FAILURES = 5;
 
-	private static final int MAXIMUM_PASSWORD_BYTES = 72;
-
 	private final AccountRepository accounts;
 
 	private final mastercookvn.mastercookvn.settings.BusinessSettingsRepository settings;
@@ -39,14 +37,13 @@ public class AccountLoginService {
 
 	@Transactional(noRollbackFor = InvalidCredentialsException.class)
 	public AccountView authenticate(SignIn request) {
-		String phone = request.phone().strip().replaceAll("[\\s()\\-]", "");
-		if (phone.startsWith("+84")) {
-			phone = "0" + phone.substring(3);
-		} else if (phone.startsWith("0084")) {
-			phone = "0" + phone.substring(4);
+		String phone;
+		try {
+			phone = AccountIdentityPolicy.normalizePhone(request.phone());
+		} catch (InvalidPhoneException exception) {
+			throw new InvalidCredentialsException();
 		}
-		if (!phone.matches("0[0-9]{9,10}")
-				|| request.password().getBytes(StandardCharsets.UTF_8).length > MAXIMUM_PASSWORD_BYTES) {
+		if (request.password().getBytes(StandardCharsets.UTF_8).length > AccountIdentityPolicy.MAXIMUM_PASSWORD_BYTES) {
 			throw new InvalidCredentialsException();
 		}
 		Account account = accounts.findForLogin(phone).orElse(null);
