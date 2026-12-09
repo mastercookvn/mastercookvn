@@ -4,16 +4,11 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { ROUTES } from "@/constants/routes";
-import { signIn, signOut } from "@/lib/api/accountTokens";
-import { apiErrorMessage, ApiError } from "@/lib/api/error";
+import { registerCustomer, signIn, signOut } from "@/lib/api/accountTokens";
+import { API_ERROR_CODE, apiErrorMessage, ApiError } from "@/lib/api/error";
 import { clearLogin, readRefreshToken, saveLogin } from "@/lib/auth";
 import { encodeFlash, FLASH_COOKIE, type FlashKey } from "@/lib/flash";
-import {
-  encodeSession,
-  sessionFromAccount,
-  SESSION_COOKIE,
-  type Session,
-} from "@/lib/session";
+import { sessionFromAccount, type Session } from "@/lib/session";
 
 import {
   firstFieldErrors,
@@ -23,15 +18,6 @@ import {
 } from "./schemas";
 
 export type AuthFormState = { error?: string; fieldErrors?: FieldErrors };
-
-async function writeSession(session: Session) {
-  const store = await cookies();
-  store.set(SESSION_COOKIE, encodeSession(session), {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-  });
-}
 
 async function writeFlash(key: FlashKey, name?: string) {
   const store = await cookies();
@@ -88,7 +74,7 @@ export async function login(
   redirect(landingPage(session, safeNext(formData.get("next"))));
 }
 
-// Placeholder for POST /auth/registrations.
+/** UC-TK-01. Spring creates or links the Customer and answers with tokens, so registering also signs in. */
 export async function register(
   _previous: AuthFormState,
   formData: FormData
@@ -102,10 +88,38 @@ export async function register(
   if (!parsed.success) {
     return { fieldErrors: firstFieldErrors(parsed.error) };
   }
-  const { name, phone } = parsed.data;
+  const { name, phone, password } = parsed.data;
 
-  await writeSession({ kind: "customer", name, phone });
-  await writeFlash("register", name);
+  let session: Session;
+  try {
+    const tokens = await registerCustomer({ name, phone, password });
+    await saveLogin(tokens);
+    session = sessionFromAccount(tokens.account ?? {});
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status >= 500) {
+      console.error("Registration failed", error);
+      return { error: apiErrorMessage(error) };
+    }
+    if (error.code === API_ERROR_CODE.InvalidPhone) {
+      return { fieldErrors: { phone: error.message } };
+    }
+    if (error.code === API_ERROR_CODE.PasswordPolicyViolation) {
+      return { fieldErrors: { password: error.message } };
+    }
+    if (error.violations.length > 0) {
+      return {
+        fieldErrors: Object.fromEntries(
+          error.violations.map((violation) => [
+            violation.field,
+            violation.message,
+          ])
+        ),
+      };
+    }
+    return { error: apiErrorMessage(error) };
+  }
+
+  await writeFlash("register", session.name);
   redirect(ROUTES.account);
 }
 

@@ -11,6 +11,26 @@
     padding-inline: var(--gutter-left) var(--gutter-right);
   }
 
+  .account-menu-chevron {
+    transform: rotate(90deg);
+    transition: transform 150ms ease;
+  }
+
+  [data-popup-open] > .account-menu-chevron {
+    transform: rotate(-90deg);
+  }
+
+  .account-menu-popup {
+    min-width: max(var(--anchor-width), 200px);
+  }
+
+  .account-menu-item {
+    justify-content: flex-start;
+    gap: 10px;
+    color: var(--color-ink);
+    text-decoration: none;
+  }
+
   .nav {
     position: sticky;
     top: env(safe-area-inset-top, 0px);

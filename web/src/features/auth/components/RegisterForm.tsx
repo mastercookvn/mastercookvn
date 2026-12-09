@@ -7,6 +7,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { Alert } from "@/components/ui/Alert";
 import { PasswordField } from "@/components/ui/PasswordField";
 import { TextField } from "@/components/ui/TextField";
+import { forgetAccessToken } from "@/lib/api/client";
 import { LIVE_VALIDATION_MODE } from "@/lib/validation";
 
 import { register } from "@/features/auth/actions";
@@ -45,7 +46,10 @@ export function RegisterForm() {
       className="contents"
       noValidate
       onSubmit={(event) => {
-        if (registerSchema.safeParse(getValues()).success) return;
+        if (registerSchema.safeParse(getValues()).success) {
+          forgetAccessToken();
+          return;
+        }
         event.preventDefault();
         void trigger();
       }}

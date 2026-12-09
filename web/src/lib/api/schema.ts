@@ -451,7 +451,7 @@ export interface paths {
      * Get an account
      * @description **Planned access:** BRANCH_MANAGER.
      */
-    get: operations["account"];
+    get: operations["getAccount"];
     /**
      * Update an account and its roles
      * @description Cannot remove the last branch manager role. Preserves an existing linked CUSTOMER role. Not a self-service role assignment endpoint.
@@ -480,7 +480,7 @@ export interface paths {
      *
      *     **Planned access:** BRANCH_MANAGER.
      */
-    put: operations["reset"];
+    put: operations["resetAccountPassword"];
     post?: never;
     delete?: never;
     options?: never;
@@ -500,7 +500,7 @@ export interface paths {
      * Lock or unlock an account
      * @description **Planned access:** BRANCH_MANAGER.
      */
-    put: operations["lock"];
+    put: operations["setAccountLock"];
     post?: never;
     delete?: never;
     options?: never;
@@ -1438,21 +1438,21 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * Get the current session
+     * Get the current account
      * @description **Planned access:** CUSTOMER, BRANCH_MANAGER, CONSULTANT, ACCOUNTANT, STOREKEEPER, HR_MANAGER.
      */
-    get: operations["session"];
+    get: operations["currentAccount"];
     put?: never;
     /**
      * Sign in
-     * @description Contract review only: returns 501 without checking credentials or issuing tokens. The separate api profile implements JWT login.
+     * @description Verifies phone and password and returns a short-lived JWT access token and a rotating refresh token in JSON. Invalid credentials and locked accounts receive the same error. No authentication cookies are created.
      *
      *     **Planned access:** No access token required.
      */
     post: operations["signIn"];
     /**
      * Sign out
-     * @description Revokes the supplied refresh token family. Review mode does not revoke tokens.
+     * @description Revokes the refresh token family, including its access tokens. Supply the refresh token in JSON. Unknown tokens are an idempotent no-op; an access token is not required.
      *
      *     **Planned access:** No access token required.
      */
@@ -1473,11 +1473,11 @@ export interface paths {
     put?: never;
     /**
      * Register a customer
-     * @description Links any existing customer profile by phone number instead of creating a duplicate. Registration and token issuance for new accounts are not implemented.
+     * @description Creates or links a customer profile by canonical phone number and matching name, without overwriting existing history. Creates a CUSTOMER account and returns access and refresh tokens in JSON for automatic sign-in. Already authenticated callers and conflicting profiles are rejected.
      *
      *     **Planned access:** No access token required.
      */
-    post: operations["register"];
+    post: operations["registerCustomer"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1495,11 +1495,11 @@ export interface paths {
     put?: never;
     /**
      * Refresh access
-     * @description Returns a replacement token pair. Review mode does not issue tokens.
+     * @description Consumes a refresh token and returns a replacement pair. Reusing a consumed token revokes the entire login token family. Concurrent refreshes must be serialized by the client.
      *
      *     **Planned access:** No access token required.
      */
-    post: operations["refresh"];
+    post: operations["refreshAccess"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1603,13 +1603,13 @@ export interface paths {
      *
      *     **Planned access:** BRANCH_MANAGER.
      */
-    get: operations["accounts"];
+    get: operations["listAccounts"];
     put?: never;
     /**
      * Create an internal account
      * @description **Planned access:** BRANCH_MANAGER.
      */
-    post: operations["createAccount"];
+    post: operations["createInternalAccount"];
     delete?: never;
     options?: never;
     head?: never;
@@ -2173,7 +2173,7 @@ export interface paths {
      *
      *     **Planned access:** BRANCH_MANAGER, CONSULTANT.
      */
-    get: operations["customers"];
+    get: operations["listCustomers"];
     put?: never;
     post?: never;
     delete?: never;
@@ -2417,8 +2417,17 @@ export interface components {
       description?: string;
       /** Format: uuid */
       imageId?: string;
+      /** @description Public image URL built from the storage configuration and the image's stored key. Null without an image, a stored key or a configured storage address. Anyone with the URL can read the file. */
       imageUrl?: string;
       standardPrice?: number;
+      available?: boolean;
+      /** @description Only returned by PUT /dishes/{dishId} when the dish is unavailable after the update: menu sets containing the dish, which the same request switches off. */
+      affectedMenuSets?: components["schemas"]["MenuSetReference"][];
+    };
+    MenuSetReference: {
+      /** Format: uuid */
+      id?: string;
+      name?: string;
       available?: boolean;
     };
     MenuSetView: {
@@ -2636,6 +2645,7 @@ export interface components {
     IngredientInput: {
       name: string;
       standardUnit: string;
+      /** @description Whole VND per standard unit. */
       currentPrice: number;
       active: boolean;
     };
@@ -6777,7 +6787,7 @@ export interface operations {
       };
     };
   };
-  account: {
+  getAccount: {
     parameters: {
       query?: never;
       header?: never;
@@ -6951,7 +6961,7 @@ export interface operations {
       };
     };
   };
-  reset: {
+  resetAccountPassword: {
     parameters: {
       query?: never;
       header?: never;
@@ -7038,7 +7048,7 @@ export interface operations {
       };
     };
   };
-  lock: {
+  setAccountLock: {
     parameters: {
       query?: never;
       header?: never;
@@ -11673,7 +11683,7 @@ export interface operations {
       };
     };
   };
-  session: {
+  currentAccount: {
     parameters: {
       query?: never;
       header?: never;
@@ -11892,7 +11902,7 @@ export interface operations {
       };
     };
   };
-  register: {
+  registerCustomer: {
     parameters: {
       query?: never;
       header?: never;
@@ -11911,7 +11921,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "*/*": components["schemas"]["AccountView"];
+          "*/*": components["schemas"]["LoginTokens"];
         };
       };
       /** @description Invalid input, format, or business setting */
@@ -11961,7 +11971,7 @@ export interface operations {
       };
     };
   };
-  refresh: {
+  refreshAccess: {
     parameters: {
       query?: never;
       header?: never;
@@ -12395,7 +12405,7 @@ export interface operations {
       };
     };
   };
-  accounts: {
+  listAccounts: {
     parameters: {
       query?: {
         q?: string;
@@ -12488,7 +12498,7 @@ export interface operations {
       };
     };
   };
-  createAccount: {
+  createInternalAccount: {
     parameters: {
       query?: never;
       header?: never;
@@ -14833,7 +14843,7 @@ export interface operations {
       };
     };
   };
-  customers: {
+  listCustomers: {
     parameters: {
       query?: {
         q?: string;

@@ -12,6 +12,8 @@ export const API_ERROR_CODE = {
   Forbidden: "FORBIDDEN",
   InvalidCredentials: "INVALID_CREDENTIALS",
   InvalidRefreshToken: "INVALID_REFRESH_TOKEN",
+  InvalidPhone: "INVALID_PHONE",
+  PasswordPolicyViolation: "PASSWORD_POLICY_VIOLATION",
   ApiUrlMissing: "API_URL_MISSING",
 } as const;
 

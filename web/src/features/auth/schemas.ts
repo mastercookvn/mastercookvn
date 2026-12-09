@@ -2,13 +2,22 @@ import { z } from "zod";
 
 import { personNameSchema, phoneSchema } from "@/lib/validation";
 
+/** Mirrors AccountIdentityPolicy in the backend: code points, not UTF-16 units. */
 export const PASSWORD_MIN_LENGTH = 8;
+
+/** Mirrors AccountIdentityPolicy.MAXIMUM_PASSWORD_BYTES (bcrypt reads at most 72 bytes). */
+const PASSWORD_MAX_UTF8_BYTES = 72;
 
 const newPasswordSchema = z
   .string()
-  .min(
-    PASSWORD_MIN_LENGTH,
+  .refine(
+    (value) => [...value].length >= PASSWORD_MIN_LENGTH,
     `Mật khẩu cần ít nhất ${PASSWORD_MIN_LENGTH} ký tự.`
+  )
+  .refine(
+    (value) =>
+      new TextEncoder().encode(value).length <= PASSWORD_MAX_UTF8_BYTES,
+    "Mật khẩu quá dài."
   );
 
 export const loginSchema = z.object({

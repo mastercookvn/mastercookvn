@@ -9,6 +9,17 @@ import { serverApiRequest } from "./server";
 
 export type LoginTokens = ResultOf<"signIn">;
 
+/**
+ * UC-TK-01. Creates or links the Customer by phone and signs in at once (201 LoginTokens).
+ * A name that does not match the existing profile answers CUSTOMER_PROFILE_CONFLICT (409).
+ */
+export const registerCustomer = (body: BodyOf<"registerCustomer">) =>
+  serverApiRequest<LoginTokens>({
+    method: HTTP_METHOD.Post,
+    path: "/auth/registrations",
+    body,
+  });
+
 /** INVALID_CREDENTIALS (401) covers a wrong password and a locked account alike. */
 export const signIn = (body: BodyOf<"signIn">) =>
   serverApiRequest<LoginTokens>({
@@ -19,10 +30,10 @@ export const signIn = (body: BodyOf<"signIn">) =>
 
 /** Single use: the answer carries a new refresh token. A replay revokes the whole family (INVALID_REFRESH_TOKEN). */
 export const refreshTokens = (refreshToken: string) =>
-  serverApiRequest<ResultOf<"refresh">>({
+  serverApiRequest<ResultOf<"refreshAccess">>({
     method: HTTP_METHOD.Post,
     path: "/auth/refresh",
-    body: { refreshToken } satisfies BodyOf<"refresh">,
+    body: { refreshToken } satisfies BodyOf<"refreshAccess">,
   });
 
 /** Revokes the token family; an unknown token is a no-op. */

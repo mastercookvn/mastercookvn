@@ -41,4 +41,22 @@ describe("new passwords", () => {
       mismatch.error && firstFieldErrors(mismatch.error).confirmPassword
     ).toBe("Mật khẩu nhập lại không khớp.");
   });
+
+  it("counts characters by code point and caps the UTF-8 size like Spring", () => {
+    const parse = (password: string) =>
+      registerSchema.safeParse({
+        name: "Mai",
+        phone: "0903123456",
+        password,
+        confirmPassword: password,
+      });
+
+    expect(parse("😀😀😀😀").success).toBe(false);
+    expect(parse("ê".repeat(36)).success).toBe(true);
+
+    const tooLong = parse("ê".repeat(37));
+    expect(tooLong.error && firstFieldErrors(tooLong.error).password).toBe(
+      "Mật khẩu quá dài."
+    );
+  });
 });

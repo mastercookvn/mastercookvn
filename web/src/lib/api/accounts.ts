@@ -1,18 +1,11 @@
 import { apiRequest, HTTP_METHOD } from "./client";
 import type { BodyOf, QueryOf, ResultOf } from "./operations";
 
-// UC-TK-01..03: registration, session, password and internal accounts.
-// Sign-in, refresh and sign-out are server-only, in accountTokens.ts.
-
-export const registerCustomer = (body: BodyOf<"register">) =>
-  apiRequest<ResultOf<"register">>({
-    method: HTTP_METHOD.Post,
-    path: "/auth/registrations",
-    body,
-  });
+// UC-TK-01..03: session, password and internal accounts.
+// Registration, sign-in, refresh and sign-out issue tokens, so they are server-only, in accountTokens.ts.
 
 export const getCurrentSession = () =>
-  apiRequest<ResultOf<"session">>({
+  apiRequest<ResultOf<"currentAccount">>({
     method: HTTP_METHOD.Get,
     path: "/auth/session",
   });
@@ -20,21 +13,21 @@ export const getCurrentSession = () =>
 export const changePassword = (body: BodyOf<"changePassword">) =>
   apiRequest<void>({ method: HTTP_METHOD.Put, path: "/auth/password", body });
 
-export const listAccounts = (query: QueryOf<"accounts"> = {}) =>
-  apiRequest<ResultOf<"accounts">>({
+export const listAccounts = (query: QueryOf<"listAccounts"> = {}) =>
+  apiRequest<ResultOf<"listAccounts">>({
     method: HTTP_METHOD.Get,
     path: "/accounts",
     query,
   });
 
 export const getAccount = (accountId: string) =>
-  apiRequest<ResultOf<"account">>({
+  apiRequest<ResultOf<"getAccount">>({
     method: HTTP_METHOD.Get,
     path: `/accounts/${accountId}`,
   });
 
-export const createAccount = (body: BodyOf<"createAccount">) =>
-  apiRequest<ResultOf<"createAccount">>({
+export const createAccount = (body: BodyOf<"createInternalAccount">) =>
+  apiRequest<ResultOf<"createInternalAccount">>({
     method: HTTP_METHOD.Post,
     path: "/accounts",
     body,
@@ -50,8 +43,11 @@ export const updateAccount = (
     body,
   });
 
-export const setAccountLock = (accountId: string, body: BodyOf<"lock">) =>
-  apiRequest<ResultOf<"lock">>({
+export const setAccountLock = (
+  accountId: string,
+  body: BodyOf<"setAccountLock">
+) =>
+  apiRequest<ResultOf<"setAccountLock">>({
     method: HTTP_METHOD.Put,
     path: `/accounts/${accountId}/lock`,
     body,
@@ -59,7 +55,7 @@ export const setAccountLock = (accountId: string, body: BodyOf<"lock">) =>
 
 export const resetAccountPassword = (
   accountId: string,
-  body: BodyOf<"reset">
+  body: BodyOf<"resetAccountPassword">
 ) =>
   apiRequest<void>({
     method: HTTP_METHOD.Put,
@@ -67,8 +63,8 @@ export const resetAccountPassword = (
     body,
   });
 
-export const searchCustomers = (query: QueryOf<"customers"> = {}) =>
-  apiRequest<ResultOf<"customers">>({
+export const searchCustomers = (query: QueryOf<"listCustomers"> = {}) =>
+  apiRequest<ResultOf<"listCustomers">>({
     method: HTTP_METHOD.Get,
     path: "/customers",
     query,

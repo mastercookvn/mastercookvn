@@ -1,25 +1,27 @@
-import { UserIcon } from "@/components/icons";
-import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ROUTES } from "@/constants/routes";
 import { getSession } from "@/lib/auth";
 
 import { CustomerNoticeCount } from "@/features/account/components/orders/CustomerNoticeCount";
 
 import { SignInLink } from "./SignInLink";
+import { SiteAccountMenu } from "./SiteAccountMenu";
 
 export async function SiteAccountLink() {
   const session = await getSession();
   if (!session) return <SignInLink />;
 
-  return (
-    <ButtonLink
-      href={session.kind === "staff" ? ROUTES.workspace : ROUTES.account}
-    >
-      <UserIcon size={18} />
-      {session.name}
-      {session.kind === "customer" ? (
-        <CustomerNoticeCount phone={session.phone} />
-      ) : null}
-    </ButtonLink>
+  return session.kind === "staff" ? (
+    <SiteAccountMenu
+      name={session.name}
+      accountHref={ROUTES.workspace}
+      accountLabel="Khu làm việc"
+    />
+  ) : (
+    <SiteAccountMenu
+      name={session.name}
+      accountHref={ROUTES.account}
+      accountLabel="Tài khoản của tôi"
+      notice={<CustomerNoticeCount phone={session.phone} />}
+    />
   );
 }
