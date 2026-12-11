@@ -65,6 +65,8 @@ class AuthenticationTransactionTest {
 
 	private final AccountSecurityAudit audit = mock(AccountSecurityAudit.class);
 
+	private final CurrentAccount actor = mock(CurrentAccount.class);
+
 	@BeforeEach
 	void setUp() {
 		account = spy(new Account());
@@ -102,9 +104,69 @@ class AuthenticationTransactionTest {
 		var login = proxy(new AccountLoginService(accounts, settings, passwords, clock), AccountLoginService.class);
 		var registration = proxy(new AccountRegistrationService(accounts, customers, passwords, audit),
 				AccountRegistrationService.class);
-		operations = proxy(
-				new DefaultAuthenticationOperations(login, lifecycle, mock(CurrentAccount.class), registration),
+		var passwordChanges = proxy(new AccountPasswordService(accounts, passwords, lifecycle, audit),
+				AccountPasswordService.class);
+		operations = proxy(new DefaultAuthenticationOperations(login, lifecycle, actor, registration, passwordChanges),
 				AuthenticationOperations.class);
+	}
+
+
+	@Test
+	void passwordChangeAndAllFamilyRevocationJoinOneTransaction() {
+		when(actor.requireAccountId()).thenReturn(accountId);
+		doAnswer(invocation -> {
+			assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isTrue();
+			credentialTransaction.set(transactions.current.get());
+			return Optional.of(account);
+		}).when(accounts).findForUpdate(accountId);
+		when(sessions.findAllForRevocation(accountId)).thenAnswer(invocation -> {
+			assertThat(transactions.current.get()).isSameAs(credentialTransaction.get());
+			return java.util.List.of(session);
+		});
+		when(passwords.encode("new-password")).thenReturn("new-hash");
+		operations.changePassword(new ChangePassword("correct", "new-password"));
+		assertThat(account.getPasswordHash()).isEqualTo("new-hash");
+		assertThat(account.getFailedLoginAttempts()).isZero();
+		assertThat(session.getRevokedAt()).isNotNull();
+		assertThat(transactions.begins).isEqualTo(1);
+		assertThat(transactions.commits).isEqualTo(1);
+		assertThat(transactions.rollbacks).isZero();
+		verify(audit).record(accountId, accountId, AccountSecurityAudit.Action.CHANGE_PASSWORD);
+		verifyNoInteractions(access);
+	}
+
+
+	@Test
+	void passwordAuditFailureRollsBackTheChangeTransaction() {
+		when(actor.requireAccountId()).thenReturn(accountId);
+		doReturn(Optional.of(account)).when(accounts).findForUpdate(accountId);
+		when(sessions.findAllForRevocation(accountId)).thenReturn(java.util.List.of(session));
+		doThrow(new IllegalStateException("audit unavailable")).when(audit).record(accountId, accountId,
+				AccountSecurityAudit.Action.CHANGE_PASSWORD);
+		assertThatThrownBy(() -> operations.changePassword(new ChangePassword("correct", "new-password")))
+				.isInstanceOf(IllegalStateException.class);
+		assertThat(transactions.begins).isEqualTo(1);
+		assertThat(transactions.commits).isZero();
+		assertThat(transactions.rollbacks).isEqualTo(1);
+		verifyNoInteractions(access);
+	}
+
+
+	@Test
+	void wrongCurrentPasswordRollsBackWithoutWritingOrIncreasingLoginFailures() {
+		when(actor.requireAccountId()).thenReturn(accountId);
+		doReturn(Optional.of(account)).when(accounts).findForUpdate(accountId);
+		account.setFailedLoginAttempts(3);
+		assertThatThrownBy(() -> operations.changePassword(new ChangePassword("wrong", "new-password")))
+				.isInstanceOf(CurrentPasswordMismatchException.class);
+		assertThat(account.getFailedLoginAttempts()).isEqualTo(3);
+		assertThat(account.getPasswordHash()).isEqualTo("stored-hash");
+		assertThat(transactions.begins).isEqualTo(1);
+		assertThat(transactions.commits).isZero();
+		assertThat(transactions.rollbacks).isEqualTo(1);
+		verify(accounts, never()).save(any());
+		verify(sessions, never()).findAllForRevocation(any());
+		verifyNoInteractions(audit, access);
 	}
 
 

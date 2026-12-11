@@ -91,8 +91,16 @@ or roleless accounts are rejected. It does not issue tokens, and the response is
 Login uses `POST /api/v1/auth/session` with `phone` and `password`. Existing accounts must have a
 canonical local phone number, `status=ACTIVE`, assigned roles and a `{bcrypt}` password hash; no default
 account or password is seeded. Migration V2 adds persistent failed-attempt tracking. At TS27 (default five)
-the account is locked until manager recovery; no automatic expiry is invented. Manager unlock/reset
-endpoints are still stubs. Passwords longer than 72 UTF-8 bytes are rejected, never silently truncated.
+the account is locked until manager recovery; no automatic expiry is invented.
+Passwords longer than 72 UTF-8 bytes are rejected, never silently truncated.
+
+`PUT /api/v1/auth/password` accepts `currentPassword` and `newPassword` with a valid bearer token.
+It changes only the authenticated account, verifies the exact current password, enforces the shared
+new-password policy, resets failed attempts, and revokes all login families in one transaction.
+Success returns 204 without replacement tokens: sign in again with the new password.
+An incorrect current password returns `400 CURRENT_PASSWORD_MISMATCH` without increasing TS27.
+Database-free tests cover real password hashing, two-device token rejection, trusted identity, and
+transaction-advice decisions; actual database isolation and durable rollback remain deferred.
 
 The login response contains `accessToken`, `tokenType=Bearer`, `expiresIn=900`, `refreshToken` and `account`.
 Send access tokens in `Authorization: Bearer <accessToken>`. Access tokens expire after 15 minutes.

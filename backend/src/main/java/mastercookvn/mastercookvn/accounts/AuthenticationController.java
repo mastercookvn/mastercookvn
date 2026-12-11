@@ -49,7 +49,7 @@ public class AuthenticationController {
 
 	@PutMapping("/password")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	@Operation(operationId = "changePassword", summary = "Change the current password")
+	@Operation(operationId = "changePassword", summary = "Change the current password", description = "Verifies the current password, changes it and revokes every login token family, including the current one. Returns no replacement tokens; sign in again afterward.")
 	@ApiAccess(value = {CUSTOMER, CONSULTANT, ACCOUNTANT, STOREKEEPER, HR_MANAGER}, rules = "UC-TK-02; BR02")
 	public void changePassword(@Valid @RequestBody ChangePassword request) {
 		service.changePassword(request);

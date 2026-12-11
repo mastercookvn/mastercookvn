@@ -1,8 +1,8 @@
 # Backend Authentication Design
 
-**Status:** APPROVED — the user approved this design and D1–D8. Tasks 1–5 are complete
+**Status:** APPROVED — the user approved this design and D1–D8. Tasks 1–6 are complete
 at the database-free checkpoint, with live-database checks deferred by the user.
-Stop for user review before Task 6.
+Stop for user review before Task 7.
 
 **Scope:** Backend only. The user chose to complete the existing structure, not extract an identity
 service or rewrite the authentication module. This document proposes technical decisions; it does not
@@ -58,7 +58,7 @@ not need.
 
 The user approved the following proposals as D1–D8. Where they affect business behavior, update the
 relevant UC/BR before or alongside their corresponding implementation tasks. Approval does not authorize
-execution beyond Task 5 without the user's next instruction.
+execution beyond Task 6 without the user's next instruction.
 
 | ID  | Unresolved area                                                          | Proposal for approval                                                                                                                                                                                                                                                                                                                                                                                    |
 | --- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -298,7 +298,7 @@ unexpected database failures include errorId without leaking SQL.
 6. Obtain results for `just backend-format`, `just backend-check`, `-Papi-review verify`,
    `-Pintegration-test verify`, documentation Prettier checks, and `git diff --check` before claiming completion.
 
-**Tasks 4–5 verification amendment:** The user explicitly requested database-free alternatives rather than
+**Tasks 4–6 verification amendment:** The user explicitly requested database-free alternatives rather than
 running Docker/PostgreSQL now. Repository-order checks, transaction-proxy tests, and query/lock metadata
 checks support implementation review; they do not establish actual database locking, isolation, or
 committed persistence. Registration tests likewise establish application decisions, profile preservation,

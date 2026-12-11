@@ -64,6 +64,9 @@ class LoginFlowTest {
 	@MockitoBean
 	private AccountRegistrationService registration;
 
+	@MockitoBean
+	private mastercookvn.mastercookvn.accounts.AccountPasswordService passwords;
+
 	@Test
 	void registrationFailuresKeepTypedSafeErrorsAndNeverIssueTokens() throws Exception {
 		String payload = """
@@ -225,14 +228,15 @@ class LoginFlowTest {
 
 
 	@Test
-	void deferredAuthenticationUseCasesRemainExplicit501() throws Exception {
+	void passwordChangeDelegatesUsingTheAuthenticatedAccount() throws Exception {
 		var account = account(Role.CUSTOMER);
 		String access = jwt.issue(account.id(), UUID.randomUUID());
 		when(lifecycle.authenticate(eq(account.id()), any())).thenReturn(account);
 		mvc.perform(put("/api/v1/auth/password").header("Authorization", "Bearer " + access)
 				.contentType("application/json").content("""
 						{"currentPassword":"old","newPassword":"new"}
-						""")).andExpect(status().isNotImplemented());
+						""")).andExpect(status().isNoContent());
+		verify(passwords).change(account.id(), new ChangePassword("old", "new"));
 		verifyNoInteractions(login);
 	}
 

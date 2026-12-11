@@ -58,6 +58,8 @@ These are unresolved review questions, not additional business rules. Confirm th
 
 ## Verification
 
+- Self-service password changes use `CurrentAccount`, lock the account before token families, verify the exact current password, enforce `AccountIdentityPolicy`, reset failed attempts, revoke all families, and audit in one transaction. Return 204 without replacement tokens; current-password mismatch is a typed 400 and does not increment TS27.
+
 - Add focused JUnit tests for actual domain behavior, especially rounding, deadline boundaries, transitions and idempotency. Prefer test-first for nontrivial rules; avoid tests that merely repeat accessors or framework behavior.
 - Name DB-free unit and MVC/security slice tests `*Test` or `*Tests`. Use the existing test starters, `@WebMvcTest`/MockMvc for HTTP boundaries and Spring Security test support for allowed/denied/ownership cases as endpoints are added.
 - Name PostgreSQL/full-context tests `*IT`. For persistence tests activate `integration-test` and use the separate test database documented in the README; the DB-free contract context uses `api-review`. Use real PostgreSQL for migrations, constraints and locking; do not substitute H2 for these guarantees.

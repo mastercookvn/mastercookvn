@@ -169,7 +169,7 @@ returns 501 without touching the DB. `AccountController` handles only account ad
 Customer queries through `AccountOperations` (`AccountService` or `ReviewAccountOperations`).
 The thirteen account/authentication operations have explicit stable OpenAPI operationIds.
 Registration returns 201 `LoginTokens` in `api`, implementing automatic sign-in in UC-TK-01.
-Password changes and manager account administration remain stubs.
+Self-service password changes and the existing manager account operations are implemented in `api`.
 
 `DefaultAuthenticationOperations.register` rejects authenticated callers and opens one normal
 transaction across `AccountRegistrationService.register` and token issuance. The registration service
@@ -190,7 +190,7 @@ No failed transaction is continued after a constraint exception.
 `AccountRoleAssignments.assignCustomer` is a focused stateless helper using the server-selected
 CUSTOMER enum value. Future internal-role replacement is not implemented yet.
 Migration V5 seeds six fixed roles without overwriting existing codes and adds `account_security_events`.
-`AccountSecurityAudit` persists only actor/subject IDs, occurrence time, and `REGISTER_CUSTOMER`;
+`AccountSecurityAudit` persists only actor/subject IDs, occurrence time, and the action code;
 neither profiles nor credentials enter the audit. No default account/password is provisioned.
 Automatic linking without OTP does not establish phone ownership; D1 name matching cannot prevent
 impersonation by someone who knows the name. That approved specification risk remains explicit.
@@ -236,9 +236,27 @@ and does not create a token family or servlet session. The same route remains 50
   and the account projection. The security principal contains only the account ID; passwords/hashes are
   never returned or stored as authentication credentials.
 
-This milestone does not provide account provisioning, unlock/reset administration, rate limiting
-or password-change revocation. Keep it localhost-only until the remaining account
-and ownership controls are implemented.
+Rate limiting and business-record ownership enforcement remain incomplete. Existing manager
+administration/bootstrap code is separate from the self-service password-change implementation.
+Keep deployment restricted until the remaining security controls and operational policies are reviewed.
+
+### Self-service password changes
+
+`PUT /api/v1/auth/password` resolves the account through `CurrentAccount`, never a client-supplied ID.
+`AccountPasswordService.change` locks that account before its families and rechecks ACTIVE status and
+nonempty roles. It verifies the exact current password, rejecting inputs above 72 UTF-8 bytes rather
+than truncating them; existing short passwords remain eligible for verification.
+The new password must satisfy `AccountIdentityPolicy` without trimming or normalization.
+
+One service transaction writes the new hash, resets failed attempts, revokes every login family
+including the current one, and records `CHANGE_PASSWORD` with account IDs/time/action only.
+Success returns 204 without replacement tokens; the user must sign in again.
+`400 CURRENT_PASSWORD_MISMATCH` changes neither the hash, failed counter nor families and does not
+count as a TS27 login failure. The review implementation remains 501.
+
+Unit/MVC tests cover exact password handling, trusted identity, both devices' old access rejection,
+old refresh rejection, and fresh login. Spring-proxy tests establish transaction participation and
+rollback advice, not real-database rollback durability or concurrent locking guarantees.
 
 ### JWT access and rotating refresh tokens
 
@@ -272,10 +290,9 @@ does not extend that deadline. These are technical authentication policies, not 
   Because each bearer request checks
   family state, logout/replay also invalidate otherwise unexpired access tokens on later requests.
   This is intentionally not a database-free JWT design.
-- `TokenLifecycleService.revokeAll` is an application primitive for future password/admin use cases,
+- `TokenLifecycleService.revokeAll` is an application primitive used by password/admin operations,
   not a new HTTP endpoint. It requires an existing transaction whose caller already holds the account
   write lock, then locks that account's families in ascending UUID order and revokes them.
-  Password change/reset endpoints remain unimplemented.
 - Clients must serialize refresh calls (single flight), discard each old refresh value and replace
   both credentials on success. A lost response followed by retrying the consumed value revokes the
   family, requiring login again; no retry grace window is invented. Keep tokens out of URLs, logs and
@@ -289,8 +306,8 @@ does not extend that deadline. These are technical authentication policies, not 
   API accepts no automatically attached browser authentication credentials; reassess it if cookies,
   Basic authentication or any other ambient credential mechanism is introduced.
 - Expired-family/token cleanup is not scheduled yet. Retention/deletion must remove children before
-  parents and never erase consumed hashes while their family can still authenticate. Rate limiting,
-  password administration and revocation of all families on password reset remain follow-up work.
+  parents and never erase consumed hashes while their family can still authenticate. Rate limiting
+  and operational retention policy remain follow-up work.
 
 ## Errors
 

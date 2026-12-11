@@ -44,6 +44,9 @@ class ApiSecurityContextTest {
 	private mastercookvn.mastercookvn.accounts.AccountRegistrationService registration;
 
 	@MockitoBean
+	private mastercookvn.mastercookvn.accounts.AccountPasswordService passwords;
+
+	@MockitoBean
 	private mastercookvn.mastercookvn.accounts.AccountSecurityAudit audit;
 
 	@MockitoBean

@@ -51,6 +51,9 @@ class CurrentAccountFlowTest {
 	private AccountRegistrationService registration;
 
 	@MockitoBean
+	private AccountPasswordService passwords;
+
+	@MockitoBean
 	private TokenLifecycleService tokens;
 
 	@MockitoBean

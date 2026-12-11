@@ -85,6 +85,15 @@ specification risk rather than an implemented verification mechanism.
 - Existing passwords shorter than 8 code points remain valid for sign-in when their hashes match.
   Sign-in still rejects passwords exceeding 72 UTF-8 bytes rather than truncating them.
 
+**Approved password-change clarification**
+
+- Change only the authenticated account's password after verifying its current password.
+- An incorrect current password returns `400 CURRENT_PASSWORD_MISMATCH` without changing the hash,
+  login-failure counter, or login families; it does not count as a TS27 sign-in failure.
+- Success resets the login-failure counter and revokes every login family, including the current one.
+  Return 204 without replacement tokens; the user must sign in again with the new password.
+- Store the new hash, revoke families, and record the credential-free security event in one transaction.
+
 ## UC-TK-03: Manage internal accounts and permissions {#uc-tk-03}
 
 | Field          | Content                                                                     |

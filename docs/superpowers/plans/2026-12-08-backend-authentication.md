@@ -11,11 +11,11 @@ gates, live-account checks, token-family storage, and safe error boundaries.
 **Tech Stack:** Java 27, Spring Boot 4.1.2 as declared in the POM, Spring Security, Spring Data JPA,
 PostgreSQL, Flyway, Maven wrapper; use existing dependencies.
 
-**Spec:** `docs/superpowers/specs/2026-12-08-backend-authentication-design.md` (approved; Tasks 1–5 complete at the database-free checkpoint, with live-database verification deferred).
+**Spec:** `docs/superpowers/specs/2026-12-08-backend-authentication-design.md` (approved; Tasks 1–6 complete at the database-free checkpoint).
 
 ## Global Constraints
 
-- **EXECUTION LIMITED TO TASK 5:** The user authorized Task 5 with database-free alternatives, keeping Compose for later. Stop before Task 6; do not start Docker, run migrations, or bootstrap accounts.
+- **EXECUTION LIMITED TO TASK 6:** The user authorized the next sequential task with database-free alternatives, keeping Compose for later. Stop before Task 7; do not start Docker, run migrations, or bootstrap accounts.
 - Backend only; no OTP/email/MFA/social login, forced-first-login reset, or automatic timed unlocking.
 - BR02, UC-TK-01–03, TS27, and the domain model take precedence over this design/plan.
 - D1–D8 and the no-OTP linking risk require approval before their tasks; do not silently substitute rejected decisions.
@@ -44,9 +44,9 @@ PostgreSQL, Flyway, Maven wrapper; use existing dependencies.
 
 - [x] The user approves the design and D1–D8; record answers in the design, not only in chat.
 - [ ] Update UC/BR for approved clarifications; do not turn technical token TTLs/rate windows into business TS parameters.
-- [x] Native execution is authorized through Task 5 only; the user will review before authorizing Task 6.
+- [x] Native execution is authorized through Task 6 only; the user will review before authorizing Task 7.
 - [x] Check git status and preserve existing changes. Work directly in the main checkout, without new worktrees, as explicitly requested by the user.
-- [ ] Run database evidence against a separate PostgreSQL test database, never the application database. Tasks 4–5 live-database execution is explicitly deferred; database-free implementation review may proceed.
+- [ ] Run database evidence against a separate PostgreSQL test database, never the application database. Tasks 4–6 live-database execution is explicitly deferred; database-free implementation review may proceed.
 
 ## File structure and dependency map
 
@@ -257,18 +257,26 @@ under the user's database-free amendment. No commits, Docker startup or Task 6 w
 - Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/CurrentPasswordMismatchException.java`
 - Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/DefaultAuthenticationOperations.java`
 - Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AccountPasswordTest.java`
-- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AccountPasswordIT.java`
-- Extend: `backend/src/test/java/mastercookvn/mastercookvn/accounts/TokenRevocationConcurrencyIT.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AccountPasswordFlowTest.java`
+- Extend: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AuthenticationTransactionTest.java`
+- Deferred live-database evidence: AccountPasswordIT and TokenRevocationConcurrencyIT under the user's database-free amendment.
 
 **Interfaces:** `void AccountPasswordService.change(UUID actorId, ChangePassword input)`;
-`void reset(UUID accountId, String newPassword)` for the later manager task, whose caller holds
-administrative authorization/the guard. Password changes do not automatically mint tokens.
+Password changes do not automatically mint tokens. The planned unused reset helper is not added:
+manager reset is already implemented separately in the current checkout and is outside Task 6.
 
-- [ ] **Step 1 — Red:** Wrong current password → 400 CURRENT_PASSWORD_MISMATCH without changing hash/counter/families; correct password → new hash, counter=0, every family revoked, old access/refresh returns 401. Verify old/new Unicode limits; no password appears in audit/log/response.
-- [ ] **Step 2 — Verify red:** Focused password tests fail because the operation returns 501 or lacks revocation.
-- [ ] **Step 3 — Implement:** Lock the account, recheck ACTIVE status/actor identity, verify the current password, validate/write the new hash, revokeAll, and audit within one transaction. The facade takes its actor from CurrentAccount, not the DTO.
-- [ ] **Step 4 — Green:** HTTP 204; fresh login works only with the new password. Paused login/password-change and paused refresh/password-change races must not leave newly issued old-credential tokens valid after commit. Incorrect current passwords do not increment TS27.
-- [ ] **Step 5 — Checkpoint:** `feat(backend): change passwords and revoke account tokens` if commits are authorized.
+- [x] **Step 1 — Red:** Wrong current password → 400 CURRENT_PASSWORD_MISMATCH without changing hash/counter/families; correct password → new hash, counter=0, every family revoked, old access/refresh returns 401. Verify old/new Unicode limits; no password appears in audit/log/response.
+- [x] **Step 2 — Verify red:** Focused password tests fail because the operation returns 501 or lacks revocation.
+- [x] **Step 3 — Implement:** Lock the account, recheck ACTIVE status/actor identity, verify the current password, validate/write the new hash, revokeAll, and audit within one transaction. The facade takes its actor from CurrentAccount, not the DTO.
+- [x] **Step 4 — Green:** HTTP 204; both simulated devices' old access tokens and the old refresh credential fail, while fresh login requires the exact new password. Incorrect current passwords do not increment TS27. Spring-proxy tests verify one transaction and rollback advice. Real-database paused login/refresh races, blocking, and durable rollback remain deferred rather than inferred from mocks.
+- [x] **Step 5 — Checkpoint:** `feat(backend): change passwords and revoke account tokens` if commits are authorized.
+
+**Task 6 review checkpoint:** 243 unit/MVC tests and 11 review integration tests pass.
+Independent review found no blocking issues within the database-free scope. Full verification fails
+on 35 PMD findings: the fresh baseline has 34, and the fifth explicit facade constructor dependency
+adds one ExcessiveParameterList finding. This minor finding remains deferred; no rule was weakened
+or suppressed. Existing manager administration/reset/bootstrap code was preserved rather than adding
+an unused reset helper. No commits or Task 7 work were performed.
 
 ### Task 7: Manager account creation, updates and account/profile queries
 
@@ -453,4 +461,4 @@ Do not commit/merge/deploy with unmet gates. After user approval, select the exe
 - [x] `owner=true` is not treated as record authorization or implicit expansion of business-ownership scope.
 - [x] Database evidence is separate from mocked/database-free checks; unavailable databases cannot establish concurrency guarantees.
 - [x] Builder review: added maintenance-window rollout, prohibited mixed-version lock protocols, required locking all counted manager accounts before the last-manager decision, and added TS27 interleaving tests.
-- [x] D1–D8 and the design/plan are approved; Tasks 1–5 are complete at the database-free checkpoint, and execution beyond Task 5 still requires user authorization.
+- [x] D1–D8 and the design/plan are approved; Tasks 1–6 are complete at the database-free checkpoint, and execution beyond Task 6 still requires user authorization.

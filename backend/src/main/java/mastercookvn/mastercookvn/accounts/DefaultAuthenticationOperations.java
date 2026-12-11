@@ -1,6 +1,5 @@
 package mastercookvn.mastercookvn.accounts;
 
-import mastercookvn.mastercookvn.application.NotImplementedException;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,12 +16,15 @@ public class DefaultAuthenticationOperations implements AuthenticationOperations
 
 	private final AccountRegistrationService registration;
 
+	private final AccountPasswordService passwords;
+
 	public DefaultAuthenticationOperations(AccountLoginService login, TokenLifecycleService tokens,
-			CurrentAccount actor, AccountRegistrationService registration) {
+			CurrentAccount actor, AccountRegistrationService registration, AccountPasswordService passwords) {
 		this.login = login;
 		this.tokens = tokens;
 		this.actor = actor;
 		this.registration = registration;
+		this.passwords = passwords;
 	}
 
 
@@ -53,7 +55,7 @@ public class DefaultAuthenticationOperations implements AuthenticationOperations
 
 	@Override
 	public void changePassword(ChangePassword request) {
-		throw new NotImplementedException();
+		passwords.change(actor.requireAccountId(), request);
 	}
 
 
