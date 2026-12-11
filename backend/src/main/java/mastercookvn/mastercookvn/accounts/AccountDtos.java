@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import lombok.Builder;
 import mastercookvn.mastercookvn.api.ApiTypes.Role;
 
 public final class AccountDtos {
@@ -34,13 +35,15 @@ public final class AccountDtos {
 	public record AccountView(UUID id, String displayName, String phone, Set<Role> roles, boolean locked,
 			UUID customerId, UUID staffId) {
 	}
+	@Builder
 	public record CreateInternalAccount(@NotBlank String displayName, @NotBlank String phone,
 			@Schema(format = "password", accessMode = Schema.AccessMode.WRITE_ONLY) @NotBlank String temporaryPassword,
 			@Schema(description = "Internal roles only. This endpoint cannot grant the CUSTOMER role.") @NotEmpty Set<@NotNull Role> roles,
 			UUID staffId) {
 	}
-	public record UpdateAccount(@NotBlank String displayName, @NotBlank String phone,
-			@NotEmpty Set<@NotNull Role> roles, UUID staffId) {
+	@Builder
+	public record UpdateAccount(@NotBlank String displayName, @NotBlank String phone, @NotNull Set<@NotNull Role> roles,
+			UUID staffId) {
 	}
 	public record AccountLock(@NotNull Boolean locked) {
 	}

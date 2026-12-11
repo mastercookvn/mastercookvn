@@ -36,7 +36,7 @@ public class AccountService implements AccountOperations {
 
 	private final CustomerRepository customers;
 
-	private final RoleRepository roles;
+	private final AccountAdministrationGuard guard;
 
 	private final StaffRepository staff;
 
@@ -50,12 +50,12 @@ public class AccountService implements AccountOperations {
 
 	// Lazy: the DB-free api test contexts start without repository beans.
 	@Lazy
-	public AccountService(AccountRepository accounts, CustomerRepository customers, RoleRepository roles,
+	public AccountService(AccountRepository accounts, CustomerRepository customers, AccountAdministrationGuard guard,
 			StaffRepository staff, PasswordEncoder passwords, AccountSecurityAudit audit, TokenLifecycleService tokens,
 			CurrentAccount currentAccount) {
 		this.accounts = accounts;
 		this.customers = customers;
-		this.roles = roles;
+		this.guard = guard;
 		this.staff = staff;
 		this.passwords = passwords;
 		this.audit = audit;
@@ -83,7 +83,11 @@ public class AccountService implements AccountOperations {
 	@Override
 	@Transactional
 	public AccountView createAccount(CreateInternalAccount request) {
+		UUID actorId = beginAdministration(null);
 		Set<RoleCode> internalRoles = internalRoles(request.roles());
+		if (internalRoles.isEmpty()) {
+			throw new InternalRoleRequiredException();
+		}
 		String phone = AccountIdentityPolicy.normalizePhone(request.phone());
 		AccountIdentityPolicy.validateNewPassword(request.temporaryPassword());
 		if (accounts.existsByPhone(phone)) {
@@ -95,11 +99,10 @@ public class AccountService implements AccountOperations {
 		account.setDisplayName(AccountIdentityPolicy.normalizeName(request.displayName()));
 		account.setPasswordHash(passwords.encode(request.temporaryPassword()));
 		account.setStatus(Account.ACTIVE_STATUS);
-		account.setStaff(linkedStaff(request.staffId()));
+		account.setStaff(linkedStaff(request.staffId(), null));
 		account = saveAndFlush(account);
 		AccountRoleAssignments.assignInternal(account, internalRoles, accounts);
-		audit.record(currentAccount.requireAccountId(), account.getId(),
-				AccountSecurityAudit.Action.CREATE_INTERNAL_ACCOUNT);
+		audit.record(actorId, account.getId(), AccountSecurityAudit.Action.CREATE_INTERNAL_ACCOUNT);
 		return AccountViews.from(account, internalRoles);
 	}
 
@@ -115,10 +118,17 @@ public class AccountService implements AccountOperations {
 	@Override
 	@Transactional
 	public AccountView updateAccount(UUID accountId, UpdateAccount request) {
+		UUID actorId = beginAdministration(accountId);
 		Set<RoleCode> internalRoles = internalRoles(request.roles());
 		String phone = AccountIdentityPolicy.normalizePhone(request.phone());
 		Account account = accounts.findForUpdate(accountId).orElseThrow(AccountNotFoundException::new);
 		Set<RoleCode> currentRoles = accounts.findRoleCodes(accountId);
+		if (internalRoles.isEmpty() && !currentRoles.contains(RoleCode.CUSTOMER)) {
+			throw new InternalRoleRequiredException();
+		}
+		if (currentRoles.contains(RoleCode.CUSTOMER) && account.getCustomer() == null) {
+			throw new IllegalStateException("CUSTOMER requires a linked customer");
+		}
 		if (account.getCustomer() != null && !phone.equals(account.getPhone())) {
 			throw new CustomerLinkedPhoneException();
 		}
@@ -128,7 +138,7 @@ public class AccountService implements AccountOperations {
 
 		account.setPhone(phone);
 		account.setDisplayName(AccountIdentityPolicy.normalizeName(request.displayName()));
-		account.setStaff(linkedStaff(request.staffId()));
+		account.setStaff(linkedStaff(request.staffId(), accountId));
 		account = saveAndFlush(account);
 
 		Set<RoleCode> resultingRoles = EnumSet.copyOf(internalRoles);
@@ -140,7 +150,7 @@ public class AccountService implements AccountOperations {
 			AccountRoleAssignments.assignInternal(account, internalRoles, accounts);
 			tokens.revokeAll(accountId);
 		}
-		audit.record(currentAccount.requireAccountId(), accountId, AccountSecurityAudit.Action.UPDATE_ACCOUNT);
+		audit.record(actorId, accountId, AccountSecurityAudit.Action.UPDATE_ACCOUNT);
 		return AccountViews.from(account, resultingRoles);
 	}
 
@@ -148,6 +158,7 @@ public class AccountService implements AccountOperations {
 	@Override
 	@Transactional
 	public AccountView lock(UUID accountId, AccountLock request) {
+		UUID actorId = beginAdministration(accountId);
 		Account account = accounts.findForUpdate(accountId).orElseThrow(AccountNotFoundException::new);
 		Set<RoleCode> currentRoles = accounts.findRoleCodes(accountId);
 		AccountSecurityAudit.Action action;
@@ -164,7 +175,7 @@ public class AccountService implements AccountOperations {
 			action = AccountSecurityAudit.Action.UNLOCK_ACCOUNT;
 		}
 		accounts.save(account);
-		audit.record(currentAccount.requireAccountId(), accountId, action);
+		audit.record(actorId, accountId, action);
 		return AccountViews.from(account, currentRoles);
 	}
 
@@ -172,12 +183,13 @@ public class AccountService implements AccountOperations {
 	@Override
 	@Transactional
 	public void reset(UUID accountId, ResetPassword request) {
+		UUID actorId = beginAdministration(accountId);
 		AccountIdentityPolicy.validateNewPassword(request.temporaryPassword());
 		Account account = accounts.findForUpdate(accountId).orElseThrow(AccountNotFoundException::new);
 		account.setPasswordHash(passwords.encode(request.temporaryPassword()));
 		accounts.save(account);
 		tokens.revokeAll(accountId);
-		audit.record(currentAccount.requireAccountId(), accountId, AccountSecurityAudit.Action.RESET_PASSWORD);
+		audit.record(actorId, accountId, AccountSecurityAudit.Action.RESET_PASSWORD);
 	}
 
 
@@ -193,7 +205,8 @@ public class AccountService implements AccountOperations {
 
 
 	private static Set<RoleCode> internalRoles(Set<Role> requested) {
-		if (requested.contains(Role.CUSTOMER)) {
+		if (requested == null || requested.stream().anyMatch(java.util.Objects::isNull)
+				|| requested.contains(Role.CUSTOMER)) {
 			throw new InternalRoleRequiredException();
 		}
 		return requested.stream().map(role -> RoleCode.valueOf(role.name()))
@@ -201,8 +214,15 @@ public class AccountService implements AccountOperations {
 	}
 
 
-	private Staff linkedStaff(UUID staffId) {
-		return staffId == null ? null : staff.findById(staffId).orElseThrow(AccountStaffNotFoundException::new);
+	private Staff linkedStaff(UUID staffId, UUID accountId) {
+		if (staffId == null) {
+			return null;
+		}
+		Staff linked = staff.findForUpdate(staffId).orElseThrow(AccountStaffNotFoundException::new);
+		if (accounts.findAccountIdByStaffId(staffId).filter(id -> !id.equals(accountId)).isPresent()) {
+			throw new AccountStaffConflictException();
+		}
+		return linked;
 	}
 
 
@@ -221,9 +241,18 @@ public class AccountService implements AccountOperations {
 
 
 	private void requireAnotherActiveBranchManager(UUID leavingAccountId) {
-		roles.findByCodeForUpdate(RoleCode.BRANCH_MANAGER).orElseThrow();
 		if (accounts.countActiveWithRoleExcept(RoleCode.BRANCH_MANAGER, Account.ACTIVE_STATUS, leavingAccountId) < 1) {
 			throw new LastBranchManagerException();
 		}
+	}
+
+
+	private UUID beginAdministration(UUID targetId) {
+		UUID actorId = currentAccount.requireAccountId();
+		guard.lock();
+		guard.lockManagerAccountsAndTargets(
+				targetId == null || actorId.equals(targetId) ? Set.of(actorId) : Set.of(actorId, targetId));
+		guard.requireManager(actorId);
+		return actorId;
 	}
 }

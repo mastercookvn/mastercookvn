@@ -21,7 +21,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 class BranchManagerBootstrapTest {
 	private final AccountRepository accounts = mock(AccountRepository.class);
 
-	private final RoleRepository roles = mock(RoleRepository.class);
+	private final AccountAdministrationGuard guard = mock(AccountAdministrationGuard.class);
 
 	private final PasswordEncoder passwords = mock(PasswordEncoder.class);
 
@@ -33,8 +33,7 @@ class BranchManagerBootstrapTest {
 
 	@BeforeEach
 	void setUp() {
-		bootstrap = new BranchManagerBootstrap(accounts, roles, passwords, audit);
-		when(roles.findByCodeForUpdate(RoleCode.BRANCH_MANAGER)).thenReturn(Optional.of(new Role()));
+		bootstrap = new BranchManagerBootstrap(accounts, guard, passwords, audit);
 		when(passwords.encode("initial-password")).thenReturn("{bcrypt}encoded");
 		when(accounts.saveAndFlush(any())).thenAnswer(invocation -> {
 			Account saved = spy((Account) invocation.getArgument(0));

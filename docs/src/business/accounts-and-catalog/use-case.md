@@ -126,6 +126,17 @@ specification risk rather than an implemented verification mechanism.
 - 4e. SĐT đã thuộc tài khoản khác: không tạo trùng; mở tài khoản đó để thêm vai trò.
 - 4f. Tự gỡ vai trò Quản lý cơ sở của tài khoản quản lý cuối cùng: từ chối.
 
+**Approved administration clarification (D3/D4)**
+
+- Administrative actions cannot remove or lock the last ACTIVE manager, including actions targeting
+  another account. TS27 still locks any account reaching its failed-login threshold; managers are not exempt.
+- Internal-account creation requires at least one internal role. Updates preserve an existing CUSTOMER
+  role and Customer link; removing every internal role is valid only when CUSTOMER remains. These
+  endpoints cannot grant CUSTOMER or change a linked Customer's canonical phone.
+- Staff linking is optional and unique per account/profile. A supplied Staff profile must exist and
+  cannot belong to another account. Do not create Staff automatically, infer roles from Staff positions,
+  or require equal Staff/account phone numbers.
+
 ## UC-DM-01: Manage dish categories and dishes {#uc-dm-01}
 
 | Field          | Content                                                     |

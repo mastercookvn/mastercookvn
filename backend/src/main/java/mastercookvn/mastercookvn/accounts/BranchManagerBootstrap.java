@@ -16,16 +16,16 @@ import org.springframework.transaction.annotation.Transactional;
 public class BranchManagerBootstrap {
 	private final AccountRepository accounts;
 
-	private final RoleRepository roles;
+	private final AccountAdministrationGuard guard;
 
 	private final PasswordEncoder passwords;
 
 	private final AccountSecurityAudit audit;
 
-	public BranchManagerBootstrap(AccountRepository accounts, RoleRepository roles, PasswordEncoder passwords,
-			AccountSecurityAudit audit) {
+	public BranchManagerBootstrap(AccountRepository accounts, AccountAdministrationGuard guard,
+			PasswordEncoder passwords, AccountSecurityAudit audit) {
 		this.accounts = accounts;
-		this.roles = roles;
+		this.guard = guard;
 		this.passwords = passwords;
 		this.audit = audit;
 	}
@@ -35,7 +35,8 @@ public class BranchManagerBootstrap {
 	public boolean createIfAbsent(String rawPhone, String rawPassword, String rawDisplayName) {
 		String phone = AccountIdentityPolicy.normalizePhone(rawPhone);
 		AccountIdentityPolicy.validateNewPassword(rawPassword);
-		roles.findByCodeForUpdate(RoleCode.BRANCH_MANAGER).orElseThrow();
+		guard.lock();
+		guard.lockManagerAccountsAndTargets(java.util.Set.of());
 		if (accounts.countActiveWithRole(RoleCode.BRANCH_MANAGER, Account.ACTIVE_STATUS) > 0) {
 			return false;
 		}

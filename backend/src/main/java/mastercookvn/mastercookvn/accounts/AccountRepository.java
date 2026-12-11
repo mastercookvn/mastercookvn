@@ -37,6 +37,14 @@ public interface AccountRepository extends EntityRepository<Account> {
 	Optional<Account> findForUpdate(UUID id);
 
 
+	@Query("select distinct assignment.account.id from AccountRole assignment where assignment.role.code = :roleCode")
+	List<UUID> findAccountIdsWithRole(RoleCode roleCode);
+
+
+	@Query("select a.id from Account a where a.staff.id = :staffId")
+	Optional<UUID> findAccountIdByStaffId(UUID staffId);
+
+
 	@Query("select assignment.role.code from AccountRole assignment where assignment.account.id = :accountId")
 	Set<RoleCode> findRoleCodes(UUID accountId);
 

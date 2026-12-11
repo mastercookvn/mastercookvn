@@ -30,7 +30,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 class AccountServiceTest {
 	private final AccountRepository accounts = mock(AccountRepository.class);
 
-	private final RoleRepository roles = mock(RoleRepository.class);
+	private final AccountAdministrationGuard guard = mock(AccountAdministrationGuard.class);
 
 	private final PasswordEncoder passwords = mock(PasswordEncoder.class);
 
@@ -48,11 +48,10 @@ class AccountServiceTest {
 
 	@BeforeEach
 	void setUp() {
-		service = new AccountService(accounts, mock(CustomerRepository.class), roles, mock(StaffRepository.class),
+		service = new AccountService(accounts, mock(CustomerRepository.class), guard, mock(StaffRepository.class),
 				passwords, audit, tokens, currentAccount);
 		when(currentAccount.requireAccountId()).thenReturn(actorId);
 		when(passwords.encode("temporary-pass")).thenReturn("{bcrypt}encoded");
-		when(roles.findByCodeForUpdate(RoleCode.BRANCH_MANAGER)).thenReturn(Optional.of(new Role()));
 	}
 
 

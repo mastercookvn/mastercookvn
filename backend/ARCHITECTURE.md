@@ -31,8 +31,21 @@ implementations or explicit 501 review implementations. Controllers do not branc
 Exception: `CatalogService` implements UC-DM-01–04 (categories, dishes, menu sets, ingredients, recipes and
 services) with repositories, transactions and typed catalog errors. It receives its collaborators lazily so the
 DB-free `api-review` context still starts; calling a catalog endpoint there fails instead of returning 501.
-Also implemented: `AccountService` (UC-TK-03) and `BranchManagerBootstrap`; account/role/lock/password changes lock the
-account row first, then the BRANCH_MANAGER role row when the last manager could be removed, and revoke token families.
+Also implemented: `AccountService` (UC-TK-03) and `BranchManagerBootstrap`. Administrative writes acquire
+the singleton administration guard, then all manager accounts plus actor/target in canonical UUID order.
+Only after every account lock is held are managed accounts refreshed and actor permissions/counts reread.
+Token-family revocation follows account locking. V7 adds the guard row; its database execution remains deferred.
+
+Manager creation requires internal roles; updates preserve CUSTOMER and its existing profile, accepting
+an empty internal-role set only when CUSTOMER remains. Linked-Customer phone changes are rejected.
+Optional Staff links lock the profile and reject another account's ownership; they neither create Staff
+nor infer roles or require matching phones. Account/customer queries retain bounded pagination,
+allowlisted sorting with an id tie-breaker, and role filtering without a multi-role join expansion.
+TS27 does not acquire the administration guard: all manager accounts must therefore be locked and
+refreshed before a last-active-manager decision. Unit tests simulate refreshed status/permission changes
+and verify orchestration; they do not establish real database blocking, concurrent demotions, SQL
+duplicate elimination, or durable rollback. Existing lock/reset/bootstrap paths participate in the
+shared protocol; their later Task 8/9 behavioral acceptance is not implied by this checkpoint.
 Also implemented: `EquipmentService` (UC-DM-05, UC-KHO-05 to UC-KHO-08) behind `EquipmentOperations`; the
 `api-review` profile uses `ReviewEquipmentOperations`, which keeps returning 501. Stock changes lock
 `equipment_types` rows in ascending id order (meal row first for drafts, then the issue row). Idempotency is

@@ -49,6 +49,12 @@ success response is 201 `LoginTokens` for automatic sign-in in `api`; review mod
 
 ## Role authorization
 
+Manager account writes use a shared administration guard followed by canonical UUID-ordered account
+locks, refreshes, and a fresh manager-permission check. Updates preserve CUSTOMER profiles and reject
+linked-Customer phone changes; optional Staff links cannot belong to another account. V7 adds the
+singleton guard table. Database-free tests cover this orchestration and query/validation boundaries;
+the migration, actual database blocking, and concurrent manager changes remain unverified.
+
 The opt-in `api` profile enables server-side role checks from `ApiAccess`, including role unions and
 manager inheritance, with safe 401/403 responses and JWT bearer authentication:
 
