@@ -38,6 +38,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(ApiSecurityContextTest.UnclassifiedController.class)
 class ApiSecurityContextTest {
 	@MockitoBean
+	mastercookvn.mastercookvn.accounts.AuthRateLimitService rateLimits;
+
+	@MockitoBean
 	private AccountLoginService login;
 
 	@MockitoBean

@@ -28,6 +28,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("api")
 class ApiAuthorizationTest {
 	@MockitoBean
+	mastercookvn.mastercookvn.accounts.AuthRateLimitService rateLimits;
+
+	@MockitoBean
 	private JwtDecoder decoder;
 
 	@MockitoBean

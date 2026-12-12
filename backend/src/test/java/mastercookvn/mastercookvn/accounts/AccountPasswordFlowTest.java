@@ -34,6 +34,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 		AccountPasswordService.class, TokenLifecycleService.class})
 @ActiveProfiles("api")
 class AccountPasswordFlowTest {
+	@MockitoBean
+	AuthRateLimitService rateLimits;
+
 	@Autowired
 	private MockMvc mvc;
 

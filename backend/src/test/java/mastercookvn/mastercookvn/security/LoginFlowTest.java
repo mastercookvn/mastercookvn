@@ -39,6 +39,9 @@ import static org.hamcrest.Matchers.*;
 		DefaultAuthenticationOperations.class, SecurityCurrentAccount.class})
 @ActiveProfiles("api")
 class LoginFlowTest {
+	@MockitoBean
+	mastercookvn.mastercookvn.accounts.AuthRateLimitService rateLimits;
+
 	private static final String CREDENTIALS = """
 			{"phone":"0901234567","password":"correct"}
 			""";
@@ -66,6 +69,19 @@ class LoginFlowTest {
 
 	@MockitoBean
 	private mastercookvn.mastercookvn.accounts.AccountPasswordService passwords;
+
+	@Test
+	void exhaustedBudgetStopsBeforeBearerValidationAndCredentialWork() throws Exception {
+		doThrow(new mastercookvn.mastercookvn.accounts.AuthenticationRateLimitedException(12)).when(rateLimits)
+				.consume(any(), any(), any());
+		mvc.perform(post("/api/v1/auth/session").header("Authorization", "Bearer malformed")
+				.contentType("application/json").content(CREDENTIALS)).andExpect(status().isTooManyRequests())
+				.andExpect(header().string("Retry-After", "12"))
+				.andExpect(jsonPath("$.code").value("AUTH_RATE_LIMITED"));
+		verifyNoInteractions(login, lifecycle);
+		verify(rateLimits, never()).consumeLoginPhone(any());
+	}
+
 
 	@Test
 	void registrationFailuresKeepTypedSafeErrorsAndNeverIssueTokens() throws Exception {
@@ -256,6 +272,33 @@ class LoginFlowTest {
 		verify(lifecycle).revoke(new RefreshCredentials("new-refresh"));
 		mvc.perform(post("/api/v1/auth/refresh").contentType("application/json").content("{}"))
 				.andExpect(status().isBadRequest());
+	}
+
+
+	@Test
+	void encodedCredentialPathsCannotBypassTheBudget() throws Exception {
+		org.mockito.Mockito.doThrow(new mastercookvn.mastercookvn.accounts.AuthenticationRateLimitedException(12))
+				.when(rateLimits).consume(any(), any(), any());
+		for (String route : new String[]{"POST /api/v1/auth/%73ession", "POST /api/v1/auth/%72egistrations",
+				"POST /api/v1/auth/%72efresh", "DELETE /api/v1/auth/%73ession"}) {
+			String[] parts = route.split(" ");
+			mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+					.request(org.springframework.http.HttpMethod.valueOf(parts[0]), java.net.URI.create(parts[1]))
+					.contentType("application/json").content("{}")).andExpect(status().isTooManyRequests())
+					.andExpect(jsonPath("$.code").value("AUTH_RATE_LIMITED"));
+		}
+		verifyNoInteractions(login, lifecycle);
+	}
+
+
+	@Test
+	void declaredNonUtf8JsonCannotSkipThePhoneBudgetAndReachLogin() throws Exception {
+		byte[] body = "{\"phone\":\"0901234567\",\"password\":\"é\"}"
+				.getBytes(java.nio.charset.StandardCharsets.ISO_8859_1);
+		mvc.perform(post("/api/v1/auth/session").contentType("application/json;charset=ISO-8859-1").content(body))
+				.andExpect(status().isUnsupportedMediaType())
+				.andExpect(jsonPath("$.code").value("UNSUPPORTED_AUTH_ENCODING"));
+		verifyNoInteractions(login, lifecycle);
 	}
 
 

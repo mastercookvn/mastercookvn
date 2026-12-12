@@ -159,8 +159,8 @@ domain collaborators. Do not use HTTP calls between features of this monolith.
 External adapters are also deferred: verified payment-provider callbacks, object storage and scheduled
 tasks need real contracts/configuration, not successful dummy implementations.
 The current payment-notification contract remains a draft. Its signature verification is not implemented.
-Before exposing implemented business behavior, complete account provisioning/password administration,
-rate limiting and record/field-level authorization; the role gate alone is not sufficient.
+Before exposing implemented business behavior, review operational readiness and complete
+record/field-level authorization; the role gate and authentication abuse budgets alone are not sufficient.
 
 ## Authorization boundary
 
@@ -266,7 +266,7 @@ and does not create a token family or servlet session. The same route remains 50
   and the account projection. The security principal contains only the account ID; passwords/hashes are
   never returned or stored as authentication credentials.
 
-Rate limiting and business-record ownership enforcement remain incomplete. Existing manager
+Authentication abuse budgets are implemented; business-record ownership enforcement remains incomplete. Existing manager
 administration/bootstrap code is separate from the self-service password-change implementation.
 Keep deployment restricted until the remaining security controls and operational policies are reviewed.
 
@@ -336,8 +336,30 @@ does not extend that deadline. These are technical authentication policies, not 
   API accepts no automatically attached browser authentication credentials; reassess it if cookies,
   Basic authentication or any other ambient credential mechanism is introduced.
 - Expired-family/token cleanup is not scheduled yet. Retention/deletion must remove children before
-  parents and never erase consumed hashes while their family can still authenticate. Rate limiting
-  and operational retention policy remain follow-up work.
+  parents and never erase consumed hashes while their family can still authenticate.
+  Operational retention policy remains follow-up work.
+
+### Authentication abuse budgets
+
+`AuthenticationRateLimitFilter` is constructed only inside the API security chain, before bearer
+validation, rather than registered a second time as a servlet filter. It protects the four public
+credential operations, including decoded URL aliases. IP quota is consumed before reading at most
+16 KiB of body, then valid canonical login phones consume their separate quota. Buffered bytes are
+replayed unchanged to MVC. Explicitly non-UTF-8 credential JSON returns 415; malformed JSON still
+consumes IP quota and reaches ordinary MVC validation.
+
+`AuthRateLimitService` uses fixed 60-second windows: login 30/IP and 10/phone, registration 5/IP,
+refresh 60/IP, logout 60/IP. These are configurable technical defaults, not TS27 account lockout.
+V9 stores a unique keyed-HMAC bucket/window and a capped request count using a database upsert.
+`AUTH_RATE_LIMIT_SECRET` is independently required; no raw phone/IP is stored in counter rows.
+The connection peer is used instead of forwarded headers; proxy address rewriting needs an explicit
+trusted-deployment review.
+
+Quota operations use independent transactions with expected rate-limit exceptions committing their
+counts. An exhausted IP cannot allocate a phone bucket. Safe 429 responses include remaining-window
+`Retry-After` and no-store; store failures fail closed with safe 500/errorId. Unit/filter tests and
+instrumented Spring transaction proxies establish orchestration and advice decisions only, not live
+PostgreSQL atomicity, blocking, migration execution, or durable commits. Cleanup is deferred to Task 11.
 
 ## Errors
 

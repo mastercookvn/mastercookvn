@@ -1,5 +1,8 @@
 package mastercookvn.mastercookvn.security;
 
+import mastercookvn.mastercookvn.accounts.AuthRateLimitService;
+import mastercookvn.mastercookvn.api.AuthenticationRateLimitFilter;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.aop.Advisor;
 import org.springframework.aop.support.annotation.AnnotationMatchingPointcut;
 import org.springframework.aop.support.ComposablePointcut;
@@ -38,9 +41,11 @@ public class ApiSecurityConfiguration {
 	@Bean
 	@Profile("api")
 	SecurityFilterChain applicationSecurity(HttpSecurity http, JsonMapper mapper, JwtDecoder decoder,
-			CurrentAccountJwtConverter converter) throws Exception {
+			CurrentAccountJwtConverter converter, AuthRateLimitService limits) throws Exception {
 		SecurityProblemHandler problems = new SecurityProblemHandler(mapper);
 		return http.cors(withDefaults())
+				.addFilterBefore(new AuthenticationRateLimitFilter(limits, mapper),
+						BearerTokenAuthenticationFilter.class)
 				.authorizeHttpRequests(auth -> auth.requestMatchers("/api/v1/**").permitAll().anyRequest().denyAll())
 				.exceptionHandling(errors -> errors.authenticationEntryPoint(problems).accessDeniedHandler(problems))
 				.csrf(csrf -> csrf.disable())

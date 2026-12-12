@@ -11,11 +11,11 @@ gates, live-account checks, token-family storage, and safe error boundaries.
 **Tech Stack:** Java 27, Spring Boot 4.1.2 as declared in the POM, Spring Security, Spring Data JPA,
 PostgreSQL, Flyway, Maven wrapper; use existing dependencies.
 
-**Spec:** `docs/superpowers/specs/2026-12-08-backend-authentication-design.md` (approved; Tasks 1–9 complete at the database-free checkpoint).
+**Spec:** `docs/superpowers/specs/2026-12-08-backend-authentication-design.md` (approved; Tasks 1–10 complete at the database-free checkpoint).
 
 ## Global Constraints
 
-- **EXECUTION LIMITED TO TASK 9:** The user authorized the next sequential task with database-free alternatives, keeping Compose for later. Stop before Task 10; do not start Docker, run migrations, or bootstrap accounts.
+- **EXECUTION LIMITED TO TASK 10:** The user authorized shared authentication abuse budgets with database-free alternatives, keeping Compose for later. Stop before Task 11; do not start Docker, run migrations, or bootstrap accounts.
 - Backend only; no OTP/email/MFA/social login, forced-first-login reset, or automatic timed unlocking.
 - BR02, UC-TK-01–03, TS27, and the domain model take precedence over this design/plan.
 - D1–D8 and the no-OTP linking risk require approval before their tasks; do not silently substitute rejected decisions.
@@ -44,7 +44,7 @@ PostgreSQL, Flyway, Maven wrapper; use existing dependencies.
 
 - [x] The user approves the design and D1–D8; record answers in the design, not only in chat.
 - [ ] Update UC/BR for approved clarifications; do not turn technical token TTLs/rate windows into business TS parameters.
-- [x] Native execution is authorized through Task 9 only; the user will review before authorizing Task 10.
+- [x] Native execution is authorized through Task 10 only; the user will review before authorizing Task 11.
 - [x] Check git status and preserve existing changes. Work directly in the main checkout, without new worktrees, as explicitly requested by the user.
 - [ ] Run database evidence against a separate PostgreSQL test database, never the application database. Tasks 4–7 live-database execution is explicitly deferred; database-free implementation review may proceed.
 
@@ -388,33 +388,47 @@ its provisioning complexity, and secret-file validation complexity. No rule was 
 Additional rejection-case tests are deferred minor hardening. Secret files require an operator-owned,
 private parent directory; file checks do not defend against an attacker replacing directory entries.
 V8 and actual PostgreSQL concurrency/durability remain unverified. No operator command was run against
-application data. No commit was authorized; stop before Task 10.
+application data. The user subsequently authorized its separate commit, `a10dc11`, and continuation
+with Task 10 only.
 
 ### Task 10: Shared abuse budgets before expensive authentication work
 
 **Files:**
 
 - Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AuthRateLimitService.java`
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AuthRateBuckets.java`
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AuthRateLimitPolicy.java`
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AuthRateLimitConfiguration.java`
 - Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AuthenticationRateLimitedException.java`
 - Create: `backend/src/main/java/mastercookvn/mastercookvn/api/AuthenticationRateLimitFilter.java`
 - Create: `backend/src/main/resources/db/migration/V9__authentication_rate_buckets.sql` (recheck numbering before execution)
 - Modify: `backend/src/main/java/mastercookvn/mastercookvn/security/ApiSecurityConfiguration.java`
 - Modify: `backend/src/main/resources/application-api.properties`
 - Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AuthRateLimitTest.java`
-- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AuthRateLimitIT.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AuthRateLimitTransactionTest.java`
 - Test: `backend/src/test/java/mastercookvn/mastercookvn/security/AuthenticationRateLimitFlowTest.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/security/LoginFlowTest.java`
+- Deferred: live PostgreSQL `AuthRateLimitIT`; database atomicity and durability remain unverified.
 
 **Interfaces:** `void AuthRateLimitService.consume(Operation operation, String peerAddress, String canonicalPhone)`;
 Operation is a fixed LOGIN/REGISTER/REFRESH/LOGOUT enum. Phone is nullable when shape/normalization is
-invalid or the operation does not use it.
+invalid or the operation does not use it. The filter first calls `consume` with no phone, before
+reading the body, then `consumeLoginPhone(String canonicalPhone)` in a separate transaction.
 Typed failures expose remaining-window seconds, never raw keys; the filter writes safe 429 + Retry-After.
 
-- [ ] **Step 1 — Red:** With a fixed Clock, login IP request 31 and phone request 11 return 429; registration request 6 and refresh/logout request 61 return 429; quota resets exactly at the 60-second boundary. Invalid credentials still consume quota; simultaneous increments across two service instances cannot exceed the budget.
-- [ ] **Step 2 — Verify red:** Limiter unit/integration/flow tests fail because budget enforcement is missing.
-- [ ] **Step 3 — Implement:** V7 unique keyed-HMAC bucket/window, atomic database increments in independent transactions, IP before phone. If IP is exhausted, commit the count and reject without allocating a phone bucket; otherwise evaluate phone quota. Expected rate-limit/authentication failures must not roll back quota. Require dedicated `AUTH_RATE_LIMIT_SECRET`, never fall back to the JWT key.
-- [ ] **Step 4 — Implement:** Filter only the real profile's exact four public credential operations; cap authentication JSON bodies at 16 KiB before parsing, caching/replaying the bounded body for MVC. Malformed/oversized payloads still consume IP budget; invalid phones do not create account-lockout state; never trust X-Forwarded-For. Return 429 with no-store; database failures produce safe 500/errorId. Handle filter exceptions independently of MVC advice.
-- [ ] **Step 5 — Green:** Password/token services are not called after 429; forged IP headers do not change keys; invalid bodies preserve 400/413 contracts; the database contains no raw phones/IPs. A blocked IP sending random phones must not increase phone-bucket rows. Review logging and memory bounds.
-- [ ] **Step 6 — Checkpoint:** `feat(backend): limit authentication abuse with shared budgets` if commits are authorized.
+- [x] **Step 1 — Red:** With a fixed Clock, login IP request 31 and phone request 11 return 429; registration request 6 and refresh/logout request 61 return 429; quota resets at the 60-second boundary. Tests observed missing enforcement and secret redaction. Shared mocked storage tests exercise service-instance coordination, not database concurrency.
+- [x] **Step 2 — Verify red:** Limiter unit/filter tests failed before enforcement; full MVC regression tests exposed encoded-path and conflicting-charset bypasses before their fixes.
+- [x] **Step 3 — Implement:** V9 unique keyed-HMAC bucket/window and capped database upsert in independent transactions, IP before phone. Expected 429 counts commit and later authentication failures do not roll back quota. Require independent `AUTH_RATE_LIMIT_SECRET`. Actual PostgreSQL atomicity is deferred; instrumented Spring proxies verify transaction participation and commit/rollback advice.
+- [x] **Step 4 — Implement:** Protect the real profile's four credential operations and decoded aliases before bearer work; cap/replay 16 KiB bodies, require compatible UTF-8 JSON, consume IP quota for malformed/oversized input, skip invalid phone allocation, ignore forwarded headers, and return safe no-store 429/413/415/500 responses independently of MVC advice.
+- [x] **Step 5 — Green:** Full checks ran: 282 unit/context tests and 11 review integration tests pass. Tests verify no credential work after 429, peer address use, bounded replay, encoded-route/charset defenses, HMAC key inputs and no phone allocation after IP exhaustion. These do not inspect actual database rows or establish concurrent database behavior.
+- [x] **Step 6 — Checkpoint:** Stop for review without committing Task 10.
+
+**Task 10 review checkpoint:** Independent review found encoded-route and incompatible-charset
+bypasses; both were reproduced and fixed with RED-to-GREEN MVC tests. Full verification remains
+blocked by 42 PMD findings: 39 existing and three new findings (filter cognitive/cyclomatic
+complexity and the security-chain method's five parameters). No rules or failures were hidden.
+These readability findings remain deferred. Database concurrency/durability and V9 execution
+remain unverified, as requested. Task 11 has not started.
 
 ### Task 11: Expired credential cleanup without losing replay detection
 
@@ -502,4 +516,4 @@ Do not commit/merge/deploy with unmet gates. After user approval, select the exe
 - [x] `owner=true` is not treated as record authorization or implicit expansion of business-ownership scope.
 - [x] Database evidence is separate from mocked/database-free checks; unavailable databases cannot establish concurrency guarantees.
 - [x] Builder review: added maintenance-window rollout, prohibited mixed-version lock protocols, required locking all counted manager accounts before the last-manager decision, and added TS27 interleaving tests.
-- [x] D1–D8 and the design/plan are approved; Tasks 1–9 are complete at the database-free checkpoint, and execution beyond Task 9 still requires user authorization.
+- [x] D1–D8 and the design/plan are approved; Tasks 1–10 are complete at the database-free checkpoint, and execution beyond Task 10 still requires user authorization.

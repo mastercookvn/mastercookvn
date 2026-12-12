@@ -60,6 +60,23 @@ manager inheritance, with safe 401/403 responses and JWT bearer authentication:
 
 Provision `JWT_SECRET` in the process environment first: a base64-encoded, cryptographically random secret
 of at least 32 bytes, kept outside source control. There is no default signing key; `api` fails startup without one.
+Also provision an independent `AUTH_RATE_LIMIT_SECRET` with the same minimum strength.
+There is no fallback to `JWT_SECRET`.
+
+Authentication requests share PostgreSQL-backed, fixed 60-second abuse budgets:
+login allows 30 requests per peer IP and 10 per canonical phone; registration allows 5 per IP;
+refresh and logout each allow 60 per IP. The IP budget is consumed before reading a bounded
+16 KiB authentication body; a blocked IP never allocates a phone bucket. Counts remain consumed
+when authentication fails or a budget returns 429. Responses include `Retry-After` and
+`Cache-Control: no-store`. Credential JSON must use UTF-8; explicitly incompatible encodings
+return 415. Encoded route aliases receive the same protection.
+
+V9 adds the shared counter table. Stored keys are keyed hashes, not raw phones or IPs.
+The filter uses the connection peer, not forwarded headers. Behind a proxy, configure and review
+the trusted network boundary before changing address handling; otherwise clients may share the
+proxy's IP budget. Database-free tests cover limits, body replay, filter ordering, and Spring
+transaction advice, not actual PostgreSQL concurrency or durable commits. Counter cleanup is a
+separate, unfinished task.
 
 ```sh
 ./mvnw -pl backend spring-boot:run -Dspring-boot.run.profiles=api

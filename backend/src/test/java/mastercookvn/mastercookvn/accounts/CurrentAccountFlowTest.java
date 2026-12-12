@@ -30,6 +30,9 @@ import static org.hamcrest.Matchers.containsString;
 		DefaultAuthenticationOperations.class, SecurityCurrentAccount.class, AccountLoginService.class})
 @ActiveProfiles("api")
 class CurrentAccountFlowTest {
+	@MockitoBean
+	AuthRateLimitService rateLimits;
+
 	private final UUID accountId = UUID.randomUUID();
 
 	@Autowired
