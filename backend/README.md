@@ -71,10 +71,45 @@ Bearer requests reload current account status/roles and check the token family. 
 still return 501 except implemented features. Record ownership and most workflows
 remain unimplemented. This is not production-ready.
 
-The first branch manager has no other way to be created. Set `BOOTSTRAP_MANAGER_PHONE` and
-`BOOTSTRAP_MANAGER_PASSWORD` (optionally `BOOTSTRAP_MANAGER_NAME`) before the first start: the `api` profile
-creates that account only while no active branch manager exists, and ignores the values afterwards. Both values
-are required together, and the password must follow the normal password policy. Remove them after the first start.
+### Operator-only manager provisioning and recovery
+
+Normal `api` startup no longer creates managers from `BOOTSTRAP_MANAGER_*` variables.
+Use the separate `bootstrap-admin` command profile, never combined with `api` or `api-review`.
+It opens no HTTP port, requires no JWT secret, and closes the application after the command finishes.
+It still requires the normal database and migrations, including V8.
+
+Build the backend jar using the normal project build and set `BACKEND_JAR` to its path.
+Run that jar with no command-line arguments; provide configuration through environment variables:
+
+```sh
+SPRING_PROFILES_ACTIVE=bootstrap-admin \
+APP_BOOTSTRAP_ADMIN_ACTION=provision \
+APP_BOOTSTRAP_ADMIN_DISPLAY_NAME='Branch manager' \
+APP_BOOTSTRAP_ADMIN_PHONE='0900000001' \
+APP_BOOTSTRAP_ADMIN_PASSWORD_FILE=/secure/private/manager-password \
+java -jar "$BACKEND_JAR"
+```
+
+Use the actual jar filename produced by the build. Create the password file inside an operator-owned
+private directory, with owner-only permissions (`400` or `600`). It must be a regular, non-symlink UTF-8
+file, at most 4096 bytes. Its exact contents are the password: do not add a trailing newline or trim
+spaces. The normal password policy still applies. Never pass the password in command arguments,
+plaintext configuration, shell history, or logs. Remove the secret file and unset command configuration
+afterward.
+
+Provisioning is allowed only before any manager role has ever been assigned. An existing phone is a
+conflict, not permission to take over its account. Migration V8 records a sticky assignment-history
+marker and backfills it from current manager assignments and administrative audit evidence. Unknown
+legacy history requires operator review before rollout; this migration cannot reconstruct missing history.
+
+For recovery, use `APP_BOOTSTRAP_ADMIN_ACTION=recover`, `APP_BOOTSTRAP_ADMIN_ACCOUNT_ID` with an existing
+manager account's UUID, and the same password-file setting. Recovery is allowed only when no ACTIVE
+manager remains. It changes the password, unlocks that existing manager, clears failed attempts, revokes
+all its token families, and records an operator audit event. It cannot grant manager to an arbitrary
+account. This is an operator tool, not a public recovery endpoint.
+
+Database-free tests cover eligibility, secret-file handling, and non-web wiring. Migration execution,
+concurrent provisioning, and durable rollback still require later PostgreSQL verification.
 
 `POST /api/v1/auth/registrations` accepts `name`, `phone`, and `password` for anonymous callers.
 It creates or links a Customer by canonical phone and matching name, assigns only CUSTOMER, and returns

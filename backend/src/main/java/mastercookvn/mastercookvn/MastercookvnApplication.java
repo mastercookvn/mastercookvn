@@ -7,7 +7,10 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class MastercookvnApplication {
 
 	public static void main(String[] args) {
-		SpringApplication.run(MastercookvnApplication.class, args);
+		var context = SpringApplication.run(MastercookvnApplication.class, args);
+		if (context.getEnvironment().acceptsProfiles(org.springframework.core.env.Profiles.of("bootstrap-admin"))) {
+			context.close();
+		}
 	}
 
 }

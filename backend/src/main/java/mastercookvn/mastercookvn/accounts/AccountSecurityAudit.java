@@ -10,10 +10,10 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Repository
-@Profile("api")
+@Profile({"api", "bootstrap-admin"})
 public class AccountSecurityAudit {
 	public enum Action {
-		REGISTER_CUSTOMER, BOOTSTRAP_BRANCH_MANAGER, CREATE_INTERNAL_ACCOUNT, UPDATE_ACCOUNT, LOCK_ACCOUNT, UNLOCK_ACCOUNT, RESET_PASSWORD, CHANGE_PASSWORD
+		REGISTER_CUSTOMER, BOOTSTRAP_BRANCH_MANAGER, CREATE_INTERNAL_ACCOUNT, UPDATE_ACCOUNT, LOCK_ACCOUNT, UNLOCK_ACCOUNT, RESET_PASSWORD, CHANGE_PASSWORD, RECOVER_BRANCH_MANAGER
 	}
 
 	private final EntityManager entities;

@@ -31,7 +31,7 @@ implementations or explicit 501 review implementations. Controllers do not branc
 Exception: `CatalogService` implements UC-DM-01–04 (categories, dishes, menu sets, ingredients, recipes and
 services) with repositories, transactions and typed catalog errors. It receives its collaborators lazily so the
 DB-free `api-review` context still starts; calling a catalog endpoint there fails instead of returning 501.
-Also implemented: `AccountService` (UC-TK-03) and `BranchManagerBootstrap`. Administrative writes acquire
+Also implemented: `AccountService` (UC-TK-03) and operator-only `BootstrapAdminService`. Administrative writes acquire
 the singleton administration guard, then all manager accounts plus actor/target in canonical UUID order.
 Only after every account lock is held are managed accounts refreshed and actor permissions/counts reread.
 Token-family revocation follows account locking. V7 adds the guard row; its database execution remains deferred.
@@ -45,7 +45,24 @@ TS27 does not acquire the administration guard: all manager accounts must theref
 refreshed before a last-active-manager decision. Unit tests simulate refreshed status/permission changes
 and verify orchestration; they do not establish real database blocking, concurrent demotions, SQL
 duplicate elimination, or durable rollback. Existing lock/reset/bootstrap paths participate in the
-shared protocol; their later Task 8/9 behavioral acceptance is not implied by this checkpoint.
+shared protocol. Manager reset clears failed attempts without automatically unlocking the account.
+
+`bootstrap-admin` is a separate non-web command profile. Its early environment processor rejects API/review
+profile combinations and web-mode overrides before beans initialize. Password encoding, the clock,
+administration guard, and auditing are available without JWT infrastructure. Unrelated business beans
+remain lazy; the command context closes after its runner finishes.
+Provisioning requires no historical manager assignment and no existing manager-role account, including
+locked accounts. Recovery requires zero ACTIVE managers and a target already assigned BRANCH_MANAGER;
+it activates that account, changes its password, clears failures, revokes all families, and records a
+null-actor operator audit. Both operations use normal transactions and the shared lock protocol.
+V8 adds a sticky assignment-history flag with a role-assignment trigger and conservative audit/current-role
+backfill. Missing legacy history needs operator review; migration/trigger execution remains unverified.
+The old API-startup bootstrap and plaintext password variables are removed.
+Passwords come only from bounded owner-only regular UTF-8 files, with final-component symlinks rejected
+and exact contents preserved. The containing directory must be operator-owned and private: path checks
+are not an atomic ownership guarantee against an attacker able to replace directory entries.
+Database-free tests establish eligibility, input redaction, file checks, profile rejection, and non-web
+wiring, not actual PostgreSQL concurrency or durable recovery rollback.
 Also implemented: `EquipmentService` (UC-DM-05, UC-KHO-05 to UC-KHO-08) behind `EquipmentOperations`; the
 `api-review` profile uses `ReviewEquipmentOperations`, which keeps returning 501. Stock changes lock
 `equipment_types` rows in ascending id order (meal row first for drafts, then the issue row). Idempotency is

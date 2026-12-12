@@ -1,8 +1,8 @@
 # Backend Authentication Design
 
-**Status:** APPROVED — the user approved this design and D1–D8. Tasks 1–8 are complete
+**Status:** APPROVED — the user approved this design and D1–D8. Tasks 1–9 are complete
 at the database-free checkpoint, with live-database checks deferred by the user.
-Stop for user review before Task 9.
+Stop for user review before Task 10.
 
 **Scope:** Backend only. The user chose to complete the existing structure, not extract an identity
 service or rewrite the authentication module. This document proposes technical decisions; it does not
@@ -58,7 +58,7 @@ not need.
 
 The user approved the following proposals as D1–D8. Where they affect business behavior, update the
 relevant UC/BR before or alongside their corresponding implementation tasks. Approval does not authorize
-execution beyond Task 8 without the user's next instruction.
+execution beyond Task 9 without the user's next instruction.
 
 | ID  | Unresolved area                                                          | Proposal for approval                                                                                                                                                                                                                                                                                                                                                                                    |
 | --- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -232,7 +232,8 @@ not retroactively canceled; requests beginning after commit must be rejected.
 Use forward-only migrations; do not modify existing migrations. V4 already contains whole-VND changes;
 V5 provisions the six fixed Roles and the security-event table, not users/passwords.
 Audit schema: id, occurred_at, actor_id nullable for operators, subject_id, action; no credential/PII JSON.
-V6 already belongs to equipment. V7 adds the administration guard; V8 is tentative for rate buckets/expiry indexing;
+V6 already belongs to equipment. V7 adds the administration guard; V8 retains manager-assignment history.
+V9 is tentative for rate buckets/expiry indexing;
 recheck numbering before those tasks.
 
 Deployment preflight detects noncanonical legacy phones, post-normalization collisions,

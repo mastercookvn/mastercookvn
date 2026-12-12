@@ -15,8 +15,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Lazy
 @Service
-@Profile("api")
+@Profile({"api", "bootstrap-admin"})
 public class AccountAdministrationGuard {
+	@org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+	public boolean managerWasAssigned() {
+		return Boolean.TRUE.equals(entities
+				.createNativeQuery("select manager_ever_assigned from account_administration_guard where id = 1")
+				.getSingleResult());
+	}
+
 	private final EntityManager entities;
 
 	private final AccountRepository accounts;

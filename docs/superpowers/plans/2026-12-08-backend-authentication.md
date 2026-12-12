@@ -11,11 +11,11 @@ gates, live-account checks, token-family storage, and safe error boundaries.
 **Tech Stack:** Java 27, Spring Boot 4.1.2 as declared in the POM, Spring Security, Spring Data JPA,
 PostgreSQL, Flyway, Maven wrapper; use existing dependencies.
 
-**Spec:** `docs/superpowers/specs/2026-12-08-backend-authentication-design.md` (approved; Tasks 1–8 complete at the database-free checkpoint).
+**Spec:** `docs/superpowers/specs/2026-12-08-backend-authentication-design.md` (approved; Tasks 1–9 complete at the database-free checkpoint).
 
 ## Global Constraints
 
-- **EXECUTION LIMITED TO TASK 8:** The user authorized the next sequential task with database-free alternatives, keeping Compose for later. Stop before Task 9; do not start Docker, run migrations, or bootstrap accounts.
+- **EXECUTION LIMITED TO TASK 9:** The user authorized the next sequential task with database-free alternatives, keeping Compose for later. Stop before Task 10; do not start Docker, run migrations, or bootstrap accounts.
 - Backend only; no OTP/email/MFA/social login, forced-first-login reset, or automatic timed unlocking.
 - BR02, UC-TK-01–03, TS27, and the domain model take precedence over this design/plan.
 - D1–D8 and the no-OTP linking risk require approval before their tasks; do not silently substitute rejected decisions.
@@ -44,7 +44,7 @@ PostgreSQL, Flyway, Maven wrapper; use existing dependencies.
 
 - [x] The user approves the design and D1–D8; record answers in the design, not only in chat.
 - [ ] Update UC/BR for approved clarifications; do not turn technical token TTLs/rate windows into business TS parameters.
-- [x] Native execution is authorized through Task 8 only; the user will review before authorizing Task 9.
+- [x] Native execution is authorized through Task 9 only; the user will review before authorizing Task 10.
 - [x] Check git status and preserve existing changes. Work directly in the main checkout, without new worktrees, as explicitly requested by the user.
 - [ ] Run database evidence against a separate PostgreSQL test database, never the application database. Tasks 4–7 live-database execution is explicitly deferred; database-free implementation review may proceed.
 
@@ -357,20 +357,38 @@ Live-database concurrency and durability remain unverified. Task 9 has not start
 - Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/BootstrapAdminService.java`
 - Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/BootstrapAdminRunner.java`
 - Create: `backend/src/main/resources/application-bootstrap-admin.properties`
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/BootstrapAdminEnvironment.java`
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/BootstrapPasswordFile.java`
+- Create: `backend/src/main/resources/META-INF/spring.factories`
+- Create: `backend/src/main/resources/db/migration/V8__remember_manager_assignment.sql`
 - Modify: `backend/src/main/java/mastercookvn/mastercookvn/security/LoginConfiguration.java`
 - Modify: `backend/src/main/java/mastercookvn/mastercookvn/security/ApiSecurityConfiguration.java`
-- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/BootstrapAdminIT.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/BootstrapAdminServiceTest.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/BootstrapAdminRunnerTest.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/BootstrapAdminEnvironmentTest.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/BootstrapAdminContextTest.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/BootstrapAdminPersistenceContractTest.java`
+- Remove obsolete API-startup bootstrap classes/tests and password property mappings; retain unrelated admin integration fixtures.
 - Update: `backend/README.md`
 
 **Interfaces:** Nested immutable inputs `ProvisionManager(displayName, phone, password)` and
 `RecoverManager(accountId, password)`; `UUID BootstrapAdminService.provision(ProvisionManager)`,
 `void recover(RecoverManager)`; use the administration guard and identity/password helpers.
 
-- [ ] **Step 1 — Red:** No manager → provision one ACTIVE BRANCH_MANAGER. Existing-phone conflicts never trigger automatic takeover; an existing manager prevents a second provision. Recovery is allowed only when the ACTIVE manager count is 0 and the target already has the manager role; it cannot grant manager to an arbitrary existing account.
-- [ ] **Step 2 — Verify red:** BootstrapAdminIT fails because the runner/service is missing.
-- [ ] **Step 3 — Implement:** Non-web opt-in profile; reject combination with api/api-review before mutations. Read the password from an explicit operator secret file, never argv/default credentials. Make PasswordEncoder/Clock available without requiring a JWT secret; inactive web-security beans must not initialize HttpSecurity in non-web mode.
-- [ ] **Step 4 — Green:** Concurrent bootstrap produces only one provision; recovery resets the counter, changes the password, revokes families, and records operator audit. No HTTP port is opened; logs/exit errors contain no secret; malformed inputs roll back.
-- [ ] **Step 5 — Document/checkpoint:** README covers operator prerequisites, secret-file permissions/deletion, preflight data auditing, and recovery conditions; `feat(backend): provision and recover the initial manager safely` if commits are authorized.
+- [x] **Step 1 — Red:** No manager → provision one ACTIVE BRANCH_MANAGER. Existing-phone conflicts never trigger automatic takeover; an existing manager prevents a second provision. Recovery is allowed only when the ACTIVE manager count is 0 and the target already has the manager role; it cannot grant manager to an arbitrary existing account.
+- [x] **Step 2 — Verify red:** Service/runner tests fail on missing behavior; the non-web context initially fails because its password encoder is unavailable.
+- [x] **Step 3 — Implement:** Non-web opt-in profile; reject combination with api/api-review before mutations. Read the password from an explicit operator secret file, never argv/default credentials. Make PasswordEncoder/Clock available without requiring a JWT secret; inactive web-security beans must not initialize HttpSecurity in non-web mode.
+- [x] **Step 4 — Green:** Database-free tests cover provisioning/history eligibility, recovery counters/password/family/audit calls, redacted inputs, secret-file checks, and non-web/no-JWT wiring. Real concurrent provisioning, trigger execution, and durable rollback remain deferred; mocks do not establish these guarantees.
+- [x] **Step 5 — Document/checkpoint:** README covers operator prerequisites, secret-file permissions/deletion, preflight data auditing, and recovery conditions; `feat(backend): provision and recover the initial manager safely` if commits are authorized.
+
+**Task 9 review checkpoint:** 267 unit/context tests and 11 review integration tests pass.
+Independent review found no blocking issues. Required verification fails on 39 PMD findings:
+36 existing findings plus three new findings for the operator service's six-argument constructor,
+its provisioning complexity, and secret-file validation complexity. No rule was weakened or suppressed.
+Additional rejection-case tests are deferred minor hardening. Secret files require an operator-owned,
+private parent directory; file checks do not defend against an attacker replacing directory entries.
+V8 and actual PostgreSQL concurrency/durability remain unverified. No operator command was run against
+application data. No commit was authorized; stop before Task 10.
 
 ### Task 10: Shared abuse budgets before expensive authentication work
 
@@ -379,7 +397,7 @@ Live-database concurrency and durability remain unverified. Task 9 has not start
 - Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AuthRateLimitService.java`
 - Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AuthenticationRateLimitedException.java`
 - Create: `backend/src/main/java/mastercookvn/mastercookvn/api/AuthenticationRateLimitFilter.java`
-- Create: `backend/src/main/resources/db/migration/V8__authentication_rate_buckets.sql` (recheck numbering before execution)
+- Create: `backend/src/main/resources/db/migration/V9__authentication_rate_buckets.sql` (recheck numbering before execution)
 - Modify: `backend/src/main/java/mastercookvn/mastercookvn/security/ApiSecurityConfiguration.java`
 - Modify: `backend/src/main/resources/application-api.properties`
 - Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AuthRateLimitTest.java`
@@ -484,4 +502,4 @@ Do not commit/merge/deploy with unmet gates. After user approval, select the exe
 - [x] `owner=true` is not treated as record authorization or implicit expansion of business-ownership scope.
 - [x] Database evidence is separate from mocked/database-free checks; unavailable databases cannot establish concurrency guarantees.
 - [x] Builder review: added maintenance-window rollout, prohibited mixed-version lock protocols, required locking all counted manager accounts before the last-manager decision, and added TS27 interleaving tests.
-- [x] D1–D8 and the design/plan are approved; Tasks 1–8 are complete at the database-free checkpoint, and execution beyond Task 8 still requires user authorization.
+- [x] D1–D8 and the design/plan are approved; Tasks 1–9 are complete at the database-free checkpoint, and execution beyond Task 9 still requires user authorization.

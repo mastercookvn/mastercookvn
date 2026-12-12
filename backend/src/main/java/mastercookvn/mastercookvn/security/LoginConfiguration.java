@@ -10,7 +10,7 @@ import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 @Configuration
-@Profile("api")
+@Profile({"api", "bootstrap-admin"})
 public class LoginConfiguration {
 	@Bean
 	PasswordEncoder passwordEncoder() {

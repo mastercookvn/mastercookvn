@@ -38,8 +38,6 @@ class AccountServiceIT {
 	@Autowired
 	private AccountLoginService login;
 
-	@Autowired
-	private BranchManagerBootstrap bootstrap;
 
 	@Autowired
 	private JdbcTemplate jdbc;
@@ -145,12 +143,6 @@ class AccountServiceIT {
 												managerId),
 										Set.of(Role.CONSULTANT), null)))
 				.isInstanceOf(LastBranchManagerException.class);
-	}
-
-
-	@Test
-	void bootstrapDoesNothingWhileABranchManagerExists() {
-		assertThat(bootstrap.createIfAbsent(randomPhone(), "initial-password", "Quản lý")).isFalse();
 	}
 
 

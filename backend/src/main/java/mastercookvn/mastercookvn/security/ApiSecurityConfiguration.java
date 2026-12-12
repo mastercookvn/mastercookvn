@@ -5,6 +5,7 @@ import org.springframework.aop.support.annotation.AnnotationMatchingPointcut;
 import org.springframework.aop.support.ComposablePointcut;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Bean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.context.annotation.Role;
@@ -21,6 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
 import static org.springframework.security.config.Customizer.withDefaults;
 
 @Configuration
+@ConditionalOnWebApplication
 @Profile("!api-review")
 @EnableMethodSecurity(prePostEnabled = false)
 public class ApiSecurityConfiguration {
