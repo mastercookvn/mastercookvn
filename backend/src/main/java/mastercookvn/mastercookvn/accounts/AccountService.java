@@ -187,6 +187,7 @@ public class AccountService implements AccountOperations {
 		AccountIdentityPolicy.validateNewPassword(request.temporaryPassword());
 		Account account = accounts.findForUpdate(accountId).orElseThrow(AccountNotFoundException::new);
 		account.setPasswordHash(passwords.encode(request.temporaryPassword()));
+		account.setFailedLoginAttempts(0);
 		accounts.save(account);
 		tokens.revokeAll(accountId);
 		audit.record(actorId, accountId, AccountSecurityAudit.Action.RESET_PASSWORD);

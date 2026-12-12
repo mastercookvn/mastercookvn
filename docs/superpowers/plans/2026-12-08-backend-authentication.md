@@ -11,11 +11,11 @@ gates, live-account checks, token-family storage, and safe error boundaries.
 **Tech Stack:** Java 27, Spring Boot 4.1.2 as declared in the POM, Spring Security, Spring Data JPA,
 PostgreSQL, Flyway, Maven wrapper; use existing dependencies.
 
-**Spec:** `docs/superpowers/specs/2026-12-08-backend-authentication-design.md` (approved; Tasks 1–7 complete at the database-free checkpoint).
+**Spec:** `docs/superpowers/specs/2026-12-08-backend-authentication-design.md` (approved; Tasks 1–8 complete at the database-free checkpoint).
 
 ## Global Constraints
 
-- **EXECUTION LIMITED TO TASK 7:** The user authorized the next sequential task with database-free alternatives, keeping Compose for later. Stop before Task 8; do not start Docker, run migrations, or bootstrap accounts.
+- **EXECUTION LIMITED TO TASK 8:** The user authorized the next sequential task with database-free alternatives, keeping Compose for later. Stop before Task 9; do not start Docker, run migrations, or bootstrap accounts.
 - Backend only; no OTP/email/MFA/social login, forced-first-login reset, or automatic timed unlocking.
 - BR02, UC-TK-01–03, TS27, and the domain model take precedence over this design/plan.
 - D1–D8 and the no-OTP linking risk require approval before their tasks; do not silently substitute rejected decisions.
@@ -44,7 +44,7 @@ PostgreSQL, Flyway, Maven wrapper; use existing dependencies.
 
 - [x] The user approves the design and D1–D8; record answers in the design, not only in chat.
 - [ ] Update UC/BR for approved clarifications; do not turn technical token TTLs/rate windows into business TS parameters.
-- [x] Native execution is authorized through Task 7 only; the user will review before authorizing Task 8.
+- [x] Native execution is authorized through Task 8 only; the user will review before authorizing Task 9.
 - [x] Check git status and preserve existing changes. Work directly in the main checkout, without new worktrees, as explicitly requested by the user.
 - [ ] Run database evidence against a separate PostgreSQL test database, never the application database. Tasks 4–7 live-database execution is explicitly deferred; database-free implementation review may proceed.
 
@@ -319,25 +319,36 @@ AccountService complexity finding; no rules were weakened. Deferred minor: expli
 participation/order in the existing lock/reset/bootstrap regression tests, whose guard collaborators
 are mocked. Current production participation was reviewed. V7 migration execution, real SQL counts,
 duplicate elimination, blocking, and committed concurrency remain unverified. No commit was authorized;
-Task 8 has not started.
+The user subsequently authorized Task 8.
 
 ### Task 8: Manager lock, unlock and password reset
 
 **Files:**
 
 - Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AccountService.java`
-- Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AccountPasswordService.java`
-- Update: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AccountAdministrationIT.java`
-- Extend: `backend/src/test/java/mastercookvn/mastercookvn/accounts/TokenRevocationConcurrencyIT.java`
+- Update: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AccountServiceTest.java`
+- Deferred live-database acceptance: `AccountAdministrationIT` and `TokenRevocationConcurrencyIT`.
 
 **Interfaces:** Implement `AccountView lock(UUID, AccountLock)` and `void reset(UUID, ResetPassword)`
-from AccountOperations. Reset uses the Task 6 helper; do not expose reset without manager authorization.
+from AccountOperations. Reuse the existing manager reset implementation rather than adding an unused
+Task 6 helper. Reset clears failed attempts without unlocking; manager authorization remains required.
 
-- [ ] **Step 1 — Red:** Lock → LOCKED + revoke all; unlock → ACTIVE/counter0 while old tokens stay invalid; reset → new hash/counter0/revoke all without automatically unlocking a LOCKED account. Manually locking the last ACTIVE manager returns 409; TS27 still locks the last manager after the failure threshold.
-- [ ] **Step 2 — Verify red:** Focused AccountAdministrationIT fails on stubs or incorrect state.
-- [ ] **Step 3 — Implement:** Reuse the guard, actor recheck, and lock protocol; include account mutation, revocation, and audit in one transaction. No timer or password notifications.
-- [ ] **Step 4 — Green:** Competing lock/unlock/reset/login flows neither deadlock nor resurrect families; failures roll back mutations; administrators cannot perform unauthorized resets; responses use no-store.
-- [ ] **Step 5 — Checkpoint:** `feat(backend): recover and restrict account access securely` if commits are authorized.
+**Task 8 verification amendment:** Use `AccountServiceTest` for reset counters/status, denied-manager
+protection and ordered guard/account/revocation/audit calls. Existing lock/unlock, last-manager,
+TS27, token lifecycle and transaction-advice tests remain regression coverage. Live PostgreSQL
+concurrency and durable rollback remain deferred; database-free tests do not establish those guarantees.
+
+- [x] **Step 1 — Red:** Add reset-counter assertions for ACTIVE and LOCKED accounts; preserve existing lock/unlock, last-manager protection, revocation, and audit coverage.
+- [x] **Step 2 — Verify red:** Focused AccountServiceTest fails twice because reset leaves failed attempts at 4 or 5 instead of 0.
+- [x] **Step 3 — Implement:** Clear the reset target's failed-attempt counter without changing its status. Reuse existing transaction, guard, actor recheck, revocation, and audit behavior. No timer or password notifications.
+- [x] **Step 4 — Green:** Verify reset status/counter, denied-manager rejection before mutations, and ordered guard/account/revocation/audit calls. Existing token and transaction-advice regressions pass; actual database deadlock avoidance and durable rollback remain deferred.
+- [x] **Step 5 — Checkpoint:** Review the diff without committing; commits still require permission.
+
+**Task 8 review checkpoint:** 257 unit/MVC tests and 11 review integration tests pass.
+Full verification remains blocked by the same 36 existing PMD findings; rules were not weakened.
+Independent review found no blocking issues. Minor deferred test hardening: explicitly pin unlock's
+full guard/account/save/audit order, complementing its existing state and audit assertions.
+Live-database concurrency and durability remain unverified. Task 9 has not started; no commit was authorized.
 
 ### Task 9: Controlled first-manager provisioning and operator recovery
 
@@ -473,4 +484,4 @@ Do not commit/merge/deploy with unmet gates. After user approval, select the exe
 - [x] `owner=true` is not treated as record authorization or implicit expansion of business-ownership scope.
 - [x] Database evidence is separate from mocked/database-free checks; unavailable databases cannot establish concurrency guarantees.
 - [x] Builder review: added maintenance-window rollout, prohibited mixed-version lock protocols, required locking all counted manager accounts before the last-manager decision, and added TS27 interleaving tests.
-- [x] D1–D8 and the design/plan are approved; Tasks 1–7 are complete at the database-free checkpoint, and execution beyond Task 7 still requires user authorization.
+- [x] D1–D8 and the design/plan are approved; Tasks 1–8 are complete at the database-free checkpoint, and execution beyond Task 8 still requires user authorization.

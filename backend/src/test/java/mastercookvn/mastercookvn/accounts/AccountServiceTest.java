@@ -5,7 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
@@ -180,6 +182,14 @@ class AccountServiceTest {
 
 		AccountView locked = service.lock(accountId, new AccountLock(true));
 		assertThat(locked.locked()).isTrue();
+		var order = inOrder(guard, accounts, tokens, audit);
+		order.verify(guard).lock();
+		order.verify(guard).lockManagerAccountsAndTargets(Set.of(actorId, accountId));
+		order.verify(guard).requireManager(actorId);
+		order.verify(accounts).findForUpdate(accountId);
+		order.verify(tokens).revokeAll(accountId);
+		order.verify(accounts).save(account);
+		order.verify(audit).record(actorId, accountId, AccountSecurityAudit.Action.LOCK_ACCOUNT);
 		verify(tokens).revokeAll(accountId);
 		verify(audit).record(actorId, accountId, AccountSecurityAudit.Action.LOCK_ACCOUNT);
 
@@ -205,12 +215,36 @@ class AccountServiceTest {
 	@Test
 	void resettingAPasswordStoresTheHashAndRevokesTokens() {
 		Account account = existingAccount("0900000009");
+		account.setFailedLoginAttempts(4);
 
 		service.reset(accountId, new ResetPassword("temporary-pass"));
 
 		assertThat(account.getPasswordHash()).isEqualTo("{bcrypt}encoded");
+		assertThat(account.getFailedLoginAttempts()).isZero();
 		verify(tokens).revokeAll(accountId);
 		verify(audit).record(actorId, accountId, AccountSecurityAudit.Action.RESET_PASSWORD);
+	}
+
+
+	@Test
+	void resettingALockedAccountClearsFailuresWithoutUnlockingIt() {
+		Account account = existingAccount("0900000010");
+		account.setStatus(Account.LOCKED_STATUS);
+		account.setFailedLoginAttempts(5);
+
+		service.reset(accountId, new ResetPassword("temporary-pass"));
+
+		assertThat(account.getStatus()).isEqualTo(Account.LOCKED_STATUS);
+		assertThat(account.getFailedLoginAttempts()).isZero();
+		var order = inOrder(guard, accounts, passwords, tokens, audit);
+		order.verify(guard).lock();
+		order.verify(guard).lockManagerAccountsAndTargets(Set.of(actorId, accountId));
+		order.verify(guard).requireManager(actorId);
+		order.verify(accounts).findForUpdate(accountId);
+		order.verify(passwords).encode("temporary-pass");
+		order.verify(accounts).save(account);
+		order.verify(tokens).revokeAll(accountId);
+		order.verify(audit).record(actorId, accountId, AccountSecurityAudit.Action.RESET_PASSWORD);
 	}
 
 
@@ -220,6 +254,25 @@ class AccountServiceTest {
 
 		assertThatThrownBy(() -> service.reset(accountId, new ResetPassword("temporary-pass")))
 				.isInstanceOf(AccountNotFoundException.class);
+	}
+
+
+	@Test
+	void deniedManagerCannotLockUnlockOrResetAnAccount() {
+		doThrow(new AccountAdministrationDeniedException()).when(guard).requireManager(actorId);
+
+		assertThatThrownBy(() -> service.lock(accountId, new AccountLock(true)))
+				.isInstanceOf(AccountAdministrationDeniedException.class);
+		assertThatThrownBy(() -> service.lock(accountId, new AccountLock(false)))
+				.isInstanceOf(AccountAdministrationDeniedException.class);
+		assertThatThrownBy(() -> service.reset(accountId, new ResetPassword("temporary-pass")))
+				.isInstanceOf(AccountAdministrationDeniedException.class);
+
+		verify(accounts, never()).findForUpdate(any());
+		verify(accounts, never()).save(any());
+		verify(passwords, never()).encode(any());
+		verify(tokens, never()).revokeAll(any());
+		verify(audit, never()).record(any(), any(), any());
 	}
 
 
