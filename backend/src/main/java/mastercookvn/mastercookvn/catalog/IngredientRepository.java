@@ -20,4 +20,10 @@ public interface IngredientRepository extends EntityRepository<Ingredient> {
 
 
 	List<Ingredient> findByIdIn(Collection<UUID> ids);
+
+
+	List<Ingredient> findByActiveTrue();
+
+
+	List<Ingredient> findByActiveTrueOrIdIn(Collection<UUID> ids);
 }

@@ -88,9 +88,9 @@ Không có phiếu xuất nguyên liệu theo tiệc, không trừ tồn sau ti�
 
 Đề xuất định giá tồn bằng bình quân gia quyền tháng: đơn giá tồn = (giá trị đầu + giá trị nhập) / (lượng đầu + lượng nhập); giá trị cuối = lượng kiểm kê cuối × đơn giá tồn. Nếu mẫu số bằng 0 thì giá bằng 0, không ghi tồn cuối dương khi chưa bổ sung nguồn. Lượng cuối không vượt đầu + nhập; đối chiếu chênh lệch trước chốt. Giá tồn độc lập giá gợi ý BR05.
 
-Chi phí tiêu thụ = giá trị đầu + giá trị nhập − giá trị cuối. Food cost thực tế = chi phí tiêu thụ / doanh thu món ăn cùng tháng × 100%. Doanh thu theo ngày bữa đã thực hiện, không gồm cọc chưa thực hiện, thuế, dịch vụ, bồi thường hoặc tiền giữ lại do hủy. Doanh thu bằng 0 thì chưa xác định, không chia 0.
+Chi phí tiêu thụ = giá trị đầu + giá trị nhập − giá trị cuối. Food cost thực tế = chi phí tiêu thụ / doanh thu món ăn cùng tháng × 100%. Doanh thu theo ngày bữa đã thực hiện (giờ bắt đầu trong tháng, bữa đã phục vụ xong: chờ kiểm đếm, chờ quyết toán hoặc hoàn tất), lấy tiền món của bữa, không gồm cọc chưa thực hiện, thuế, dịch vụ, bồi thường hoặc tiền giữ lại do hủy. Còn bữa trong tháng chưa phục vụ xong hoặc chưa có tiền món thì chưa chốt. Doanh thu bằng 0 thì chưa xác định, không chia 0.
 
-Mục tiêu khởi tạo 35%; sau chốt tháng quản lý có thể dùng tỷ lệ thực tế làm mục tiêu tháng sau hoặc giữ/chỉnh tay. Không tự ghi đè mục tiêu. Lưu bản chốt theo tháng; điều chỉnh nguồn cần mở lại kỳ và chốt lại cả các kỳ sau bị ảnh hưởng. Không phân bổ chi phí mua chung thành chi phí thực tế từng bữa.
+Mục tiêu khởi tạo 35%; sau chốt tháng quản lý có thể dùng tỷ lệ thực tế làm mục tiêu tháng sau hoặc giữ/chỉnh tay. Không tự ghi đè mục tiêu. Lưu bản chốt theo tháng; điều chỉnh nguồn cần mở lại kỳ: chỉ mở lại kỳ đã chốt gần nhất, các kỳ sau chưa chốt về nháp và được chốt lại theo thứ tự tháng. Kế toán có thể trả kỳ chờ chốt về nháp kèm lý do; mở lại và trả về đều lưu lý do, người, thời điểm. Phiếu nhập thêm hoặc sửa trong tháng đã nộp kiểm kê làm kỳ quay về nháp. Không phân bổ chi phí mua chung thành chi phí thực tế từng bữa.
 
 ### BR07 — Order acceptance and reservations
 

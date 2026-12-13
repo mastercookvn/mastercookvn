@@ -3,6 +3,8 @@ package mastercookvn.mastercookvn.inventory;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
@@ -23,7 +25,9 @@ public class PriceProposalBatch extends BaseEntity {
 
 	private OffsetDateTime createdAt;
 
-	private String source;
+	@Enumerated(EnumType.STRING)
+	private PriceProposalSource source;
 
-	private String status;
+	@Enumerated(EnumType.STRING)
+	private PriceProposalBatchStatus status;
 }

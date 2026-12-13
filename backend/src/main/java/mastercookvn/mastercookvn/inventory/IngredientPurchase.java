@@ -1,6 +1,7 @@
 package mastercookvn.mastercookvn.inventory;
 
 import java.time.OffsetDateTime;
+import java.util.UUID;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
@@ -29,4 +30,12 @@ public class IngredientPurchase extends BaseEntity {
 	private Account enteredBy;
 
 	private String notes;
+
+	private UUID idempotencyKey;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "updated_by_id")
+	private Account updatedBy;
+
+	private OffsetDateTime updatedAt;
 }

@@ -15,46 +15,60 @@ public final class InventoryDtos {
 	}
 	public record IngredientPurchaseLineInput(@NotNull UUID ingredientId,
 			@Schema(description = "Must match the ingredient's standard unit. No automatic unit conversion.") @NotBlank String standardUnit,
-			@NotNull @Positive BigDecimal quantity,
+			@NotNull @Positive @Digits(integer = 18, fraction = 6) BigDecimal quantity,
 			@NotNull @PositiveOrZero @Digits(integer = 15, fraction = 0) BigDecimal unitPrice) {
 	}
-	public record IngredientPurchaseInput(@NotNull OffsetDateTime enteredAt, @NotBlank String supplierName,
-			String supplierPhone, String notes, @NotEmpty List<@NotNull @Valid IngredientPurchaseLineInput> lines) {
+	public record IngredientPurchaseInput(@NotNull OffsetDateTime enteredAt,
+			@Schema(description = "Use the market name for market purchases; the phone may then be empty.") @NotBlank @Size(max = 200) String supplierName,
+			@Size(max = 30) String supplierPhone, @Size(max = 2000) String notes,
+			@NotEmpty @Size(max = 200) List<@NotNull @Valid IngredientPurchaseLineInput> lines) {
 	}
 	public record IngredientPurchaseLineView(UUID ingredientId, String ingredientName, String unitSnapshot,
 			BigDecimal quantity, BigDecimal unitPrice, BigDecimal amount, boolean differsFromCurrentPrice) {
 	}
-	public record IngredientPurchaseView(UUID id, String code, OffsetDateTime enteredAt, String supplierName,
-			String supplierPhone, String notes, UUID enteredById, List<IngredientPurchaseLineView> lines,
-			BigDecimal totalAmount) {
+	public record IngredientPurchaseView(UUID id,
+			@Schema(example = "PN-202611-0001", description = "Generated from the purchase month and a sequence.") String code,
+			OffsetDateTime enteredAt, String supplierName, String supplierPhone, String notes, UUID enteredById,
+			UUID updatedById, OffsetDateTime updatedAt, List<IngredientPurchaseLineView> lines,
+			@Schema(description = "Sum of line amounts; each line amount is quantity times unit price rounded to whole VND.") BigDecimal totalAmount) {
 	}
-	public record OpeningInventoryLine(@NotNull UUID ingredientId, @NotNull @PositiveOrZero BigDecimal quantity,
-			@NotNull @PositiveOrZero BigDecimal unitPrice) {
+	public record OpeningInventoryLine(@NotNull UUID ingredientId,
+			@NotNull @PositiveOrZero @Digits(integer = 18, fraction = 6) BigDecimal quantity,
+			@NotNull @PositiveOrZero @Digits(integer = 15, fraction = 0) BigDecimal unitPrice) {
 	}
-	public record OpeningInventoryInput(@NotEmpty List<@NotNull @Valid OpeningInventoryLine> lines) {
+	public record OpeningInventoryInput(@NotEmpty @Size(max = 1000) List<@NotNull @Valid OpeningInventoryLine> lines) {
 	}
 	public record InventoryCountLine(@NotNull UUID ingredientId,
-			@NotNull @PositiveOrZero BigDecimal actualClosingQuantity, String notes) {
+			@NotNull @PositiveOrZero @Digits(integer = 18, fraction = 6) BigDecimal actualClosingQuantity,
+			@Size(max = 2000) String notes) {
 	}
 	public record InventoryCountInput(
 			@Schema(description = "false saves a draft; true requires counts for all ingredients before awaiting closure.") @NotNull Boolean submit,
-			@NotEmpty List<@NotNull @Valid InventoryCountLine> lines) {
+			@NotNull @Size(max = 1000) List<@NotNull @Valid InventoryCountLine> lines) {
 	}
 	public record InventoryLineView(UUID ingredientId, String ingredientName, String standardUnit,
-			BigDecimal openingQuantity, BigDecimal openingValue, BigDecimal purchasedQuantity,
-			BigDecimal purchasedValue, @Schema(description = "Null until counted.") BigDecimal actualClosingQuantity,
-			BigDecimal averageUnitPrice, BigDecimal closingValue, BigDecimal consumptionCost, String notes) {
+			@Schema(description = "Null while the previous month is not closed.") BigDecimal openingQuantity,
+			@Schema(description = "Null while the previous month is not closed.") BigDecimal openingValue,
+			BigDecimal purchasedQuantity, BigDecimal purchasedValue,
+			@Schema(description = "Null until counted.") BigDecimal actualClosingQuantity,
+			@Schema(description = "Null until the period is closed.") BigDecimal averageUnitPrice,
+			@Schema(description = "Null until the period is closed.") BigDecimal closingValue,
+			@Schema(description = "Null until the period is closed.") BigDecimal consumptionCost, String notes) {
 	}
 	public record InventoryPeriodView(UUID id, @Schema(type = "string", example = "2026-11") YearMonth month,
 			@Schema(description = "Null during draft counting; the domain model does not define a DRAFT status.") InventoryPeriodStatus status,
-			boolean countComplete, BigDecimal dishRevenue, BigDecimal consumptionCost,
+			@Schema(description = "True once the count has been submitted and the period awaits closure or is closed.") boolean countComplete,
+			BigDecimal dishRevenue, BigDecimal consumptionCost,
 			@Schema(description = "Null when the period is not closed or food revenue is zero.") BigDecimal actualFoodCost,
 			BigDecimal ingredientProfit, UUID countedById, OffsetDateTime countedAt, UUID closedById,
 			OffsetDateTime closedAt) {
 	}
-	public record PeriodReopenInput(@NotBlank String reason) {
+	public record PeriodReopenInput(@NotBlank @Size(max = 2000) String reason) {
 	}
-	public record PeriodReopenView(YearMonth reopenedMonth, List<YearMonth> invalidatedLaterMonths) {
+	public record CountReturnInput(@NotBlank @Size(max = 2000) String reason) {
+	}
+	public record PeriodReopenView(@Schema(type = "string", example = "2026-11") YearMonth reopenedMonth,
+			@Schema(description = "Later periods that returned to draft because their opening stock depends on the reopened period.") List<YearMonth> invalidatedLaterMonths) {
 	}
 	public record TargetFoodCostSuggestionView(@Schema(type = "string", example = "2026-11") YearMonth sourceMonth,
 			@Schema(type = "string", example = "2026-12", description = "Month after the source period. Informational only; not a scheduled settings change.") YearMonth suggestedForMonth,
