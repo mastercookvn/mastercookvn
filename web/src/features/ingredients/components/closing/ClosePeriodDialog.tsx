@@ -1,28 +1,32 @@
 "use client";
 
 import { Dialog } from "@/components/ui/Dialog";
-import { updateDemoState } from "@/lib/demoStore";
+
+import { formatMonth } from "../../lib/inventoryMonth";
 
 export function ClosePeriodDialog({
   month,
   open,
   onOpenChange,
+  onConfirm,
 }: {
   month: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onConfirm: () => void;
 }) {
   return (
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title={`Chốt kỳ ${month}`}
+      title={`Chốt kỳ ${formatMonth(month)}`}
       confirmLabel="Chốt kỳ"
-      onConfirm={() => updateDemoState({ periodClosed: true })}
+      onConfirm={onConfirm}
     >
       <p className="text-soft">
-        Khóa phiếu nhập và kiểm kê của tháng. Sửa sau chốt phải mở lại kỳ và
-        chốt lại các kỳ sau.
+        Hệ thống tính đơn giá tồn bình quân, chi phí tiêu thụ và food cost, rồi
+        khóa phiếu nhập và kiểm kê của tháng. Tháng trước phải đã chốt và mọi
+        bữa trong tháng phải phục vụ xong. Sửa sau chốt phải mở lại kỳ.
       </p>
     </Dialog>
   );

@@ -1,41 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  proposedIngredientPrice,
-  recipeCost,
-  suggestedDishPrice,
-} from "./pricing";
-
-describe("pricing", () => {
-  it("BR05: proposed price per ingredient", () => {
-    const price = proposedIngredientPrice([
-      { quantity: 100, price: 112000, daysBeforeMonthStart: 25 },
-      { quantity: 100, price: 115000, daysBeforeMonthStart: 15 },
-      { quantity: 100, price: 119000, daysBeforeMonthStart: 5 },
-    ]);
-
-    expect(Math.round(price ?? 0)).toBe(115700);
-  });
-
-  it("BR05: weights follow the 10-day window, not the order of purchases", () => {
-    const price = proposedIngredientPrice([
-      { quantity: 100, price: 100000, daysBeforeMonthStart: 2 },
-      { quantity: 100, price: 100000, daysBeforeMonthStart: 4 },
-      { quantity: 100, price: 100000, daysBeforeMonthStart: 6 },
-      { quantity: 100, price: 130000, daysBeforeMonthStart: 28 },
-    ]);
-
-    expect(Math.round(price ?? 0)).toBe(106000);
-  });
-
-  it("BR05: no purchase in the last 30 days keeps the price", () => {
-    expect(
-      proposedIngredientPrice([
-        { quantity: 100, price: 100000, daysBeforeMonthStart: 31 },
-      ])
-    ).toBeNull();
-  });
-});
+import { recipeCost, suggestedDishPrice } from "./pricing";
 
 describe("dish pricing from recipe (BR04)", () => {
   const prices = [

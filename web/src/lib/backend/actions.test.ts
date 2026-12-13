@@ -61,8 +61,6 @@ const staff = (position: string, count: number) =>
 const BASE = {
   ...EMPTY_BACKEND,
   estimate: [],
-  periodClosed: false,
-  priceDecisions: {},
   dishes: ["Gỏi", "Súp", "Rau", "Cơm", "Cá", "Gà"].map((name, index) => ({
     id: `d${index}`,
     name,
@@ -80,7 +78,6 @@ const BASE = {
   ],
   ingredients: [],
   recipes: {},
-  purchases: [],
   equipment: [
     {
       name: "Đĩa",

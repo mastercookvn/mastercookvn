@@ -3,52 +3,173 @@
 import { Suspense, useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
+import { ApiResourceGate } from "@/components/ui/ApiResourceGate";
 import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { ExportButton } from "@/components/ui/ExportButton";
 import { PanelHeader } from "@/components/ui/PanelHeader";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { ToastButton } from "@/components/ui/ToastButton";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { useToast } from "@/components/ui/Toast";
+import { ROLE, type Role } from "@/constants/roles";
 import { INVENTORY_PERIOD_STATUS } from "@/constants/statuses";
-import { useBusinessSettings } from "@/hooks/useBusinessSettings";
-import { useQueryParam } from "@/hooks/useQueryParam";
-import { formatPercent } from "@/lib/format";
-import { useDemoState } from "@/lib/demoStore";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { newIdempotencyKey } from "@/lib/api/client";
+import { ApiError, apiErrorMessage } from "@/lib/api/error";
+import {
+  closeInventoryPeriod,
+  reopenInventoryPeriod,
+  returnInventoryCount,
+} from "@/lib/api/inventory";
 
-import { currentInventoryPeriod } from "../../lib/inventoryPeriod";
-
+import { formatMonth } from "../../lib/inventoryMonth";
+import {
+  useInventoryPeriod,
+  type PeriodWorkspace,
+} from "../../lib/useInventory";
+import { MonthSwitcher, useInventoryMonth } from "../period/MonthSwitcher";
+import { PeriodStatusBadge } from "../period/PeriodStatusBadge";
 import { ClosePeriodDialog } from "./ClosePeriodDialog";
 import { PeriodKpis } from "./PeriodKpis";
 import { PeriodValuationTable } from "./PeriodValuationTable";
+import { ReasonDialog } from "./ReasonDialog";
+import { TargetFoodCostSuggestion } from "./TargetFoodCostSuggestion";
 
-function ReturnToStocktakeButton() {
-  const [, setTab] = useQueryParam("tab");
-  return <Button onClick={() => setTab("stocktake")}>Trả về kiểm kê</Button>;
+const TITLE = "Chốt kỳ food cost";
+
+const DIALOG = {
+  None: "none",
+  Close: "close",
+  Return: "return",
+  Reopen: "reopen",
+} as const;
+
+type OpenDialog = (typeof DIALOG)[keyof typeof DIALOG];
+
+export function ClosingPanel({ roles }: { roles: Role[] }) {
+  return (
+    <Suspense fallback={<Skeleton className="h-96" />}>
+      <MonthClosing roles={roles} />
+    </Suspense>
+  );
 }
 
-export function ClosingPanel() {
-  const settings = useBusinessSettings();
-  const closed = useDemoState((state) => state.periodClosed);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const period = currentInventoryPeriod();
+function MonthClosing({ roles }: { roles: Role[] }) {
+  const [month, setMonth] = useInventoryMonth();
+  if (!month) return <Skeleton className="h-96" />;
+  return (
+    <ClosingOfMonth month={month} onMonthChange={setMonth} roles={roles} />
+  );
+}
 
-  if (!period) {
-    return (
-      <>
-        <PanelHeader title="Chốt kỳ food cost" />
-        <EmptyState>Chưa có kỳ nguyên liệu cần chốt.</EmptyState>
-      </>
+function ClosingOfMonth({
+  month,
+  onMonthChange,
+  roles,
+}: {
+  month: string;
+  onMonthChange: (month: string) => void;
+  roles: Role[];
+}) {
+  const { state, reload } = useInventoryPeriod(month);
+  return (
+    <ApiResourceGate title={TITLE} state={state} onRetry={reload}>
+      {(workspace) => (
+        <PeriodClosing
+          workspace={workspace}
+          onMonthChange={onMonthChange}
+          isManager={roles.includes(ROLE.BranchManager)}
+          reload={reload}
+        />
+      )}
+    </ApiResourceGate>
+  );
+}
+
+function PeriodClosing({
+  workspace,
+  onMonthChange,
+  isManager,
+  reload,
+}: {
+  workspace: PeriodWorkspace;
+  onMonthChange: (month: string) => void;
+  isManager: boolean;
+  reload: () => void;
+}) {
+  const { month, period, lines } = workspace;
+  const showToast = useToast();
+  const [dialog, setDialog] = useState<OpenDialog>(DIALOG.None);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  /** One key per close or reopen action, reused when that action is retried. */
+  const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey);
+  const awaitingClose =
+    period?.status === INVENTORY_PERIOD_STATUS.AwaitingClose;
+  const closed = period?.status === INVENTORY_PERIOD_STATUS.Closed;
+
+  const run = async (
+    action: () => Promise<unknown>,
+    success: () => string,
+    keyed: boolean
+  ) => {
+    setError(null);
+    setBusy(true);
+    try {
+      await action();
+      showToast(success());
+      if (keyed) setIdempotencyKey(newIdempotencyKey());
+      reload();
+    } catch (failure) {
+      if (keyed && failure instanceof ApiError && failure.status < 500) {
+        setIdempotencyKey(newIdempotencyKey());
+      }
+      setError(apiErrorMessage(failure));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const close = () =>
+    run(
+      () => closeInventoryPeriod(month, idempotencyKey),
+      () => `Đã chốt kỳ ${formatMonth(month)}`,
+      true
     );
-  }
+
+  const returnToCount = (reason: string) =>
+    run(
+      () => returnInventoryCount(month, { reason }),
+      () => `Đã trả kỳ ${formatMonth(month)} về cho thủ kho kiểm kê lại`,
+      false
+    );
+
+  const reopen = (reason: string) => {
+    let later: string[] = [];
+    return run(
+      async () => {
+        const result = await reopenInventoryPeriod(month, idempotencyKey, {
+          reason,
+        });
+        later = result.invalidatedLaterMonths ?? [];
+      },
+      () =>
+        later.length > 0
+          ? `Đã mở lại kỳ ${formatMonth(month)}; các kỳ ${later.map(formatMonth).join(", ")} cũng về nháp`
+          : `Đã mở lại kỳ ${formatMonth(month)}`,
+      true
+    );
+  };
 
   return (
     <>
       <PanelHeader
-        title={`Chốt kỳ food cost ${period.month}`}
+        title={TITLE}
+        subtitle="Đơn giá tồn bình quân tháng; chi phí tiêu thụ = đầu + nhập − cuối."
         actions={
           <>
+            <MonthSwitcher month={month} onChange={onMonthChange} />
+            <PeriodStatusBadge period={period} />
             <ExportButton
-              fileName={`food-cost-${period.month.replace("/", "-")}`}
+              fileName={`food-cost-${month}`}
               columns={[
                 "Nguyên liệu",
                 "Giá trị đầu (đ)",
@@ -59,58 +180,94 @@ export function ClosingPanel() {
                 "Giá trị cuối (đ)",
                 "Tiêu thụ (đ)",
               ]}
-              rows={period.lines.map((line) => [
-                line.name,
-                line.openingValue,
-                line.purchasedValue,
-                Math.round(line.unitCost),
-                line.closingQty,
-                line.unit,
-                line.closingValue,
-                line.consumed,
+              rows={lines.map((line) => [
+                line.ingredientName ?? "",
+                line.openingValue ?? "",
+                line.purchasedValue ?? 0,
+                line.averageUnitPrice ?? "",
+                line.actualClosingQuantity ?? "",
+                line.standardUnit ?? "",
+                line.closingValue ?? "",
+                line.consumptionCost ?? "",
               ])}
             />
-            <StatusBadge
-              domain="inventoryPeriod"
-              status={
-                closed
-                  ? INVENTORY_PERIOD_STATUS.Closed
-                  : INVENTORY_PERIOD_STATUS.AwaitingClose
-              }
-            />
-            {closed ? (
-              <ToastButton message="Mở lại kỳ, phải chốt lại cả các kỳ sau">
-                Mở lại kỳ
-              </ToastButton>
-            ) : (
+            {awaitingClose ? (
               <>
-                <Suspense fallback={null}>
-                  <ReturnToStocktakeButton />
-                </Suspense>
-                <Button variant="primary" onClick={() => setDialogOpen(true)}>
+                <Button
+                  disabled={busy}
+                  onClick={() => setDialog(DIALOG.Return)}
+                >
+                  Trả về kiểm kê
+                </Button>
+                <Button
+                  variant="primary"
+                  disabled={busy}
+                  onClick={() => setDialog(DIALOG.Close)}
+                >
                   Chốt kỳ
                 </Button>
               </>
-            )}
+            ) : null}
+            {closed ? (
+              <Button disabled={busy} onClick={() => setDialog(DIALOG.Reopen)}>
+                Mở lại kỳ
+              </Button>
+            ) : null}
           </>
         }
       />
-      <PeriodKpis period={period} />
-      <PeriodValuationTable period={period} />
-      {closed ? (
-        <Alert tone="info">
-          Đã chốt.{" "}
-          {period.foodCost === null
-            ? "Tháng này chưa có doanh thu món nên food cost chưa xác định. Giữ"
-            : `Quản lý cơ sở có thể dùng ${formatPercent(period.foodCost)} làm mục tiêu tháng sau, giữ`}{" "}
-          {formatPercent(settings.targetFoodCost, 0)} hoặc nhập mức khác trong
-          Tham số nghiệp vụ. Hệ thống không tự ghi đè mục tiêu.
+
+      {error ? <Alert tone="error">{error}</Alert> : null}
+      {!awaitingClose && !closed ? (
+        <Alert tone="wait">
+          Thủ kho chưa nộp kiểm kê tháng {formatMonth(month)}. Kỳ chỉ chốt được
+          khi đã ở trạng thái Chờ chốt.
         </Alert>
       ) : null}
+
+      <PeriodKpis period={period} />
+      {lines.length === 0 ? (
+        <EmptyState>Tháng {formatMonth(month)} chưa có nguyên liệu.</EmptyState>
+      ) : (
+        <PeriodValuationTable
+          lines={lines}
+          totalConsumption={closed ? period?.consumptionCost : undefined}
+        />
+      )}
+      {closed ? (
+        isManager ? (
+          <TargetFoodCostSuggestion month={month} />
+        ) : (
+          <Alert tone="info">
+            Đã chốt. Quản lý cơ sở quyết định có dùng food cost thực tế làm mục
+            tiêu tháng sau hay không; hệ thống không tự ghi đè mục tiêu.
+          </Alert>
+        )
+      ) : null}
+
       <ClosePeriodDialog
-        month={period.month}
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
+        month={month}
+        open={dialog === DIALOG.Close}
+        onOpenChange={(open) => setDialog(open ? DIALOG.Close : DIALOG.None)}
+        onConfirm={() => void close()}
+      />
+      <ReasonDialog
+        id="inventory-return-reason"
+        open={dialog === DIALOG.Return}
+        onOpenChange={(open) => setDialog(open ? DIALOG.Return : DIALOG.None)}
+        title={`Trả kỳ ${formatMonth(month)} về kiểm kê`}
+        confirmLabel="Trả về thủ kho"
+        description="Kỳ quay về nháp để thủ kho sửa phiếu nhập hoặc kiểm kê rồi nộp lại."
+        onConfirm={(reason) => void returnToCount(reason)}
+      />
+      <ReasonDialog
+        id="inventory-reopen-reason"
+        open={dialog === DIALOG.Reopen}
+        onOpenChange={(open) => setDialog(open ? DIALOG.Reopen : DIALOG.None)}
+        title={`Mở lại kỳ ${formatMonth(month)}`}
+        confirmLabel="Mở lại kỳ"
+        description="Chỉ mở lại được kỳ đã chốt gần nhất. Kỳ về nháp; các kỳ sau cũng về nháp và phải chốt lại theo thứ tự tháng."
+        onConfirm={(reason) => void reopen(reason)}
       />
     </>
   );

@@ -37,7 +37,8 @@ export function readFlash(raw: string | undefined) {
       tone: entry.tone,
       message: entry.message.replace("{name}", name || "bạn"),
     };
-  } catch {
+  } catch (error) {
+    console.warn("Ignoring an unreadable flash cookie", error);
     return null;
   }
 }

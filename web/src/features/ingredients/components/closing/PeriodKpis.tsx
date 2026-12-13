@@ -1,28 +1,36 @@
-"use client";
-
 import { StatTile } from "@/components/ui/StatTile";
-
+import { INVENTORY_PERIOD_STATUS } from "@/constants/statuses";
 import { formatMoney, formatPercent } from "@/lib/format";
 
-import type { InventoryPeriod } from "../../lib/inventoryPeriod";
-import { useBusinessSettings } from "@/hooks/useBusinessSettings";
+import { isKnown, type InventoryPeriodView } from "../../lib/useInventory";
 
-export function PeriodKpis({ period }: { period: InventoryPeriod }) {
-  const settings = useBusinessSettings();
+const NOT_CLOSED = "Chưa chốt";
+
+export function PeriodKpis({ period }: { period: InventoryPeriodView | null }) {
+  const closed = period?.status === INVENTORY_PERIOD_STATUS.Closed;
+  const foodCost = period?.actualFoodCost;
+  const money = (value: number | undefined) =>
+    closed && isKnown(value) ? formatMoney(value) : NOT_CLOSED;
+
   return (
     <div className="l-grid l-grid-4">
-      <StatTile value={formatMoney(period.cost)} label="Chi phí tiêu thụ" />
-      <StatTile value={formatMoney(period.dishRevenue)} label="Doanh thu món" />
+      <StatTile
+        value={money(period?.consumptionCost)}
+        label="Chi phí tiêu thụ"
+      />
+      <StatTile value={money(period?.dishRevenue)} label="Doanh thu món" />
       <StatTile
         value={
-          period.foodCost === null
-            ? "Chưa xác định"
-            : formatPercent(period.foodCost)
+          !closed
+            ? NOT_CLOSED
+            : isKnown(foodCost)
+              ? formatPercent(foodCost)
+              : "Chưa xác định"
         }
-        label={`Food cost thực tế toàn cơ sở, mục tiêu ${formatPercent(settings.targetFoodCost, 0)}`}
+        label="Food cost thực tế toàn cơ sở"
       />
       <StatTile
-        value={formatMoney(period.margin)}
+        value={money(period?.ingredientProfit)}
         label="Lãi theo nguyên liệu, chưa trừ lương"
       />
     </div>

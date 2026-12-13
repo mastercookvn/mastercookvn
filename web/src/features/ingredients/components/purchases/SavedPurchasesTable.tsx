@@ -1,43 +1,63 @@
 "use client";
 
+import { Badge } from "@/components/ui/Badge";
 import { DataTable } from "@/components/ui/DataTable";
-import { num } from "@/components/ui/tableColumns";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { formatMoney } from "@/lib/format";
-import { useDemoState } from "@/lib/demoStore";
-import { purchaseTotal } from "@/models/inventory";
+import { num } from "@/components/ui/tableColumns";
+import { formatDayMonthYear, formatMoney } from "@/lib/format";
 
-export function SavedPurchasesTable() {
-  const purchases = useDemoState((state) => state.purchases);
+import type { IngredientPurchaseView } from "../../lib/useInventory";
+
+export function SavedPurchasesTable({
+  purchases,
+  emptyText,
+  selectedId,
+  onSelect,
+}: {
+  purchases: IngredientPurchaseView[];
+  emptyText: string;
+  selectedId: string | null;
+  onSelect: (purchaseId: string) => void;
+}) {
+  if (purchases.length === 0) return <EmptyState>{emptyText}</EmptyState>;
 
   return (
-    <>
-      {purchases.length === 0 ? (
-        <EmptyState>
-          Chưa có phiếu nhập nào. Bấm “Tạo phiếu nhập” để ghi phiếu đầu tiên.
-        </EmptyState>
-      ) : (
-        <DataTable
-          columns={[
-            "Mã phiếu",
-            "Ngày",
-            "Nhà cung cấp",
-            num("Số dòng"),
-            num("Tổng"),
-            num("Ảnh"),
-          ]}
-          rows={purchases.map((purchase) => [
-            <span key="code" className="text-code">
-              {purchase.code}
-            </span>,
-            purchase.date,
-            purchase.supplier,
-            purchase.lines.length,
-            formatMoney(purchaseTotal(purchase.lines)),
-            purchase.photos?.length ?? 0,
-          ])}
-        />
-      )}
-    </>
+    <DataTable
+      columns={[
+        "Mã phiếu",
+        "Ngày",
+        "Nhà cung cấp",
+        num("Số dòng"),
+        "Lệch giá",
+        num("Tổng"),
+      ]}
+      rowActions={purchases.map((purchase) => ({
+        onSelect: () => onSelect(purchase.id ?? ""),
+        selected: purchase.id === selectedId,
+      }))}
+      rows={purchases.map((purchase) => {
+        const deviations = (purchase.lines ?? []).filter(
+          (line) => line.differsFromCurrentPrice
+        ).length;
+        return [
+          <span key="code" className="text-code">
+            {purchase.code}
+          </span>,
+          formatDayMonthYear(new Date(purchase.enteredAt ?? "")),
+          purchase.supplierName ?? "",
+          purchase.lines?.length ?? 0,
+          deviations > 0 ? (
+            <Badge key="deviation" tone="wait">
+              {deviations} dòng
+            </Badge>
+          ) : (
+            <span key="deviation" className="text-soft text-small">
+              Không
+            </span>
+          ),
+          formatMoney(purchase.totalAmount ?? 0),
+        ];
+      })}
+    />
   );
 }

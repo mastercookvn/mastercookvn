@@ -45,6 +45,9 @@ class InventoryServiceIT {
 	private InventoryPeriodService periods;
 
 	@Autowired
+	private InventoryClosingService closing;
+
+	@Autowired
 	private PriceProposalService proposals;
 
 	@Autowired
@@ -119,10 +122,10 @@ class InventoryServiceIT {
 		flushAndClear();
 
 		signIn(account("0900000102"));
-		assertThatThrownBy(() -> periods.close("2026-11", UUID.randomUUID()))
+		assertThatThrownBy(() -> closing.close("2026-11", UUID.randomUUID()))
 				.isInstanceOf(UnfinishedMealsInPeriodException.class);
 		jdbc.update("update meals set status = 'CANCELLED' where id = ?", planned);
-		InventoryPeriodView closed = periods.close("2026-11", UUID.randomUUID());
+		InventoryPeriodView closed = closing.close("2026-11", UUID.randomUUID());
 		flushAndClear();
 
 		assertThat(closed.status()).isEqualTo(ApiTypes.InventoryPeriodStatus.CLOSED);
@@ -149,7 +152,7 @@ class InventoryServiceIT {
 		periods.count("2026-12", new InventoryCountInput(true,
 				List.of(new InventoryCountLine(beef, BigDecimal.ONE, null), new InventoryCountLine(salt, BigDecimal.ZERO, null))));
 		signIn(account("0900000103"));
-		PeriodReopenView reopened = periods.reopen("2026-11", UUID.randomUUID(), new PeriodReopenInput("Sai giá"));
+		PeriodReopenView reopened = closing.reopen("2026-11", UUID.randomUUID(), new PeriodReopenInput("Sai giá"));
 		flushAndClear();
 		assertThat(reopened.invalidatedLaterMonths()).containsExactly(YearMonth.of(2026, 12));
 		assertThat(periods.period("2026-11").status()).isNull();

@@ -9,13 +9,12 @@ import {
   DEFAULT_BUSINESS_SETTINGS,
   type BusinessSettings,
 } from "@/constants/settings";
-import type { PriceProposalDecision } from "@/constants/priceProposal";
 import type { RecipeLine } from "@/lib/pricing";
 import type { MediaKey } from "@/lib/media";
 
 import type { CatalogDish, MenuSet, Service } from "@/models/catalog";
 import type { EquipmentPurchase, EquipmentType } from "@/models/equipment";
-import type { Ingredient, Purchase } from "@/models/inventory";
+import type { Ingredient } from "@/models/inventory";
 import type { Staff } from "@/models/people";
 
 import type { BackendState, Instant } from "./backend/types";
@@ -89,15 +88,12 @@ const INITIAL_STATE = {
     updatedBy: null,
   } as BusinessSettingsRecord,
   estimate: [NEW_BOOKING_MEAL],
-  periodClosed: false,
-  priceDecisions: {} as Record<number, PriceProposalDecision>,
   dishes: [] as CatalogDish[],
   menuSets: [] as MenuSet[],
   services: [] as Service[],
   staff: [] as Staff[],
   ingredients: [] as Ingredient[],
   recipes: {} as Record<string, RecipeLine[]>,
-  purchases: [] as Purchase[],
   equipment: [] as EquipmentType[],
   equipmentPurchases: [] as EquipmentPurchase[],
   /** Photos uploaded in this browser, by media key, until the presigned upload API exists. */

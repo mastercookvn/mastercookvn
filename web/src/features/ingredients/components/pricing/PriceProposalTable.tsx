@@ -1,15 +1,21 @@
+import { Button } from "@/components/ui/Button";
 import { DataTable } from "@/components/ui/DataTable";
 import { num } from "@/components/ui/tableColumns";
 import { formatMoney, formatPercent } from "@/lib/format";
 
-import type { PriceProposal } from "../../lib/inventoryPeriod";
-
+import type { PriceProposalLineView } from "../../lib/useInventory";
 import { ProposalDecisionButtons } from "./ProposalDecisionButtons";
 
 export function PriceProposalTable({
-  proposals,
+  lines,
+  reviewingIngredientId,
+  onReviewDishes,
+  onDecided,
 }: {
-  proposals: PriceProposal[];
+  lines: PriceProposalLineView[];
+  reviewingIngredientId: string | null;
+  onReviewDishes: (ingredientId: string) => void;
+  onDecided: () => void;
 }) {
   return (
     <DataTable
@@ -21,19 +27,32 @@ export function PriceProposalTable({
         "Món bị ảnh hưởng",
         "Quyết định",
       ]}
-      rows={proposals.map((row, index) => {
-        const change = row.current > 0 ? row.proposed / row.current - 1 : 0;
+      rows={lines.map((line) => {
+        const previous = line.previousPrice ?? 0;
+        const proposed = line.proposedPrice ?? 0;
+        const change = previous > 0 ? proposed / previous - 1 : 0;
         return [
           <>
-            {row.name} <span className="text-soft">/{row.unit}</span>
+            {line.ingredientName}{" "}
+            <span className="text-soft">/{line.standardUnit}</span>
           </>,
-          formatMoney(row.current),
-          formatMoney(row.proposed),
+          formatMoney(previous),
+          formatMoney(proposed),
           `${change >= 0 ? "+" : ""}${formatPercent(change)}`,
-          <span key="dishes" className="text-small">
-            {row.dishes}
-          </span>,
-          <ProposalDecisionButtons key="decision" index={index} />,
+          <Button
+            key="dishes"
+            size="sm"
+            variant="text"
+            disabled={line.ingredientId === reviewingIngredientId}
+            onClick={() => onReviewDishes(line.ingredientId ?? "")}
+          >
+            Xem món
+          </Button>,
+          <ProposalDecisionButtons
+            key="decision"
+            line={line}
+            onDecided={onDecided}
+          />,
         ];
       })}
     />
