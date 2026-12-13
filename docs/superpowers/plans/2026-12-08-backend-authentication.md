@@ -11,11 +11,11 @@ gates, live-account checks, token-family storage, and safe error boundaries.
 **Tech Stack:** Java 27, Spring Boot 4.1.2 as declared in the POM, Spring Security, Spring Data JPA,
 PostgreSQL, Flyway, Maven wrapper; use existing dependencies.
 
-**Spec:** `docs/superpowers/specs/2026-12-08-backend-authentication-design.md` (approved; Tasks 1–11 complete at the database-free checkpoint).
+**Spec:** `docs/superpowers/specs/2026-12-08-backend-authentication-design.md` (approved; Tasks 1–12 at the qualified database-free checkpoint, not full acceptance).
 
 ## Global Constraints
 
-- **EXECUTION LIMITED TO TASK 11:** The user authorized expired authentication cleanup with database-free alternatives, keeping Compose for later. Stop before Task 12; do not start Docker, run migrations, or bootstrap accounts.
+- **EXECUTION LIMITED TO TASK 12:** The user authorized the final handoff with database-free alternatives, keeping Compose for later. Do not start Docker, run migrations, bootstrap accounts, commit, or deploy without further permission.
 - Backend only; no OTP/email/MFA/social login, forced-first-login reset, or automatic timed unlocking.
 - BR02, UC-TK-01–03, TS27, and the domain model take precedence over this design/plan.
 - D1–D8 and the no-OTP linking risk require approval before their tasks; do not silently substitute rejected decisions.
@@ -44,7 +44,7 @@ PostgreSQL, Flyway, Maven wrapper; use existing dependencies.
 
 - [x] The user approves the design and D1–D8; record answers in the design, not only in chat.
 - [ ] Update UC/BR for approved clarifications; do not turn technical token TTLs/rate windows into business TS parameters.
-- [x] Native execution is authorized through Task 11 only; the user will review before authorizing Task 12.
+- [x] Native execution is authorized through Task 12; full acceptance still requires lint and deferred database evidence.
 - [x] Check git status and preserve existing changes. Work directly in the main checkout, without new worktrees, as explicitly requested by the user.
 - [ ] Run database evidence against a separate PostgreSQL test database, never the application database. Tasks 4–7 live-database execution is explicitly deferred; database-free implementation review may proceed.
 
@@ -464,27 +464,46 @@ Critical/Important findings. The minor concurrent-worker throughput tradeoff is 
 locked candidates can defer later rows to another run. Required verification still fails on
 42 existing PMD findings; no cleanup-source findings or suppressions were introduced.
 Actual PostgreSQL cleanup/refresh races, migration execution and durable rollback remain deferred.
-Task 12 has not started.
+The user subsequently authorized Task 12.
 
 ### Task 12: Documentation alignment and final acceptance
 
 **Files:**
 
 - Modify: `backend/AGENTS.md`, `backend/ARCHITECTURE.md`, `backend/README.md`
-- Modify only approved clarification: `docs/src/business/accounts-and-catalog/use-case.md`
+- Create: `backend/AUTHENTICATION.md`
+- Existing approved use-case clarifications: `docs/src/business/accounts-and-catalog/use-case.md`
 - Modify only approved clarification: `docs/src/specification.md`, `docs/src/models/domain-model.md`
-- Update: `backend/src/test/java/mastercookvn/mastercookvn/persistence/RepositoryWiringIT.java`
+- Reviewed unchanged: `backend/src/test/java/mastercookvn/mastercookvn/persistence/RepositoryWiringIT.java` (no new repository beans)
 - Update: `backend/src/test/java/mastercookvn/mastercookvn/api/ApiReviewContractIT.java`
 - New acceptance: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AccountLifecycleIT.java`
+- Fix approved lockout invariant: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AccountLoginService.java`
+- Regression: `AuthenticationTransactionTest`, `AccountLoginServiceTest`, `LoginPasswordTest`
 
 **Interfaces:** Add no routes or business rules in the final task; document exactly the approved and
 tested behavior.
 
-- [ ] **Step 1 — Acceptance tests:** Full sequence: registration with existing Customer → current → password change → old access/refresh rejected → new login → manager assigns/removes internal role → next request sees changed roles → lock → unlock → reset → login. Reset/lock preserve history and Customer/Staff links; review exposes the same contract but returns 501.
-- [ ] **Step 2 — Update docs:** Endpoint matrix, named errors, migrations/preflight, operator recovery, limiter secrets/defaults, no-OTP risk, fixed TTL/replay policy, no token logging, and remaining business-ownership exclusions. Document mandatory draining of all old instances/transactions before migration/new code; no mixed-version rolling deployments or reintroduction of old code after enabling password administration. Rollback requires draining, compatibility review, and family revocation; no automatic schema downgrade. Do not claim production readiness before retention/trusted-proxy/HTTPS/ownership review.
+- [x] **Step 1 — Prepare acceptance tests:** Added the full lifecycle scenario and automatic-lock/unlock regression in `AccountLifecycleIT`; both compile but remain unexecuted under the user's database-free amendment. Customer identity/address/notes and Staff links are asserted, not historical Order/Contract fixtures. Review schema and worker-isolation tests run without a database.
+- [x] **Step 2 — Update docs:** Added the endpoint/error/configuration/migration/preflight/rollout/rollback/evidence handoff in `backend/AUTHENTICATION.md` and aligned approved BR02/domain clarifications. No mixed-version rollout, automatic schema downgrade, or production-readiness claim.
 - [ ] **Step 3 — Run required gates:** `just backend-format`, `just backend-check`, `./mvnw -B -ntp -pl backend -am -Papi-review verify`, `./mvnw -B -ntp -pl backend -am -Pintegration-test verify`; all must PASS. Database failures are blockers, not skips.
-- [ ] **Step 4 — Docs/diff:** Run Prettier on changed Markdown and `git diff --check`; inspect generated diagrams to avoid committing SVGs; inspect the diff for secrets/default credentials.
-- [ ] **Step 5 — Report evidence:** List tests/results against the ownership matrix below, remaining risks, and approval conditions; claim completion only after obtaining evidence. `docs(backend): document the completed authentication lifecycle` if commits are authorized.
+
+  **Current result:** Formatting passes; 293 unit/context tests and 12 review tests pass.
+  Required backend-check and api-review verify fail on 43 PMD findings (42 prior plus the explicit
+  fifth login-service dependency). No lint configuration was weakened. The user deferred live
+  PostgreSQL, so integration acceptance was not run and this gate remains unmet.
+
+- [x] **Step 4 — Docs/diff:** Prettier and `git diff --check` pass; no generated SVG changes or production default credentials were introduced. Fixed signing keys remain explicit test-only fixtures.
+- [x] **Step 5 — Record qualified evidence:** Handoff separates observed database-free behavior from deferred SQL/race/durability acceptance. No commit or deployment is authorized.
+
+**Final review:** The reviewer found that automatic TS27 locking failed to revoke existing families,
+allowing credentials to revive after unlocking. A transaction-proxy regression observed RED, then
+GREEN after adding revocation inside the existing failed-login transaction. The new live-database
+scenario pins the same invariant but is not claimed to pass.
+
+**Qualified checkpoint only:** Implementation and handoff are ready for user review; full acceptance
+is blocked by the unmet gate above. The fifth constructor parameter is an additional disclosed PMD
+finding, not an accepted lint pass. Disposable integration databases can retain rate-counter rows and
+sticky manager history; do not reset shared history merely to clean test fixtures.
 
 ## Runnable test commands
 
@@ -533,4 +552,4 @@ Do not commit/merge/deploy with unmet gates. After user approval, select the exe
 - [x] `owner=true` is not treated as record authorization or implicit expansion of business-ownership scope.
 - [x] Database evidence is separate from mocked/database-free checks; unavailable databases cannot establish concurrency guarantees.
 - [x] Builder review: added maintenance-window rollout, prohibited mixed-version lock protocols, required locking all counted manager accounts before the last-manager decision, and added TS27 interleaving tests.
-- [x] D1–D8 and the design/plan are approved; Tasks 1–11 are complete at the database-free checkpoint, and execution beyond Task 11 still requires user authorization.
+- [x] D1–D8 and the design/plan are approved; Tasks 1–12 reached the qualified database-free checkpoint. Full acceptance, commits and deployment require the outstanding evidence and further user authorization.

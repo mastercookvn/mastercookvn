@@ -35,7 +35,8 @@ class LoginPasswordTest {
 		var passwords = new LoginConfiguration().passwordEncoder();
 		var accounts = mock(AccountRepository.class);
 		var settings = mock(BusinessSettingsRepository.class);
-		var service = new AccountLoginService(accounts, settings, passwords, Clock.systemUTC());
+		var service = new AccountLoginService(accounts, settings, passwords, Clock.systemUTC(),
+				mock(mastercookvn.mastercookvn.accounts.TokenLifecycleService.class));
 		var account = new Account();
 		account.setPhone("0901234567");
 		account.setStatus(Account.ACTIVE_STATUS);
@@ -54,7 +55,8 @@ class LoginPasswordTest {
 		var passwords = new LoginConfiguration().passwordEncoder();
 		var accounts = mock(AccountRepository.class);
 		var settings = mock(BusinessSettingsRepository.class);
-		var service = new AccountLoginService(accounts, settings, passwords, Clock.systemUTC());
+		var service = new AccountLoginService(accounts, settings, passwords, Clock.systemUTC(),
+				mock(mastercookvn.mastercookvn.accounts.TokenLifecycleService.class));
 		var account = new Account();
 		account.setPhone("0901234567");
 		account.setStatus(Account.ACTIVE_STATUS);

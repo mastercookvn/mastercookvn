@@ -64,6 +64,12 @@ Một đơn có ít nhất một bữa và tối đa một hợp đồng. Mỗi 
 
 Đăng ký/đăng nhập bằng SĐT và mật khẩu, không OTP. Sai mật khẩu liên tiếp tới TS27 (mặc định 5 lần) thì khóa tạm, quản lý mở khóa. SĐT chuẩn hóa duy nhất cho hồ sơ khách; một SĐT ứng với một người/tên. Nhân viên đặt hộ nhập tên, SĐT để tìm/tạo hồ sơ, không tự tạo tài khoản. Khách đăng ký cùng SĐT được liên kết hồ sơ, thấy đơn/hợp đồng chờ xác nhận. Không cần tài khoản nếu ký tại quầy. Quản lý tạo tài khoản nội bộ; đặt lại mật khẩu qua nhân viên, không email.
 
+Các làm rõ D1–D5 đã duyệt được ghi tại [use cases tài khoản](business/accounts-and-catalog/use-case.md):
+đăng ký chỉ cấp `CUSTOMER`, đối chiếu cả tên khi nối hồ sơ sẵn có và không ghi đè lịch sử;
+đổi/đặt lại mật khẩu hoặc khóa tài khoản thu hồi các phiên đăng nhập. Mở khóa không khôi phục
+thông tin đăng nhập đã thu hồi; đặt lại mật khẩu không tự mở khóa. Không OTP đồng nghĩa việc
+khớp tên/SĐT không chứng minh quyền sở hữu SĐT; cần duyệt rủi ro này trước khi công khai hệ thống.
+
 ### BR03 — Dining tables and furniture
 
 Giá và định lượng theo bàn ăn chuẩn 10 suất; hệ thống không nhập số người thực tế trên mỗi bàn. Khách tự quyết định số người ngồi, không làm thay đổi giá hay định lượng bàn chuẩn. Nhập số bàn ăn và số bàn bố trí riêng; số bàn bố trí không vượt số bàn ăn. Số bàn ăn tối thiểu theo TS10 (mặc định 1); ngày đặt trước theo TS08–TS09 (mặc định 3–90 ngày). Dụng cụ theo người tính theo số suất chuẩn = số bàn ăn × 10, kể cả khi phục vụ cuốn chiếu; dụng cụ khác tính theo bàn bố trí hoặc nhu cầu bữa. Không đồng nhất số bàn ăn với bàn ghế. Ví dụ 30 bàn ăn trên 10 bàn bố trí cuốn chiếu: dự trù dụng cụ theo người cho 300 suất, gợi ý 4 người phục vụ.

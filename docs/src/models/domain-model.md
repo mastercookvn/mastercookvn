@@ -914,6 +914,13 @@ meal7 --> review25 : receivesReview
 - **Customer**: Khóa định danh hồ sơ là số điện thoại chuẩn hóa. Khách hàng đăng ký tài khoản mới cùng số điện thoại sẽ tự động liên kết với hồ sơ khách đã tạo qua đặt hộ trước đó.
 - **Staff**: Vị trí chuyên môn (Bếp, Phục vụ, Vận chuyển, Kiểm đếm) là thông tin nghiệp vụ phân công ca, không phải vai trò tài khoản hệ thống. Không quản lý chấm công/lương.
 
+Các làm rõ đã duyệt: nối hồ sơ `Customer` khi đăng ký phải khớp SĐT chuẩn hóa và tên sau
+chuẩn hóa khoảng trắng, không phân biệt hoa/thường nhưng có phân biệt dấu; giữ nguyên định danh,
+tên đã lưu và lịch sử. Quản lý sửa vai trò nội bộ không được xóa vai trò/liên kết `CUSTOMER`
+đã có; liên kết `Staff` là tùy chọn và không dùng chung cho hai tài khoản.
+Các cấu trúc token, bộ đếm chống lạm dụng và audit là chi tiết kỹ thuật, không phải mô hình
+nghiệp vụ mới hay quyền truy cập bản ghi tự động.
+
 ### Ví dụ sơ đồ đối tượng
 
 Hồ sơ khách Lan được tạo khi đặt hộ, sau đó liên kết tài khoản đăng ký cùng SĐT chuẩn hóa. Khách Minh và nhân viên An chưa có tài khoản. Nhân viên Bình có hai vai trò hệ thống; vị trí chuyên môn của An không phải vai trò tài khoản.

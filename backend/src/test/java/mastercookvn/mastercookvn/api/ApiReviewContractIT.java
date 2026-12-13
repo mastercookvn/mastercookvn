@@ -85,6 +85,16 @@ class ApiReviewContractIT {
 
 
 	@Test
+	void reviewHasNoAuthenticationWorkersAndDocumentsOnlyPublicAccountFields() {
+		assertThat(context.getBeansOfType(mastercookvn.mastercookvn.accounts.AuthRateLimitService.class)).isEmpty();
+		assertThat(context.getBeansOfType(mastercookvn.mastercookvn.accounts.AuthenticationCleanupJob.class)).isEmpty();
+		assertThat(context.getBeansOfType(mastercookvn.mastercookvn.accounts.BootstrapAdminService.class)).isEmpty();
+		assertThat(api.path("components").path("schemas").path("AccountView").path("properties").propertyNames())
+				.containsExactlyInAnyOrder("id", "displayName", "phone", "roles", "locked", "customerId", "staffId");
+	}
+
+
+	@Test
 	void accountContractsHaveStableOperationIdsAndRegistrationReturnsTokens() {
 		Set<String> ids = new HashSet<>();
 		api.path("paths").properties().stream()

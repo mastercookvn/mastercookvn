@@ -23,6 +23,8 @@ class AccountLoginServiceTest {
 
 	private final PasswordEncoder passwords = mock(PasswordEncoder.class);
 
+	private final TokenLifecycleService tokens = mock(TokenLifecycleService.class);
+
 	private AccountLoginService service;
 
 	private Account account;
@@ -31,7 +33,7 @@ class AccountLoginServiceTest {
 	void setUp() {
 		when(passwords.encode(any())).thenReturn("dummy-hash");
 		service = new AccountLoginService(accounts, settings, passwords,
-				Clock.fixed(Instant.parse("2026-12-04T00:00:00Z"), ZoneOffset.UTC));
+				Clock.fixed(Instant.parse("2026-12-04T00:00:00Z"), ZoneOffset.UTC), tokens);
 		account = new Account();
 		account.setPhone("0901234567");
 		account.setDisplayName("Quản lý");
@@ -63,6 +65,7 @@ class AccountLoginServiceTest {
 				.isInstanceOf(InvalidCredentialsException.class);
 		assertThat(account.getFailedLoginAttempts()).isEqualTo(5);
 		assertThat(account.getStatus()).isEqualTo(Account.LOCKED_STATUS);
+		verify(tokens).revokeAll(account.getId());
 		verify(accounts).save(account);
 	}
 

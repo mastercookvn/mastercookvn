@@ -101,13 +101,40 @@ class AuthenticationTransactionTest {
 		when(access.issue(accountId, sessionId)).thenReturn("signed-access");
 		lifecycle = proxy(new TokenLifecycleService(sessions, tokens, accounts, access, clock),
 				TokenLifecycleService.class);
-		var login = proxy(new AccountLoginService(accounts, settings, passwords, clock), AccountLoginService.class);
+		var login = proxy(new AccountLoginService(accounts, settings, passwords, clock, lifecycle),
+				AccountLoginService.class);
 		var registration = proxy(new AccountRegistrationService(accounts, customers, passwords, audit),
 				AccountRegistrationService.class);
 		var passwordChanges = proxy(new AccountPasswordService(accounts, passwords, lifecycle, audit),
 				AccountPasswordService.class);
 		operations = proxy(new DefaultAuthenticationOperations(login, lifecycle, actor, registration, passwordChanges),
 				AuthenticationOperations.class);
+	}
+
+
+	@Test
+	void automaticLockRevocationCommitsAndUnlockCannotRestoreOldCredentials() {
+		account.setFailedLoginAttempts(4);
+		when(sessions.findById(sessionId)).thenReturn(Optional.of(session));
+		when(sessions.findAllForRevocation(accountId)).thenAnswer(invocation -> {
+			assertThat(transactions.current.get()).isSameAs(credentialTransaction.get());
+			return java.util.List.of(session);
+		});
+		assertThatThrownBy(() -> operations.signIn(new SignIn("0901234567", "wrong")))
+				.isInstanceOf(InvalidCredentialsException.class);
+		assertThat(account.getStatus()).isEqualTo(Account.LOCKED_STATUS);
+		assertThat(account.getFailedLoginAttempts()).isEqualTo(5);
+		assertThat(session.getRevokedAt()).isNotNull();
+		assertThat(transactions.commits).isEqualTo(1);
+		assertThat(transactions.rollbacks).isZero();
+		account.setStatus(Account.ACTIVE_STATUS);
+		account.setFailedLoginAttempts(0);
+		doReturn(Optional.of(account)).when(accounts).findForUpdate(accountId);
+		assertThatThrownBy(() -> lifecycle.authenticate(accountId, sessionId))
+				.isInstanceOf(org.springframework.security.authentication.BadCredentialsException.class);
+		assertThatThrownBy(() -> operations.refresh(new RefreshCredentials("old-refresh")))
+				.isInstanceOf(InvalidRefreshTokenException.class);
+		verify(access, never()).issue(any(), any());
 	}
 
 

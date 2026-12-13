@@ -1,5 +1,9 @@
 # Backend architecture scaffold
 
+The consolidated [authentication handoff](AUTHENTICATION.md) lists implemented endpoints/errors,
+rollout preflight, evidence boundaries and remaining release blockers. Database-free completion
+is not full acceptance; live PostgreSQL and strict lint gates remain required.
+
 ## Decision and current state
 
 Use a **feature-based layered monolith**, not strict Clean Architecture. This fits the existing

@@ -22,15 +22,18 @@ public class AccountLoginService {
 
 	private final Clock clock;
 
+	private final TokenLifecycleService tokens;
+
 	private final String dummyHash;
 
 	public AccountLoginService(AccountRepository accounts,
 			mastercookvn.mastercookvn.settings.BusinessSettingsRepository settings, PasswordEncoder passwords,
-			Clock clock) {
+			Clock clock, TokenLifecycleService tokens) {
 		this.accounts = accounts;
 		this.settings = settings;
 		this.passwords = passwords;
 		this.clock = clock;
+		this.tokens = tokens;
 		this.dummyHash = passwords.encode(java.util.UUID.randomUUID().toString());
 	}
 
@@ -75,6 +78,7 @@ public class AccountLoginService {
 			account.setFailedLoginAttempts(Math.min(account.getFailedLoginAttempts(), maximumFailures - 1) + 1);
 			if (account.getFailedLoginAttempts() >= maximumFailures) {
 				account.setStatus(Account.LOCKED_STATUS);
+				tokens.revokeAll(account.getId());
 			}
 			accounts.save(account);
 			throw new InvalidCredentialsException();

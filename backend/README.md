@@ -2,6 +2,10 @@
 
 Java 27 and Spring Boot 4.1.2. Use the root Maven wrapper and the tool versions managed by mise.
 
+See [AUTHENTICATION.md](AUTHENTICATION.md) for the endpoint/error matrix, rollout and rollback
+procedure, evidence inventory, and outstanding acceptance blockers. Passing database-free tests
+does not establish production readiness or full integration acceptance.
+
 ## Persistence
 
 Spring Data JPA supplies Hibernate ORM; PostgreSQL is the database. These dependencies already exist in `pom.xml`.
