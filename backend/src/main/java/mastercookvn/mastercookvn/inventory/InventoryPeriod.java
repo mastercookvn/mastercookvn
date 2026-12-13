@@ -3,6 +3,7 @@ package mastercookvn.mastercookvn.inventory;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
+import java.util.UUID;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -50,4 +51,6 @@ public class InventoryPeriod extends BaseEntity {
 	private Account closedBy;
 
 	private OffsetDateTime closedAt;
+
+	private UUID closeIdempotencyKey;
 }

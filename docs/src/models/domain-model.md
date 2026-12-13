@@ -458,10 +458,21 @@ classDiagram
         +datetime? countedAt
         +UUID? closedById
         +datetime? closedAt
+        +UUID? closeIdempotencyKey
         +summarize()
         +calculateFoodCost()
         +close()
         +reopen()
+    }
+
+    class InventoryPeriodEvent {
+        +UUID id
+        +UUID periodId
+        +InventoryPeriodEventType eventType
+        +text reason
+        +UUID actorId
+        +datetime occurredAt
+        +UUID? idempotencyKey
     }
 
     class InventoryLine {
@@ -488,8 +499,8 @@ classDiagram
         +datetime fromDate
         +datetime toDate
         +datetime createdAt
-        +string source
-        +string status
+        +PriceProposalSource source
+        +PriceProposalBatchStatus status
         +createIfAbsent()
         +summarizeStatus()
     }
@@ -504,6 +515,7 @@ classDiagram
         +string status
         +UUID? processedById
         +datetime? processedAt
+        +UUID? decisionIdempotencyKey
         +calculateWeightedPrice()
         +accept()
         +adjustment()
@@ -754,6 +766,7 @@ classDiagram
     IngredientPurchase "1" *-- "1..*" IngredientPurchaseLine : includes
     IngredientPurchaseLine "0..*" --> "1" Ingredient : purchase
     InventoryPeriod "1" *-- "1..*" InventoryLine : includes
+    InventoryPeriod "1" *-- "0..*" InventoryPeriodEvent : history
     InventoryLine "0..*" --> "1" Ingredient : inventory
     PriceProposalBatch "1" *-- "0..*" PriceProposalLine : includes
     PriceProposalLine "0..*" --> "1" Ingredient : proposal
@@ -1426,7 +1439,9 @@ recipeLine16 --> ingredient15 : ingredient
 
 - **IngredientPurchase & IngredientPurchaseLine**: Ghi nhận lượng và đơn giá thực mua; không bắt buộc gắn trực tiếp với bữa tiệc. Lượng $>0$, đơn giá $\ge 0$.
 - **InventoryPeriod & InventoryLine**: Kiểm kê và chốt kỳ theo tháng. Tiêu thụ = Giá trị đầu + Nhập − Cuối kỳ. Không xuất kho trừ nguyên liệu sau từng bữa tiệc.
-- **PriceProposalBatch & PriceProposalLine**: Khởi tạo mốc tính ngày đầu tháng; tính bình quân trọng số 30 ngày gần nhất (khoảng cách 10 ngày tương ứng 1.5; 1.5; 2). Giá đề xuất độc lập với giá trị tồn kho.
+- **IngredientPurchase**: Mã phiếu `PN-yyyyMM-nnnn` theo tháng nhập; lưu người nhập, người và thời điểm sửa gần nhất; khóa chống trùng (`idempotencyKey`) duy nhất.
+- **InventoryPeriodEvent**: Lịch sử trả kỳ về nháp (`RETURNED_TO_COUNT`) và mở lại kỳ (`REOPENED`), bắt buộc lý do, người và thời điểm. Chỉ mở lại kỳ đã chốt gần nhất.
+- **PriceProposalBatch & PriceProposalLine**: Khởi tạo mốc tính ngày đầu tháng; tính bình quân trọng số 30 ngày gần nhất (khoảng cách 10 ngày tương ứng 1.5; 1.5; 2). Giá đề xuất độc lập với giá trị tồn kho. Nguồn tạo `SCHEDULED` (lịch 00:05 ngày 1) hoặc `ON_DEMAND` (quản lý gọi bù); trạng thái `OPEN` đến khi mọi dòng có quyết định thì `COMPLETED` (đợt không có dòng nào là `COMPLETED` ngay).
 
 ### Ví dụ sơ đồ đối tượng
 

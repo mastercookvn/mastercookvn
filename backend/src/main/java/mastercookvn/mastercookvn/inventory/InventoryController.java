@@ -22,9 +22,9 @@ import static mastercookvn.mastercookvn.api.ApiTypes.Role.*;
 @RequestMapping("/api/v1")
 @Tag(name = "08. Ingredients, monthly inventory and prices")
 public class InventoryController {
-	private final InventoryService service;
+	private final InventoryOperations service;
 
-	public InventoryController(InventoryService service) {
+	public InventoryController(InventoryOperations service) {
 		this.service = service;
 	}
 
@@ -49,7 +49,7 @@ public class InventoryController {
 
 	@PostMapping("/ingredient-purchases")
 	@ResponseStatus(HttpStatus.CREATED)
-	@Operation(summary = "Record an ingredient purchase", description = "Not linked to a meal; ingredients are not deducted per event. Closed inventory periods return 409.")
+	@Operation(summary = "Record an ingredient purchase", description = "Not linked to a meal; ingredients are not deducted per event. Each line unit must equal the ingredient's standard unit. Purchases dated in a closed month return 409; a purchase in a month whose count was submitted returns that period to draft for recounting. Replaying the same Idempotency-Key returns the original purchase.")
 	@ApiAccess(value = STOREKEEPER, rules = "UC-KHO-01; BR05; BR06")
 	public IngredientPurchaseView createPurchase(@RequestHeader("Idempotency-Key") UUID idempotencyKey,
 			@Valid @RequestBody IngredientPurchaseInput request) {
@@ -58,7 +58,7 @@ public class InventoryController {
 
 
 	@PutMapping("/ingredient-purchases/{purchaseId}")
-	@Operation(summary = "Update an ingredient purchase in an open period", description = "Checks both the original period and the period containing the new date. Records who made the change.")
+	@Operation(summary = "Update an ingredient purchase in an open period", description = "Checks both the original period and the period containing the new date; either period returns 409 when closed and returns to draft when its count was submitted. Replaces all lines and records who made the change.")
 	@ApiAccess(value = STOREKEEPER, rules = "UC-KHO-01; BR06")
 	public IngredientPurchaseView updatePurchase(@PathVariable UUID purchaseId,
 			@Valid @RequestBody IngredientPurchaseInput request) {
@@ -105,7 +105,7 @@ public class InventoryController {
 
 
 	@PutMapping("/inventory-periods/{month}/opening-stock")
-	@Operation(summary = "Set opening stock for the first inventory period", description = "Only available for the first period. Later periods inherit the previous closing stock and cannot override it.")
+	@Operation(summary = "Set opening stock for the first inventory period", description = "Only available while no earlier period exists. Later periods inherit the previous closing stock and cannot override it. Opening value is quantity times unit price, rounded to whole VND.")
 	@ApiAccess(value = STOREKEEPER, rules = "UC-KHO-02; BR06")
 	public InventoryPeriodView opening(@PathVariable @Pattern(regexp = "\\d{4}-(0[1-9]|1[0-2])") String month,
 			@Valid @RequestBody OpeningInventoryInput request) {
@@ -114,7 +114,7 @@ public class InventoryController {
 
 
 	@PutMapping("/inventory-periods/{month}/count")
-	@Operation(summary = "Save an inventory count", description = "Upserts submitted lines and preserves others to support entry across multiple pages. submit=true requires a complete period count. Closing quantities cannot exceed opening stock plus purchases; positive stock requires a recorded source.")
+	@Operation(summary = "Save an inventory count", description = "Upserts submitted lines and preserves others to support entry across multiple pages. Requires the previous month to be closed, except for the first period. submit=false keeps the period in draft; submit=true requires a count for every listed ingredient and moves the period to AWAITING_CLOSE. Closing quantities cannot exceed opening stock plus purchases; positive stock requires a recorded source.")
 	@ApiAccess(value = STOREKEEPER, rules = "UC-KHO-02; BR06")
 	public InventoryPeriodView count(@PathVariable @Pattern(regexp = "\\d{4}-(0[1-9]|1[0-2])") String month,
 			@Valid @RequestBody InventoryCountInput request) {
@@ -123,7 +123,7 @@ public class InventoryController {
 
 
 	@PostMapping("/inventory-periods/{month}/closure")
-	@Operation(summary = "Close an inventory period atomically", description = "Uses monthly weighted-average valuation and locks source records. Actual food cost is null when food revenue is zero. Does not automatically update the target food cost.")
+	@Operation(summary = "Close an inventory period atomically", description = "Requires AWAITING_CLOSE, a closed previous month, and every meal starting in the month to be served with a dish amount. Food revenue sums dish amounts of meals awaiting count, awaiting settlement or completed. Uses monthly weighted-average valuation and locks source records. Actual food cost is null when food revenue is zero. Does not automatically update the target food cost. Replaying the same Idempotency-Key returns the closed period.")
 	@ApiAccess(value = ACCOUNTANT, rules = "UC-KHO-03; BR06")
 	public InventoryPeriodView close(@PathVariable @Pattern(regexp = "\\d{4}-(0[1-9]|1[0-2])") String month,
 			@RequestHeader("Idempotency-Key") UUID idempotencyKey) {
@@ -131,8 +131,17 @@ public class InventoryController {
 	}
 
 
+	@PostMapping("/inventory-periods/{month}/count-return")
+	@Operation(summary = "Return a submitted count to the storekeeper", description = "Moves an AWAITING_CLOSE period back to draft so purchases or counts can be corrected, and records the reason. Closed periods must be reopened instead.")
+	@ApiAccess(value = ACCOUNTANT, rules = "UC-KHO-03; UC-KHO-02; BR06")
+	public InventoryPeriodView returnToCount(@PathVariable @Pattern(regexp = "\\d{4}-(0[1-9]|1[0-2])") String month,
+			@Valid @RequestBody CountReturnInput request) {
+		return service.returnToCount(month, request);
+	}
+
+
 	@PostMapping("/inventory-periods/{month}/reopening")
-	@Operation(summary = "Reopen an inventory period and invalidate later periods", description = "This period and all affected later periods must be closed again in order. Records a reason and audit trail. Accountant access is a proposal pending review.")
+	@Operation(summary = "Reopen the latest closed inventory period", description = "Only the most recently closed period can be reopened. It returns to draft, and later periods return to draft because their opening stock depends on it; they must be closed again in order. Records the reason and who reopened it. Accountant access is a proposal pending review.")
 	@ApiAccess(value = ACCOUNTANT, rules = "UC-KHO-03; BR06")
 	public PeriodReopenView reopen(@PathVariable @Pattern(regexp = "\\d{4}-(0[1-9]|1[0-2])") String month,
 			@RequestHeader("Idempotency-Key") UUID idempotencyKey, @Valid @RequestBody PeriodReopenInput request) {
@@ -174,7 +183,7 @@ public class InventoryController {
 
 
 	@PostMapping("/price-proposal-lines/{lineId}/decision")
-	@Operation(summary = "Accept, adjust, or skip a price proposal", description = "Only undecided lines can be processed. Dish selling prices do not change automatically; review affected dishes and update their prices separately.")
+	@Operation(summary = "Accept, adjust, or skip a price proposal", description = "Only undecided lines can be processed. ACCEPTED and ADJUSTED update the ingredient's current price. Dish selling prices do not change automatically; review affected dishes with GET /api/v1/ingredients/{ingredientId}/affected-dishes and update their prices separately. Replaying the same Idempotency-Key returns the recorded decision.")
 	@ApiAccess(value = BRANCH_MANAGER, rules = "UC-KHO-04; BR04; BR05")
 	public PriceProposalLineView decision(@PathVariable UUID lineId,
 			@RequestHeader("Idempotency-Key") UUID idempotencyKey, @Valid @RequestBody PriceDecisionInput request) {

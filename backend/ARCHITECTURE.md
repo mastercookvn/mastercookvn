@@ -74,6 +74,19 @@ per aggregate, not a shared key store: purchases, damage handlings and counts pe
 (unique columns, V6) and replay returns the stored record; issue confirmation and draft cancellation replay by
 state. Stock for a confirmed count and the cleaning window follow BR13/TS19: returned reservations stay active
 (`issued=false`) until their window ends.
+Also implemented: `InventoryService` (UC-KHO-01 to UC-KHO-04) behind `InventoryOperations`; `api-review` uses
+`ReviewInventoryOperations` (501). It delegates to `IngredientPurchaseService`, `InventoryPeriodService`
+(opening stock, counting, read views), `InventoryClosingService` (close, return to count, reopen) and
+`PriceProposalService`; `InventoryLedger` builds a month's stock picture (opening from the previous closed month,
+purchases summed live, stored count lines). Every purchase change, count, closure and reopening locks
+`inventory_periods` rows, creating a draft row first with `insert ... on conflict do nothing`; months are always
+locked from earlier to later. A purchase change in a month awaiting closure returns that period to draft, and only
+the latest closed period can be reopened. Purchases, closures and price decisions persist their
+`Idempotency-Key` (unique columns, V8); reopening stores it on `inventory_period_events`, which also records count
+returns with reason and actor. Price proposal batches are unique per month: the `api` profile schedules creation
+at 00:05 on the 1st (Vietnam time) and `POST /price-proposal-batches/current` shares the same operation.
+Dish revenue for closing sums `meal_prices.dish_amount` of meals starting in the month that have been served
+(awaiting count, awaiting settlement or completed); closing is refused while a meal of the month is unfinished.
 Suggested prices use `PricingSettings`, which reads the target food cost and TS26 rounding unit from the
 `business_settings` row in effect at each calculation, so saved settings apply to the next request. Until a row is
 in effect (or a value is missing), it falls back to `app.business-defaults.target-food-cost` and

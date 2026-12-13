@@ -8,6 +8,9 @@ export const ROLE = {
 
 export type Role = (typeof ROLE)[keyof typeof ROLE];
 
+/** Spring accounts may also carry the customer role; internal account screens never grant it. */
+export const CUSTOMER_ROLE = "CUSTOMER";
+
 export const ROLE_LABEL: Record<Role, string> = {
   CONSULTANT: "Tư vấn",
   ACCOUNTANT: "Kế toán",

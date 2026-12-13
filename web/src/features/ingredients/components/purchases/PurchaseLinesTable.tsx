@@ -1,126 +1,134 @@
 "use client";
 
-import { CloseIcon } from "@/components/icons";
+import { CloseIcon, PlusIcon } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
-import { formatMoney } from "@/lib/format";
-import { INGREDIENT_UNITS } from "@/constants/inventory";
-import { purchaseTotal, type Ingredient } from "@/models/inventory";
+import { formatMoney, formatNumber } from "@/lib/format";
+import { parseAmountText } from "@/lib/validation";
 
+import { parseQuantity } from "../../lib/inventoryMonth";
 import { PriceDeviationFlag } from "./PriceDeviationFlag";
 
 export type DraftLine = {
-  ingredient: string;
-  unit: string;
+  ingredientId: string;
   quantity: string;
   price: string;
 };
 
-const toNumber = (text: string) => Number(text.replace(",", ".")) || 0;
+/** An ingredient a line can pick: active catalog entries plus stopped ones already on the purchase being edited. */
+export type IngredientOption = {
+  id: string;
+  name: string;
+  standardUnit: string;
+  /** Undefined for a stopped ingredient kept from the saved purchase. */
+  currentPrice: number | undefined;
+};
 
-export const sameName = (first: string, second: string) =>
-  first.trim().toLowerCase() === second.trim().toLowerCase();
+export const parseLine = (line: DraftLine) => ({
+  ingredientId: line.ingredientId,
+  quantity: parseQuantity(line.quantity),
+  unitPrice: line.price.trim() === "" ? null : parseAmountText(line.price),
+});
 
-export const parseLines = (lines: DraftLine[]) =>
-  lines.map((line) => ({
-    ingredient: line.ingredient.trim(),
-    unit: line.unit,
-    quantity: toNumber(line.quantity),
-    price: Number(line.price.replace(/\D/g, "")) || 0,
-  }));
+/** Each line amount is rounded to whole VND, as Spring stores it. */
+export const lineAmount = (line: DraftLine) => {
+  const { quantity, unitPrice } = parseLine(line);
+  return Math.round((quantity ?? 0) * (unitPrice ?? 0));
+};
 
-/** The storekeeper types what was bought; a known name only pre-fills unit and price. */
 export function PurchaseLinesTable({
   lines,
-  ingredients,
+  options,
   onChange,
 }: {
   lines: DraftLine[];
-  ingredients: Ingredient[];
+  options: IngredientOption[];
   onChange: (lines: DraftLine[]) => void;
 }) {
-  const parsed = parseLines(lines);
-  const ingredientOf = (name: string) =>
-    ingredients.find((ingredient) => sameName(ingredient.name, name));
+  const optionOf = (id: string) => options.find((option) => option.id === id);
   const update = (index: number, patch: Partial<DraftLine>) =>
     onChange(
       lines.map((line, i) => (i === index ? { ...line, ...patch } : line))
     );
+  const blankLine = (): DraftLine => {
+    const unused =
+      options.find(
+        (option) => !lines.some((line) => line.ingredientId === option.id)
+      ) ?? options[0];
+    return {
+      ingredientId: unused.id,
+      quantity: "",
+      price: formatNumber(unused.currentPrice ?? 0),
+    };
+  };
+  const total = lines.reduce((sum, line) => sum + lineAmount(line), 0);
 
   return (
     <section className="card l-stack">
       <h3 className="card-title card-title-flush">Nguyên liệu mua</h3>
       <div className="purchase-lines">
         <div className="purchase-line is-ingredient is-head" aria-hidden="true">
-          <span>Tên nguyên liệu</span>
-          <span>Đơn vị</span>
+          <span>Nguyên liệu</span>
+          <span>Đơn vị chuẩn</span>
           <span className="is-num">Lượng</span>
           <span className="is-num">Đơn giá (đ)</span>
           <span className="is-num">Thành tiền</span>
           <span />
         </div>
         {lines.map((line, index) => {
-          const known = line.ingredient.trim()
-            ? ingredientOf(line.ingredient)
-            : undefined;
+          const option = optionOf(line.ingredientId);
+          const parsed = parseLine(line);
           const duplicate =
-            line.ingredient.trim() !== "" &&
-            lines.findIndex((other) =>
-              sameName(other.ingredient, line.ingredient)
+            lines.findIndex(
+              (other) => other.ingredientId === line.ingredientId
             ) !== index;
           return (
             <div key={index} className="purchase-line is-ingredient">
-              <label className="purchase-line-field purchase-line-name">
-                <span>Tên nguyên liệu</span>
-                <input
-                  className={
-                    line.ingredient === "" || line.ingredient.trim()
-                      ? "input-cell"
-                      : "input-cell has-error"
-                  }
-                  placeholder="Ví dụ: Mực ống"
-                  value={line.ingredient}
-                  onChange={(event) => {
-                    const match = ingredientOf(event.target.value);
+              <div className="purchase-line-name">
+                <Select
+                  aria-label={`Nguyên liệu dòng ${index + 1}`}
+                  value={line.ingredientId}
+                  options={options.map((item) => ({
+                    value: item.id,
+                    label: item.name,
+                  }))}
+                  onValueChange={(ingredientId) =>
                     update(index, {
-                      ingredient: event.target.value,
-                      ...(match
-                        ? { unit: match.unit, price: String(match.price) }
-                        : {}),
-                    });
-                  }}
+                      ingredientId,
+                      price: formatNumber(
+                        optionOf(ingredientId)?.currentPrice ??
+                          parsed.unitPrice ??
+                          0
+                      ),
+                    })
+                  }
                 />
                 {duplicate ? (
                   <small className="field-error">Trùng dòng phía trên</small>
-                ) : line.ingredient.trim() === "" ? null : known ? (
-                  <small className="text-soft">
-                    Giá hiện hành {formatMoney(known.price)} / {known.unit}{" "}
-                    <PriceDeviationFlag
-                      price={parsed[index].price}
-                      current={known.price}
-                    />
-                  </small>
+                ) : option?.currentPrice === undefined ? (
+                  <small className="text-soft">Nguyên liệu đã ngừng dùng</small>
                 ) : (
                   <small className="text-soft">
-                    Nguyên liệu mới, sẽ thêm vào danh mục khi lưu.
+                    Giá hiện hành {formatMoney(option.currentPrice)} /{" "}
+                    {option.standardUnit}{" "}
+                    {parsed.unitPrice === null ? null : (
+                      <PriceDeviationFlag
+                        price={parsed.unitPrice}
+                        current={option.currentPrice}
+                      />
+                    )}
                   </small>
                 )}
-              </label>
+              </div>
+              <span className="purchase-line-field">
+                {option?.standardUnit}
+              </span>
               <label className="purchase-line-field">
-                <span>Đơn vị</span>
-                <Select
-                  aria-label={`Đơn vị dòng ${index + 1}`}
-                  options={INGREDIENT_UNITS}
-                  value={line.unit}
-                  onValueChange={(unit) => update(index, { unit })}
-                />
-              </label>
-              <label className="purchase-line-field">
-                <span>Lượng</span>
+                <span>Lượng ({option?.standardUnit})</span>
                 <input
                   inputMode="decimal"
                   className={
-                    line.quantity === "" || parsed[index].quantity > 0
+                    line.quantity === "" || (parsed.quantity ?? 0) > 0
                       ? "input-cell"
                       : "input-cell has-error"
                   }
@@ -136,19 +144,24 @@ export function PurchaseLinesTable({
                 <input
                   inputMode="numeric"
                   className={
-                    line.price === "" || parsed[index].price > 0
-                      ? "input-cell"
-                      : "input-cell has-error"
+                    parsed.unitPrice === null
+                      ? "input-cell has-error"
+                      : "input-cell"
                   }
                   placeholder="0"
                   value={line.price}
                   onChange={(event) =>
-                    update(index, { price: event.target.value })
+                    update(index, {
+                      price:
+                        event.target.value.trim() === ""
+                          ? ""
+                          : formatNumber(parseAmountText(event.target.value)),
+                    })
                   }
                 />
               </label>
               <span className="purchase-line-total">
-                {formatMoney(parsed[index].quantity * parsed[index].price)}
+                {formatMoney(lineAmount(line))}
               </span>
               <Button
                 size="sm"
@@ -163,9 +176,18 @@ export function PurchaseLinesTable({
           );
         })}
       </div>
-      <p className="purchase-sum self-end">
-        Tổng phiếu <b>{formatMoney(purchaseTotal(parsed))}</b>
-      </p>
+      <div className="l-between">
+        <Button
+          disabled={lines.length >= options.length}
+          onClick={() => onChange([...lines, blankLine()])}
+        >
+          <PlusIcon size={18} />
+          Thêm dòng
+        </Button>
+        <p className="purchase-sum">
+          Tổng phiếu <b>{formatMoney(total)}</b>
+        </p>
+      </div>
     </section>
   );
 }

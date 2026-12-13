@@ -11,7 +11,7 @@ import { PanelHeader } from "@/components/ui/PanelHeader";
 import { RowMenu } from "@/components/ui/RowMenu";
 import { num } from "@/components/ui/tableColumns";
 import { useToast } from "@/components/ui/Toast";
-import { EQUIPMENT_BASIS_LABEL } from "@/constants/equipment";
+import { EQUIPMENT_BASIS, EQUIPMENT_BASIS_LABEL } from "@/constants/equipment";
 import { ROLE, type Role } from "@/constants/roles";
 import { updateEquipmentType } from "@/lib/api/equipment";
 import { apiErrorMessage } from "@/lib/api/error";
@@ -60,7 +60,7 @@ function EquipmentCatalog({
       await updateEquipmentType(item.id ?? "", {
         name: item.name ?? "",
         unit: item.unit ?? "",
-        basis: item.basis ?? "MANUAL",
+        basis: item.basis ?? EQUIPMENT_BASIS.Manual,
         rate: item.rate,
         reserveRate: item.reserveRate,
         minimumQuantity: item.minimumQuantity ?? 0,
@@ -106,7 +106,7 @@ function EquipmentCatalog({
           item.unit ?? "",
           item.basis ? EQUIPMENT_BASIS_LABEL[item.basis] : "",
           item.rate ?? "Nhập tay",
-          item.basis === "MANUAL"
+          item.basis === EQUIPMENT_BASIS.Manual
             ? "Trống"
             : item.reserveRate === undefined
               ? "Mặc định"

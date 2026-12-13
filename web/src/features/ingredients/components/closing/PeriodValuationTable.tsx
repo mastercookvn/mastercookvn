@@ -1,10 +1,22 @@
 import { DataTable } from "@/components/ui/DataTable";
 import { num } from "@/components/ui/tableColumns";
-import { formatMoney } from "@/lib/format";
+import { formatDecimal, formatMoney } from "@/lib/format";
 
-import type { InventoryPeriod } from "../../lib/inventoryPeriod";
+import { isKnown, type InventoryLineView } from "../../lib/useInventory";
 
-export function PeriodValuationTable({ period }: { period: InventoryPeriod }) {
+const UNKNOWN = "Chưa có";
+
+const money = (value: number | undefined) =>
+  isKnown(value) ? formatMoney(value) : UNKNOWN;
+
+/** BR06: average price, closing value and consumption are filled in when the period closes. */
+export function PeriodValuationTable({
+  lines,
+  totalConsumption,
+}: {
+  lines: InventoryLineView[];
+  totalConsumption: number | undefined;
+}) {
   return (
     <DataTable
       columns={[
@@ -16,19 +28,21 @@ export function PeriodValuationTable({ period }: { period: InventoryPeriod }) {
         num("Giá trị cuối"),
         num("Tiêu thụ"),
       ]}
-      rows={period.lines.map((line) => [
-        line.name,
-        formatMoney(line.openingValue),
-        formatMoney(line.purchasedValue),
-        formatMoney(line.unitCost),
-        `${line.closingQty} ${line.unit}`,
-        formatMoney(line.closingValue),
-        formatMoney(line.consumed),
+      rows={lines.map((line) => [
+        line.ingredientName ?? "",
+        money(line.openingValue),
+        formatMoney(line.purchasedValue ?? 0),
+        money(line.averageUnitPrice),
+        isKnown(line.actualClosingQuantity)
+          ? `${formatDecimal(line.actualClosingQuantity)} ${line.standardUnit}`
+          : "Chưa đếm",
+        money(line.closingValue),
+        money(line.consumptionCost),
       ])}
       foot={
         <>
           <td colSpan={6}>Tổng chi phí tiêu thụ</td>
-          <td className="is-num">{formatMoney(period.cost)}</td>
+          <td className="is-num">{money(totalConsumption)}</td>
         </>
       }
     />

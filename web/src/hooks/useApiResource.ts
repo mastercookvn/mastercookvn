@@ -11,24 +11,36 @@ export type ResourceState<Data> =
   | { status: typeof RESOURCE_STATUS.Ready; data: Data }
   | { status: typeof RESOURCE_STATUS.Failed; error: unknown };
 
+type Settled<Data> = {
+  load: () => Promise<Data>;
+  state: ResourceState<Data>;
+};
+
 /**
  * Loads backend data in the browser (the API base URL is served at request time);
- * `reload` refetches after a change. Pass a module-level `load`, not an inline closure.
+ * `reload` refetches after a change. Pass a module-level `load`, or one memoized on its
+ * inputs (such as a month): a new `load` shows Loading instead of the previous input's data.
  */
 export function useApiResource<Data>(load: () => Promise<Data>) {
-  const [state, setState] = useState<ResourceState<Data>>({
-    status: RESOURCE_STATUS.Loading,
-  });
+  const [settled, setSettled] = useState<Settled<Data> | null>(null);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     load().then(
       (data) => {
-        if (!cancelled) setState({ status: RESOURCE_STATUS.Ready, data });
+        if (cancelled) return;
+        setSettled({
+          load,
+          state: { status: RESOURCE_STATUS.Ready, data },
+        });
       },
       (error: unknown) => {
-        if (!cancelled) setState({ status: RESOURCE_STATUS.Failed, error });
+        if (cancelled) return;
+        setSettled({
+          load,
+          state: { status: RESOURCE_STATUS.Failed, error },
+        });
       }
     );
     return () => {
@@ -37,6 +49,12 @@ export function useApiResource<Data>(load: () => Promise<Data>) {
   }, [load, version]);
 
   const reload = useCallback(() => setVersion((current) => current + 1), []);
+
+  // A reload keeps showing the current data; only a different input starts from Loading.
+  const state: ResourceState<Data> =
+    settled && settled.load === load
+      ? settled.state
+      : { status: RESOURCE_STATUS.Loading };
 
   return { state, reload };
 }

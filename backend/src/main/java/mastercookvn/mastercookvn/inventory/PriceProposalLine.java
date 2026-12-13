@@ -2,6 +2,7 @@ package mastercookvn.mastercookvn.inventory;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.util.UUID;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -47,4 +48,6 @@ public class PriceProposalLine extends BaseEntity {
 	private Account processedBy;
 
 	private OffsetDateTime processedAt;
+
+	private UUID decisionIdempotencyKey;
 }

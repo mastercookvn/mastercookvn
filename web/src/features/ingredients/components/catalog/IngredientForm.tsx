@@ -2,127 +2,108 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { z } from "zod";
 
-import { CarrotIcon } from "@/components/icons";
-import { ImageUploadField } from "@/components/ui/ImageUploadField";
-import { useMediaSrc } from "@/components/ui/MediaImage";
+import { Alert } from "@/components/ui/Alert";
 import { SelectField } from "@/components/ui/SelectField";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
+import { INGREDIENT_UNITS } from "@/constants/inventory";
+import { createIngredient, updateIngredient } from "@/lib/api/catalog";
+import { apiErrorMessage } from "@/lib/api/error";
 import { formatNumber } from "@/lib/format";
-import { MEDIA_FOLDER, newMediaKey } from "@/lib/media";
 import {
-  amountTextSchema,
   LIVE_VALIDATION_MODE,
   parseAmountText,
   requiredTextSchema,
 } from "@/lib/validation";
-import { readDemoState, updateDemoState } from "@/lib/demoStore";
-import { INGREDIENT_UNITS } from "@/constants/inventory";
-import { type Ingredient } from "@/models/inventory";
 
-const ingredientSchema = (ownName: string | undefined) =>
+import type { IngredientView } from "../../lib/useInventory";
+
+const ingredientSchema = (others: IngredientView[]) =>
   z.object({
     name: requiredTextSchema("tên nguyên liệu").refine(
       (name) =>
-        !readDemoState().ingredients.some(
-          (other) =>
-            other.name !== ownName &&
-            other.name.toLowerCase() === name.toLowerCase()
+        !others.some(
+          (other) => other.name?.toLowerCase() === name.toLowerCase()
         ),
       "Đã có nguyên liệu này"
     ),
-    price: amountTextSchema("Nhập giá hiện hành"),
+    price: z
+      .string()
+      .trim()
+      .min(1, "Nhập giá hiện hành")
+      .transform(parseAmountText),
   });
 
 export function IngredientForm({
   formId,
   ingredient,
+  ingredients,
   onSaved,
 }: {
   formId: string;
-  ingredient: Ingredient | null;
+  /** Null adds an ingredient. */
+  ingredient: IngredientView | null;
+  ingredients: IngredientView[];
   onSaved: () => void;
 }) {
   const showToast = useToast();
-  const [unit, setUnit] = useState(ingredient?.unit ?? INGREDIENT_UNITS[0]);
+  const [unit, setUnit] = useState(
+    ingredient?.standardUnit ?? INGREDIENT_UNITS[0]
+  );
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const units = INGREDIENT_UNITS.includes(unit)
+    ? INGREDIENT_UNITS
+    : [unit, ...INGREDIENT_UNITS];
   const {
     register,
     handleSubmit,
     setValue,
-    control,
     formState: { errors },
   } = useForm({
-    resolver: zodResolver(ingredientSchema(ingredient?.name)),
+    resolver: zodResolver(
+      ingredientSchema(
+        ingredients.filter((other) => other.id !== ingredient?.id)
+      )
+    ),
     mode: LIVE_VALIDATION_MODE,
     defaultValues: {
       name: ingredient?.name ?? "",
-      price: ingredient ? formatNumber(ingredient.price) : "",
+      price: ingredient ? formatNumber(ingredient.currentPrice ?? 0) : "",
     },
   });
-  const name = useWatch({ control, name: "name" });
-  const savedImage = useMediaSrc(ingredient?.imageKey);
-  /** Undefined keeps the saved photo, null removes it, a data URL replaces it. */
-  const [upload, setUpload] = useState<string | null | undefined>(undefined);
-  const image = upload === undefined ? savedImage : upload;
-  const save = handleSubmit(({ name: savedName, price }) => {
-    const current = readDemoState();
-    const newKey = upload ? newMediaKey(MEDIA_FOLDER.Ingredients) : undefined;
-    const imageKey = upload === undefined ? ingredient?.imageKey : newKey;
-    const mediaUploads =
-      upload && newKey
-        ? { ...current.mediaUploads, [newKey]: upload }
-        : current.mediaUploads;
-    if (ingredient) {
-      const renamed = (line: { ingredient: string; quantity: number }) =>
-        line.ingredient === ingredient.name
-          ? { ...line, ingredient: savedName }
-          : line;
-      updateDemoState({
-        ingredients: current.ingredients.map((other) =>
-          other.name === ingredient.name
-            ? { ...other, name: savedName, unit, price, imageKey }
-            : other
-        ),
-        mediaUploads,
-        recipes: Object.fromEntries(
-          Object.entries(current.recipes).map(([dishId, lines]) => [
-            dishId,
-            lines.map(renamed),
-          ])
-        ),
-      });
-      showToast(
-        price === ingredient.price
-          ? `Đã lưu ${savedName}`
-          : `Đã đổi giá ${savedName}. Giá gợi ý của các món dùng nguyên liệu này đã cập nhật.`
-      );
+
+  const save = handleSubmit(async ({ name, price }) => {
+    setSubmitError(null);
+    const body = {
+      name,
+      standardUnit: unit,
+      currentPrice: price,
+      active: ingredient?.active ?? true,
+    };
+    try {
+      if (ingredient) {
+        await updateIngredient(ingredient.id ?? "", body);
+        showToast(
+          price === ingredient.currentPrice
+            ? `Đã lưu ${name}`
+            : `Đã đổi giá ${name}. Giá bán món không tự đổi; xem món bị ảnh hưởng ở tab Đề xuất giá.`
+        );
+      } else {
+        await createIngredient(body);
+        showToast(`Đã thêm ${name}. Dùng được ngay trong phiếu nhập.`);
+      }
       onSaved();
-      return;
+    } catch (error) {
+      setSubmitError(apiErrorMessage(error));
     }
-    updateDemoState({
-      ingredients: [
-        { name: savedName, unit, price, usedIn: "Chưa dùng", imageKey },
-        ...current.ingredients,
-      ],
-      mediaUploads,
-    });
-    showToast(`Đã thêm ${savedName}. Dùng được ngay trong phiếu nhập.`);
-    onSaved();
   });
 
   return (
     <form id={formId} className="l-stack" noValidate onSubmit={save}>
-      <ImageUploadField
-        id="ingredient-image"
-        label="Ảnh nguyên liệu"
-        value={image}
-        alt={name || "Ảnh nguyên liệu"}
-        onChange={setUpload}
-        placeholder={<CarrotIcon size={30} />}
-      />
+      {submitError ? <Alert tone="error">{submitError}</Alert> : null}
       <TextField
         id="ingredient-name"
         label="Tên nguyên liệu"
@@ -134,9 +115,14 @@ export function IngredientForm({
         <SelectField
           id="ingredient-unit"
           label="Đơn vị chuẩn"
-          options={INGREDIENT_UNITS}
+          options={units}
           value={unit}
-          onValueChange={(value) => setUnit(value)}
+          onValueChange={setUnit}
+          hint={
+            ingredient
+              ? "Không đổi được đơn vị khi nguyên liệu đã có định lượng, phiếu nhập hoặc kiểm kê."
+              : undefined
+          }
         />
         <TextField
           id="ingredient-price"

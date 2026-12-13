@@ -1,53 +1,176 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 
+import { Alert } from "@/components/ui/Alert";
+import { ApiResourceGate } from "@/components/ui/ApiResourceGate";
+import { Button } from "@/components/ui/Button";
 import { DataTable } from "@/components/ui/DataTable";
-import { num } from "@/components/ui/tableColumns";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { ExportButton } from "@/components/ui/ExportButton";
 import { PanelHeader } from "@/components/ui/PanelHeader";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { ToastButton } from "@/components/ui/ToastButton";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { num } from "@/components/ui/tableColumns";
+import { useToast } from "@/components/ui/Toast";
 import { INVENTORY_PERIOD_STATUS } from "@/constants/statuses";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { apiErrorMessage } from "@/lib/api/error";
+import { saveInventoryCount } from "@/lib/api/inventory";
+import { formatDecimal } from "@/lib/format";
 
 import {
-  currentInventoryPeriod,
-  type InventoryPeriod,
-} from "../../lib/inventoryPeriod";
+  formatMonth,
+  formatQuantity,
+  parseQuantity,
+  previousMonth,
+} from "../../lib/inventoryMonth";
+import {
+  isKnown,
+  useInventoryPeriod,
+  type InventoryLineView,
+  type PeriodWorkspace,
+} from "../../lib/useInventory";
+import { MonthSwitcher, useInventoryMonth } from "../period/MonthSwitcher";
+import { PeriodStatusBadge } from "../period/PeriodStatusBadge";
+import { OpeningStockCard } from "./OpeningStockCard";
+
+const TITLE = "Kiểm kê nguyên liệu";
+
+type CountDraft = { quantity: string; notes: string };
 
 export function StocktakeTable() {
-  const period = currentInventoryPeriod();
-
-  if (!period) {
-    return (
-      <>
-        <PanelHeader title="Kiểm kê" />
-        <EmptyState>Chưa có kỳ nguyên liệu cần kiểm kê.</EmptyState>
-      </>
-    );
-  }
-
-  return <PeriodStocktake period={period} />;
+  return (
+    <Suspense fallback={<Skeleton className="h-96" />}>
+      <MonthStocktake />
+    </Suspense>
+  );
 }
 
-function PeriodStocktake({ period }: { period: InventoryPeriod }) {
-  const [counts, setCounts] = useState(
-    period.lines.map((line) => line.closingQty)
+function MonthStocktake() {
+  const [month, setMonth] = useInventoryMonth();
+  if (!month) return <Skeleton className="h-96" />;
+  return <StocktakeOfMonth month={month} onMonthChange={setMonth} />;
+}
+
+function StocktakeOfMonth({
+  month,
+  onMonthChange,
+}: {
+  month: string;
+  onMonthChange: (month: string) => void;
+}) {
+  const { state, reload } = useInventoryPeriod(month);
+  return (
+    <ApiResourceGate title={TITLE} state={state} onRetry={reload}>
+      {(workspace) => (
+        <PeriodStocktake
+          key={workspace.month}
+          workspace={workspace}
+          onMonthChange={onMonthChange}
+          reload={reload}
+        />
+      )}
+    </ApiResourceGate>
   );
+}
+
+const maxQuantity = (line: InventoryLineView) =>
+  (line.openingQuantity ?? 0) + (line.purchasedQuantity ?? 0);
+
+function PeriodStocktake({
+  workspace,
+  onMonthChange,
+  reload,
+}: {
+  workspace: PeriodWorkspace;
+  onMonthChange: (month: string) => void;
+  reload: () => void;
+}) {
+  const { month, period, lines, firstPeriod } = workspace;
+  const showToast = useToast();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, CountDraft>>(() =>
+    Object.fromEntries(
+      lines.map((line) => [
+        line.ingredientId ?? "",
+        {
+          quantity: isKnown(line.actualClosingQuantity)
+            ? formatQuantity(line.actualClosingQuantity)
+            : "",
+          notes: line.notes ?? "",
+        },
+      ])
+    )
+  );
+
+  const closed = period?.status === INVENTORY_PERIOD_STATUS.Closed;
+  const openingKnown = lines.every((line) => isKnown(line.openingQuantity));
+  const editable = !closed && openingKnown;
+  const draftOf = (line: InventoryLineView) =>
+    drafts[line.ingredientId ?? ""] ?? { quantity: "", notes: "" };
+  const update = (line: InventoryLineView, patch: Partial<CountDraft>) =>
+    setDrafts({
+      ...drafts,
+      [line.ingredientId ?? ""]: { ...draftOf(line), ...patch },
+    });
+  const problemOf = (line: InventoryLineView) => {
+    const text = draftOf(line).quantity;
+    if (text.trim() === "") return null;
+    const quantity = parseQuantity(text);
+    if (quantity === null) return "Lượng không hợp lệ";
+    if (quantity > maxQuantity(line)) return "Vượt đầu + nhập";
+    return null;
+  };
+  const counted = lines.filter(
+    (line) => parseQuantity(draftOf(line).quantity) !== null
+  );
+
+  const save = async (submit: boolean) => {
+    setError(null);
+    if (lines.some((line) => problemOf(line) !== null)) {
+      setError("Sửa các dòng báo lỗi trước khi lưu.");
+      return;
+    }
+    if (submit && counted.length < lines.length) {
+      setError(
+        `Còn ${lines.length - counted.length} nguyên liệu chưa nhập lượng thực tế.`
+      );
+      return;
+    }
+    setSaving(true);
+    try {
+      await saveInventoryCount(month, {
+        submit,
+        lines: counted.map((line) => ({
+          ingredientId: line.ingredientId ?? "",
+          actualClosingQuantity: parseQuantity(draftOf(line).quantity) ?? 0,
+          notes: draftOf(line).notes.trim() || undefined,
+        })),
+      });
+      showToast(
+        submit
+          ? `Đã nộp kiểm kê tháng ${formatMonth(month)}, kỳ chuyển sang Chờ chốt`
+          : `Đã lưu tạm kiểm kê tháng ${formatMonth(month)}`
+      );
+      reload();
+    } catch (failure) {
+      setError(apiErrorMessage(failure));
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <>
       <PanelHeader
-        title={`Kiểm kê tháng ${period.month}`}
+        title={TITLE}
+        subtitle="Nhập lượng tồn thực tế cuối tháng. Lượng cuối không vượt tồn đầu cộng lượng nhập."
         actions={
           <>
-            <StatusBadge
-              domain="inventoryPeriod"
-              status={INVENTORY_PERIOD_STATUS.AwaitingClose}
-            />
+            <MonthSwitcher month={month} onChange={onMonthChange} />
+            <PeriodStatusBadge period={period} />
             <ExportButton
-              fileName={`kiem-ke-${period.month.replace("/", "-")}`}
+              fileName={`kiem-ke-${month}`}
               columns={[
                 "Nguyên liệu",
                 "Đơn vị",
@@ -55,67 +178,122 @@ function PeriodStocktake({ period }: { period: InventoryPeriod }) {
                 "Tổng nhập",
                 "Tối đa",
                 "Lượng thực tế",
+                "Ghi chú",
               ]}
-              rows={period.lines.map((line, index) => [
-                line.name,
-                line.unit,
-                line.openingQty,
-                line.purchasedQty,
-                line.maxQty,
-                counts[index],
+              rows={lines.map((line) => [
+                line.ingredientName ?? "",
+                line.standardUnit ?? "",
+                line.openingQuantity ?? "",
+                line.purchasedQuantity ?? 0,
+                maxQuantity(line),
+                draftOf(line).quantity,
+                draftOf(line).notes,
               ])}
             />
-            <ToastButton variant="primary" message="Đã chuyển kỳ sang Chờ chốt">
-              Gửi kế toán chốt
-            </ToastButton>
+            {editable && lines.length > 0 ? (
+              <>
+                <Button disabled={saving} onClick={() => void save(false)}>
+                  Lưu tạm
+                </Button>
+                <Button
+                  variant="primary"
+                  disabled={saving}
+                  onClick={() => void save(true)}
+                >
+                  Gửi kế toán chốt
+                </Button>
+              </>
+            ) : null}
           </>
         }
       />
-      <DataTable
-        columns={[
-          "Nguyên liệu",
-          num("Tồn đầu"),
-          num("Tổng nhập"),
-          num("Tối đa"),
-          num("Lượng thực tế"),
-          "Ghi chú",
-        ]}
-        rows={period.lines.map((line, index) => {
-          const tooHigh = counts[index] > line.maxQty;
-          return [
-            <>
-              {line.name} <span className="text-soft">({line.unit})</span>
-            </>,
-            line.openingQty,
-            line.purchasedQty,
-            line.maxQty,
-            <input
-              key="count"
-              id={`stocktake-${index}`}
-              type="number"
-              className={tooHigh ? "input-cell has-error" : "input-cell"}
-              value={counts[index]}
-              aria-label={`Lượng thực tế ${line.name}`}
-              onChange={(event) =>
-                setCounts(
-                  counts.map((count, i) =>
-                    i === index ? Number(event.target.value) : count
-                  )
-                )
-              }
-            />,
-            tooHigh ? (
-              <span key="note" className="text-small font-semibold text-error">
-                Vượt đầu + nhập
-              </span>
-            ) : (
-              <span key="note" className="text-soft text-small">
-                Hợp lệ
-              </span>
-            ),
-          ];
-        })}
-      />
+
+      {error ? <Alert tone="error">{error}</Alert> : null}
+      {closed ? (
+        <Alert tone="info">
+          Kỳ đã chốt, kiểm kê bị khóa. Cần sửa thì kế toán mở lại kỳ ở tab Chốt
+          kỳ.
+        </Alert>
+      ) : !openingKnown ? (
+        <Alert tone="wait">
+          Kỳ tháng {formatMonth(previousMonth(month))} chưa chốt nên chưa có tồn
+          đầu kỳ. Kiểm kê tháng {formatMonth(month)} sau khi kế toán chốt tháng
+          trước.
+        </Alert>
+      ) : null}
+      {firstPeriod && !closed ? (
+        <OpeningStockCard month={month} lines={lines} onSaved={reload} />
+      ) : null}
+
+      {lines.length === 0 ? (
+        <EmptyState>
+          Chưa có nguyên liệu đang dùng nào để kiểm kê trong tháng{" "}
+          {formatMonth(month)}.
+        </EmptyState>
+      ) : (
+        <DataTable
+          columns={[
+            "Nguyên liệu",
+            num("Tồn đầu"),
+            num("Tổng nhập"),
+            num("Tối đa"),
+            num("Lượng thực tế"),
+            "Ghi chú",
+          ]}
+          rows={lines.map((line) => {
+            const problem = problemOf(line);
+            const draft = draftOf(line);
+            return [
+              <>
+                {line.ingredientName}{" "}
+                <span className="text-soft">({line.standardUnit})</span>
+              </>,
+              isKnown(line.openingQuantity)
+                ? formatDecimal(line.openingQuantity)
+                : "Chưa có",
+              formatDecimal(line.purchasedQuantity ?? 0),
+              isKnown(line.openingQuantity)
+                ? formatDecimal(maxQuantity(line))
+                : "",
+              editable ? (
+                <div key="count" className="l-stack gap-0.5">
+                  <input
+                    inputMode="decimal"
+                    className={problem ? "input-cell has-error" : "input-cell"}
+                    value={draft.quantity}
+                    placeholder="Chưa đếm"
+                    aria-label={`Lượng thực tế ${line.ingredientName}`}
+                    onChange={(event) =>
+                      update(line, { quantity: event.target.value })
+                    }
+                  />
+                  {problem ? (
+                    <small className="field-error">{problem}</small>
+                  ) : null}
+                </div>
+              ) : (
+                draft.quantity || "Chưa đếm"
+              ),
+              editable ? (
+                <input
+                  key="notes"
+                  className="input-cell"
+                  value={draft.notes}
+                  maxLength={2000}
+                  aria-label={`Ghi chú ${line.ingredientName}`}
+                  onChange={(event) =>
+                    update(line, { notes: event.target.value })
+                  }
+                />
+              ) : (
+                <span key="notes" className="text-small text-soft">
+                  {draft.notes}
+                </span>
+              ),
+            ];
+          })}
+        />
+      )}
     </>
   );
 }

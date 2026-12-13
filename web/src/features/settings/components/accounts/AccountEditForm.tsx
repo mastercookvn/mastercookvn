@@ -9,7 +9,7 @@ import { Alert } from "@/components/ui/Alert";
 import { CheckboxLabel } from "@/components/ui/CheckboxLabel";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
-import { ALL_ROLES, ROLE, ROLE_LABEL } from "@/constants/roles";
+import { ALL_ROLES, CUSTOMER_ROLE, ROLE, ROLE_LABEL } from "@/constants/roles";
 import { updateAccount } from "@/lib/api/accounts";
 import { apiErrorMessage, applyFieldErrors } from "@/lib/api/error";
 import { LIVE_VALIDATION_MODE, personNameSchema } from "@/lib/validation";
@@ -38,7 +38,7 @@ export function AccountEditForm({
         !other.locked &&
         other.roles?.includes(ROLE.BranchManager)
     );
-  const keptCustomerRole = account.roles?.includes("CUSTOMER") ?? false;
+  const keptCustomerRole = account.roles?.includes(CUSTOMER_ROLE) ?? false;
   const {
     register,
     handleSubmit,
@@ -60,7 +60,7 @@ export function AccountEditForm({
     mode: LIVE_VALIDATION_MODE,
     defaultValues: {
       name: account.displayName ?? "",
-      roles: (account.roles ?? []).filter((role) => role !== "CUSTOMER"),
+      roles: (account.roles ?? []).filter((role) => role !== CUSTOMER_ROLE),
     },
   });
 

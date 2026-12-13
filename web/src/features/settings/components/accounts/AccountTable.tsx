@@ -10,7 +10,7 @@ import { Drawer } from "@/components/ui/Drawer";
 import { PanelHeader } from "@/components/ui/PanelHeader";
 import { RowMenu } from "@/components/ui/RowMenu";
 import { useToast } from "@/components/ui/Toast";
-import { ROLE, ROLE_LABEL } from "@/constants/roles";
+import { CUSTOMER_ROLE, ROLE, ROLE_LABEL } from "@/constants/roles";
 import { setAccountLock } from "@/lib/api/accounts";
 import { apiErrorMessage } from "@/lib/api/error";
 
@@ -56,7 +56,7 @@ function AccountPanel({
   const showToast = useToast();
   const [drawer, setDrawer] = useState<DrawerState | null>(null);
   const isInternal = (account: AccountView) =>
-    account.roles?.some((role) => role !== "CUSTOMER") ?? false;
+    account.roles?.some((role) => role !== CUSTOMER_ROLE) ?? false;
   const internalAccounts = accounts.filter(isInternal);
 
   /** Spec: the last active branch manager can never lose access. */

@@ -186,7 +186,7 @@ export interface paths {
     get?: never;
     /**
      * Set opening stock for the first inventory period
-     * @description Only available for the first period. Later periods inherit the previous closing stock and cannot override it.
+     * @description Only available while no earlier period exists. Later periods inherit the previous closing stock and cannot override it. Opening value is quantity times unit price, rounded to whole VND.
      *
      *     **Planned access:** BRANCH_MANAGER, STOREKEEPER.
      */
@@ -208,7 +208,7 @@ export interface paths {
     get?: never;
     /**
      * Save an inventory count
-     * @description Upserts submitted lines and preserves others to support entry across multiple pages. submit=true requires a complete period count. Closing quantities cannot exceed opening stock plus purchases; positive stock requires a recorded source.
+     * @description Upserts submitted lines and preserves others to support entry across multiple pages. Requires the previous month to be closed, except for the first period. submit=false keeps the period in draft; submit=true requires a count for every listed ingredient and moves the period to AWAITING_CLOSE. Closing quantities cannot exceed opening stock plus purchases; positive stock requires a recorded source.
      *
      *     **Planned access:** BRANCH_MANAGER, STOREKEEPER.
      */
@@ -256,7 +256,7 @@ export interface paths {
     get: operations["purchase"];
     /**
      * Update an ingredient purchase in an open period
-     * @description Checks both the original period and the period containing the new date. Records who made the change.
+     * @description Checks both the original period and the period containing the new date; either period returns 409 when closed and returns to draft when its count was submitted. Replaces all lines and records who made the change.
      *
      *     **Planned access:** BRANCH_MANAGER, STOREKEEPER.
      */
@@ -430,7 +430,9 @@ export interface paths {
     get?: never;
     /**
      * Change the current password
-     * @description **Planned access:** CUSTOMER, BRANCH_MANAGER, CONSULTANT, ACCOUNTANT, STOREKEEPER, HR_MANAGER.
+     * @description Verifies the current password, changes it and revokes every login token family, including the current one. Returns no replacement tokens; sign in again afterward.
+     *
+     *     **Planned access:** CUSTOMER, BRANCH_MANAGER, CONSULTANT, ACCOUNTANT, STOREKEEPER, HR_MANAGER.
      */
     put: operations["changePassword"];
     post?: never;
@@ -571,7 +573,7 @@ export interface paths {
     put?: never;
     /**
      * Accept, adjust, or skip a price proposal
-     * @description Only undecided lines can be processed. Dish selling prices do not change automatically; review affected dishes and update their prices separately.
+     * @description Only undecided lines can be processed. ACCEPTED and ADJUSTED update the ingredient's current price. Dish selling prices do not change automatically; review affected dishes with GET /api/v1/ingredients/{ingredientId}/affected-dishes and update their prices separately. Replaying the same Idempotency-Key returns the recorded decision.
      *
      *     **Planned access:** BRANCH_MANAGER.
      */
@@ -1010,12 +1012,34 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Reopen an inventory period and invalidate later periods
-     * @description This period and all affected later periods must be closed again in order. Records a reason and audit trail. Accountant access is a proposal pending review.
+     * Reopen the latest closed inventory period
+     * @description Only the most recently closed period can be reopened. It returns to draft, and later periods return to draft because their opening stock depends on it; they must be closed again in order. Records the reason and who reopened it. Accountant access is a proposal pending review.
      *
      *     **Planned access:** BRANCH_MANAGER, ACCOUNTANT.
      */
     post: operations["reopen"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/inventory-periods/{month}/count-return": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Return a submitted count to the storekeeper
+     * @description Moves an AWAITING_CLOSE period back to draft so purchases or counts can be corrected, and records the reason. Closed periods must be reopened instead.
+     *
+     *     **Planned access:** BRANCH_MANAGER, ACCOUNTANT.
+     */
+    post: operations["returnToCount"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1033,7 +1057,7 @@ export interface paths {
     put?: never;
     /**
      * Close an inventory period atomically
-     * @description Uses monthly weighted-average valuation and locks source records. Actual food cost is null when food revenue is zero. Does not automatically update the target food cost.
+     * @description Requires AWAITING_CLOSE, a closed previous month, and every meal starting in the month to be served with a dish amount. Food revenue sums dish amounts of meals awaiting count, awaiting settlement or completed. Uses monthly weighted-average valuation and locks source records. Actual food cost is null when food revenue is zero. Does not automatically update the target food cost. Replaying the same Idempotency-Key returns the closed period.
      *
      *     **Planned access:** BRANCH_MANAGER, ACCOUNTANT.
      */
@@ -1087,7 +1111,7 @@ export interface paths {
     put?: never;
     /**
      * Record an ingredient purchase
-     * @description Not linked to a meal; ingredients are not deducted per event. Closed inventory periods return 409.
+     * @description Not linked to a meal; ingredients are not deducted per event. Each line unit must equal the ingredient's standard unit. Purchases dated in a closed month return 409; a purchase in a month whose count was submitted returns that period to draft for recounting. Replaying the same Idempotency-Key returns the original purchase.
      *
      *     **Planned access:** BRANCH_MANAGER, STOREKEEPER.
      */
@@ -2616,6 +2640,7 @@ export interface components {
       month?: string;
       /** @description Null during draft counting; the domain model does not define a DRAFT status. */
       status?: components["schemas"]["InventoryPeriodStatus"];
+      /** @description True once the count has been submitted and the period awaits closure or is closed. */
       countComplete?: boolean;
       dishRevenue?: number;
       consumptionCost?: number;
@@ -2660,6 +2685,7 @@ export interface components {
     IngredientPurchaseInput: {
       /** Format: date-time */
       enteredAt: string;
+      /** @description Use the market name for market purchases; the phone may then be empty. */
       supplierName: string;
       supplierPhone?: string;
       notes?: string;
@@ -2686,6 +2712,10 @@ export interface components {
     IngredientPurchaseView: {
       /** Format: uuid */
       id?: string;
+      /**
+       * @description Generated from the purchase month and a sequence.
+       * @example PN-202611-0001
+       */
       code?: string;
       /** Format: date-time */
       enteredAt?: string;
@@ -2694,7 +2724,12 @@ export interface components {
       notes?: string;
       /** Format: uuid */
       enteredById?: string;
+      /** Format: uuid */
+      updatedById?: string;
+      /** Format: date-time */
+      updatedAt?: string;
       lines?: components["schemas"]["IngredientPurchaseLineView"][];
+      /** @description Sum of line amounts; each line amount is quantity times unit price rounded to whole VND. */
       totalAmount?: number;
     };
     /** @enum {string} */
@@ -3354,8 +3389,13 @@ export interface components {
       reason: string;
     };
     PeriodReopenView: {
+      /** @example 2026-11 */
       reopenedMonth?: string;
+      /** @description Later periods that returned to draft because their opening stock depends on the reopened period. */
       invalidatedLaterMonths?: string[];
+    };
+    CountReturnInput: {
+      reason: string;
     };
     EstimateInput: {
       meals: components["schemas"]["MealInput"][];
@@ -4009,14 +4049,19 @@ export interface components {
       ingredientId?: string;
       ingredientName?: string;
       standardUnit?: string;
+      /** @description Null while the previous month is not closed. */
       openingQuantity?: number;
+      /** @description Null while the previous month is not closed. */
       openingValue?: number;
       purchasedQuantity?: number;
       purchasedValue?: number;
       /** @description Null until counted. */
       actualClosingQuantity?: number;
+      /** @description Null until the period is closed. */
       averageUnitPrice?: number;
+      /** @description Null until the period is closed. */
       closingValue?: number;
+      /** @description Null until the period is closed. */
       consumptionCost?: number;
       notes?: string;
     };
@@ -9520,6 +9565,95 @@ export interface operations {
         };
         content: {
           "*/*": components["schemas"]["PeriodReopenView"];
+        };
+      };
+      /** @description Invalid input, format, or business setting */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Authentication required (planned) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Insufficient permissions or record ownership (planned) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Record not found (planned) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description State, resource, or duplicate transaction conflict (planned) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Unexpected server failure; internal diagnostics are not exposed */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Business operation not implemented (actual response) */
+      501: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+    };
+  };
+  returnToCount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        month: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CountReturnInput"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["InventoryPeriodView"];
         };
       };
       /** @description Invalid input, format, or business setting */

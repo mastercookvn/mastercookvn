@@ -15,7 +15,8 @@ export function parseSession(raw: string | undefined): Session | null {
   if (!raw) return null;
   try {
     return JSON.parse(decodeURIComponent(raw)) as Session;
-  } catch {
+  } catch (error) {
+    console.warn("Ignoring an unreadable session cookie", error);
     return null;
   }
 }

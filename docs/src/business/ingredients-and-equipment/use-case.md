@@ -24,31 +24,33 @@ order: 10
 2. Thủ kho thêm dòng: nguyên liệu, lượng (đơn vị chuẩn), đơn giá.
 3. Hệ thống tính thành tiền từng dòng, tổng phiếu.
 4. Hệ thống so đơn giá với giá hiện hành, đánh dấu dòng lệch giá (chỉ hiển thị).
-5. Thủ kho lưu phiếu.
+5. Thủ kho lưu phiếu; hệ thống cấp mã phiếu theo tháng nhập (`PN-yyyyMM-nnnn`) và lưu người nhập.
 
 **Luồng thay thế**
 
 - 1a. Mua ở chợ: nhà cung cấp ghi "Chợ" hoặc tên chợ, SĐT trống.
-- 5a. Sửa phiếu khi tháng chưa chốt: cập nhật, lưu người sửa.
+- 5a. Sửa phiếu khi tháng chưa chốt: cập nhật, lưu người sửa và thời điểm sửa.
+- 5b. Tháng của phiếu đã nộp kiểm kê (AWAITING_CLOSE): vẫn lưu, kỳ quay về nháp để thủ kho kiểm tra và nộp lại kiểm kê vì tổng nhập đã đổi.
+- 5c. Gửi lại cùng một yêu cầu tạo phiếu (cùng khóa chống trùng): trả phiếu đã tạo, không tạo phiếu thứ hai.
 
 **Ngoại lệ**
 
-- 2e. Lượng không dương, giá âm, sai đơn vị: không lưu dòng.
+- 2e. Lượng không dương, giá âm, đơn vị khác đơn vị chuẩn của nguyên liệu: không lưu phiếu.
 - 5e. Ngày thuộc tháng đã chốt: không lưu.
 
 ## UC-KHO-02: Count ingredients at month end {#uc-kho-02}
 
-| Field          | Content                                                       |
-| -------------- | ------------------------------------------------------------- |
-| Name           | Count ingredients at month end                                |
-| Tên tiếng Việt | Kiểm kê nguyên liệu cuối tháng                                |
-| Actor          | Storekeeper                                                   |
-| Goal           | Ghi lượng tồn thực tế cuối tháng.                             |
-| Trigger        | Cuối tháng.                                                   |
-| Preconditions  | Kỳ tháng chưa chốt; có tồn đầu kỳ (tháng đầu: tồn ban đầu).   |
-| Postconditions | Kỳ có dòng kiểm kê đủ nguyên liệu, trạng thái AWAITING_CLOSE. |
-| Relationships  | Tiếp theo UC-KHO-03.                                          |
-| Rules          | BR06                                                          |
+| Field          | Content                                                           |
+| -------------- | ----------------------------------------------------------------- |
+| Name           | Count ingredients at month end                                    |
+| Tên tiếng Việt | Kiểm kê nguyên liệu cuối tháng                                    |
+| Actor          | Storekeeper                                                       |
+| Goal           | Ghi lượng tồn thực tế cuối tháng.                                 |
+| Trigger        | Cuối tháng.                                                       |
+| Preconditions  | Kỳ tháng chưa chốt; tháng trước đã chốt (tháng đầu: tồn ban đầu). |
+| Postconditions | Kỳ có dòng kiểm kê đủ nguyên liệu, trạng thái AWAITING_CLOSE.     |
+| Relationships  | Tiếp theo UC-KHO-03.                                              |
+| Rules          | BR06                                                              |
 
 **Luồng chính**
 
@@ -59,12 +61,13 @@ order: 10
 **Luồng thay thế**
 
 - 1a. Tháng đầu tiên: thủ kho nhập lượng và đơn giá tồn ban đầu.
-- 2a. Lưu tạm, nhập tiếp sau.
+- 2a. Lưu tạm, nhập tiếp sau; kỳ ở trạng thái nháp.
 
 **Ngoại lệ**
 
 - 3e. Lượng âm hoặc vượt đầu + nhập: yêu cầu sửa.
 - 3f. Còn nguyên liệu chưa nhập lượng: chưa chuyển AWAITING_CLOSE.
+- 1e. Tháng trước chưa chốt (trừ kỳ đầu tiên): chưa có tồn đầu kỳ, chưa cho kiểm kê.
 
 ## UC-KHO-03: Close period and calculate monthly food cost {#uc-kho-03}
 
@@ -76,7 +79,7 @@ order: 10
 | Goal           | Chốt giá trị tồn, chi phí tiêu thụ, food cost thực tế của tháng.                                                                  |
 | Trigger        | Kỳ AWAITING_CLOSE.                                                                                                                |
 | Preconditions  | Kiểm kê đủ; các bữa trong tháng đã có giá trị món xác định.                                                                       |
-| Postconditions | Kỳ CLOSED; tồn cuối thành tồn đầu tháng sau; có food cost cho báo cáo. Sửa sau chốt phải mở lại kỳ, chốt lại kỳ đó và các kỳ sau. |
+| Postconditions | Kỳ CLOSED; tồn cuối thành tồn đầu tháng sau; có food cost cho báo cáo. Sửa sau chốt phải mở lại kỳ đã chốt gần nhất rồi chốt lại. |
 | Relationships  | Sau UC-KHO-02; kết quả dùng ở UC-BC-02, UC-DM-07.                                                                                 |
 | Rules          | BR06                                                                                                                              |
 
@@ -84,20 +87,23 @@ order: 10
 
 1. Kế toán mở kỳ AWAITING_CLOSE.
 2. Hệ thống tính đơn giá tồn bình quân = (giá trị đầu + giá trị nhập) / (lượng đầu + lượng nhập); giá trị cuối = lượng kiểm kê × đơn giá tồn.
-3. Hệ thống tính chi phí tiêu thụ = đầu + nhập − cuối; doanh thu món các bữa đã thực hiện trong tháng; food cost = chi phí / doanh thu × 100%.
+3. Hệ thống tính chi phí tiêu thụ = đầu + nhập − cuối; doanh thu món = tổng tiền món của các bữa có giờ bắt đầu trong tháng và đã phục vụ xong (chờ kiểm đếm, chờ quyết toán hoặc hoàn tất); food cost = chi phí / doanh thu × 100%.
 4. Kế toán đối chiếu chênh lệch, chốt kỳ.
 5. Hệ thống lưu bản chốt, khóa phiếu nhập/kiểm kê của tháng.
 
 **Luồng thay thế**
 
 - 3a. Doanh thu món = 0: food cost "chưa xác định".
-- 4a. Số liệu sai: trả về UC-KHO-02 để thủ kho sửa.
+- 4a. Số liệu sai: kế toán trả kỳ về nháp kèm lý do (lưu người, thời điểm), thủ kho sửa ở UC-KHO-01/UC-KHO-02 rồi nộp lại.
+- 5b. Cần sửa sau chốt: kế toán mở lại kỳ đã chốt gần nhất kèm lý do; kỳ về nháp, các kỳ sau chưa chốt cũng về nháp vì tồn đầu phụ thuộc kỳ này; chốt lại theo thứ tự tháng.
 - 5a. Hệ thống gợi ý quản lý dùng food cost thực tế làm mục tiêu tháng sau (UC-DM-07).
 
 **Ngoại lệ**
 
 - 1e. Kỳ chưa AWAITING_CLOSE: không cho chốt.
-- 4e. Chênh lệch chưa giải trình: chưa chốt, trả về UC-KHO-02.
+- 1f. Tháng trước chưa chốt, hoặc còn bữa trong tháng chưa phục vụ xong / chưa có tiền món: không cho chốt.
+- 4e. Chênh lệch chưa giải trình: kế toán tự đối chiếu (không có phiếu xuất nên không có tồn dự kiến để so tự động); chưa chốt, trả kỳ về nháp như 4a.
+- 5e. Mở lại một kỳ khi đã có kỳ sau chốt: không cho; chỉ mở lại kỳ đã chốt gần nhất.
 
 ## UC-KHO-04: Process monthly ingredient price proposals {#uc-kho-04}
 
@@ -124,7 +130,7 @@ order: 10
 
 **Luồng thay thế**
 
-- 1a. Lịch không chạy: lần đầu vào chức năng nội bộ trong tháng tạo bù, cùng mốc đầu tháng.
+- 1a. Lịch không chạy: quản lý gọi chức năng tạo đợt tháng hiện tại, hệ thống tạo bù cùng mốc đầu tháng (nguồn ON_DEMAND; lịch chạy 00:05 ngày 1 là SCHEDULED).
 - 1b. Nguyên liệu không có nhập: không đưa vào đợt, giữ giá.
 - 6a. Sửa giá món tay: chuyển UC-DM-01.
 
