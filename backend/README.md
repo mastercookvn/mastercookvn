@@ -75,8 +75,17 @@ V9 adds the shared counter table. Stored keys are keyed hashes, not raw phones o
 The filter uses the connection peer, not forwarded headers. Behind a proxy, configure and review
 the trusted network boundary before changing address handling; otherwise clients may share the
 proxy's IP budget. Database-free tests cover limits, body replay, filter ordering, and Spring
-transaction advice, not actual PostgreSQL concurrency or durable commits. Counter cleanup is a
-separate, unfinished task.
+transaction advice, not actual PostgreSQL concurrency or durable commits.
+
+Under `api`, an hourly cleanup starts one hour after startup. Each run processes at most ten
+500-family batches and ten 500-counter batches. Expired families (`expiresAt <= now`) and their
+refresh-token children are deleted in one transaction per batch; revoked but unexpired families
+retain consumed hashes for replay detection. Counter windows are retained for at least 24 hours
+after their configured end, then removed in bounded batches. Audit events are not deleted.
+V10 adds the family-expiry index. This scheduler is absent from review/operator profiles.
+Multiple workers can skip a locked candidate batch and leave later work until the next run;
+this favors bounded work and consistent family lock ordering over parallel throughput.
+Actual SQL execution, multi-worker blocking and durable rollback remain unverified.
 
 ```sh
 ./mvnw -pl backend spring-boot:run -Dspring-boot.run.profiles=api

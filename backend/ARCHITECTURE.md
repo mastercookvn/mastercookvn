@@ -335,9 +335,20 @@ does not extend that deadline. These are technical authentication policies, not 
   `GET /api/v1/auth/csrf` and cookie-session login have been removed. CSRF is disabled only because this
   API accepts no automatically attached browser authentication credentials; reassess it if cookies,
   Basic authentication or any other ambient credential mechanism is introduced.
-- Expired-family/token cleanup is not scheduled yet. Retention/deletion must remove children before
-  parents and never erase consumed hashes while their family can still authenticate.
-  Operational retention policy remains follow-up work.
+- Authentication cleanup runs under `api` only, one hour after startup and hourly after the previous
+  run completes. `AuthenticationCleanupJob` invokes transactional `ExpiredAuthenticationCleanup`
+  batches: at most ten batches of 500 families and ten batches of 500 counter rows per run.
+  Only `expiresAt <= now` families qualify, including revoked ones; unexpired families retain consumed
+  hashes. Children are deleted before parents in the same batch transaction. Failures stop that run,
+  are logged with aggregate counts, and leave retry to the next scheduled run.
+- V10 indexes expiry candidate selection. At most 500 candidates are chosen before locking families
+  in UUID order with SKIP LOCKED; cleanup never acquires accounts after those locks. A competing
+  worker may skip the whole candidate batch and stop even when later expired rows exist. This is
+  an intentional bounded-work/lock-order tradeoff, not a guarantee of parallel throughput.
+- Counter deletion retains windows for at least 24 hours after their configured end. Audit events
+  are never purged. Cleanup tests cover boundary filtering, call ordering, SQL/schedule metadata,
+  bounded job orchestration and instrumented transaction-advice decisions, not executed SQL,
+  real multi-worker/refresh races, or durable database rollback.
 
 ### Authentication abuse budgets
 
@@ -359,7 +370,7 @@ Quota operations use independent transactions with expected rate-limit exception
 counts. An exhausted IP cannot allocate a phone bucket. Safe 429 responses include remaining-window
 `Retry-After` and no-store; store failures fail closed with safe 500/errorId. Unit/filter tests and
 instrumented Spring transaction proxies establish orchestration and advice decisions only, not live
-PostgreSQL atomicity, blocking, migration execution, or durable commits. Cleanup is deferred to Task 11.
+PostgreSQL atomicity, blocking, migration execution, or durable commits. Scheduled cleanup is described above.
 
 ## Errors
 

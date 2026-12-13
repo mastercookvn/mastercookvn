@@ -11,11 +11,11 @@ gates, live-account checks, token-family storage, and safe error boundaries.
 **Tech Stack:** Java 27, Spring Boot 4.1.2 as declared in the POM, Spring Security, Spring Data JPA,
 PostgreSQL, Flyway, Maven wrapper; use existing dependencies.
 
-**Spec:** `docs/superpowers/specs/2026-12-08-backend-authentication-design.md` (approved; Tasks 1–10 complete at the database-free checkpoint).
+**Spec:** `docs/superpowers/specs/2026-12-08-backend-authentication-design.md` (approved; Tasks 1–11 complete at the database-free checkpoint).
 
 ## Global Constraints
 
-- **EXECUTION LIMITED TO TASK 10:** The user authorized shared authentication abuse budgets with database-free alternatives, keeping Compose for later. Stop before Task 11; do not start Docker, run migrations, or bootstrap accounts.
+- **EXECUTION LIMITED TO TASK 11:** The user authorized expired authentication cleanup with database-free alternatives, keeping Compose for later. Stop before Task 12; do not start Docker, run migrations, or bootstrap accounts.
 - Backend only; no OTP/email/MFA/social login, forced-first-login reset, or automatic timed unlocking.
 - BR02, UC-TK-01–03, TS27, and the domain model take precedence over this design/plan.
 - D1–D8 and the no-OTP linking risk require approval before their tasks; do not silently substitute rejected decisions.
@@ -44,7 +44,7 @@ PostgreSQL, Flyway, Maven wrapper; use existing dependencies.
 
 - [x] The user approves the design and D1–D8; record answers in the design, not only in chat.
 - [ ] Update UC/BR for approved clarifications; do not turn technical token TTLs/rate windows into business TS parameters.
-- [x] Native execution is authorized through Task 10 only; the user will review before authorizing Task 11.
+- [x] Native execution is authorized through Task 11 only; the user will review before authorizing Task 12.
 - [x] Check git status and preserve existing changes. Work directly in the main checkout, without new worktrees, as explicitly requested by the user.
 - [ ] Run database evidence against a separate PostgreSQL test database, never the application database. Tasks 4–7 live-database execution is explicitly deferred; database-free implementation review may proceed.
 
@@ -435,19 +435,36 @@ remain unverified, as requested. Task 11 has not started.
 **Files:**
 
 - Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/ExpiredAuthenticationCleanup.java`
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AuthenticationCleanupJob.java`
+- Create: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AuthenticationCleanupConfiguration.java`
+- Create: `backend/src/main/resources/db/migration/V10__index_expired_refresh_families.sql`
 - Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/RefreshSessionRepository.java`, `RefreshTokenRepository.java`
-- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AuthenticationCleanupIT.java`
+- Modify: `backend/src/main/java/mastercookvn/mastercookvn/accounts/AuthRateBuckets.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AuthenticationCleanupTest.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AuthenticationCleanupJobTest.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AuthenticationCleanupContractTest.java`
+- Test: `backend/src/test/java/mastercookvn/mastercookvn/accounts/AuthenticationCleanupTransactionTest.java`
+- Deferred: PostgreSQL `AuthenticationCleanupIT` and actual cleanup/refresh races, per the user's database-free verification amendment.
 - Update: `backend/ARCHITECTURE.md`
 
 **Interfaces:** `int ExpiredAuthenticationCleanup.deleteExpiredBatch(OffsetDateTime now, int batchSize)` and
 `int deleteExpiredRateBuckets(OffsetDateTime olderThan)`; an hourly real-profile trigger processes batches
-of 500 with bounded per-run work.
+of 500 with ten batches maximum per category per run. Rate cutoffs retain 24 hours after the
+configured window end. A batch skipped because its candidates are locked can defer later rows
+until another scheduled run; stable UUID family locking takes precedence over parallel throughput.
 
-- [ ] **Step 1 — Red:** At expiresAt−1ns, preserve the family; at expiresAt, delete the family and children. Preserve consumed hashes for revoked-but-unexpired families and rate buckets within 24 hours. Two workers must not touch active families.
-- [ ] **Step 2 — Verify red:** AuthenticationCleanupIT fails because cleanup is missing.
-- [ ] **Step 3 — Implement:** Bounded indexed selection, children-before-parent transactions, consistent ordering without family→account inversion. Schedule only under `api`, never `api-review`/bootstrap; log counts/errors, not raw rows. This job must not delete audit events.
-- [ ] **Step 4 — Green:** Real-database cleanup/refresh races neither refresh expired families nor delete active ones; database failures roll back the whole batch, allowing safe retry on the next run.
-- [ ] **Step 5 — Checkpoint:** `feat(backend): clean up expired authentication credentials` if commits are authorized.
+- [x] **Step 1 — Red:** Boundary-filtering, children-before-parent, invalid batch size and bounded-job tests were written before implementation. Unexpired revoked families must remain untouched.
+- [x] **Step 2 — Verify red:** Tests observed three assertion failures and three unimplemented-operation errors before the cleanup implementation.
+- [x] **Step 3 — Implement:** Bounded expiry-indexed candidates, UUID-ordered family locks, children-before-parent batch transactions, API-only hourly scheduling, counts/error logs and no audit deletion.
+- [x] **Step 4 — Green:** 292 unit/context and 11 review integration tests pass. Metadata/call-order tests and an instrumented Spring transaction manager establish declarations, orchestration and rollback advice, not actual database rollback, SQL execution or concurrent-worker behavior.
+- [x] **Step 5 — Checkpoint:** Stop for review without committing Task 11.
+
+**Task 11 review checkpoint:** Independent review approves the database-free scope with no
+Critical/Important findings. The minor concurrent-worker throughput tradeoff is documented:
+locked candidates can defer later rows to another run. Required verification still fails on
+42 existing PMD findings; no cleanup-source findings or suppressions were introduced.
+Actual PostgreSQL cleanup/refresh races, migration execution and durable rollback remain deferred.
+Task 12 has not started.
 
 ### Task 12: Documentation alignment and final acceptance
 
@@ -516,4 +533,4 @@ Do not commit/merge/deploy with unmet gates. After user approval, select the exe
 - [x] `owner=true` is not treated as record authorization or implicit expansion of business-ownership scope.
 - [x] Database evidence is separate from mocked/database-free checks; unavailable databases cannot establish concurrency guarantees.
 - [x] Builder review: added maintenance-window rollout, prohibited mixed-version lock protocols, required locking all counted manager accounts before the last-manager decision, and added TS27 interleaving tests.
-- [x] D1–D8 and the design/plan are approved; Tasks 1–10 are complete at the database-free checkpoint, and execution beyond Task 10 still requires user authorization.
+- [x] D1–D8 and the design/plan are approved; Tasks 1–11 are complete at the database-free checkpoint, and execution beyond Task 11 still requires user authorization.
