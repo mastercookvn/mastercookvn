@@ -60,7 +60,7 @@ export const updateStaffAssignment = (
   });
 
 export const removeStaffAssignment = (assignmentId: string) =>
-  apiRequest<void>({
+  apiRequest<ResultOf<"removeAssignment">>({
     method: HTTP_METHOD.Delete,
     path: `/staff-assignments/${assignmentId}`,
   });

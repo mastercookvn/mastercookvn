@@ -123,6 +123,16 @@ export async function register(
   redirect(ROUTES.account);
 }
 
+/** Spring revokes every token family after a password change, so the login here is already dead. */
+export async function endSessionAfterPasswordChange(returnTo: string) {
+  await clearLogin();
+  await writeFlash("passwordChanged");
+  const next = safeNext(returnTo);
+  redirect(
+    next ? `${ROUTES.login}?next=${encodeURIComponent(next)}` : ROUTES.login
+  );
+}
+
 /** Revokes the token family in Spring, then forgets the login here even if Spring is unreachable. */
 export async function logout(redirectTo: string) {
   const refreshToken = await readRefreshToken();

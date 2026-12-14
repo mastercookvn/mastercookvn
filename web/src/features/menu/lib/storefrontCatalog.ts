@@ -4,6 +4,7 @@ import {
   listDishCategories,
   listDishes,
   listMenuSets,
+  listServices,
 } from "@/lib/api/catalog";
 import type { components } from "@/lib/api/schema";
 
@@ -35,11 +36,21 @@ export type StorefrontMenuSet = {
   dishes: StorefrontDish[];
 };
 
+/** Add-on services, priced per their own unit (bàn, gói, buổi…). */
+export type StorefrontService = {
+  id: string;
+  name: string;
+  description: string;
+  unit: string;
+  price: number;
+};
+
 export type StorefrontCatalog = {
   /** In the manager's sort order. */
   categories: StorefrontCategory[];
   dishes: StorefrontDish[];
   menuSets: StorefrontMenuSet[];
+  services: StorefrontService[];
 };
 
 /** Largest page Spring serves (PageQuery size ≤ 100). */
@@ -67,17 +78,21 @@ const toStorefrontDish = (dish: DishView): StorefrontDish => ({
 
 async function fetchStorefrontCatalog(): Promise<StorefrontCatalog> {
   // Ask for serving records explicitly: a signed-in manager would otherwise also get stopped ones.
-  const [categoryViews, dishViews, menuSetViews] = await Promise.all([
-    fetchAllPages((page) =>
-      listDishCategories({ active: true, page, size: PAGE_SIZE })
-    ),
-    fetchAllPages((page) =>
-      listDishes({ available: true, page, size: PAGE_SIZE })
-    ),
-    fetchAllPages((page) =>
-      listMenuSets({ available: true, page, size: PAGE_SIZE })
-    ),
-  ]);
+  const [categoryViews, dishViews, menuSetViews, serviceViews] =
+    await Promise.all([
+      fetchAllPages((page) =>
+        listDishCategories({ active: true, page, size: PAGE_SIZE })
+      ),
+      fetchAllPages((page) =>
+        listDishes({ available: true, page, size: PAGE_SIZE })
+      ),
+      fetchAllPages((page) =>
+        listMenuSets({ available: true, page, size: PAGE_SIZE })
+      ),
+      fetchAllPages((page) =>
+        listServices({ active: true, page, size: PAGE_SIZE })
+      ),
+    ]);
 
   const categories = categoryViews.map((category) => ({
     id: category.id ?? "",
@@ -98,10 +113,17 @@ async function fetchStorefrontCatalog(): Promise<StorefrontCatalog> {
       price: set.standardPrice ?? 0,
       dishes: (set.dishes ?? []).map(toStorefrontDish),
     })),
+    services: serviceViews.map((service) => ({
+      id: service.id ?? "",
+      name: service.name ?? "",
+      description: service.description ?? "",
+      unit: service.unit ?? "",
+      price: service.unitPrice ?? 0,
+    })),
   };
 }
 
-/** Home sections, the menu page and the header search mount together: share one request. */
+/** Home sections, the menu and services pages and the header search mount together: share one request. */
 let pendingCatalog: Promise<StorefrontCatalog> | null = null;
 
 function loadStorefrontCatalog(): Promise<StorefrontCatalog> {

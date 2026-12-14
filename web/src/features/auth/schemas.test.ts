@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { firstFieldErrors, loginSchema, registerSchema } from "./schemas";
+import {
+  changePasswordSchema,
+  firstFieldErrors,
+  loginSchema,
+  registerSchema,
+} from "./schemas";
 
 describe("loginSchema", () => {
   it("accepts any common way of writing a Vietnamese mobile", () => {
@@ -58,5 +63,49 @@ describe("new passwords", () => {
     expect(tooLong.error && firstFieldErrors(tooLong.error).password).toBe(
       "Mật khẩu quá dài."
     );
+  });
+});
+
+describe("changePasswordSchema", () => {
+  it("uses Spring's field names so its violations land under the inputs", () => {
+    expect(
+      changePasswordSchema.parse({
+        currentPassword: "matkhaucu",
+        newPassword: "matkhaumoi",
+        confirmPassword: "matkhaumoi",
+      })
+    ).toMatchObject({
+      currentPassword: "matkhaucu",
+      newPassword: "matkhaumoi",
+    });
+  });
+
+  it("rejects a missing current password, a reused one and a wrong confirmation", () => {
+    const empty = changePasswordSchema.safeParse({
+      currentPassword: "",
+      newPassword: "matkhaumoi",
+      confirmPassword: "matkhaumoi",
+    });
+    expect(empty.error && firstFieldErrors(empty.error).currentPassword).toBe(
+      "Vui lòng nhập mật khẩu hiện tại."
+    );
+
+    const reused = changePasswordSchema.safeParse({
+      currentPassword: "matkhaucu",
+      newPassword: "matkhaucu",
+      confirmPassword: "matkhaucu",
+    });
+    expect(reused.error && firstFieldErrors(reused.error).newPassword).toBe(
+      "Mật khẩu mới phải khác mật khẩu hiện tại."
+    );
+
+    const mismatch = changePasswordSchema.safeParse({
+      currentPassword: "matkhaucu",
+      newPassword: "matkhaumoi",
+      confirmPassword: "matkhaukhac",
+    });
+    expect(
+      mismatch.error && firstFieldErrors(mismatch.error).confirmPassword
+    ).toBe("Mật khẩu nhập lại không khớp.");
   });
 });

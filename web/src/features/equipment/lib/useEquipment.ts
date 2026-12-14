@@ -11,12 +11,28 @@ export type EquipmentTypeView = components["schemas"]["EquipmentTypeView"];
 export type EquipmentStockView = components["schemas"]["EquipmentStockView"];
 export type EquipmentPurchaseView =
   components["schemas"]["EquipmentPurchaseView"];
+export type DamageAction = components["schemas"]["EquipmentDamageAction"];
+
+export const DAMAGE_ACTION = {
+  Restore: "RESTORE",
+  Dispose: "DISPOSE",
+} as const satisfies Record<string, DamageAction>;
+
+export const DAMAGE_ACTION_LABEL: Record<DamageAction, string> = {
+  [DAMAGE_ACTION.Restore]: "Phục hồi về sẵn sàng",
+  [DAMAGE_ACTION.Dispose]: "Loại bỏ khỏi sở hữu",
+};
 
 const fetchTypes = () =>
   fetchAllPages((page) => listEquipmentTypes({ page, size: MAX_PAGE_SIZE }));
 
 const fetchStock = () =>
   fetchAllPages((page) => listEquipmentStock({ page, size: MAX_PAGE_SIZE }));
+
+const fetchLowStock = () =>
+  fetchAllPages((page) =>
+    listEquipmentStock({ belowMinimum: true, page, size: MAX_PAGE_SIZE })
+  );
 
 const fetchPurchases = () =>
   fetchAllPages((page) =>
@@ -34,6 +50,9 @@ export const useEquipmentTypes = () => useApiResource(fetchTypes);
 
 /** UC-KHO-05: current stock snapshot per equipment type. */
 export const useEquipmentStock = () => useApiResource(fetchStock);
+
+/** Equipment types whose ready quantity is below their minimum, for the dashboard alert. */
+export const useLowEquipmentStock = () => useApiResource(fetchLowStock);
 
 /** UC-KHO-06: purchases newest first, with the stock the purchase form needs. */
 export const useEquipmentPurchases = () =>

@@ -37,6 +37,22 @@ export const registerSchema = z
     message: "Mật khẩu nhập lại không khớp.",
   });
 
+/** Field names match Spring's ChangePassword so its violations land under the right inputs. */
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Vui lòng nhập mật khẩu hiện tại."),
+    newPassword: newPasswordSchema,
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "Mật khẩu nhập lại không khớp.",
+  })
+  .refine((data) => data.newPassword !== data.currentPassword, {
+    path: ["newPassword"],
+    message: "Mật khẩu mới phải khác mật khẩu hiện tại.",
+  });
+
 export type FieldErrors = Partial<Record<string, string>>;
 
 /** First message per field, ready to show under each input. */

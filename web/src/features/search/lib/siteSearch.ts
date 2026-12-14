@@ -1,8 +1,6 @@
 import { ROUTES } from "@/constants/routes";
 import { MENU_TAB, SITE_ANCHOR, SITE_LINK } from "@/constants/siteAnchors";
-import type { MediaKey } from "@/lib/media";
 import { foldText, matchesSearch } from "@/lib/search";
-import type { Service } from "@/models/catalog";
 
 import {
   categoryNameOf,
@@ -43,7 +41,6 @@ export type SearchEntry = {
   anchor?: string;
   price?: number;
   priceUnit?: string;
-  imageKey?: MediaKey;
   imageUrl?: string;
   /** Text matched besides the title. */
   keywords: string[];
@@ -167,11 +164,9 @@ const POLICY_ENTRIES: SearchEntry[] = [
 /** What a customer can find: serving dishes, sets and services, pages and policies. */
 export function siteSearchEntries({
   catalog,
-  services,
 }: {
   /** Absent until the catalog has loaded. */
   catalog?: StorefrontCatalog;
-  services: readonly Service[];
 }): SearchEntry[] {
   const categories = catalog?.categories ?? [];
   return [
@@ -202,20 +197,17 @@ export function siteSearchEntries({
       imageUrl: menuSetImageUrl(set),
       keywords: [set.description, ...set.dishes.map((dish) => dish.name)],
     })),
-    ...services
-      .filter((service) => service.active !== false)
-      .map((service): SearchEntry => ({
-        key: `service-${service.id}`,
-        group: SEARCH_GROUP.Service,
-        title: service.name,
-        meta: service.description,
-        href: SITE_LINK.service(service.id),
-        anchor: SITE_ANCHOR.service(service.id),
-        price: service.price,
-        priceUnit: service.unit,
-        imageKey: service.imageKey,
-        keywords: [service.unit, service.description],
-      })),
+    ...(catalog?.services ?? []).map((service): SearchEntry => ({
+      key: `service-${service.id}`,
+      group: SEARCH_GROUP.Service,
+      title: service.name,
+      meta: service.description,
+      href: SITE_LINK.service(service.id),
+      anchor: SITE_ANCHOR.service(service.id),
+      price: service.price,
+      priceUnit: service.unit,
+      keywords: [service.unit, service.description],
+    })),
     ...PAGE_ENTRIES,
     ...POLICY_ENTRIES,
   ];

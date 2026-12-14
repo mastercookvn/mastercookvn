@@ -17,6 +17,10 @@ export const FLASH_MESSAGES = {
     message: "Đã tạo tài khoản. Chào {name}!",
   },
   logout: { tone: "info", message: "Bạn đã đăng xuất. Hẹn gặp lại!" },
+  passwordChanged: {
+    tone: "success",
+    message: "Đã đổi mật khẩu. Vui lòng đăng nhập lại bằng mật khẩu mới.",
+  },
 } as const satisfies Record<string, { tone: FlashTone; message: string }>;
 
 export type FlashKey = keyof typeof FLASH_MESSAGES;

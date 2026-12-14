@@ -1,6 +1,7 @@
 import { KpiBar } from "@/components/ui/KpiBar";
 import { PanelHeader } from "@/components/ui/PanelHeader";
-import { ROLE } from "@/constants/roles";
+import { EQUIPMENT_STOCK_READER_ROLES } from "@/constants/permissions";
+import { hasAnyRole, ROLE } from "@/constants/roles";
 import { getStaffRoles } from "@/lib/auth";
 
 import {
@@ -34,7 +35,9 @@ export async function TasksPanel() {
         />
         <div className="l-stack">
           <UpcomingMealList />
-          <StockAlertList />
+          {hasAnyRole(roles, EQUIPMENT_STOCK_READER_ROLES) ? (
+            <StockAlertList />
+          ) : null}
         </div>
       </div>
     </>

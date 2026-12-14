@@ -14,6 +14,7 @@ export const API_ERROR_CODE = {
   InvalidRefreshToken: "INVALID_REFRESH_TOKEN",
   InvalidPhone: "INVALID_PHONE",
   PasswordPolicyViolation: "PASSWORD_POLICY_VIOLATION",
+  CurrentPasswordMismatch: "CURRENT_PASSWORD_MISMATCH",
   ApiUrlMissing: "API_URL_MISSING",
 } as const;
 

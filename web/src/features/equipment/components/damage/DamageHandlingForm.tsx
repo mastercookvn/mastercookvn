@@ -9,21 +9,13 @@ import { useToast } from "@/components/ui/Toast";
 import { newIdempotencyKey } from "@/lib/api/client";
 import { handleEquipmentDamage } from "@/lib/api/equipment";
 import { ApiError, apiErrorMessage } from "@/lib/api/error";
-import type { components } from "@/lib/api/schema";
 
-import type { EquipmentStockView } from "../../lib/useEquipment";
-
-type DamageAction = components["schemas"]["EquipmentDamageAction"];
-
-const DAMAGE_ACTION = {
-  Restore: "RESTORE",
-  Dispose: "DISPOSE",
-} as const satisfies Record<string, DamageAction>;
-
-const DAMAGE_ACTION_LABEL: Record<DamageAction, string> = {
-  [DAMAGE_ACTION.Restore]: "Phục hồi về sẵn sàng",
-  [DAMAGE_ACTION.Dispose]: "Loại bỏ khỏi sở hữu",
-};
+import {
+  DAMAGE_ACTION,
+  DAMAGE_ACTION_LABEL,
+  type DamageAction,
+  type EquipmentStockView,
+} from "../../lib/useEquipment";
 
 export function DamageHandlingForm({
   formId,

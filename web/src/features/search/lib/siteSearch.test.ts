@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import type { StorefrontDish } from "@/features/menu/lib/storefrontCatalog";
-import type { Service } from "@/models/catalog";
+import type {
+  StorefrontDish,
+  StorefrontService,
+} from "@/features/menu/lib/storefrontCatalog";
 
 import { SEARCH_GROUP, searchSite, siteSearchEntries } from "./siteSearch";
 
@@ -18,7 +20,7 @@ const DISHES = [
   dish("d2", "Gỏi gà xé phay"),
   dish("d3", "Bò lúc lắc"),
 ];
-const SERVICES: Service[] = [
+const SERVICES: StorefrontService[] = [
   {
     id: "v1",
     name: "Trang trí bàn tiệc",
@@ -41,8 +43,8 @@ const entries = siteSearchEntries({
         dishes: [DISHES[0], DISHES[2]],
       },
     ],
+    services: SERVICES,
   },
-  services: SERVICES,
 });
 
 describe("searchSite", () => {

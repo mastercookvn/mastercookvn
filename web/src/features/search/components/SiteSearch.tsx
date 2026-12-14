@@ -24,7 +24,6 @@ import {
 } from "@/components/icons";
 import { HighlightText } from "@/components/ui/HighlightText";
 import { MediaImage } from "@/components/ui/MediaImage";
-import { useDemoState } from "@/lib/demoStore";
 import { formatMoney } from "@/lib/format";
 import { spotlight } from "@/lib/spotlight";
 
@@ -110,15 +109,10 @@ export function SiteSearch() {
     catalogState.status === CATALOG_STATUS.Ready
       ? catalogState.catalog
       : undefined;
-  const services = useDemoState((state) => state.services);
 
   const searching = Boolean(query.trim());
   const groups = searching
-    ? searchSite(
-        siteSearchEntries({ catalog, services }),
-        query,
-        RESULTS_PER_GROUP
-      )
+    ? searchSite(siteSearchEntries({ catalog }), query, RESULTS_PER_GROUP)
     : [
         {
           group: null,
@@ -318,7 +312,6 @@ export function SiteSearch() {
                     >
                       <span className="site-search-thumb">
                         <MediaImage
-                          imageKey={option.entry.imageKey}
                           src={option.entry.imageUrl}
                           alt=""
                           sizes="44px"

@@ -3,7 +3,8 @@ import { CardTitle } from "@/components/ui/CardTitle";
 import { HighlightText } from "@/components/ui/HighlightText";
 import { SITE_ANCHOR } from "@/constants/siteAnchors";
 import { formatMoney } from "@/lib/format";
-import type { Service } from "@/models/catalog";
+
+import type { StorefrontService } from "@/features/menu/lib/storefrontCatalog";
 
 import { ServiceCardMedia } from "./ServiceCardMedia";
 
@@ -12,7 +13,7 @@ export function ServiceCard({
   query = "",
   index = 0,
 }: {
-  service: Service;
+  service: StorefrontService;
   /** Words to highlight from the services search. */
   query?: string;
   index?: number;
@@ -25,7 +26,7 @@ export function ServiceCard({
       delayMs={index * 80}
       className="service-card"
     >
-      <ServiceCardMedia service={service} />
+      <ServiceCardMedia />
       <div className="service-card-body">
         <CardTitle>
           <HighlightText text={service.name} query={query} />

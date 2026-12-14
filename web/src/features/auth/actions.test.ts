@@ -29,7 +29,8 @@ vi.mock("@/lib/auth", () => ({
   readRefreshToken: mocks.readRefreshToken,
 }));
 
-const { login, logout } = await import("./actions");
+const { endSessionAfterPasswordChange, login, logout } =
+  await import("./actions");
 
 const form = (fields: Record<string, string>) => {
   const data = new FormData();
@@ -109,5 +110,26 @@ describe("logout", () => {
 
     expect(mocks.signOut).toHaveBeenCalledWith("refresh");
     expect(mocks.clearLogin).toHaveBeenCalled();
+  });
+});
+
+describe("endSessionAfterPasswordChange", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("forgets the revoked login and asks to sign in again, back to the same page", async () => {
+    await expect(
+      endSessionAfterPasswordChange("/admin/settings?tab=password")
+    ).rejects.toThrow(
+      `redirect:/login?next=${encodeURIComponent("/admin/settings?tab=password")}`
+    );
+
+    expect(mocks.clearLogin).toHaveBeenCalled();
+    expect(mocks.signOut).not.toHaveBeenCalled();
+  });
+
+  it("never sends the user to another site", async () => {
+    await expect(
+      endSessionAfterPasswordChange("//evil.example")
+    ).rejects.toThrow("redirect:/login");
   });
 });

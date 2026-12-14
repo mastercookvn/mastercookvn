@@ -13,6 +13,9 @@ export type WorkspaceScreen = {
 /** Only consultants place orders for walk-in or phone customers. */
 export const ORDER_ON_BEHALF_ROLES: Role[] = [TV];
 
+/** Mirrors @ApiAccess on GET /equipment-stock. */
+export const EQUIPMENT_STOCK_READER_ROLES: Role[] = [TK, TV, KT];
+
 /** Section 4.4. An empty list means branch manager only. */
 export const WORKSPACE_SCREENS = {
   dashboard: {

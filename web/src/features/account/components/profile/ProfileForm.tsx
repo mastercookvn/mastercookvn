@@ -10,9 +10,7 @@ import { TextField } from "@/components/ui/TextField";
 import { ROUTES } from "@/constants/routes";
 import { LIVE_VALIDATION_MODE, personNameSchema } from "@/lib/validation";
 import { logout } from "@/features/auth/actions";
-
-import { ChangePasswordFields } from "@/features/auth/components/password/ChangePasswordFields";
-import { SavePasswordButton } from "@/features/auth/components/password/SavePasswordButton";
+import { CustomerPasswordForm } from "@/features/auth/components/password/CustomerPasswordForm";
 
 export function ProfileForm({
   customer,
@@ -45,16 +43,16 @@ export function ProfileForm({
         hint="Dùng để đăng nhập, không đổi được."
       />
       <h3 className="card-title card-title-flush mt-2">Đổi mật khẩu</h3>
-      <ChangePasswordFields />
-      <div className="l-between">
-        <SavePasswordButton />
-        <form action={logout.bind(null, ROUTES.home)}>
-          <Button type="submit">
-            <LogoutIcon size={18} />
-            Đăng xuất
-          </Button>
-        </form>
-      </div>
+      <CustomerPasswordForm
+        actions={
+          <form action={logout.bind(null, ROUTES.home)}>
+            <Button type="submit">
+              <LogoutIcon size={18} />
+              Đăng xuất
+            </Button>
+          </form>
+        }
+      />
     </div>
   );
 }

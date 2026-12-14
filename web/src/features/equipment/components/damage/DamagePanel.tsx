@@ -16,6 +16,7 @@ import {
   type EquipmentStockView,
 } from "../../lib/useEquipment";
 import { DamageHandlingForm } from "./DamageHandlingForm";
+import { DamageHistory } from "./DamageHistory";
 
 const FORM_ID = "damage-form";
 
@@ -84,15 +85,18 @@ function DamageList({
         submitLabel="Lưu xử lý"
       >
         {handling ? (
-          <DamageHandlingForm
-            key={handling.equipmentTypeId}
-            formId={FORM_ID}
-            item={handling}
-            onSaved={() => {
-              setHandlingId(null);
-              reload();
-            }}
-          />
+          <div className="l-stack">
+            <DamageHandlingForm
+              key={handling.equipmentTypeId}
+              formId={FORM_ID}
+              item={handling}
+              onSaved={() => {
+                setHandlingId(null);
+                reload();
+              }}
+            />
+            <DamageHistory item={handling} />
+          </div>
         ) : null}
       </Drawer>
     </>
