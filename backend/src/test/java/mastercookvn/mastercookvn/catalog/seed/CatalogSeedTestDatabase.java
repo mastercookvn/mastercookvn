@@ -1,0 +1,159 @@
+package mastercookvn.mastercookvn.catalog.seed;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Properties;
+import java.util.UUID;
+import org.flywaydb.core.Flyway;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.MapPropertySource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.jdbc.support.JdbcTransactionManager;
+import org.springframework.transaction.annotation.EnableTransactionManagement;
+
+final class CatalogSeedTestDatabase implements AutoCloseable {
+	final String schema = "catalog_seed_it_" + UUID.randomUUID().toString().replace("-", "");
+
+	final DriverManagerDataSource dataSource;
+
+	final JdbcTemplate jdbc;
+
+	private AnnotationConfigApplicationContext context;
+
+	CatalogSeedTestDatabase() throws SQLException {
+		dataSource = new DriverManagerDataSource(
+				System.getenv().getOrDefault("TEST_DATABASE_URL", "jdbc:postgresql://localhost:5433/mastercookvn_test"),
+				System.getenv().getOrDefault("TEST_DATABASE_USERNAME", "mastercookvn_test"),
+				System.getenv().getOrDefault("TEST_DATABASE_PASSWORD", "mastercookvn_test"));
+		var properties = new Properties();
+		properties.setProperty("connectTimeout", "3");
+		dataSource.setConnectionProperties(properties);
+		jdbc = new JdbcTemplate(dataSource);
+		try (var connection = dataSource.getConnection();
+				var statement = connection.createStatement();
+				var result = statement.executeQuery("SELECT current_database()")) {
+			assertThat(result.next()).isTrue();
+			assertThat(result.getString(1)).as("DDL is authorized only in a disposable *_test database")
+					.endsWith("_test");
+		}
+		jdbc.execute("CREATE SCHEMA " + schema);
+		dataSource.setSchema(schema);
+	}
+
+
+	void migrate(String target) {
+		var config = Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema);
+		if (target != null) {
+			config.target(target);
+		}
+		config.load().migrate();
+	}
+
+
+	CatalogSeedApplier applier() {
+		if (context == null) {
+			context = new AnnotationConfigApplicationContext();
+			context.getEnvironment().setActiveProfiles("seed-catalog");
+			context.getEnvironment().getPropertySources()
+					.addFirst(new MapPropertySource("seed-test", Map.of("app.seed.catalog.apply", "true")));
+			context.register(Transactions.class);
+			context.registerBean("transactionManager", JdbcTransactionManager.class,
+					() -> new JdbcTransactionManager(dataSource));
+			context.registerBean(CatalogSeedStore.class, () -> new CatalogSeedStore(jdbc));
+			context.registerBean(CatalogSeedApplier.class,
+					() -> new CatalogSeedApplier(context.getBean(CatalogSeedStore.class)));
+			context.refresh();
+		}
+		return context.getBean(CatalogSeedApplier.class);
+	}
+
+
+	long count(String table) {
+		return jdbc.queryForObject("SELECT count(*) FROM " + table, Long.class);
+	}
+
+
+	Map<String, Long> unrelatedCounts() {
+		Map<String, Long> counts = new LinkedHashMap<>();
+		var tables = jdbc.queryForList("""
+				SELECT tablename FROM pg_tables WHERE schemaname = ? ORDER BY tablename
+				""", String.class, schema);
+		for (var table : tables) {
+			if (!java.util.Set.of("dish_categories", "ingredients", "dishes", "recipe_lines", "catalog_seed_runs",
+					"catalog_seed_guard", "flyway_schema_history").contains(table)) {
+				counts.put(table, count(table));
+			}
+		}
+		return counts;
+	}
+
+
+	void assertCatalogCounts(ValidatedCatalogSeed seed) {
+		assertThat(count("dish_categories")).isEqualTo(seed.counts().categories());
+		assertThat(count("ingredients")).isEqualTo(seed.counts().ingredients());
+		assertThat(count("dishes")).isEqualTo(seed.counts().dishes());
+		assertThat(count("recipe_lines")).isEqualTo(seed.counts().recipeLines());
+		assertThat(count("catalog_seed_runs")).isEqualTo(1);
+	}
+
+
+	void assertEmptyCatalog() {
+		for (var table : java.util.List.of("dish_categories", "ingredients", "dishes", "recipe_lines",
+				"catalog_seed_runs")) {
+			assertThat(count(table)).as(table).isZero();
+		}
+	}
+
+
+	void awaitBlockedBy(int blocker) {
+		long deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos();
+		while (System.nanoTime() < deadline) {
+			Boolean blocked = jdbc.queryForObject("""
+					SELECT EXISTS (SELECT 1 FROM pg_stat_activity
+					WHERE datname = current_database() AND ? = ANY(pg_blocking_pids(pid)))
+					""", Boolean.class, blocker);
+			if (Boolean.TRUE.equals(blocked)) {
+				return;
+			}
+			Thread.onSpinWait();
+		}
+		throw new AssertionError("Seed did not enter an observable database lock wait");
+	}
+
+
+	Connection transaction() throws SQLException {
+		var connection = dataSource.getConnection();
+		connection.setAutoCommit(false);
+		return connection;
+	}
+
+
+	static int pid(Connection connection) throws SQLException {
+		try (var statement = connection.createStatement();
+				var result = statement.executeQuery("SELECT pg_backend_pid()")) {
+			result.next();
+			return result.getInt(1);
+		}
+	}
+
+
+	@Override
+	public void close() {
+		if (context != null) {
+			context.close();
+		}
+		jdbc.execute("SET lock_timeout = '5s'; DROP SCHEMA " + schema + " CASCADE");
+	}
+
+	@Configuration(proxyBeanMethods = false)
+	@EnableTransactionManagement(proxyTargetClass = true)
+	static class Transactions {
+	}
+}
