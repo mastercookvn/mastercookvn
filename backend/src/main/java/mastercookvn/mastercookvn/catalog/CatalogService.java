@@ -28,6 +28,7 @@ import mastercookvn.mastercookvn.security.ApiRoles;
 import mastercookvn.mastercookvn.settings.PricingParameters;
 import mastercookvn.mastercookvn.settings.PricingSettings;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.context.annotation.Profile;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -35,7 +36,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Transactional;
 
 @org.springframework.stereotype.Service
-public class CatalogService {
+@Profile("!api-review")
+public class CatalogService implements CatalogOperations {
 	private static final Set<String> CATEGORY_SORT_FIELDS = Set.of("sortOrder", "name");
 
 	private static final Set<String> DISH_SORT_FIELDS = Set.of("name", "standardPrice");
@@ -78,7 +80,6 @@ public class CatalogService {
 
 	private final PricingSettings pricingSettings;
 
-	// Lazy: the DB-free api-review profile starts without repository beans.
 	@Lazy
 	public CatalogService(DishCategoryRepository dishCategoryRepository, DishRepository dishRepository,
 			MenuSetRepository menuSetRepository, MenuSetDishRepository menuSetDishRepository,
@@ -340,12 +341,15 @@ public class CatalogService {
 
 
 	private void applyDish(Dish dish, DishCategory category, DishInput request) {
+		String externalImageUrl = DishImages.normalizeExternalUrl(request.externalImageUrl());
+		DishImages.validateSources(request.imageId(), externalImageUrl);
 		dish.setCategory(category);
 		dish.setName(request.name().strip());
 		dish.setDescription(blankToNull(request.description()));
 		dish.setImage(request.imageId() == null
 				? null
 				: attachmentRepository.findById(request.imageId()).orElseThrow(DishImageNotFoundException::new));
+		dish.setExternalImageUrl(externalImageUrl);
 		dish.setStandardPrice(request.standardPrice());
 		dish.setAvailable(request.available());
 	}
@@ -481,8 +485,13 @@ public class CatalogService {
 
 	private DishView toDishView(Dish dish, List<MenuSetReference> affectedMenuSets) {
 		UUID imageId = dish.getImage() == null ? null : dish.getImage().getId();
-		return new DishView(dish.getId(), dish.getCategory().getId(), dish.getName(), dish.getDescription(), imageId,
-				attachmentUrls.urlFor(dish.getImage()), dish.getStandardPrice(), dish.isAvailable(), affectedMenuSets);
+		String imageUrl = dish.getExternalImageUrl() != null
+				? dish.getExternalImageUrl()
+				: attachmentUrls.urlFor(dish.getImage());
+		return DishView.builder().id(dish.getId()).categoryId(dish.getCategory().getId()).name(dish.getName())
+				.description(dish.getDescription()).imageId(imageId).imageUrl(imageUrl)
+				.externalImageUrl(dish.getExternalImageUrl()).standardPrice(dish.getStandardPrice())
+				.available(dish.isAvailable()).affectedMenuSets(affectedMenuSets).build();
 	}
 
 

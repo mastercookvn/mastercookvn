@@ -68,6 +68,25 @@ class ApiReviewContractIT {
 
 
 	@Test
+	void dishImageSourcesAreExposedAndValidReviewCallsRemainUnimplemented() throws Exception {
+		assertThat(api.at("/components/schemas/DishInput/properties").propertyNames()).contains("imageId",
+				"externalImageUrl");
+		assertThat(api.at("/components/schemas/DishView/properties").propertyNames()).contains("imageId", "imageUrl",
+				"externalImageUrl");
+		String request = """
+				{"categoryId":"00000000-0000-0000-0000-000000000001",
+				 "name":"Gà hấp","externalImageUrl":"http://example.com/a.jpg",
+				 "standardPrice":450000,"available":true}
+				""";
+		mvc.perform(post("/api/v1/dishes").contentType("application/json").content(request))
+				.andExpect(status().isNotImplemented());
+		mvc.perform(put("/api/v1/dishes/00000000-0000-0000-0000-000000000002").contentType("application/json")
+				.content(request)).andExpect(status().isNotImplemented());
+		mvc.perform(get("/api/v1/dishes")).andExpect(status().isNotImplemented());
+	}
+
+
+	@Test
 	void authContractUsesBearerAndJsonRefreshRatherThanCookies() throws Exception {
 		var schemes = api.path("components").path("securitySchemes");
 		assertThat(schemes.path("bearerAuth").path("scheme").asString()).isEqualTo("bearer");
