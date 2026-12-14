@@ -47,6 +47,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 			case CONFLICT -> HttpStatus.CONFLICT;
 		};
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, exception.getMessage());
+		exception.details().forEach(problem::setProperty);
 		problem.setProperty("code", exception.code());
 		return problem;
 	}

@@ -18,6 +18,7 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
 import mastercookvn.mastercookvn.accounts.Account;
+import mastercookvn.mastercookvn.catalog.MenuSet;
 import mastercookvn.mastercookvn.persistence.BaseEntity;
 import mastercookvn.mastercookvn.persistence.DomainTypes.MealStatus;
 import mastercookvn.mastercookvn.persistence.DomainTypes.StaffPosition;
@@ -72,4 +73,8 @@ public class Meal extends BaseEntity {
 	private OffsetDateTime statusUpdatedAt;
 
 	private String notes;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "menu_set_id")
+	private MenuSet menuSet;
 }

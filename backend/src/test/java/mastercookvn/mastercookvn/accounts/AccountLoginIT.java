@@ -103,7 +103,7 @@ class AccountLoginIT {
 		String access = json.get("accessToken").asString();
 		String refresh = json.get("refreshToken").asString();
 		mvc.perform(get("/api/v1/orders").header("Authorization", "Bearer " + access))
-				.andExpect(status().isNotImplemented());
+				.andExpect(status().isOk());
 		mvc.perform(get("/api/v1/business-settings").header("Authorization", "Bearer " + access))
 				.andExpect(status().isForbidden());
 		mvc.perform(delete("/api/v1/auth/session").contentType("application/json")

@@ -44,4 +44,8 @@ public interface EquipmentTypeRepository extends EntityRepository<EquipmentType>
 
 
 	List<EquipmentType> findByIdIn(Collection<UUID> ids);
+
+
+	@Query("select t from EquipmentType t where t.active = true or t.id in :ids order by t.name, t.id")
+	List<EquipmentType> findActiveOrIdIn(@Param("ids") Collection<UUID> ids);
 }

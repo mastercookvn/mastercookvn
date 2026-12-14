@@ -18,9 +18,9 @@ import static mastercookvn.mastercookvn.api.ApiTypes.Role.*;
 @RequestMapping("/api/v1")
 @Tag(name = "05. Contracts, addenda and cancellations")
 public class ContractController {
-	private final ContractService service;
+	private final ContractOperations service;
 
-	public ContractController(ContractService service) {
+	public ContractController(ContractOperations service) {
 		this.service = service;
 	}
 

@@ -24,4 +24,22 @@ public interface EquipmentReservationRepository extends EntityRepository<Equipme
 			""")
 	long quantityReservedByOtherMeals(@Param("equipmentTypeId") UUID equipmentTypeId, @Param("mealId") UUID mealId,
 			@Param("window") ReservationWindow window, @Param("now") OffsetDateTime now);
+
+
+	/**
+	 * Quantities held by meals of other orders whose windows overlap the given window, per equipment type: confirmed
+	 * holds and unexpired temporary holds, issued or not (issued stock is counted in use, not twice).
+	 */
+	@Query("""
+			select new mastercookvn.mastercookvn.equipment.ReservedQuantity(r.equipmentType.id, sum(r.quantity))
+			from EquipmentReservation r
+			where r.meal.order.id <> :orderId
+				and r.startsAt < :#{#window.endsAt} and r.endsAt > :#{#window.startsAt}
+				and (r.status = mastercookvn.mastercookvn.persistence.DomainTypes.EquipmentReservationStatus.CONFIRMED
+					or (r.status = mastercookvn.mastercookvn.persistence.DomainTypes.EquipmentReservationStatus.TEMPORARY
+						and r.temporaryExpiresAt > :now))
+			group by r.equipmentType.id
+			""")
+	List<ReservedQuantity> reservedByOtherOrders(@Param("orderId") UUID orderId,
+			@Param("window") ReservationWindow window, @Param("now") OffsetDateTime now);
 }

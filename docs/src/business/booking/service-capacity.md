@@ -65,3 +65,5 @@ UC liên quan: UC-DT-04, UC-DT-05, UC-HD-05, UC-NS-02, UC-KHO-06. Tra tại [dan
 - Không tự kiểm tra khoảng cách theo mốc tham khảo; tư vấn tự đánh giá địa điểm. Dụng cụ theo người được tính theo số bàn ăn × 10 suất chuẩn.
 - Lượng giữ chỗ đã xuất kho thực tế không bị trừ hai lần vào năng lực khả dụng (tuân thủ bất biến tại [`domain-model.md`](../../models/domain-model.md)).
 - Ngưỡng tồn tối thiểu chỉ đóng vai trò cảnh báo trên Dashboard; chỉ khi thiếu thực tế so với sở hữu khả dụng mới từ chối nhận đơn.
+- Sở hữu dùng được = sở hữu − hư. Lượng đã giữ gồm giữ chính thức và giữ tạm còn hạn của đơn khác có khung chồng lấn, cộng nhu cầu của các bữa chồng khung trong cùng đơn.
+- Nhân sự khả dụng theo vị trí = số nhân viên đang làm (trạng thái `ACTIVE`) − nhân sự dự kiến của các bữa đang giữ (đã xác nhận, đang chuẩn bị/phục vụ, hoặc đơn đã nhận còn hạn giữ tạm) có khung nhân sự cách khung của bữa đang xét dưới TS21. Khung nhân sự dài hơn TS20 chỉ cảnh báo cần chia ca.

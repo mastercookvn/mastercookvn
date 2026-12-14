@@ -4,7 +4,7 @@ import java.util.stream.Stream;
 import mastercookvn.mastercookvn.application.ApplicationException;
 import mastercookvn.mastercookvn.application.ApplicationException.Kind;
 import mastercookvn.mastercookvn.booking.BookingController;
-import mastercookvn.mastercookvn.booking.BookingService;
+import mastercookvn.mastercookvn.booking.BookingOperations;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -28,13 +28,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class ApiErrorBoundaryTest {
-	private BookingService service;
+	private BookingOperations service;
 
 	private MockMvc mvc;
 
 	@BeforeEach
 	void setUp() {
-		service = mock(BookingService.class);
+		service = mock(BookingOperations.class);
 		mvc = MockMvcBuilders.standaloneSetup(new BookingController(service))
 				.setControllerAdvice(new ApiExceptionHandler()).build();
 	}

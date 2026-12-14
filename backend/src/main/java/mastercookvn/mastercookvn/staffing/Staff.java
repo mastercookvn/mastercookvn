@@ -15,6 +15,9 @@ import mastercookvn.mastercookvn.persistence.DomainTypes.StaffType;
 @Getter
 @Setter
 public class Staff extends BaseEntity {
+	/** Staff without this status cannot be counted as available or receive new assignments. */
+	public static final String ACTIVE_STATUS = "ACTIVE";
+
 	private String name;
 
 	private String phone;
