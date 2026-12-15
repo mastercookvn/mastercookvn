@@ -34,6 +34,9 @@ public class MealPrice extends BaseEntity {
 
 	private String surchargeReason;
 
+	@Column(precision = 24, scale = 0)
+	private BigDecimal holidaySurcharge;
+
 	@Column(precision = 18, scale = 8)
 	private BigDecimal taxRate;
 

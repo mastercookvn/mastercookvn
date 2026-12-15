@@ -28,7 +28,6 @@ These are unresolved review questions, not additional business rules. Confirm th
 
 - **Separate contract issuing endpoints:** UC-HD-01 issues the contract automatically when the order is accepted ("no separate issuing step"), but the API still exposes `POST /orders/{orderId}/contract-preview` and `POST /orders/{orderId}/contract` with consultant-entered terms and surcharges. Acceptance now issues the contract with standard terms and the surcharges recorded in the survey; both endpoints still return 501. Decide whether to remove them.
 - **Hold expiry:** TS06 says lapsed holds are released automatically and UC-HD-01 4e marks the order EXPIRED, but no job does this yet. Availability checks ignore expired holds; the order stays ACCEPTED and the contract AWAITING_CONFIRMATION_AND_DEPOSIT until a job or the contract workflow is agreed.
-- **Holiday surcharge:** BR04 mentions a fixed solar/lunar holiday list and surcharge, but there is no list or parameter. Meal prices only include the surcharge agreed in the survey.
 - **Staff statuses:** Staff and assignment statuses are free text in the schema. Booking counts staff with status `ACTIVE` (`Staff.ACTIVE_STATUS`) as available; align this with the staffing use cases when they are implemented. A staff window longer than TS20 is only a warning.
 
 ## Java and Spring

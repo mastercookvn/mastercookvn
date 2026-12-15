@@ -36,8 +36,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Work on a pending order's meals before acceptance: the site survey with its delivery fee and agreed surcharge
- * (UC-DT-03) and the resource plan (UC-DT-04). Both lock the order so they cannot race its acceptance.
+ * Work on a pending order's meals before acceptance: the site survey with its delivery fee, agreed surcharge and
+ * holiday surcharge (UC-DT-03) and the resource plan (UC-DT-04). Both lock the order so they cannot race its
+ * acceptance.
  */
 @Service
 @Profile("!api-review")
@@ -90,7 +91,8 @@ public class MealPlanningService {
 
 	/**
 	 * Saves or replaces the meal's survey. The delivery fee is max(0, distance − TS15) × TS16; the reference radius
-	 * (TS17) is only displayed and never checked. Edits record the editor and time.
+	 * (TS17) is only displayed and never checked. The holiday surcharge is entered by the consultant (omitted means
+	 * 0) because there is no holiday list. Edits record the editor and time.
 	 */
 	@Transactional
 	public SurveyView survey(UUID mealId, SurveyInput request) {
@@ -108,9 +110,11 @@ public class MealPlanningService {
 		MealPrice price = priceRepository.findByMealId(meal.getId()).orElseThrow();
 		BigDecimal deliveryFee = BookingPricing.deliveryFee(request.distanceKm(), rules.freeDeliveryRadiusKm(),
 				rules.deliveryFeePerKm());
-		MealPrices.apply(price, BookingPricing.price(new MealCharges(price.getDishAmount(), price.getServiceAmount(),
-				deliveryFee, request.agreedSurcharge(), blankToNull(request.surchargeReason())), price.getTaxRate(),
-				rules.moneyRoundingUnit()));
+		BigDecimal holidaySurcharge = request.holidaySurcharge() == null ? BigDecimal.ZERO : request.holidaySurcharge();
+		MealPrices.apply(price,
+				BookingPricing.price(new MealCharges(price.getDishAmount(), price.getServiceAmount(), deliveryFee,
+						request.agreedSurcharge(), blankToNull(request.surchargeReason()), holidaySurcharge),
+						price.getTaxRate(), rules.moneyRoundingUnit()));
 		return BookingViews.surveyView(saved, answers, price);
 	}
 

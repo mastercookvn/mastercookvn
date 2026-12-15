@@ -22,7 +22,7 @@ order: 10
 
 1. Khách xem món, set, dịch vụ, chính sách cọc/hủy.
 2. Khách thêm bữa: ngày tổ chức (đặt trước 3–90 ngày theo TS08, TS09), số bàn ăn (tối thiểu 1 bàn theo TS10), set hoặc ít nhất một món tự chọn đang phục vụ, dịch vụ. Mỗi bàn ăn là bàn chuẩn 10 suất.
-3. Hệ thống tính tiền từng bữa (giá món chuẩn × số bàn ăn + dịch vụ + phụ thu lễ + thuế, làm tròn bội số 500đ theo TS26) và tổng tạm tính. Phí vận chuyển được tính bổ sung khi có khoảng cách khảo sát.
+3. Hệ thống tính tiền từng bữa (giá món chuẩn × số bàn ăn + dịch vụ + thuế, làm tròn bội số 500đ theo TS26) và tổng tạm tính. Phí vận chuyển, phụ thu thỏa thuận và phụ thu lễ được tính bổ sung khi khảo sát.
 4. Hệ thống hiển thị bảng tạm tính, ghi rõ chưa phải cam kết.
 
 **Luồng thay thế**
@@ -95,6 +95,7 @@ order: 10
 
 - 1a. Đơn nhiều bữa cùng địa chỉ: vẫn khảo sát riêng từng bữa, có thể chép câu trả lời rồi sửa.
 - 3a. Hiện trạng cần phụ thu: ghi khoản phụ thu thỏa thuận vào bữa; tư vấn tự đánh giá điều kiện địa điểm và vận chuyển ngoài hệ thống.
+- 3b. Bữa rơi vào ngày lễ: tư vấn nhập số tiền phụ thu lễ của bữa (để trống là 0); hệ thống cộng vào tiền trước thuế và tính lại tổng.
 - 4a. Sửa khảo sát trước khi nhận đơn: cập nhật, lưu người/thời điểm sửa.
 
 **Ngoại lệ**

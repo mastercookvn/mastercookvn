@@ -41,7 +41,8 @@ class BookingPricingTest {
 	@Test
 	void taxIsAddedOnAllChargesAndTheTotalIsRoundedToTheUnit() {
 		PriceBreakdown price = BookingPricing.price(new MealCharges(new BigDecimal("24500000"),
-				new BigDecimal("1500000"), new BigDecimal("67500"), new BigDecimal("200000"), "Tầng 4 không thang máy"),
+				new BigDecimal("1500000"), new BigDecimal("67500"), new BigDecimal("200000"), "Tầng 4 không thang máy",
+				BigDecimal.ZERO),
 				new BigDecimal("0.08"), ROUNDING_UNIT);
 
 		assertThat(price.taxAmount()).isEqualByComparingTo("2101400");
@@ -49,6 +50,17 @@ class BookingPricingTest {
 		assertThat(price.roundingDifference()).isEqualByComparingTo("100");
 		assertThat(price.dishAmount().add(price.serviceAmount()).add(price.deliveryFee()).add(price.surcharge())
 				.add(price.taxAmount()).add(price.roundingDifference())).isEqualByComparingTo(price.total());
+	}
+
+
+	@Test
+	void holidaySurchargeIsTaxedAndPartOfTheTotal() {
+		PriceBreakdown price = BookingPricing.price(new MealCharges(new BigDecimal("10000000"), BigDecimal.ZERO,
+				BigDecimal.ZERO, BigDecimal.ZERO, null, new BigDecimal("1000000")), new BigDecimal("0.1"), ROUNDING_UNIT);
+
+		assertThat(price.holidaySurcharge()).isEqualByComparingTo("1000000");
+		assertThat(price.taxAmount()).isEqualByComparingTo("1100000");
+		assertThat(price.total()).isEqualByComparingTo("12100000");
 	}
 
 
@@ -61,6 +73,6 @@ class BookingPricingTest {
 
 	private static BigDecimal total(String untaxed) {
 		return BookingPricing.price(new MealCharges(new BigDecimal(untaxed), BigDecimal.ZERO, BigDecimal.ZERO,
-				BigDecimal.ZERO, null), BigDecimal.ZERO, ROUNDING_UNIT).total();
+				BigDecimal.ZERO, null, BigDecimal.ZERO), BigDecimal.ZERO, ROUNDING_UNIT).total();
 	}
 }

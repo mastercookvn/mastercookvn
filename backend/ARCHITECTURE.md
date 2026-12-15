@@ -94,8 +94,9 @@ in effect (or a value is missing), it falls back to `app.business-defaults.targe
 Also implemented: `BookingService` (UC-DT-01 to UC-DT-06) behind `BookingOperations`; `api-review` uses
 `ReviewBookingOperations` (501). It delegates to `OrderCreationService` (estimates, customer and on-behalf orders),
 `OrderQueryService` (orders and meals scoped by `Requester`: customers see only their linked profile's records, and
-another customer's record reads as not found), `MealPlanningService` (site survey with delivery fee and agreed
-surcharge, resource plan) and `OrderDecisionService` (availability, acceptance, rejection). `MealDrafts` validates
+another customer's record reads as not found), `MealPlanningService` (site survey with delivery fee, agreed
+surcharge and the holiday surcharge the consultant enters per meal in `meal_prices.holiday_surcharge` (V13); resource
+plan) and `OrderDecisionService` (availability, acceptance, rejection). `MealDrafts` validates
 meals against TS01 and TS08–TS10 and prices them with `BookingPricing` (BR04: amounts in whole đồng, meal total
 rounded to TS26); `BookingSettings` reads TS01–TS26 from the `business_settings` row in effect, falling back to the
 documented defaults (tax 0 until a row exists). `ResourceAvailability` compares each meal's equipment need

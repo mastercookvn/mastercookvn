@@ -183,6 +183,7 @@ classDiagram
         +money deliveryFee
         +money surcharge
         +text? surchargeReason
+        +money holidaySurcharge
         +decimal taxRate
         +money taxAmount
         +money roundingDifference
@@ -1017,7 +1018,7 @@ role9 --> accountRole12 : assigned
 - **Meal**: Phân biệt rõ số bàn ăn và số bàn ghế bố trí thực tế. `eventType` là chuỗi nhập tự do theo từng bữa, không phải enum hoặc khóa ngoại danh mục; có thể nhập loại khác. Địa chỉ lưu ngay khi gửi đơn. Khung dụng cụ được nhập sau, tính cả thời gian vệ sinh TS19 và bắt buộc đầy đủ trước khi nhận đơn. Khung nhân sự dự kiến dùng `startsAt` trừ TS18 đến `endsAt`, không lưu thêm khung giờ riêng; giờ phân công thực tế nằm ở `StaffAssignment`. Thực đơn, khảo sát và phân công độc lập theo từng bữa.
 - **SiteSurvey & SurveyAnswer**: Bữa mới gửi có thể chưa khảo sát; trước khi nhận đơn, mỗi bữa bắt buộc có một khảo sát riêng tại địa chỉ của bữa. Câu hỏi và câu trả lời lưu trực tiếp tại khảo sát, không dùng chung câu trả lời giữa các bữa. Khoảng cách chỉ dùng tính phí vận chuyển, không tự kiểm tra theo bán kính tham khảo.
 - **MealDish & MealService**: Lưu danh sách món và dịch vụ chốt cố định của bữa tiệc, không liên kết động theo danh mục hiện hành sau khi hợp đồng phát hành.
-- **MealPrice**: Đúng một bảng tính giá hiện hành cho mỗi bữa tiệc. Tiền trước thuế = tiền món + dịch vụ + phí vận chuyển + phụ thu; phí vận chuyển không cộng lại vào phụ thu. Tổng sau thuế làm tròn theo TS26, lưu chênh lệch riêng. Giá trong hợp đồng chốt là dữ liệu lịch sử bất biến.
+- **MealPrice**: Đúng một bảng tính giá hiện hành cho mỗi bữa tiệc. Tiền trước thuế = tiền món + dịch vụ + phí vận chuyển + phụ thu thỏa thuận + phụ thu lễ (tư vấn nhập theo bữa, mặc định 0); phí vận chuyển không cộng lại vào phụ thu. Tổng sau thuế làm tròn theo TS26, lưu chênh lệch riêng. Giá trong hợp đồng chốt là dữ liệu lịch sử bất biến.
 
 ### Ví dụ sơ đồ đối tượng
 
@@ -1120,6 +1121,7 @@ object "mealPrice15 : MealPrice" as mealPrice15 {
   serviceAmount = 2000000
   deliveryFee = 0
   surcharge = 0
+  holidaySurcharge = 0
   taxRate = 0.1
   taxAmount = 2000000
   roundingDifference = 0
@@ -1131,6 +1133,7 @@ object "mealPrice16 : MealPrice" as mealPrice16 {
   serviceAmount = 1000000
   deliveryFee = 0
   surcharge = 0
+  holidaySurcharge = 0
   taxRate = 0.1
   taxAmount = 1000000
   roundingDifference = 0

@@ -182,7 +182,7 @@ class BookingViews {
 
 	static PriceBreakdown priceView(MealPrice price) {
 		return new PriceBreakdown(price.getDishAmount(), price.getServiceAmount(), price.getDeliveryFee(),
-				price.getSurcharge(), price.getSurchargeReason(), price.getTaxRate(), price.getTaxAmount(),
+				price.getSurcharge(), price.getSurchargeReason(), price.getHolidaySurcharge(), price.getTaxRate(), price.getTaxAmount(),
 				price.getRoundingDifference(), price.getTotal());
 	}
 

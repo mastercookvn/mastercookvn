@@ -36,8 +36,9 @@ public final class BookingDtos {
 			String contactAddress, String notes, @NotEmpty List<@NotNull @Valid MealInput> meals) {
 	}
 	public record PriceBreakdown(BigDecimal dishAmount, BigDecimal serviceAmount, BigDecimal deliveryFee,
-			BigDecimal surcharge, String surchargeReason, BigDecimal taxRate, BigDecimal taxAmount,
-			BigDecimal roundingDifference, BigDecimal total) {
+			BigDecimal surcharge, String surchargeReason,
+			@Schema(description = "Holiday surcharge entered by the consultant in the survey; 0 when the meal is not on a holiday.") BigDecimal holidaySurcharge,
+			BigDecimal taxRate, BigDecimal taxAmount, BigDecimal roundingDifference, BigDecimal total) {
 	}
 	public record BookingWarning(String code, Integer mealIndex, UUID mealId, String message) {
 	}
@@ -77,7 +78,8 @@ public final class BookingDtos {
 	public record SurveyInput(@NotNull @PositiveOrZero BigDecimal distanceKm, String notes,
 			@NotEmpty List<@NotNull @Valid SurveyAnswerInput> answers,
 			@NotNull @PositiveOrZero @Digits(integer = 15, fraction = 0) BigDecimal agreedSurcharge,
-			String surchargeReason) {
+			String surchargeReason,
+			@Schema(description = "Holiday surcharge in whole VND when the meal falls on a holiday. Omitted means 0; there is no holiday list, the consultant decides.") @PositiveOrZero @Digits(integer = 15, fraction = 0) BigDecimal holidaySurcharge) {
 	}
 	public record SurveyView(UUID id, UUID mealId, BigDecimal distanceKm, String notes, List<SurveyAnswerInput> answers,
 			BigDecimal deliveryFee, UUID recordedById, OffsetDateTime recordedAt) {

@@ -216,7 +216,7 @@ class MealDrafts {
 			BigDecimal serviceAmount = BookingPricing.serviceAmount(services.stream()
 					.map(choice -> new ServiceLine(choice.service().getUnitPrice(), choice.quantity())).toList());
 			return BookingPricing.price(
-					new MealCharges(dishAmount, serviceAmount, BigDecimal.ZERO, BigDecimal.ZERO, null),
+					new MealCharges(dishAmount, serviceAmount, BigDecimal.ZERO, BigDecimal.ZERO, null, BigDecimal.ZERO),
 					rules.taxRate(), rules.moneyRoundingUnit());
 		}
 	}

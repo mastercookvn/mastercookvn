@@ -14,6 +14,7 @@ final class MealPrices {
 		price.setDeliveryFee(breakdown.deliveryFee());
 		price.setSurcharge(breakdown.surcharge());
 		price.setSurchargeReason(breakdown.surchargeReason());
+		price.setHolidaySurcharge(breakdown.holidaySurcharge());
 		price.setTaxRate(breakdown.taxRate());
 		price.setTaxAmount(breakdown.taxAmount());
 		price.setRoundingDifference(breakdown.roundingDifference());

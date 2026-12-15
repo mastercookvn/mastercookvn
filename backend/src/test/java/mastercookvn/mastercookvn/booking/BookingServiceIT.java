@@ -146,7 +146,7 @@ class BookingServiceIT {
 		signIn(consultant);
 		assertThatThrownBy(() -> booking.accept(created.id(), UUID.randomUUID()))
 				.isInstanceOf(MealSurveyMissingException.class);
-		SurveyView survey = booking.survey(mealId, survey("14.5", "200000"));
+		SurveyView survey = booking.survey(mealId, survey("14.5", "200000", "300000"));
 		assertThat(survey.deliveryFee()).isEqualByComparingTo("67500");
 		assertThat(survey.answers()).hasSize(2);
 		assertThatThrownBy(() -> booking.accept(created.id(), UUID.randomUUID()))
@@ -154,7 +154,8 @@ class BookingServiceIT {
 		assertThatThrownBy(() -> booking.resourcePlan(mealId, plan(ENDS_AT.plusHours(6))))
 				.isInstanceOf(ResourceWindowInvalidException.class);
 		MealView planned = booking.resourcePlan(mealId, plan(ENDS_AT.plusHours(13)));
-		assertThat(planned.price().total()).isEqualByComparingTo("12267500");
+		assertThat(planned.price().holidaySurcharge()).isEqualByComparingTo("300000");
+		assertThat(planned.price().total()).isEqualByComparingTo("12567500");
 
 		AvailabilityView availability = booking.availability(created.id());
 		assertThat(availability.sufficient()).isTrue();
@@ -185,13 +186,16 @@ class BookingServiceIT {
 		ContractView contract = contracts.contract(accepted.contractId());
 		assertThat(contract.status()).isEqualTo(ApiTypes.ContractStatus.AWAITING_CONFIRMATION_AND_DEPOSIT);
 		assertThat(contract.depositDeadline()).isAtSameInstantAs(accepted.temporaryHoldExpiresAt());
-		assertThat(contract.originalTotalValue()).isEqualByComparingTo("12267500");
-		assertThat(contract.requiredDeposit()).isEqualByComparingTo("6133750");
-		assertThat(contract.balance()).isEqualByComparingTo("12267500");
+		assertThat(contract.originalTotalValue()).isEqualByComparingTo("12567500");
+		assertThat(contract.requiredDeposit()).isEqualByComparingTo("6283750");
+		assertThat(contract.balance()).isEqualByComparingTo("12567500");
 		assertThat(contract.contentVersion()).hasSize(64);
 		assertThat(contract.termsSnapshot()).contains("50%");
 		assertThat(contract.issuedMeals()).singleElement()
-				.satisfies(meal -> assertThat(meal.compensationPrices()).hasSize(2));
+				.satisfies(meal -> {
+					assertThat(meal.compensationPrices()).hasSize(2);
+					assertThat(meal.price().holidaySurcharge()).isEqualByComparingTo("300000");
+				});
 		assertThat(booking.orders(null, null, null, null, null, DEFAULT_PAGE).items())
 				.extracting(OrderSummary::id).containsExactly(created.id());
 	}
@@ -296,7 +300,7 @@ class BookingServiceIT {
 		OrderView order = booking.createOnBehalf(UUID.randomUUID(),
 				new OnBehalfOrderInput(name, phone, null, null, null, List.of(meal())));
 		UUID mealId = order.meals().getFirst().id();
-		booking.survey(mealId, survey("5", "0"));
+		booking.survey(mealId, survey("5", "0", null));
 		booking.resourcePlan(mealId, plan(ENDS_AT.plusHours(13)));
 		return order.id();
 	}
@@ -314,11 +318,12 @@ class BookingServiceIT {
 	}
 
 
-	private static SurveyInput survey(String distanceKm, String surcharge) {
+	private static SurveyInput survey(String distanceKm, String surcharge, String holidaySurcharge) {
 		return new SurveyInput(new BigDecimal(distanceKm), "Nhà phố, có điện nước",
 				List.of(new SurveyAnswerInput(1, "Có thang máy?", "Không"),
 						new SurveyAnswerInput(0, "Chỗ nấu?", "Sân sau")),
-				new BigDecimal(surcharge), "Tầng 4 không thang máy");
+				new BigDecimal(surcharge), "Tầng 4 không thang máy",
+				holidaySurcharge == null ? null : new BigDecimal(holidaySurcharge));
 	}
 
 
