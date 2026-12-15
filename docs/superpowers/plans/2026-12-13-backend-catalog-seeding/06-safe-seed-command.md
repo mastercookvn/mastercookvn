@@ -74,13 +74,13 @@ Create under `backend/src/main/java/mastercookvn/mastercookvn/catalog/seed/`:
 
 ## Implementation steps
 
-- [ ] **1. Write guard RED tests.** `CatalogSeedEnvironmentTest` covers absent profile
+- [x] **1. Write guard RED tests.** `CatalogSeedEnvironmentTest` covers absent profile
       unchanged, dry-run defaults, explicit true, false, invalid values, mixed profiles,
       web override and merged excludes. Assert conflicts fail before DB beans.
       Tests also reject apply with Flyway disabled or datasource/JPA/Flyway excluded.
       Reuse existing names for Boot 4 exclusions from API-review config, not Boot 3 packages.
 
-- [ ] **2. Write runner/context RED tests.** `CatalogSeedRunnerTest` asserts dry-run
+- [x] **2. Write runner/context RED tests.** `CatalogSeedRunnerTest` asserts dry-run
       validates once and never resolves applier; apply calls it once; loader failure
       never calls apply; unknown arguments fail. Redaction cases include URL credentials,
       query secrets, IPv6 and malformed URL; logs must not include secret substrings.
@@ -90,12 +90,12 @@ Create under `backend/src/main/java/mastercookvn/mastercookvn/catalog/seed/`:
       SecurityFilterChain or WebApplicationContext; inspect actual report.
       API/review/bootstrap tests assert seed runner absent, not merely inactive.
 
-- [ ] **3. Establish RED.**
+- [x] **3. Establish RED.**
       `./mvnw -B -ntp -pl backend -am -Dtest=CatalogSeedEnvironmentTest,CatalogSeedRunnerTest,CatalogSeedContextTest,ApiReviewProfileTest -Dsurefire.failIfNoSpecifiedTests=false test`.
       Compilation/behavior fails before implementation; don't fake DB isolation with
       repository/runner mocks in context test.
 
-- [ ] **4. Implement early safety and orchestration.** Register environment processor
+- [x] **4. Implement early safety and orchestration.** Register environment processor
       without replacing bootstrap's entry. Profile properties provide defaults; guard
       makes unsafe overrides impossible. Reuse lazy collaborator pattern where needed,
       but do not globally enable lazy init to hide eager DB access.
@@ -123,3 +123,9 @@ Create under `backend/src/main/java/mastercookvn/mastercookvn/catalog/seed/`:
 
 Real process dry-run is DB-free and exits, explicit apply uses Task 5 unchanged.
 No seed beans or new JWT/storage prerequisites leak into normal application modes.
+
+Implementation evidence is recorded in `.superpowers/sdd/06-safe-seed-command/task-6-report.md`.
+Steps 5–6 remain unchecked: DB-free subprocess checks pass, but the apply subprocess
+branch and full PostgreSQL verification have not run because the approved test
+identity cannot authenticate. The strict verification gate also retains the existing
+43 unrelated PMD findings. No full Task 6 acceptance is claimed.

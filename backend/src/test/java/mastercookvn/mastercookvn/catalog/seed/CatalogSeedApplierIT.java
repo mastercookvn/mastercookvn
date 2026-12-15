@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
+import java.sql.SQLException;
 import java.text.Normalizer;
 import java.util.Locale;
 import java.util.UUID;
@@ -186,7 +187,15 @@ class CatalogSeedApplierIT {
 				""".formatted(seed.counts().recipeLines() - 1));
 		db.jdbc.execute(
 				"CREATE TRIGGER reject_late_recipe BEFORE INSERT ON recipe_lines FOR EACH ROW EXECUTE FUNCTION reject_late_recipe()");
-		assertThatThrownBy(() -> db.applier().apply(seed)).isInstanceOf(DataAccessException.class);
+		assertThatThrownBy(() -> db.applier().apply(seed)).isInstanceOf(DataAccessException.class).satisfies(error -> {
+			Throwable root = error;
+			while (root.getCause() != null) {
+				root = root.getCause();
+			}
+			assertThat(root).isInstanceOf(SQLException.class);
+			assertThat(((SQLException) root).getSQLState()).isEqualTo("P0001");
+			assertThat(root).hasMessageContaining("Test-owned late recipe failure");
+		});
 		assertThat(snapshot()).isEqualTo(before);
 		assertThat(db.count("catalog_seed_runs")).isZero();
 	}

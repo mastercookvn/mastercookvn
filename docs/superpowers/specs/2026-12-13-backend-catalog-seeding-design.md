@@ -2,9 +2,10 @@
 
 ## Status and intent
 
-**Status:** The user approved the design on 2026-12-13. Subagent-driven implementation
-was selected and is currently paused pending workspace choice and completion of this
-translation; no implementation or seeding has run. Database seeding is not authorized.
+**Status:** The user approved the design on 2026-12-13. Implementation is present
+on `feat/seeding`; database acceptance remains blocked by authentication failure
+for the approved disposable test identity. No application database has been seeded.
+Database apply requires separate authorization; DB-free evidence is not release approval.
 
 Goal: use `dish.csv` to create a usable sample backend catalog comprising dish
 categories, dishes, ingredients and recipe quantities for a standard 10-person table.

@@ -39,7 +39,9 @@ class CatalogSeedConcurrencyIT {
 				});
 				assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
 				start.countDown();
-				db.awaitBlockedBy(CatalogSeedTestDatabase.pid(blocker));
+				db.awaitBlockedBy(CatalogSeedTestDatabase.pid(blocker), 2);
+				assertThat(first.isDone()).isFalse();
+				assertThat(second.isDone()).isFalse();
 				blocker.commit();
 				assertThat(java.util.List.of(first.get(30, TimeUnit.SECONDS).status(),
 						second.get(30, TimeUnit.SECONDS).status())).containsExactlyInAnyOrder(

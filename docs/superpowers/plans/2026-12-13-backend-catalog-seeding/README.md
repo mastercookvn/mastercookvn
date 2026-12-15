@@ -1,10 +1,10 @@
 # Backend Catalog Seeding
 
 Goal: create a sample catalog from `dish.csv` with external image URLs and an
-explicitly invoked, rerun-safe seed command. The design is approved. Subagent-driven
-implementation was selected and is currently paused pending workspace choice and
-completion of this translation; no implementation or seeding has run.
-Database seeding is not authorized.
+explicitly invoked, rerun-safe seed command. The design is approved and implementation
+is present on `feat/seeding`. Database acceptance is blocked by authentication failure
+for the approved disposable test identity. No application database has been seeded;
+database apply requires separate authorization.
 
 - [Approved design](../../specs/2026-12-13-backend-catalog-seeding-design.md)
 - [Task 1 — External image persistence and contract](01-external-image-persistence.md)

@@ -76,7 +76,7 @@ already in `backend/README.md`; don't introduce another provisioning workflow.
 
 ## Implementation steps
 
-- [ ] **1. Write runbook against actual behavior.** Explain prerequisites, 10-person
+- [x] **1. Write runbook against actual behavior.** Explain prerequisites, 10-person
       sample pricing disclaimer, version/checksum, unchanged source/provenance, external
       image limitations, default DB-free validation, explicit apply, migration scope,
       redacted target and quiet-window locks. Show VALIDATED/APPLIED/ALREADY_APPLIED and
@@ -85,7 +85,7 @@ already in `backend/README.md`; don't introduce another provisioning workflow.
       Conflicts require reviewing target/provenance; never delete marker or catalog to retry.
       Rollback on failure is automatic, but arbitrary later data removal is not supported.
 
-- [ ] **2. Check packaged artifact from outside checkout.** Build actual JAR, copy
+- [x] **2. Check packaged artifact from outside checkout.** Build actual JAR, copy
       only it into a task-owned directory under `/tmp/opencode`, run default validation
       there with no source CSV/resources beside it and unreachable DB. Sanitize inherited
       profile/apply overrides, `SPRING_APPLICATION_JSON`, `JAVA_TOOL_OPTIONS` and
@@ -103,7 +103,7 @@ already in `backend/README.md`; don't introduce another provisioning workflow.
       Also format/check modified business/domain/README Markdown. Never commit generated SVG.
       If no dependency/service available, record exact blocker and leave that claim unverified.
 
-- [ ] **4. Record evidence and limitations.** In verification report, record relevant
+- [x] **4. Record evidence and limitations.** In verification report, record relevant
       source/artifact and dataset hashes, commands, exit codes, test report locations,
       DB test target without credentials, test counts/results and any blockers.
       Distinguish mocked/unit, real PostgreSQL, real process and packaged JAR evidence.
@@ -130,6 +130,27 @@ already in `backend/README.md`; don't introduce another provisioning workflow.
 Do not repeat unchanged evidence merely at every checkpoint. Required final gates still
 run; repeat a focused proof if its code/resources/config/DB assumptions changed.
 Mocks are a cheaper fallback only for isolated logic, never a substitute for DB claims.
+
+## Execution status — 2026-12-15
+
+The [runbook](../../../../backend/docs/catalog-seeding.md) and
+[release evidence](../../verification/2026-12-13-backend-catalog-seeding.md) document
+implementation separately from release acceptance. Live PostgreSQL acceptance is
+blocked by the previously established authentication failure on the sole approved
+disposable test identity; the integration profile must not be retried or redirected.
+No application database has been seeded. Task 7 does not stage or commit files.
+Unchecked implementation steps remain acceptance limitations, not permission to bypass gates.
+
+The root `dish.csv` is unchanged but was already tracked at Task 7 entry, contrary
+to the historical untracked-file assumption. Its tracking status is preserved.
+
+Packaged-JAR dry-run outside the checkout passed with exit 0 and exact manifest
+summary. Format, Markdown checks, docs build and diff whitespace checks passed.
+Backend-check and API-review each passed 418 unit tests but failed on the existing
+43 PMD findings; API-review additionally passed 13 contract tests. Normal package
+passed without skip flags; PMD is bound to verify, not package. Step 3 remains
+unchecked because integration is NOT RUN and strict gates failed. Step 5 awaits
+the caller's independent review/handoff; no commit is authorized.
 
 ## Acceptance
 

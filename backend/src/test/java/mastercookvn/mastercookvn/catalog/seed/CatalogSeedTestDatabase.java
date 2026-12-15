@@ -113,18 +113,30 @@ final class CatalogSeedTestDatabase implements AutoCloseable {
 
 
 	void awaitBlockedBy(int blocker) {
+		awaitBlockedBy(blocker, 1);
+	}
+
+
+	void awaitBlockedBy(int blocker, int expectedWaiters) {
 		long deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos();
 		while (System.nanoTime() < deadline) {
-			Boolean blocked = jdbc.queryForObject("""
-					SELECT EXISTS (SELECT 1 FROM pg_stat_activity
-					WHERE datname = current_database() AND ? = ANY(pg_blocking_pids(pid)))
-					""", Boolean.class, blocker);
-			if (Boolean.TRUE.equals(blocked)) {
+			Long blocked = jdbc.queryForObject("""
+					WITH RECURSIVE blocked(pid) AS (
+						SELECT pid FROM pg_stat_activity
+						WHERE datname = current_database() AND ? = ANY(pg_blocking_pids(pid))
+						UNION
+						SELECT activity.pid FROM pg_stat_activity activity
+						JOIN blocked ON blocked.pid = ANY(pg_blocking_pids(activity.pid))
+						WHERE activity.datname = current_database()
+					)
+					SELECT count(*) FROM blocked
+					""", Long.class, blocker);
+			if (blocked != null && blocked == expectedWaiters) {
 				return;
 			}
 			Thread.onSpinWait();
 		}
-		throw new AssertionError("Seed did not enter an observable database lock wait");
+		throw new AssertionError("Seed did not expose " + expectedWaiters + " database lock waiters");
 	}
 
 

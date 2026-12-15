@@ -105,6 +105,33 @@ repositories, because they perform real persistence work.
 The repository-to-entity wiring uses Spring Data JPA; separate PostgreSQL integration tests verify it
 when the test database is available. This is a scaffold, not a completed end-to-end use case.
 
+## Catalog seed boundary
+
+The [operator runbook](docs/catalog-seeding.md) documents `catalog.seed`, a separate
+non-web `seed-catalog` command, not an HTTP import or API-startup hook.
+`CatalogSeedLoader` validates immutable packaged JSON and provenance; there is no runtime
+CSV reader or dependency on the root `dish.csv`. Dry-run initializes no datasource,
+Hibernate, Flyway or Quartz. It does not preflight catalog conflicts.
+The early environment guard rejects command arguments and incompatible profiles;
+apply requires an explicit boolean environment setting and pins migrations and effective
+Hibernate schema validation. The main process closes the operator context and returns
+nonzero on failure without exposing framework configuration causes.
+
+Apply alone resolves `CatalogSeedApplier` and uses the normal datasource and complete
+Flyway chain (including V11 image-source exclusivity and V12 seed guard/run metadata).
+Its independent READ_COMMITTED transaction acquires the dedicated guard before the
+marker check; first application locks catalog tables, rejects ID/name collisions,
+and inserts the catalog and marker atomically. Same version/checksum is a no-write
+return, preserving manager edits; a changed checksum or version is a conflict, not
+an overwrite or upgrade. Migration commits are outside this catalog transaction.
+Real PostgreSQL migration, locking, rollback, concurrency and schema-drift acceptance
+remain unverified; see the [evidence report](../docs/superpowers/verification/2026-12-13-backend-catalog-seeding.md).
+
+The external-image exception is limited to dish images, not signed or supporting
+documents. The backend stores/returns HTTP(S) URLs but never downloads, proxies, checks
+MIME types or verifies hotlink reachability. Existing attachment/object-storage behavior
+is retained. Demo recipes, prices and frontend rendering are not certified by seed tests.
+
 ## Package responsibilities
 
 All packages are below `mastercookvn.mastercookvn`. Keep a feature's controller, DTOs, service,
