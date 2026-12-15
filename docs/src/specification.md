@@ -78,7 +78,7 @@ Giá và định lượng theo bàn ăn chuẩn 10 suất; hệ thống không n
 
 - Giá gợi ý món/bàn ăn chuẩn = Σ(định lượng × giá nguyên liệu hiện hành) / food cost mục tiêu, làm tròn theo TS26 (chỉ làm tròn kết quả cuối). Quản lý chấp nhận hoặc nhập giá khác, không tự đổi giá bán. Làm tròn tổng bữa vẫn áp dụng riêng như dưới đây.
 - Set là tổng giá bán món trong set, không cộng lợi nhuận lần nữa. Thực đơn tự chọn phải có ít nhất một món đang phục vụ; dưới ngưỡng khuyến nghị hiện hành (mặc định 6 món) thì cảnh báo nhưng vẫn được tạm tính và gửi đơn để tư vấn xem xét.
-- Tiền món bữa = tổng giá món chuẩn × số bàn ăn. Cộng dịch vụ (đơn giá × lượng), phí vận chuyển theo khảo sát, phụ thu thỏa thuận, rồi thuế theo tham số; không cộng phí vận chuyển hai lần. Phụ thu lễ dùng danh sách ngày cố định âm/dương, không có UC quản lý ngày lễ riêng.
+- Tiền món bữa = tổng giá món chuẩn × số bàn ăn. Cộng dịch vụ (đơn giá × lượng), phí vận chuyển theo khảo sát, phụ thu thỏa thuận, phụ thu lễ, rồi thuế theo tham số; không cộng phí vận chuyển hai lần. Phụ thu lễ là số tiền tư vấn nhập cho từng bữa khi khảo sát nếu bữa rơi vào ngày lễ (mặc định 0); hệ thống không có danh sách hay UC quản lý ngày lễ.
 - Tạm tính chưa phải cam kết. Phát hành hợp đồng lưu bản chốt tên, lượng, đơn giá, thuế, phụ thu, điều khoản và giá bồi thường; sửa danh mục không đổi hợp đồng cũ.
 - VNĐ nguyên; tổng mỗi bữa làm tròn tới bội số TS26 (mặc định 500) gần nhất, đúng nửa làm tròn lên; lưu chênh lệch riêng. Tổng hợp đồng bằng tổng các bữa; giao dịch ghi đúng tiền thực thu/hoàn. Hiệu lực báo giá TS05 (mặc định 7 ngày) không gia hạn giữ chỗ, ký hoặc cọc theo TS06.
 

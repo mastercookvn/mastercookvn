@@ -48,4 +48,7 @@ public interface DishRepository extends EntityRepository<Dish> {
 			)
 			""")
 	Page<Dish> findUsingIngredient(@Param("ingredientId") UUID ingredientId, Pageable pageable);
+
+
+	List<Dish> findByIdIn(Collection<UUID> ids);
 }

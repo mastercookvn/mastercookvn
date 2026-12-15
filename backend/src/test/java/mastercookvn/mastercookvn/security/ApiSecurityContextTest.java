@@ -101,8 +101,8 @@ class ApiSecurityContextTest {
 		mvc.perform(get("/api/v1/accounts")).andExpect(status().isUnauthorized());
 		mvc.perform(get("/api/v1/accounts").with(user("consultant").roles("CONSULTANT")))
 				.andExpect(status().isForbidden());
-		mvc.perform(get("/api/v1/orders").with(user("manager").roles("BRANCH_MANAGER")))
-				.andExpect(status().isNotImplemented());
+		mvc.perform(get("/api/v1/dashboard").param("from", "2026-11-01").param("to", "2026-11-30")
+				.with(user("manager").roles("BRANCH_MANAGER"))).andExpect(status().isNotImplemented());
 	}
 
 	@TestConfiguration(proxyBeanMethods = false)

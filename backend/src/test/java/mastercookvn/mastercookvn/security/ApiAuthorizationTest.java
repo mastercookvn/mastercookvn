@@ -5,13 +5,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.web.servlet.MockMvc;
 import mastercookvn.mastercookvn.api.ApiExceptionHandler;
 import mastercookvn.mastercookvn.api.CorsConfiguration;
 import mastercookvn.mastercookvn.booking.BookingController;
-import mastercookvn.mastercookvn.booking.BookingService;
+import mastercookvn.mastercookvn.booking.BookingOperations;
+import mastercookvn.mastercookvn.booking.ReviewBookingOperations;
 import mastercookvn.mastercookvn.catalog.CatalogController;
 import mastercookvn.mastercookvn.catalog.CatalogService;
 import mastercookvn.mastercookvn.settings.SettingsController;
@@ -24,9 +27,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest({SettingsController.class, BookingController.class, CatalogController.class})
 @Import({ApiSecurityConfiguration.class, CorsConfiguration.class, ApiExceptionHandler.class, SettingsService.class,
-		BookingService.class})
+		ApiAuthorizationTest.UnimplementedBooking.class})
 @ActiveProfiles("api")
 class ApiAuthorizationTest {
+	@TestConfiguration
+	static class UnimplementedBooking {
+		@Bean
+		BookingOperations bookingOperations() {
+			return new ReviewBookingOperations();
+		}
+	}
+
 	@MockitoBean
 	mastercookvn.mastercookvn.accounts.AuthRateLimitService rateLimits;
 
