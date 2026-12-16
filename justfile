@@ -1,3 +1,5 @@
+mod report
+
 docs-dev:
     pnpm -F @mastercookvn/docs dev
 

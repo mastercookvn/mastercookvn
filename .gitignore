@@ -191,3 +191,5 @@ tmp/
 
 # Metals (Scala/Java language server)
 .metals/
+
+/report/build/
