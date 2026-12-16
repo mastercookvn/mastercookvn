@@ -1,0 +1,42 @@
+name: Report
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "report/**"
+      - "justfile"
+      - ".github/workflows/report.yaml"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: typst-community/setup-typst@v5
+        with:
+          typst-version: 0.15.1
+          cache-dependency-path: report/requirements.typ
+      - uses: extractions/setup-just@v3
+      - name: Install font
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-liberation
+      - name: Check formatting
+        uses: typstyle-rs/typstyle-action@v1.0.2
+        with:
+          opts: --check --line-width=80 --indent-width=2 --wrap-text
+          inputs: report
+      - name: Build
+        run: just report::build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mastercookvn-report
+          path: report/build/
+          if-no-files-found: error
