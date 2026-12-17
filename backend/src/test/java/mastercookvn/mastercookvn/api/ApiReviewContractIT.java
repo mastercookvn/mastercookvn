@@ -40,6 +40,43 @@ class ApiReviewContractIT {
 
 	private JsonNode api;
 
+	@Test
+	void featureFiltersKeepFlatQueryNamesRequiredDatesAndDefaults() {
+		var expected = java.util.Map.of("/api/v1/orders", Set.of("status", "mealFrom", "mealTo", "q", "customerId"),
+				"/api/v1/contracts/{contractId}/transactions", Set.of("type", "status", "from", "to"), "/api/v1/staff",
+				Set.of("q", "position", "type", "active"), "/api/v1/staff-assignments",
+				Set.of("from", "to", "staffId", "mealId", "cancelled"), "/api/v1/reports/revenue",
+				Set.of("from", "to", "groupBy", "eventType"), "/api/v1/reports/equipment",
+				Set.of("from", "to", "equipmentTypeId", "belowMinimum"), "/api/v1/reviews",
+				Set.of("from", "to", "rating", "eventType"));
+		expected.forEach((path, names) -> {
+			var parameters = api.path("paths").path(path).path("get").path("parameters");
+			Set<String> queryNames = new HashSet<>();
+			parameters.forEach(parameter -> {
+				if (parameter.path("in").asString().equals("query")) {
+					queryNames.add(parameter.path("name").asString());
+				}
+			});
+			Set<String> allNames = new HashSet<>(names);
+			allNames.addAll(Set.of("page", "size", "sort"));
+			assertThat(queryNames).as(path).containsExactlyInAnyOrderElementsOf(allNames);
+			if (Set.of("/api/v1/staff-assignments", "/api/v1/reports/revenue", "/api/v1/reports/equipment",
+					"/api/v1/reviews").contains(path)) {
+				parameters.forEach(parameter -> {
+					if (Set.of("from", "to").contains(parameter.path("name").asString())) {
+						assertThat(parameter.path("required").asBoolean()).as(path).isTrue();
+					}
+				});
+			}
+		});
+		api.path("paths").path("/api/v1/reports/revenue").path("get").path("parameters").forEach(parameter -> {
+			if (parameter.path("name").asString().equals("groupBy")) {
+				assertThat(parameter.path("schema").path("default").asString()).isEqualTo("MONTH");
+			}
+		});
+	}
+
+
 	@BeforeAll
 	void loadContract() throws Exception {
 		String json = mvc.perform(get("/v3/api-docs")).andExpect(status().isOk()).andReturn().getResponse()

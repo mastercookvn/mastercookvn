@@ -2,6 +2,7 @@ package mastercookvn.mastercookvn.booking;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -10,8 +11,14 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import mastercookvn.mastercookvn.api.ApiTypes.*;
 import mastercookvn.mastercookvn.accounts.AccountDtos.CustomerView;
+import org.springframework.format.annotation.DateTimeFormat;
+import static org.springframework.format.annotation.DateTimeFormat.ISO.DATE;
 
 public final class BookingDtos {
+	public record OrderFilter(OrderStatus status, @DateTimeFormat(iso = DATE) LocalDate mealFrom,
+			@DateTimeFormat(iso = DATE) LocalDate mealTo, String q, UUID customerId) {
+	}
+
 	private BookingDtos() {
 	}
 	public record ServiceSelection(@NotNull UUID serviceId, @NotNull @Positive BigDecimal quantity) {

@@ -69,6 +69,11 @@ class LayerWiringTest {
 					assertThat(upload.contentType()).isEqualTo("image/png");
 					assertThat(upload.size()).isEqualTo(3);
 					assertThat(upload.content().getInputStream().readAllBytes()).containsExactly(1, 2, 3);
+				} else if (type == PaymentController.class && method.getName().equals("transactions")) {
+					var query = (mastercookvn.mastercookvn.payments.PaymentDtos.TransactionQuery) arguments[1];
+					var filter = new mastercookvn.mastercookvn.payments.PaymentDtos.PaymentFilter((UUID) arguments[0],
+							query.type(), query.status(), query.from(), query.to());
+					assertThat(called.get().getArguments()).containsExactly(filter, arguments[2]);
 				} else {
 					assertThat(called.get().getArguments()).containsExactly(arguments);
 				}

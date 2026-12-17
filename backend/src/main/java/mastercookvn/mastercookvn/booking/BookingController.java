@@ -58,11 +58,9 @@ public class BookingController {
 	@GetMapping("/orders")
 	@Operation(summary = "Search orders", description = "Sort fields: createdAt (default: descending), code, firstMealAt. Meal date filters include both endpoints in Vietnam time. q and customerId are internal-only; customers are always scoped to their session profile.")
 	@ApiAccess(value = {CUSTOMER, CONSULTANT, ACCOUNTANT}, owner = true, rules = "UC-DT-06; BR02; BR11")
-	public PageResponse<OrderSummary> orders(@RequestParam(required = false) OrderStatus status,
-			@RequestParam(required = false) LocalDate mealFrom, @RequestParam(required = false) LocalDate mealTo,
-			@RequestParam(required = false) String q, @RequestParam(required = false) UUID customerId,
+	public PageResponse<OrderSummary> orders(@Valid @ParameterObject OrderFilter filter,
 			@Valid @ParameterObject PageQuery page) {
-		return service.orders(status, mealFrom, mealTo, q, customerId, page);
+		return service.orders(filter, page);
 	}
 
 

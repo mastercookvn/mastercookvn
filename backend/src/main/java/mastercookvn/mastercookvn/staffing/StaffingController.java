@@ -1,6 +1,5 @@
 package mastercookvn.mastercookvn.staffing;
 
-import java.time.LocalDate;
 import java.util.UUID;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -29,10 +28,9 @@ public class StaffingController {
 	@GetMapping("/staff")
 	@Operation(summary = "List staff profiles", description = "Sort fields: name (default: ascending), position. A staff profile does not require an account.")
 	@ApiAccess(value = HR_MANAGER, rules = "UC-NS-01; BR02; BR12")
-	public PageResponse<StaffView> staff(@RequestParam(required = false) String q,
-			@RequestParam(required = false) StaffPosition position, @RequestParam(required = false) StaffType type,
-			@RequestParam(required = false) Boolean active, @Valid @ParameterObject PageQuery page) {
-		return service.staff(q, position, type, active, page);
+	public PageResponse<StaffView> staff(@Valid @ParameterObject StaffFilter filter,
+			@Valid @ParameterObject PageQuery page) {
+		return service.staff(filter, page);
 	}
 
 
@@ -64,10 +62,9 @@ public class StaffingController {
 	@GetMapping("/staff-assignments")
 	@Operation(summary = "List staff assignments", description = "from and to are inclusive dates in Vietnam time. Includes shifts overlapping the requested interval. Default sort: startsAt,asc.")
 	@ApiAccess(value = HR_MANAGER, rules = "UC-NS-01; UC-NS-02; BR12")
-	public PageResponse<AssignmentView> assignments(@RequestParam LocalDate from, @RequestParam LocalDate to,
-			@RequestParam(required = false) UUID staffId, @RequestParam(required = false) UUID mealId,
-			@RequestParam(required = false) Boolean cancelled, @Valid @ParameterObject PageQuery page) {
-		return service.assignments(from, to, staffId, mealId, cancelled, page);
+	public PageResponse<AssignmentView> assignments(@Valid @ParameterObject AssignmentFilter filter,
+			@Valid @ParameterObject PageQuery page) {
+		return service.assignments(filter, page);
 	}
 
 

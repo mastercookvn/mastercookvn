@@ -1,6 +1,5 @@
 package mastercookvn.mastercookvn.staffing;
 
-import java.time.LocalDate;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import mastercookvn.mastercookvn.api.ApiTypes.*;
@@ -9,8 +8,7 @@ import static mastercookvn.mastercookvn.staffing.StaffingDtos.*;
 
 @Service
 public class StaffingService {
-	public PageResponse<StaffView> staff(String q, StaffPosition position, StaffType type, Boolean active,
-			PageQuery page) {
+	public PageResponse<StaffView> staff(StaffFilter filter, PageQuery page) {
 		throw new NotImplementedException();
 	}
 
@@ -30,8 +28,7 @@ public class StaffingService {
 	}
 
 
-	public PageResponse<AssignmentView> assignments(LocalDate from, LocalDate to, UUID staffId, UUID mealId,
-			Boolean cancelled, PageQuery page) {
+	public PageResponse<AssignmentView> assignments(AssignmentFilter filter, PageQuery page) {
 		throw new NotImplementedException();
 	}
 

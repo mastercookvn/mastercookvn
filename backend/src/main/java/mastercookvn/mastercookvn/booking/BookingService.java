@@ -24,8 +24,7 @@ public class BookingService {
 	}
 
 
-	public PageResponse<OrderSummary> orders(OrderStatus status, LocalDate mealFrom, LocalDate mealTo, String q,
-			UUID customerId, PageQuery page) {
+	public PageResponse<OrderSummary> orders(OrderFilter filter, PageQuery page) {
 		throw new NotImplementedException();
 	}
 

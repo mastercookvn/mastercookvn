@@ -47,10 +47,9 @@ public class ReportingController {
 	@GetMapping("/reports/revenue")
 	@Operation(summary = "Report revenue, payments, and refunds", description = "Dates are inclusive in Vietnam time. Revenue uses service dates; payments and refunds use transaction dates. Deposits are not revenue. eventType matches the meal's free-text value exactly. Default sort: periodStartsOn,asc.")
 	@ApiAccess(value = ACCOUNTANT, rules = "UC-BC-02; BR01; BR06; BR10; BR11")
-	public RevenueReportView revenue(@RequestParam LocalDate from, @RequestParam LocalDate to,
-			@RequestParam(defaultValue = "MONTH") ReportGrouping groupBy,
-			@RequestParam(required = false) String eventType, @Valid @ParameterObject PageQuery page) {
-		return service.revenue(from, to, groupBy, eventType, page);
+	public RevenueReportView revenue(@Valid @ParameterObject RevenueFilter filter,
+			@Valid @ParameterObject PageQuery page) {
+		return service.revenue(filter, page);
 	}
 
 
@@ -77,10 +76,9 @@ public class ReportingController {
 	@GetMapping("/reports/equipment")
 	@Operation(summary = "Report current equipment stock and period movements", description = "Stock is a current snapshot, not historical stock as of to. Movements use event dates within the inclusive from/to range in Vietnam time. Sort fields: name (default: ascending), compensation.")
 	@ApiAccess(value = STOREKEEPER, rules = "UC-BC-03; BR13")
-	public PageResponse<EquipmentReportRow> equipment(@RequestParam LocalDate from, @RequestParam LocalDate to,
-			@RequestParam(required = false) UUID equipmentTypeId, @RequestParam(required = false) Boolean belowMinimum,
+	public PageResponse<EquipmentReportRow> equipment(@Valid @ParameterObject EquipmentReportFilter filter,
 			@Valid @ParameterObject PageQuery page) {
-		return service.equipment(from, to, equipmentTypeId, belowMinimum, page);
+		return service.equipment(filter, page);
 	}
 
 
@@ -105,9 +103,8 @@ public class ReportingController {
 	@GetMapping("/reviews")
 	@Operation(summary = "List internal reviews", description = "from and to filter by service date. Optional rating filter: 1 to 5. Sort fields: enteredAt (default: descending), rating. This is not a public review feed.")
 	@ApiAccess(value = ACCOUNTANT, rules = "UC-BC-02; BR14")
-	public PageResponse<ReviewView> reviews(@RequestParam LocalDate from, @RequestParam LocalDate to,
-			@RequestParam(required = false) @jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(5) Integer rating,
-			@RequestParam(required = false) String eventType, @Valid @ParameterObject PageQuery page) {
-		return service.reviews(from, to, rating, eventType, page);
+	public PageResponse<ReviewView> reviews(@Valid @ParameterObject ReviewFilter filter,
+			@Valid @ParameterObject PageQuery page) {
+		return service.reviews(filter, page);
 	}
 }

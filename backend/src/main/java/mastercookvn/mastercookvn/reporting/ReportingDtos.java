@@ -10,8 +10,28 @@ import java.util.UUID;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.*;
 import mastercookvn.mastercookvn.api.ApiTypes.*;
+import org.springframework.format.annotation.DateTimeFormat;
+import static org.springframework.format.annotation.DateTimeFormat.ISO.DATE;
 
 public final class ReportingDtos {
+	public record RevenueFilter(@NotNull @DateTimeFormat(iso = DATE) LocalDate from,
+			@NotNull @DateTimeFormat(iso = DATE) LocalDate to, @Schema(defaultValue = "MONTH") ReportGrouping groupBy,
+			String eventType) {
+		public RevenueFilter {
+			if (groupBy == null) {
+				groupBy = ReportGrouping.MONTH;
+			}
+		}
+	}
+
+	public record EquipmentReportFilter(@NotNull @DateTimeFormat(iso = DATE) LocalDate from,
+			@NotNull @DateTimeFormat(iso = DATE) LocalDate to, UUID equipmentTypeId, Boolean belowMinimum) {
+	}
+
+	public record ReviewFilter(@NotNull @DateTimeFormat(iso = DATE) LocalDate from,
+			@NotNull @DateTimeFormat(iso = DATE) LocalDate to, @Min(1) @Max(5) Integer rating, String eventType) {
+	}
+
 	private ReportingDtos() {
 	}
 	public enum DashboardBlock {

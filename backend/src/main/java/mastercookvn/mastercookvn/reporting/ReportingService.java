@@ -20,8 +20,7 @@ public class ReportingService {
 	}
 
 
-	public RevenueReportView revenue(LocalDate from, LocalDate to, ReportGrouping groupBy, String eventType,
-			PageQuery page) {
+	public RevenueReportView revenue(RevenueFilter filter, PageQuery page) {
 		throw new NotImplementedException();
 	}
 
@@ -36,8 +35,7 @@ public class ReportingService {
 	}
 
 
-	public PageResponse<EquipmentReportRow> equipment(LocalDate from, LocalDate to, UUID equipmentTypeId,
-			Boolean belowMinimum, PageQuery page) {
+	public PageResponse<EquipmentReportRow> equipment(EquipmentReportFilter filter, PageQuery page) {
 		throw new NotImplementedException();
 	}
 
@@ -52,8 +50,7 @@ public class ReportingService {
 	}
 
 
-	public PageResponse<ReviewView> reviews(LocalDate from, LocalDate to, Integer rating, String eventType,
-			PageQuery page) {
+	public PageResponse<ReviewView> reviews(ReviewFilter filter, PageQuery page) {
 		throw new NotImplementedException();
 	}
 }

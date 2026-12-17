@@ -1,6 +1,5 @@
 package mastercookvn.mastercookvn.payments;
 
-import java.time.LocalDate;
 import java.util.UUID;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -30,10 +29,9 @@ public class PaymentController {
 	@Operation(summary = "List payments and refunds", description = "Sort fields: occurredAt (default: descending), amount. from and to are inclusive dates in Vietnam time.")
 	@ApiAccess(value = {CUSTOMER, CONSULTANT, ACCOUNTANT}, owner = true, rules = "UC-DT-06; BR01; BR11")
 	public PageResponse<PaymentView> transactions(@PathVariable UUID contractId,
-			@RequestParam(required = false) TransactionKind type, @RequestParam(required = false) PaymentStatus status,
-			@RequestParam(required = false) LocalDate from, @RequestParam(required = false) LocalDate to,
-			@Valid @ParameterObject PageQuery page) {
-		return service.transactions(contractId, type, status, from, to, page);
+			@Valid @ParameterObject TransactionQuery query, @Valid @ParameterObject PageQuery page) {
+		return service.transactions(
+				new PaymentFilter(contractId, query.type(), query.status(), query.from(), query.to()), page);
 	}
 
 

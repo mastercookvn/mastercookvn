@@ -1,6 +1,5 @@
 package mastercookvn.mastercookvn.payments;
 
-import java.time.LocalDate;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import mastercookvn.mastercookvn.api.ApiTypes.*;
@@ -9,8 +8,7 @@ import static mastercookvn.mastercookvn.payments.PaymentDtos.*;
 
 @Service
 public class PaymentService {
-	public PageResponse<PaymentView> transactions(UUID contractId, TransactionKind kind, PaymentStatus status,
-			LocalDate from, LocalDate to, PageQuery page) {
+	public PageResponse<PaymentView> transactions(PaymentFilter filter, PageQuery page) {
 		throw new NotImplementedException();
 	}
 
