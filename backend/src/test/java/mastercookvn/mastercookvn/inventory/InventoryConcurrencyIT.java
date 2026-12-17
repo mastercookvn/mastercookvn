@@ -94,8 +94,8 @@ class InventoryConcurrencyIT {
 				() -> purchases.createPurchase(UUID.randomUUID(), purchase("2091-02-10T09:00:00+07:00")),
 				() -> purchases.createPurchase(UUID.randomUUID(), purchase("2091-02-11T09:00:00+07:00")));
 
-		assertThat(created).extracting(IngredientPurchaseView::code)
-				.containsExactlyInAnyOrder("PN-209102-0001", "PN-209102-0002");
+		assertThat(created).extracting(IngredientPurchaseView::code).containsExactlyInAnyOrder("PN-209102-0001",
+				"PN-209102-0002");
 		assertThat(jdbc.queryForObject("select count(*) from inventory_periods where month = date '2091-02-01'",
 				Long.class)).isEqualTo(1);
 	}
@@ -106,8 +106,7 @@ class InventoryConcurrencyIT {
 		signIn();
 		purchases.createPurchase(UUID.randomUUID(), purchase("2091-02-20T09:00:00+07:00"));
 
-		List<PriceProposalBatchView> batches = runTogether(
-				() -> proposals.ensureCurrent(PriceProposalSource.SCHEDULED),
+		List<PriceProposalBatchView> batches = runTogether(() -> proposals.ensureCurrent(PriceProposalSource.SCHEDULED),
 				() -> proposals.ensureCurrent(PriceProposalSource.ON_DEMAND));
 
 		assertThat(batches.get(0).id()).isEqualTo(batches.get(1).id());
@@ -138,8 +137,8 @@ class InventoryConcurrencyIT {
 
 
 	private IngredientPurchaseInput purchase(String at) {
-		return new IngredientPurchaseInput(OffsetDateTime.parse(at), SUPPLIER, null, null,
-				List.of(new IngredientPurchaseLineInput(ingredient, "kg", new BigDecimal("5"), new BigDecimal("21000"))));
+		return new IngredientPurchaseInput(OffsetDateTime.parse(at), SUPPLIER, null, null, List
+				.of(new IngredientPurchaseLineInput(ingredient, "kg", new BigDecimal("5"), new BigDecimal("21000"))));
 	}
 
 

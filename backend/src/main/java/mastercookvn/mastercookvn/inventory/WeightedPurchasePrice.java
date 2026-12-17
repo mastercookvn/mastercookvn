@@ -7,8 +7,9 @@ import java.time.OffsetDateTime;
 import java.util.List;
 
 /**
- * Proposed ingredient price from the 30 days before the start of the month: three 10-day intervals weighted 1.5,
- * 1.5 and 2 from oldest to newest, quantity-weighted, rounded once to whole VND.
+ * Proposed ingredient price from the 30 days before the start of the month:
+ * three 10-day intervals weighted 1.5, 1.5 and 2 from oldest to newest,
+ * quantity-weighted, rounded once to whole VND.
  */
 final class WeightedPurchasePrice {
 	static final int WINDOW_DAYS = 30;

@@ -1,6 +1,5 @@
 package mastercookvn.mastercookvn.api;
 
-import java.util.List;
 import java.util.UUID;
 import mastercookvn.mastercookvn.application.ApplicationException;
 import mastercookvn.mastercookvn.application.NotImplementedException;
@@ -11,23 +10,27 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
-import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.context.request.WebRequest;
-import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatusCode;
-import org.springframework.http.ResponseEntity;
+import org.springframework.context.MessageSource;
+import org.springframework.context.MessageSourceAware;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
-import mastercookvn.mastercookvn.api.ApiTypes.Violation;
 
 @RestControllerAdvice
 @Profile({"api-review", "api"})
-public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
+public class ApiExceptionHandler implements MessageSourceAware {
 	private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+	private final FrameworkExceptionResponses framework = new FrameworkExceptionResponses();
+
+	@Override
+	public void setMessageSource(MessageSource messageSource) {
+		framework.setMessageSource(messageSource);
+	}
+
 
 	@ExceptionHandler(NotImplementedException.class)
 	ProblemDetail notImplemented(NotImplementedException exception) {
@@ -80,7 +83,16 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
 
 	@ExceptionHandler(Exception.class)
-	ProblemDetail fallback(Exception exception) {
+	Object fallback(Exception exception, WebRequest request) {
+		try {
+			return framework.respond(exception, request);
+		} catch (Exception unhandled) {
+			return unexpected(unhandled);
+		}
+	}
+
+
+	private ProblemDetail unexpected(Exception exception) {
 		ResponseStatus annotation = AnnotatedElementUtils.findMergedAnnotation(exception.getClass(),
 				ResponseStatus.class);
 		HttpStatus status = annotation == null ? HttpStatus.INTERNAL_SERVER_ERROR : annotation.code();
@@ -99,39 +111,4 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 	}
 
 
-	@Override
-	protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException exception,
-			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-		ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, "Dữ liệu đầu vào không hợp lệ.");
-		List<Violation> errors = exception.getBindingResult().getFieldErrors().stream()
-				.map(error -> new Violation(error.getField(), error.getDefaultMessage())).toList();
-		problem.setProperty("errors", errors);
-		return handleExceptionInternal(exception, problem, headers, status, request);
-	}
-
-
-	@Override
-	protected ResponseEntity<Object> handleExceptionInternal(Exception exception, Object body, HttpHeaders headers,
-			HttpStatusCode status, WebRequest request) {
-		if (status.is5xxServerError()) {
-			String errorId = UUID.randomUUID().toString();
-			log.error("Framework API failure [errorId={}]", errorId, exception);
-			ProblemDetail problem = ProblemDetail.forStatusAndDetail(status,
-					"Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.");
-			problem.setProperty("code", "INTERNAL_ERROR");
-			problem.setProperty("errorId", errorId);
-			body = problem;
-		}
-		return super.handleExceptionInternal(exception, body, headers, status, request);
-	}
-
-
-	@Override
-	protected ResponseEntity<Object> createResponseEntity(Object body, HttpHeaders headers, HttpStatusCode status,
-			WebRequest request) {
-		if (!status.is5xxServerError() && body instanceof ProblemDetail problem) {
-			problem.setProperty("code", "HTTP_" + status.value());
-		}
-		return super.createResponseEntity(body, headers, status, request);
-	}
 }

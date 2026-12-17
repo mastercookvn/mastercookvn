@@ -29,7 +29,8 @@ public interface InventoryPeriodRepository extends EntityRepository<InventoryPer
 	List<InventoryPeriod> findLaterForUpdate(@Param("month") YearMonth month);
 
 
-	// Concurrent first writers of a month create exactly one draft row; the loser waits and then sees it.
+	// Concurrent first writers of a month create exactly one draft row; the loser
+	// waits and then sees it.
 	@Modifying
 	@Query(value = """
 			insert into inventory_periods (id, version, month) values (:id, 0, :month)

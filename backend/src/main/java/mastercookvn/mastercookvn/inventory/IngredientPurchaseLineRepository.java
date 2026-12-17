@@ -25,8 +25,7 @@ public interface IngredientPurchaseLineRepository extends Repository<IngredientP
 			join fetch l.receipt r
 			where r.enteredAt >= :from and r.enteredAt < :to
 			""")
-	List<IngredientPurchaseLine> findEnteredBetween(@Param("from") OffsetDateTime from,
-			@Param("to") OffsetDateTime to);
+	List<IngredientPurchaseLine> findEnteredBetween(@Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
 
 
 	@Modifying(flushAutomatically = true)

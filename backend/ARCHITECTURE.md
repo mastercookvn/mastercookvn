@@ -15,9 +15,9 @@ HTTP request
   -> security filter chain: CORS, JWT validation + live account/family checks, safe errors
   -> controller authorization: ApiAccess role policy (except api-review)
   -> feature controller: HTTP binding and request-shape validation
-  -> feature service: login/token lifecycle and catalog implemented; others throw NotImplementedException
+  -> feature service: accounts, catalog, equipment and inventory implemented; remaining workflows return 501
 
-Persistence boundary (used by login/token lifecycle and catalog; prepared for other operations):
+Persistence boundary (used by implemented features; prepared for remaining operations):
 feature service -> feature repository -> existing JPA entities -> PostgreSQL
 
 Exceptions -> ApiExceptionHandler -> RFC 9457 ProblemDetail
@@ -27,7 +27,8 @@ Feature controllers use constructor-injected services with explicit, typed metho
 dispatchers. Phone/password login is implemented by `AccountLoginService` behind `AuthenticationController`
 and `DefaultAuthenticationOperations`;
 `TokenLifecycleService` implements token issuance, refresh rotation and logout.
-Other feature-service operations remain stubs and return **501**, without fabricated results, file
+Booking, contract, payment, staffing, reporting, settings-write and attachment operations remain stubs
+and return **501**, without fabricated results, file
 uploads, payment calls or workflow changes. Authentication and account administration share controllers
 and DTOs across profiles: `AuthenticationOperations` and `AccountOperations` select the real `api`
 implementations or explicit 501 review implementations. Controllers do not branch on the active profile.
@@ -83,7 +84,7 @@ purchases summed live, stored count lines). Every purchase change, count, closur
 `inventory_periods` rows, creating a draft row first with `insert ... on conflict do nothing`; months are always
 locked from earlier to later. A purchase change in a month awaiting closure returns that period to draft, and only
 the latest closed period can be reopened. Purchases, closures and price decisions persist their
-`Idempotency-Key` (unique columns, V8); reopening stores it on `inventory_period_events`, which also records count
+`Idempotency-Key` (unique columns, V13); reopening stores it on `inventory_period_events`, which also records count
 returns with reason and actor. Price proposal batches are unique per month: the `api` profile schedules creation
 at 00:05 on the 1st (Vietnam time) and `POST /price-proposal-batches/current` shares the same operation.
 Dish revenue for closing sums `meal_prices.dish_amount` of meals starting in the month that have been served
@@ -107,14 +108,28 @@ the menu sets that contain it in the same transaction.
 
 Controllers and advice are enabled by either `api-review` or `api`. Both bind to localhost by default.
 `api-review` remains a DB-free, permissive contract surface. `api` uses the normal datasource and enables
-role authorization, phone/password login and JWT bearer access with rotating refresh tokens; business
-workflows remain stubs. Both tokens are returned in JSON, not authentication cookies.
+role authorization, phone/password login and JWT bearer access with rotating refresh tokens, plus the
+catalog, equipment and inventory operations above. The complete booking-to-settlement workflow remains
+unimplemented. Both tokens are returned in JSON, not authentication cookies.
 Combining these two profiles fails startup. Without either profile, the feature controllers are absent.
 
 Repository injection into services is deliberately deferred until an operation actually uses it:
 unused dependencies or fake review repositories would conceal the absence of persistence behavior.
-Login and token lifecycle inject account/settings/token repositories, and `CatalogService` injects the catalog
-repositories, because they perform real persistence work.
+Feature facades delegate to focused collaborators. Catalog separates dish/category, menu membership,
+recipes and additional services; equipment separates types, purchases, issues, counts and stock effects;
+inventory separates purchase records/lines/changes, count entry/read views, period audit and price proposal
+generation/decisions. The existing facade transaction boundaries and lock orders remain authoritative.
+Account administration similarly separates directory queries, authorization locking, role changes and
+security mutations; credential persistence retains account-before-family locking.
+
+`MealResourcePlan`, `CancellationAmounts` and the three settings policy components retain the original
+columns through explicit embedded mappings and flat compatibility accessors. No schema migration is
+needed for those groupings. Controller query records preserve the flat HTTP contract and validation;
+the payment adapter combines `TransactionQuery` with the contract path ID into `PaymentFilter`.
+
+`ApiExceptionHandler` maps application/security failures and delegates framework failures to
+`FrameworkExceptionResponses`. The latter retains framework status/headers and validation violations,
+while sanitizing server errors and logging their request-scoped exception under an error ID.
 The repository-to-entity wiring uses Spring Data JPA; separate PostgreSQL integration tests verify it
 when the test database is available. This is a scaffold, not a completed end-to-end use case.
 

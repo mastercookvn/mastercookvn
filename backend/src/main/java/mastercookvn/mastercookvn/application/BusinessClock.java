@@ -10,8 +10,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * Current time and the business calendar (dates and months in Vietnam time). Uses the application {@link Clock} when
- * one is defined, otherwise the system clock.
+ * Current time and the business calendar (dates and months in Vietnam time).
+ * Uses the application {@link Clock} when one is defined, otherwise the system
+ * clock.
  */
 @Component
 public class BusinessClock {

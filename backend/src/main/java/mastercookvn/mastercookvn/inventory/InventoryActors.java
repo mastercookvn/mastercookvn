@@ -7,7 +7,10 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
-/** The signed-in account recorded as entering, counting, closing or deciding an inventory record. */
+/**
+ * The signed-in account recorded as entering, counting, closing or deciding an
+ * inventory record.
+ */
 @Component
 @Profile("!api-review")
 public class InventoryActors {

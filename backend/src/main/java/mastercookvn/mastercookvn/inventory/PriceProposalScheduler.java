@@ -7,7 +7,10 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/** Creates the month's price proposal batch shortly after midnight on the 1st (Vietnam time). */
+/**
+ * Creates the month's price proposal batch shortly after midnight on the 1st
+ * (Vietnam time).
+ */
 @Component
 @Profile("api")
 class PriceProposalScheduler {

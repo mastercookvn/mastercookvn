@@ -28,8 +28,9 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
- * The stock picture of one month shared by counting and closing: opening stock from the previous closed month (or
- * the first period's entered stock), purchases summed live from purchase records, and the stored count lines.
+ * The stock picture of one month shared by counting and closing: opening stock
+ * from the previous closed month (or the first period's entered stock),
+ * purchases summed live from purchase records, and the stored count lines.
  */
 @Component
 @Profile("!api-review")
@@ -62,9 +63,12 @@ public class InventoryLedger {
 	}
 
 
-	/** One ingredient of the month. Opening values are null while the previous month is not closed. */
-	record Row(Ingredient ingredient, BigDecimal openingQuantity, BigDecimal openingValue,
-			BigDecimal purchasedQuantity, BigDecimal purchasedValue, InventoryLine stored) {
+	/**
+	 * One ingredient of the month. Opening values are null while the previous month
+	 * is not closed.
+	 */
+	record Row(Ingredient ingredient, BigDecimal openingQuantity, BigDecimal openingValue, BigDecimal purchasedQuantity,
+			BigDecimal purchasedValue, InventoryLine stored) {
 	}
 
 
@@ -72,7 +76,10 @@ public class InventoryLedger {
 	}
 
 
-	/** Locks the month's period, creating a draft row first if this is the month's first writer. */
+	/**
+	 * Locks the month's period, creating a draft row first if this is the month's
+	 * first writer.
+	 */
 	InventoryPeriod lockOrCreate(YearMonth month) {
 		periodRepository.insertDraftIfAbsent(UUID.randomUUID(), month.atDay(1));
 		return periodRepository.findByMonthForUpdate(month).orElseThrow(IllegalStateException::new);
@@ -89,7 +96,10 @@ public class InventoryLedger {
 	}
 
 
-	/** Lists active ingredients plus any with stock, purchases, a stored line, or listed in {@code extra}. */
+	/**
+	 * Lists active ingredients plus any with stock, purchases, a stored line, or
+	 * listed in {@code extra}.
+	 */
 	Snapshot snapshot(YearMonth month, InventoryPeriod period, Collection<UUID> extra) {
 		Map<UUID, InventoryLine> stored = period == null ? Map.of() : storedLines(period);
 		Optional<Map<UUID, Amount>> opening = opening(month, stored);
@@ -131,8 +141,8 @@ public class InventoryLedger {
 
 
 	Map<UUID, InventoryLine> storedLines(InventoryPeriod period) {
-		return lineRepository.findWithIngredientByPeriodId(period.getId()).stream().collect(Collectors.toMap(
-				line -> line.getIngredient().getId(), Function.identity(), (a, b) -> a, LinkedHashMap::new));
+		return lineRepository.findWithIngredientByPeriodId(period.getId()).stream().collect(Collectors
+				.toMap(line -> line.getIngredient().getId(), Function.identity(), (a, b) -> a, LinkedHashMap::new));
 	}
 
 
@@ -185,7 +195,8 @@ public class InventoryLedger {
 	private Optional<Map<UUID, Amount>> opening(YearMonth month, Map<UUID, InventoryLine> stored) {
 		if (isFirstPeriod(month)) {
 			Map<UUID, Amount> entered = new HashMap<>();
-			stored.forEach((id, line) -> entered.put(id, new Amount(line.getOpeningQuantity(), line.getOpeningValue())));
+			stored.forEach(
+					(id, line) -> entered.put(id, new Amount(line.getOpeningQuantity(), line.getOpeningValue())));
 			return Optional.of(entered);
 		}
 		return periodRepository.findByMonth(month.minusMonths(1))

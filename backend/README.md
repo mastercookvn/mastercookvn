@@ -56,12 +56,29 @@ The unresolved decisions in `AGENTS.md` remain unresolved.
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the feature/layer map, error contract, specification
 traceability and implementation sequence.
 
-Feature controllers delegate to constructor-injected services. Customer registration, phone/password login, current-account lookup and JWT token lifecycle are implemented in
-`api`; other service operations remain explicitly unimplemented (501). All contract operations, including
-login, remain unimplemented in `api-review`.
+Feature controllers delegate to constructor-injected services. The `api` profile implements customer
+registration, phone/password login, current-account lookup, JWT token lifecycle, account administration,
+catalog maintenance, equipment stock workflows and monthly ingredient inventory workflows.
+Booking, contracts, payments, staff workflows, reports, settings writes and uploads remain explicitly
+unimplemented (501). All review-profile operations, including implemented application features, return 501.
 Selective Spring Data repositories are prepared for persistence entry points, without blanket delete APIs
 or repositories for every child entity. They are not called or injected by the service stubs.
 The database-free review profile remains isolated from the normal database-backed application.
+Existing stock tests use seeded meal fixtures; they do not establish a complete booking-to-settlement workflow.
+
+### Completion baseline
+
+The [completion plan](../docs/superpowers/plans/2026-12-17-backend-completion.md) separates existing
+implementations from unfinished use cases and owner decisions. The baseline refactors preserve HTTP
+query names, required date filters, pagination and review-profile behavior. Application filters are
+records; payment transaction queries retain `type`, while the application receives `kind` together
+with the authoritative contract ID from the path.
+
+Fresh PostgreSQL migrations and focused persistence/account/catalog/equipment/inventory tests have
+been exercised against the dedicated test database. Earlier authentication sections describe their
+original checkpoints, not a claim that every database race or business workflow is now covered.
+Use the verification commands below for current full-suite evidence; API-review tests alone prove
+neither ownership enforcement nor database-backed business completion.
 
 Authentication routes are declared once in `AuthenticationController`; account administration and
 Customer queries remain in `AccountController`. Their operation interfaces select real `api` or
