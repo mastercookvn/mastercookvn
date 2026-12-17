@@ -1,6 +1,5 @@
 package mastercookvn.mastercookvn.inventory;
 
-import java.time.LocalDate;
 import java.util.UUID;
 import mastercookvn.mastercookvn.api.ApiTypes.*;
 import mastercookvn.mastercookvn.inventory.InventoryDtos.*;
@@ -9,8 +8,9 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 
 /**
- * Inventory use cases. Purchases, counting, closing and price proposals live in separate services that share the
- * monthly stock picture through {@link InventoryLedger}.
+ * Inventory use cases. Purchases, counting, closing and price proposals live in
+ * separate services that share the monthly stock picture through
+ * {@link InventoryLedger}.
  */
 @Service
 @Profile("!api-review")
@@ -35,9 +35,8 @@ public class InventoryService implements InventoryOperations {
 
 
 	@Override
-	public PageResponse<IngredientPurchaseView> purchases(LocalDate from, LocalDate to, String q, UUID ingredientId,
-			PageQuery page) {
-		return purchaseService.purchases(from, to, q, ingredientId, page);
+	public PageResponse<IngredientPurchaseView> purchases(PurchaseFilter filter, PageQuery page) {
+		return purchaseService.purchases(filter, page);
 	}
 
 

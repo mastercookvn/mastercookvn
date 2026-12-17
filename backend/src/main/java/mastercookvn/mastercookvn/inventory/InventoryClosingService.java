@@ -164,8 +164,10 @@ public class InventoryClosingService {
 			InventoryLedger.requireWithinAvailable(row.ingredient(), line.getActualClosingQuantity(),
 					row.openingQuantity(), row.purchasedQuantity());
 			InventoryLedger.applyTotals(line, row);
-			InventoryValuation.Result result = InventoryValuation.value(row.openingQuantity(), row.openingValue(),
-					row.purchasedQuantity(), row.purchasedValue(), line.getActualClosingQuantity());
+			InventoryValuation.Result result = InventoryValuation.value(
+					new InventoryValuation.Stock(row.openingQuantity(), row.openingValue()),
+					new InventoryValuation.Stock(row.purchasedQuantity(), row.purchasedValue()),
+					line.getActualClosingQuantity());
 			line.setAverageUnitPrice(result.averageUnitPrice());
 			line.setClosingValue(result.closingValue());
 			line.setConsumptionCost(result.consumptionCost());

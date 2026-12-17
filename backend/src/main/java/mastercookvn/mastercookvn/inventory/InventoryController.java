@@ -1,6 +1,5 @@
 package mastercookvn.mastercookvn.inventory;
 
-import java.time.LocalDate;
 import java.util.UUID;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -32,10 +31,9 @@ public class InventoryController {
 	@GetMapping("/ingredient-purchases")
 	@Operation(summary = "List ingredient purchases", description = "Sort fields: enteredAt (default: descending), code. Dates are inclusive in Vietnam time. q searches purchase codes and supplier names.")
 	@ApiAccess(value = {STOREKEEPER, ACCOUNTANT}, rules = "UC-KHO-01; BR05; BR06")
-	public PageResponse<IngredientPurchaseView> purchases(@RequestParam(required = false) LocalDate from,
-			@RequestParam(required = false) LocalDate to, @RequestParam(required = false) String q,
-			@RequestParam(required = false) UUID ingredientId, @Valid @ParameterObject PageQuery page) {
-		return service.purchases(from, to, q, ingredientId, page);
+	public PageResponse<IngredientPurchaseView> purchases(@Valid @ParameterObject PurchaseFilter filter,
+			@Valid @ParameterObject PageQuery page) {
+		return service.purchases(filter, page);
 	}
 
 

@@ -1,6 +1,7 @@
 package mastercookvn.mastercookvn.inventory;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
 import java.util.List;
@@ -9,9 +10,13 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import mastercookvn.mastercookvn.api.ApiTypes.*;
+import org.springframework.format.annotation.DateTimeFormat;
 
 public final class InventoryDtos {
 	private InventoryDtos() {
+	}
+	public record PurchaseFilter(@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+			@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to, String q, UUID ingredientId) {
 	}
 	public record IngredientPurchaseLineInput(@NotNull UUID ingredientId,
 			@Schema(description = "Must match the ingredient's standard unit. No automatic unit conversion.") @NotBlank String standardUnit,

@@ -1,6 +1,5 @@
 package mastercookvn.mastercookvn.inventory;
 
-import java.time.LocalDate;
 import java.util.UUID;
 import mastercookvn.mastercookvn.api.ApiTypes.*;
 import mastercookvn.mastercookvn.application.NotImplementedException;
@@ -12,7 +11,7 @@ import org.springframework.stereotype.Service;
 @Profile("api-review")
 public class ReviewInventoryOperations implements InventoryOperations {
 	@Override
-	public PageResponse<IngredientPurchaseView> purchases(LocalDate from, LocalDate to, String q, UUID ingredientId, PageQuery page) {
+	public PageResponse<IngredientPurchaseView> purchases(PurchaseFilter filter, PageQuery page) {
 		throw new NotImplementedException();
 	}
 
@@ -36,7 +35,8 @@ public class ReviewInventoryOperations implements InventoryOperations {
 
 
 	@Override
-	public PageResponse<InventoryPeriodView> periods(String fromMonth, String toMonth, InventoryPeriodStatus status, PageQuery page) {
+	public PageResponse<InventoryPeriodView> periods(String fromMonth, String toMonth, InventoryPeriodStatus status,
+			PageQuery page) {
 		throw new NotImplementedException();
 	}
 

@@ -17,14 +17,18 @@ public interface IngredientPurchaseRepository extends EntityRepository<Ingredien
 			select p from IngredientPurchase p
 			where (cast(:from as OffsetDateTime) is null or p.enteredAt >= :from)
 				and (cast(:to as OffsetDateTime) is null or p.enteredAt < :to)
-				and (:pattern is null
-					or lower(p.code) like :pattern escape '\\'
-					or lower(p.supplierName) like :pattern escape '\\')
-				and (:ingredientId is null or exists (
-					select 1 from IngredientPurchaseLine l where l.receipt = p and l.ingredient.id = :ingredientId))
+				and (:#{#filter.pattern} is null
+					or lower(p.code) like :#{#filter.pattern} escape '\\'
+					or lower(p.supplierName) like :#{#filter.pattern} escape '\\')
+				and (:#{#filter.ingredientId} is null or exists (
+					select 1 from IngredientPurchaseLine l where l.receipt = p
+						and l.ingredient.id = :#{#filter.ingredientId}))
 			""")
 	Page<IngredientPurchase> search(@Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to,
-			@Param("pattern") String pattern, @Param("ingredientId") UUID ingredientId, Pageable pageable);
+			@Param("filter") PurchaseMatch filter, Pageable pageable);
+
+	record PurchaseMatch(String pattern, UUID ingredientId) {
+	}
 
 
 	Optional<IngredientPurchase> findByIdempotencyKey(UUID idempotencyKey);

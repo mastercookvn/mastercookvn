@@ -105,12 +105,16 @@ class InventoryServiceIT {
 		flushAndClear();
 
 		java.time.LocalDate date = java.time.LocalDate.of(2026, 11, 1);
-		assertThat(purchases.purchases(null, null, null, null, DEFAULT_PAGE).totalElements()).isEqualTo(4);
-		assertThat(purchases.purchases(date, null, null, null, DEFAULT_PAGE).totalElements()).isEqualTo(3);
-		assertThat(purchases.purchases(null, date, null, null, DEFAULT_PAGE).totalElements()).isEqualTo(3);
-		assertThat(purchases.purchases(date, date, null, beef, DEFAULT_PAGE).items())
+		assertThat(purchases.purchases(new PurchaseFilter(null, null, null, null), DEFAULT_PAGE).totalElements())
+				.isEqualTo(4);
+		assertThat(purchases.purchases(new PurchaseFilter(date, null, null, null), DEFAULT_PAGE).totalElements())
+				.isEqualTo(3);
+		assertThat(purchases.purchases(new PurchaseFilter(null, date, null, null), DEFAULT_PAGE).totalElements())
+				.isEqualTo(3);
+		assertThat(purchases.purchases(new PurchaseFilter(date, date, null, beef), DEFAULT_PAGE).items())
 				.extracting(IngredientPurchaseView::code).containsExactlyInAnyOrder("PN-202611-0001", "PN-202611-0002");
-		assertThat(purchases.purchases(date, date, null, salt, DEFAULT_PAGE).totalElements()).isZero();
+		assertThat(purchases.purchases(new PurchaseFilter(date, date, null, salt), DEFAULT_PAGE).totalElements())
+				.isZero();
 	}
 
 
@@ -125,9 +129,10 @@ class InventoryServiceIT {
 		assertThat(first.code()).isEqualTo("PN-202611-0001");
 		assertThat(purchases.createPurchase(key, purchase("2026-11-05T09:00:00+07:00", beef, "60000")).id())
 				.isEqualTo(first.id());
-		assertThat(purchases.purchases(null, null, "pn-202611", beef, DEFAULT_PAGE).totalElements()).isEqualTo(3);
-		assertThat(purchases.purchases(java.time.LocalDate.of(2026, 11, 15), java.time.LocalDate.of(2026, 11, 15), null,
-				null, DEFAULT_PAGE).items()).singleElement()
+		assertThat(purchases.purchases(new PurchaseFilter(null, null, "pn-202611", beef), DEFAULT_PAGE).totalElements())
+				.isEqualTo(3);
+		assertThat(purchases.purchases(new PurchaseFilter(java.time.LocalDate.of(2026, 11, 15),
+				java.time.LocalDate.of(2026, 11, 15), null, null), DEFAULT_PAGE).items()).singleElement()
 				.satisfies(view -> assertThat(view.code()).isEqualTo("PN-202611-0002"));
 
 		periods.opening("2026-11", new OpeningInventoryInput(
