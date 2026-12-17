@@ -3,6 +3,7 @@ package mastercookvn.mastercookvn.contracts;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
@@ -35,26 +36,77 @@ public class MealCancellation extends BaseEntity {
 	@Column(precision = 24, scale = 6)
 	private BigDecimal hoursRemaining;
 
-	@Column(precision = 24, scale = 0)
-	private BigDecimal refundBasisDeposit;
-
-	@Column(precision = 24, scale = 0)
-	private BigDecimal excessPrepayment;
-
-	@Column(precision = 18, scale = 8)
-	private BigDecimal refundRate;
-
-	@Column(precision = 24, scale = 0)
-	private BigDecimal processingFee;
-
-	@Column(precision = 24, scale = 0)
-	private BigDecimal refundAmount;
-
-	@Column(precision = 24, scale = 0)
-	private BigDecimal retainedAmount;
-
-	@Column(precision = 24, scale = 0)
-	private BigDecimal agreedAdditionalCharge;
+	@Embedded
+	private CancellationAmounts amounts = new CancellationAmounts();
 
 	private String agreementNotes;
+
+	public BigDecimal getRefundBasisDeposit() {
+		return amounts.getRefundBasisDeposit();
+	}
+
+
+	public void setRefundBasisDeposit(BigDecimal value) {
+		amounts.setRefundBasisDeposit(value);
+	}
+
+
+	public BigDecimal getExcessPrepayment() {
+		return amounts.getExcessPrepayment();
+	}
+
+
+	public void setExcessPrepayment(BigDecimal value) {
+		amounts.setExcessPrepayment(value);
+	}
+
+
+	public BigDecimal getRefundRate() {
+		return amounts.getRefundRate();
+	}
+
+
+	public void setRefundRate(BigDecimal value) {
+		amounts.setRefundRate(value);
+	}
+
+
+	public BigDecimal getProcessingFee() {
+		return amounts.getProcessingFee();
+	}
+
+
+	public void setProcessingFee(BigDecimal value) {
+		amounts.setProcessingFee(value);
+	}
+
+
+	public BigDecimal getRefundAmount() {
+		return amounts.getRefundAmount();
+	}
+
+
+	public void setRefundAmount(BigDecimal value) {
+		amounts.setRefundAmount(value);
+	}
+
+
+	public BigDecimal getRetainedAmount() {
+		return amounts.getRetainedAmount();
+	}
+
+
+	public void setRetainedAmount(BigDecimal value) {
+		amounts.setRetainedAmount(value);
+	}
+
+
+	public BigDecimal getAgreedAdditionalCharge() {
+		return amounts.getAgreedAdditionalCharge();
+	}
+
+
+	public void setAgreedAdditionalCharge(BigDecimal value) {
+		amounts.setAgreedAdditionalCharge(value);
+	}
 }

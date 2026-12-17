@@ -20,12 +20,14 @@ import mastercookvn.mastercookvn.catalog.DishCategory;
 import mastercookvn.mastercookvn.catalog.Ingredient;
 import mastercookvn.mastercookvn.catalog.RecipeLine;
 import mastercookvn.mastercookvn.contracts.Contract;
+import mastercookvn.mastercookvn.contracts.MealCancellation;
 import mastercookvn.mastercookvn.inventory.InventoryPeriod;
 import mastercookvn.mastercookvn.persistence.DomainTypes.ContractStatus;
 import mastercookvn.mastercookvn.persistence.DomainTypes.MealStatus;
 import mastercookvn.mastercookvn.persistence.DomainTypes.OrderChannel;
 import mastercookvn.mastercookvn.persistence.DomainTypes.OrderStatus;
 import mastercookvn.mastercookvn.persistence.DomainTypes.StaffPosition;
+import mastercookvn.mastercookvn.settings.BusinessSettings;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,6 +47,96 @@ class DomainPersistenceIT {
 
 	@Autowired
 	private JdbcTemplate jdbc;
+
+
+	@Test
+	void entityRefactorRetainsColumnMapping() {
+		var meal = persistMeal();
+		meal.setEquipmentStartsAt(meal.getStartsAt().minusHours(2));
+		meal.setEquipmentEndsAt(meal.getEndsAt().plusHours(12));
+		meal.setContactName("Người liên hệ");
+		meal.setContactPhone("0900000999");
+		var cancellation = new MealCancellation();
+		cancellation.setMeal(meal);
+		cancellation.setRecordedBy(meal.getOrder().getCreatedBy());
+		cancellation.setRequestedAt(meal.getStartsAt().minusDays(20));
+		cancellation.setReason("Thay đổi kế hoạch");
+		cancellation.setHoursRemaining(new BigDecimal("480.123456"));
+		cancellation.setRefundBasisDeposit(new BigDecimal("1000000"));
+		cancellation.setExcessPrepayment(new BigDecimal("200000"));
+		cancellation.setRefundRate(new BigDecimal("0.5"));
+		cancellation.setProcessingFee(new BigDecimal("10000"));
+		cancellation.setRefundAmount(new BigDecimal("690000"));
+		cancellation.setRetainedAmount(new BigDecimal("510000"));
+		cancellation.setAgreedAdditionalCharge(new BigDecimal("30000"));
+		cancellation.setAgreementNotes("Chi phí đã thống nhất");
+		entityManager.persist(cancellation);
+		BusinessSettings settings = persistSettings(meal.getOrder().getCreatedBy());
+		entityManager.flush();
+		entityManager.clear();
+
+		var storedMeal = entityManager.find(Meal.class, meal.getId());
+		assertThat(storedMeal.getEquipmentStartsAt().toInstant()).isEqualTo(meal.getEquipmentStartsAt().toInstant());
+		assertThat(storedMeal.getEquipmentEndsAt().toInstant()).isEqualTo(meal.getEquipmentEndsAt().toInstant());
+		assertThat(storedMeal.getOriginalServingTables()).isEqualTo(10);
+		assertThat(storedMeal.getServingTables()).isEqualTo(10);
+		assertThat(storedMeal.getSetupTables()).isEqualTo(10);
+		assertThat(storedMeal.getSetupChairs()).isEqualTo(100);
+		assertThat(storedMeal.getPlannedStaffByPosition())
+				.containsExactlyEntriesOf(java.util.Map.of(StaffPosition.COOK, 2));
+		assertThat(storedMeal.getContactName()).isEqualTo("Người liên hệ");
+		assertThat(storedMeal.getContactPhone()).isEqualTo("0900000999");
+		var storedCancellation = entityManager.find(MealCancellation.class, cancellation.getId());
+		assertThat(storedCancellation.getHoursRemaining()).isEqualByComparingTo("480.123456");
+		assertThat(storedCancellation.getRefundBasisDeposit()).isEqualByComparingTo("1000000");
+		assertThat(storedCancellation.getExcessPrepayment()).isEqualByComparingTo("200000");
+		assertThat(storedCancellation.getRefundRate()).isEqualByComparingTo("0.5");
+		assertThat(storedCancellation.getProcessingFee()).isEqualByComparingTo("10000");
+		assertThat(storedCancellation.getRefundAmount()).isEqualByComparingTo("690000");
+		assertThat(storedCancellation.getRetainedAmount()).isEqualByComparingTo("510000");
+		assertThat(storedCancellation.getAgreedAdditionalCharge()).isEqualByComparingTo("30000");
+		assertThat(storedCancellation.getAgreementNotes()).isEqualTo("Chi phí đã thống nhất");
+		var storedSettings = entityManager.find(BusinessSettings.class, settings.getId());
+		assertThat(storedSettings.getTargetFoodCost()).isEqualByComparingTo("0.35");
+		assertThat(storedSettings.getTaxRate()).isEqualByComparingTo("0.08");
+		assertThat(storedSettings.getRecommendedDishCount()).isEqualTo(6);
+		assertThat(storedSettings.getMinimumDepositRate()).isEqualByComparingTo("0.5");
+		assertThat(storedSettings.getMaximumDepositRate()).isEqualByComparingTo("1");
+		assertThat(storedSettings.getDefaultEquipmentReserveRate()).isEqualByComparingTo("0.1");
+		assertThat(storedSettings.getQuotationValidityDays()).isEqualTo(7);
+		assertThat(storedSettings.getTemporaryHoldHours()).isEqualTo(24);
+		assertThat(storedSettings.getQrValidityMinutes()).isEqualTo(15);
+		assertThat(storedSettings.getMinimumAdvanceBookingDays()).isEqualTo(3);
+		assertThat(storedSettings.getMaximumAdvanceBookingDays()).isEqualTo(90);
+		assertThat(storedSettings.getMinimumServingTables()).isEqualTo(2);
+		assertThat(storedSettings.getDishChangeDeadlineDays()).isEqualTo(5);
+		assertThat(storedSettings.getTableChangeDeadlineDays()).isEqualTo(3);
+		assertThat(storedSettings.getMaximumTableReductionRate()).isEqualByComparingTo("0.15");
+		assertThat(storedSettings.getDepositRefundTiers()).containsExactlyInAnyOrderEntriesOf(
+				java.util.Map.of(30, new BigDecimal("1.00000000"), 15, new BigDecimal("0.50000000")));
+		assertThat(storedSettings.getFreeDeliveryRadiusKm()).isEqualByComparingTo("10.123456");
+		assertThat(storedSettings.getDeliveryFeePerKm()).isEqualByComparingTo("15000");
+		assertThat(storedSettings.getReferenceRadiusKm()).isEqualByComparingTo("20.654321");
+		assertThat(storedSettings.getStaffArrivalBeforeHours()).isEqualTo(3);
+		assertThat(storedSettings.getEquipmentCleaningBufferHours()).isEqualTo(12);
+		assertThat(storedSettings.getMaximumWorkingHoursPerDay()).isEqualTo(11);
+		assertThat(storedSettings.getMinimumRestHoursBetweenShifts()).isEqualTo(8);
+		assertThat(storedSettings.getSetupTablesPerServer()).isEqualTo(4);
+		assertThat(storedSettings.getServingTablesPerCook()).isEqualTo(5);
+		assertThat(storedSettings.getMinimumCooks()).isEqualTo(1);
+		assertThat(storedSettings.getDriversPerTenTables()).isEqualTo(2);
+		assertThat(storedSettings.getCompensationExemptLossRate()).isEqualByComparingTo("0.01");
+		assertThat(storedSettings.getMoneyRoundingUnit()).isEqualByComparingTo("500");
+		assertThat(storedSettings.getMaximumFailedLoginAttempts()).isEqualTo(5);
+		assertThat(storedSettings.getUpdatedBy().getId()).isEqualTo(meal.getOrder().getCreatedBy().getId());
+		assertThat(storedSettings.getEffectiveAt().toInstant()).isEqualTo(settings.getEffectiveAt().toInstant());
+		assertThat(jdbc.queryForObject("SELECT refund_amount FROM meal_cancellations WHERE id = ?", BigDecimal.class,
+				cancellation.getId())).isEqualByComparingTo("690000");
+		assertThat(jdbc.queryForObject("SELECT setup_chairs FROM meals WHERE id = ?", Integer.class, meal.getId()))
+				.isEqualTo(100);
+		assertThat(jdbc.queryForObject("SELECT maximum_working_hours_per_day FROM business_settings WHERE id = ?",
+				Integer.class, settings.getId())).isEqualTo(11);
+	}
 
 
 	@Test
@@ -246,6 +338,46 @@ class DomainPersistenceIT {
 		dish.setName("Stale change");
 
 		assertThatThrownBy(entityManager::flush).isInstanceOf(jakarta.persistence.OptimisticLockException.class);
+	}
+
+
+	private BusinessSettings persistSettings(Account actor) {
+		var settings = new BusinessSettings();
+		settings.setTargetFoodCost(new BigDecimal("0.35"));
+		settings.setTaxRate(new BigDecimal("0.08"));
+		settings.setRecommendedDishCount(6);
+		settings.setMinimumDepositRate(new BigDecimal("0.5"));
+		settings.setMaximumDepositRate(BigDecimal.ONE);
+		settings.setDefaultEquipmentReserveRate(new BigDecimal("0.1"));
+		settings.setQuotationValidityDays(7);
+		settings.setTemporaryHoldHours(24);
+		settings.setQrValidityMinutes(15);
+		settings.setMinimumAdvanceBookingDays(3);
+		settings.setMaximumAdvanceBookingDays(90);
+		settings.setMinimumServingTables(2);
+		settings.setDishChangeDeadlineDays(5);
+		settings.setTableChangeDeadlineDays(3);
+		settings.setMaximumTableReductionRate(new BigDecimal("0.15"));
+		settings.getDepositRefundTiers().put(30, BigDecimal.ONE);
+		settings.getDepositRefundTiers().put(15, new BigDecimal("0.5"));
+		settings.setFreeDeliveryRadiusKm(new BigDecimal("10.123456"));
+		settings.setDeliveryFeePerKm(new BigDecimal("15000"));
+		settings.setReferenceRadiusKm(new BigDecimal("20.654321"));
+		settings.setStaffArrivalBeforeHours(3);
+		settings.setEquipmentCleaningBufferHours(12);
+		settings.setMaximumWorkingHoursPerDay(11);
+		settings.setMinimumRestHoursBetweenShifts(8);
+		settings.setSetupTablesPerServer(4);
+		settings.setServingTablesPerCook(5);
+		settings.setMinimumCooks(1);
+		settings.setDriversPerTenTables(2);
+		settings.setCompensationExemptLossRate(new BigDecimal("0.01"));
+		settings.setMoneyRoundingUnit(new BigDecimal("500"));
+		settings.setMaximumFailedLoginAttempts(5);
+		settings.setEffectiveAt(OffsetDateTime.parse("2026-12-01T00:00:00+07:00"));
+		settings.setUpdatedBy(actor);
+		entityManager.persist(settings);
+		return settings;
 	}
 
 
