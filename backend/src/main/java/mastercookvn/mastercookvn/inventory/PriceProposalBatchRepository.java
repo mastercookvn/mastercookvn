@@ -26,16 +26,19 @@ public interface PriceProposalBatchRepository extends EntityRepository<PriceProp
 	Optional<PriceProposalBatch> findByIdForUpdate(@Param("id") UUID id);
 
 
-	// The unique month makes the scheduled run and the on-demand command create at most one batch.
+	// The unique month makes the scheduled run and the on-demand command create at
+	// most one batch.
 	@Modifying
 	@Query(value = """
 			insert into price_proposal_batches
 				(id, version, month, calculation_at, from_date, to_date, created_at, source, status)
-			values (:id, 0, :month, :calculationAt, :fromDate, :toDate, :createdAt, :source, 'OPEN')
+			values (:#{#batch.id}, 0, :#{#batch.month}, :#{#batch.calculationAt}, :#{#batch.fromDate},
+				:#{#batch.toDate}, :#{#batch.createdAt}, :#{#batch.source}, 'OPEN')
 			on conflict (month) do nothing
 			""", nativeQuery = true)
-	int insertIfAbsent(@Param("id") UUID id, @Param("month") LocalDate month,
-			@Param("calculationAt") OffsetDateTime calculationAt, @Param("fromDate") OffsetDateTime fromDate,
-			@Param("toDate") OffsetDateTime toDate, @Param("createdAt") OffsetDateTime createdAt,
-			@Param("source") String source);
+	int insertIfAbsent(@Param("batch") NewBatch batch);
+
+	record NewBatch(UUID id, LocalDate month, OffsetDateTime calculationAt, OffsetDateTime fromDate,
+			OffsetDateTime toDate, OffsetDateTime createdAt, String source) {
+	}
 }
