@@ -23,6 +23,7 @@ order: 10
 1. Khách xem món, set, dịch vụ, chính sách cọc/hủy.
 2. Khách thêm bữa: ngày tổ chức (đặt trước 3–90 ngày theo TS08, TS09), số bàn ăn (tối thiểu 1 bàn theo TS10), set hoặc ít nhất một món tự chọn đang phục vụ, dịch vụ. Mỗi bàn ăn là bàn chuẩn 10 suất.
 3. Hệ thống tính tiền từng bữa (giá món chuẩn × số bàn ăn + dịch vụ + phụ thu lễ + thuế, làm tròn bội số 500đ theo TS26) và tổng tạm tính. Phí vận chuyển được tính bổ sung khi có khoảng cách khảo sát.
+   Phụ thu lễ theo BR04: ngày dương 01/01, 30/04, 01/05, 02/09 và ngày âm 10/03 dùng TS28 (mặc định 10%); ngày âm 01–03/01 dùng TS29 (mặc định 20%). Chỉ tính tháng âm thường, không nghỉ bù/ngày liền kề. Dùng ngày bắt đầu bữa tại Việt Nam, trùng ngày lấy tỷ lệ cao nhất, nhân tiền món trước thuế; không nhân dịch vụ, vận chuyển, phụ thu thỏa thuận hoặc bồi thường. Chỉ làm tròn tổng bữa cuối cùng; snapshot đã phát hành không đổi khi tỷ lệ thay đổi.
 4. Hệ thống hiển thị bảng tạm tính, ghi rõ chưa phải cam kết.
 
 **Luồng thay thế**

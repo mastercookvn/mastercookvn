@@ -15,7 +15,7 @@ import mastercookvn.mastercookvn.booking.BookingService;
 import mastercookvn.mastercookvn.catalog.CatalogController;
 import mastercookvn.mastercookvn.catalog.CatalogService;
 import mastercookvn.mastercookvn.settings.SettingsController;
-import mastercookvn.mastercookvn.settings.SettingsService;
+import mastercookvn.mastercookvn.settings.SettingsOperations;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
@@ -23,10 +23,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest({SettingsController.class, BookingController.class, CatalogController.class})
-@Import({ApiSecurityConfiguration.class, CorsConfiguration.class, ApiExceptionHandler.class, SettingsService.class,
-		BookingService.class})
+@Import({ApiSecurityConfiguration.class, CorsConfiguration.class, ApiExceptionHandler.class, BookingService.class})
 @ActiveProfiles("api")
 class ApiAuthorizationTest {
+	@MockitoBean
+	private SettingsOperations settings;
+
 	@MockitoBean
 	mastercookvn.mastercookvn.accounts.AuthRateLimitService rateLimits;
 
@@ -66,9 +68,9 @@ class ApiAuthorizationTest {
 
 
 	@Test
-	void managerReachesServiceStub() throws Exception {
+	void managerReachesSettingsOperations() throws Exception {
 		mvc.perform(get("/api/v1/business-settings").with(user("manager").roles("BRANCH_MANAGER")))
-				.andExpect(status().isNotImplemented());
+				.andExpect(status().isOk());
 	}
 
 

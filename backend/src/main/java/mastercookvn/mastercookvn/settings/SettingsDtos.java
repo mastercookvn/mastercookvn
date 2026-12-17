@@ -38,7 +38,9 @@ public final class SettingsDtos {
 			@NotNull @Positive Integer minimumCooks, @NotNull @PositiveOrZero Integer driversPerTenTables,
 			@NotNull @PositiveOrZero BigDecimal compensationExemptLossRate,
 			@NotNull @Positive @Digits(integer = 15, fraction = 0) BigDecimal moneyRoundingUnit,
-			@NotNull @Positive Integer maximumFailedLoginAttempts) {
+			@NotNull @Positive Integer maximumFailedLoginAttempts,
+			@Schema(description = "Nonnegative ordinary holiday surcharge on the before-tax food subtotal. The holiday date list is fixed.") @NotNull @PositiveOrZero BigDecimal holidaySurchargeRate,
+			@Schema(description = "Nonnegative Tet surcharge on the before-tax food subtotal. Only the highest matching holiday rate applies.") @NotNull @PositiveOrZero BigDecimal tetSurchargeRate) {
 	}
 	public record BusinessSettingsView(BusinessSettingsInput values, OffsetDateTime effectiveAt, UUID updatedById) {
 	}
@@ -47,6 +49,7 @@ public final class SettingsDtos {
 			BigDecimal maximumDepositRate, List<RefundTier> depositRefundTiers, int dishChangeDeadlineDays,
 			int tableChangeDeadlineDays, BigDecimal maximumTableReductionRate, BigDecimal taxRate,
 			BigDecimal moneyRoundingUnit, BigDecimal freeDeliveryRadiusKm, BigDecimal deliveryFeePerKm,
-			BigDecimal referenceRadiusKm, int temporaryHoldHours, int quotationValidityDays) {
+			BigDecimal referenceRadiusKm, int temporaryHoldHours, int quotationValidityDays,
+			BigDecimal holidaySurchargeRate, BigDecimal tetSurchargeRate) {
 	}
 }

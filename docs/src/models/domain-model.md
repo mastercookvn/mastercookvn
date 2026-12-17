@@ -417,6 +417,8 @@ classDiagram
         +decimal compensationExemptLossRate
         +money moneyRoundingUnit
         +int maximumFailedLoginAttempts
+        +decimal holidaySurchargeRate
+        +decimal tetSurchargeRate
         +datetime effectiveAt
         +UUID updatedById
         +applyToNewData()

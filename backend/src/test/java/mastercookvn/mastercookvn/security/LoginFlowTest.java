@@ -15,7 +15,7 @@ import mastercookvn.mastercookvn.api.ApiExceptionHandler;
 import mastercookvn.mastercookvn.api.ApiTypes.Role;
 import mastercookvn.mastercookvn.api.CorsConfiguration;
 import mastercookvn.mastercookvn.settings.SettingsController;
-import mastercookvn.mastercookvn.settings.SettingsService;
+import mastercookvn.mastercookvn.settings.SettingsOperations;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -35,11 +35,14 @@ import static org.hamcrest.Matchers.*;
 @WebMvcTest(value = {AuthenticationController.class,
 		SettingsController.class}, properties = "app.jwt.secret=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
 @Import({ApiSecurityConfiguration.class, LoginConfiguration.class, JwtConfiguration.class, JwtAccessTokens.class,
-		CurrentAccountJwtConverter.class, CorsConfiguration.class, ApiExceptionHandler.class, SettingsService.class,
+		CurrentAccountJwtConverter.class, CorsConfiguration.class, ApiExceptionHandler.class,
 		DefaultAuthenticationOperations.class, SecurityCurrentAccount.class,
 		mastercookvn.mastercookvn.accounts.AccountSelfService.class})
 @ActiveProfiles("api")
 class LoginFlowTest {
+	@MockitoBean
+	private SettingsOperations settings;
+
 	@MockitoBean
 	mastercookvn.mastercookvn.accounts.AuthRateLimitService rateLimits;
 
@@ -156,7 +159,7 @@ class LoginFlowTest {
 				.andExpect(header().doesNotExist("Set-Cookie")).andReturn();
 		assertThat(result.getRequest().getSession(false)).isNull();
 		mvc.perform(get("/api/v1/business-settings").header("Authorization", "Bearer " + access))
-				.andExpect(status().isNotImplemented());
+				.andExpect(status().isOk());
 		mvc.perform(get("/api/v1/business-settings")).andExpect(status().isUnauthorized());
 	}
 
@@ -167,7 +170,7 @@ class LoginFlowTest {
 		String access = jwt.issue(manager.id(), UUID.randomUUID());
 		when(lifecycle.authenticate(eq(manager.id()), any())).thenReturn(manager);
 		mvc.perform(get("/api/v1/business-settings").header("Authorization", "Bearer " + access))
-				.andExpect(status().isNotImplemented());
+				.andExpect(status().isOk());
 		when(lifecycle.authenticate(eq(manager.id()), any())).thenReturn(
 				new AccountView(manager.id(), "Khách", manager.phone(), Set.of(Role.CUSTOMER), false, null, null));
 		mvc.perform(get("/api/v1/business-settings").header("Authorization", "Bearer " + access))

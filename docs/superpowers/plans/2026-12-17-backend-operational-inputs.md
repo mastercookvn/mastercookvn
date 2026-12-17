@@ -38,6 +38,10 @@ Public bucket là scope đã chấp nhận, kể cả bản ký/chứng từ; kh
 
 ### Task B1: Effective Settings and Holiday Rates
 
+**Status:** Hoàn thành ngày 2026-12-18. `just backend-check`, `-Papi-review verify`
+và `-Pintegration-test verify` đều thành công: 431 unit tests, 14 API-review tests,
+96 integration tests; PMD và formatting sạch. Dừng sau B1 theo yêu cầu người dùng; B2 chưa bắt đầu.
+
 **Interfaces:**
 
 - Consumes `CurrentAccount` và existing `BusinessSettingsRepository`.
@@ -47,12 +51,12 @@ Public bucket là scope đã chấp nhận, kể cả bản ký/chứng từ; kh
   `BusinessSettingsInput`, public policy và persisted settings; defaults `0.10`, `0.20`.
   Downstream C1 đọc hai accessor cùng một effective settings snapshot.
 
-- [ ] **Step 1 — Align the contract.** Ghi D9 vào BR04, booking UC và parameter source:
+- [x] **Step 1 — Align the contract.** Ghi D9 vào BR04, booking UC và parameter source:
       fixed solar/lunar list, before-tax food-only base, highest-only, start-date VN,
       không nghỉ bù/tháng nhuận. Thêm `TS28 holidaySurchargeRate` và `TS29 tetSurchargeRate`
       sau TS27, không renumber cũ; mô tả trong Settings DTO English không TS IDs.
       Current target update vẫn theo contract hiện có; không implement D4 bằng suy đoán.
-- [ ] **Step 2 — Write failing tests.** Trong `SettingsServiceIT`, thêm:
+- [x] **Step 2 — Write failing tests.** Trong `SettingsServiceIT`, thêm:
       `defaultsExposeAllParameters`, `managerUpdateRecordsActorAndEffectiveTime`,
       `nonManagerCannotUpdate`, `invalidRangesRollbackWholeUpdate`,
       `oldContractSnapshotSurvivesSettingsChange`, `legacySettingsReceiveHolidayDefaults`.
@@ -66,15 +70,15 @@ Public bucket là scope đã chấp nhận, kể cả bản ký/chứng từ; kh
   Pin target > 0, min/max deposit trong `[0.5,1]` với min ≤ max, min/max booking days
   hợp lệ và refund tiers không mâu thuẫn; không coi `referenceRadiusKm` là ngưỡng chặn.
 
-- [ ] **Step 3 — Verify red.** Chạy focused `SettingsServiceIT`; thêm DTO fields trước khi
+- [x] **Step 3 — Verify red.** Chạy focused `SettingsServiceIT`; thêm DTO fields trước khi
       run nếu cần compile, nhưng chưa thêm defaults/behavior. Expected fail vì settings còn 501
       hoặc dữ liệu/defaults chưa có.
-- [ ] **Step 4 — Implement.** Hoàn thiện ba methods với transactions, role enforcement,
+- [x] **Step 4 — Implement.** Hoàn thiện ba methods với transactions, role enforcement,
       validation và audit. Migration backfill existing rows bằng `0.10`/`0.20`, constraints không âm.
       Mỗi calculation đọc một effective snapshot; không tạo “settings cache” không invalidation.
-- [ ] **Step 5 — Verify.** Run `PricingSettingsTest`, `SettingsServiceIT`, API-review và
+- [x] **Step 5 — Verify.** Run `PricingSettingsTest`, `SettingsServiceIT`, API-review và
       các mandatory gates parent. Expected 0 failures/errors, defaults cho old/fresh schema như nhau.
-- [ ] **Step 6 — Review and commit.** `feat(backend): implement effective business settings`.
+- [x] **Step 6 — Review and commit.** `feat(backend): implement effective business settings`.
       Commit docs riêng nếu cần: `docs(docs): define holiday surcharge policy`.
 
 ### Task B2: Independent Staff Profiles

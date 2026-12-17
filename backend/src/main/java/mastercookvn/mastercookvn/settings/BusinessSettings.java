@@ -58,6 +58,26 @@ public class BusinessSettings extends BaseEntity {
 	}
 
 
+	public BigDecimal getHolidaySurchargeRate() {
+		return pricingPolicy.getHolidaySurchargeRate();
+	}
+
+
+	public void setHolidaySurchargeRate(BigDecimal value) {
+		pricingPolicy.setHolidaySurchargeRate(value);
+	}
+
+
+	public BigDecimal getTetSurchargeRate() {
+		return pricingPolicy.getTetSurchargeRate();
+	}
+
+
+	public void setTetSurchargeRate(BigDecimal value) {
+		pricingPolicy.setTetSurchargeRate(value);
+	}
+
+
 	public void setTargetFoodCost(BigDecimal value) {
 		pricingPolicy.setTargetFoodCost(value);
 	}

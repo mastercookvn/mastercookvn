@@ -14,9 +14,9 @@ import static mastercookvn.mastercookvn.api.ApiTypes.Role.*;
 @RequestMapping("/api/v1")
 @Tag(name = "03. Business settings")
 public class SettingsController {
-	private final SettingsService service;
+	private final SettingsOperations service;
 
-	public SettingsController(SettingsService service) {
+	public SettingsController(SettingsOperations service) {
 		this.service = service;
 	}
 
@@ -31,15 +31,15 @@ public class SettingsController {
 
 	@GetMapping("/business-settings")
 	@Operation(summary = "Get business and pricing settings")
-	@ApiAccess(value = BRANCH_MANAGER, rules = "UC-DM-07; TS01–TS27")
+	@ApiAccess(value = BRANCH_MANAGER, rules = "UC-DM-07; TS01–TS29")
 	public BusinessSettingsView settings() {
 		return service.settings();
 	}
 
 
 	@PutMapping("/business-settings")
-	@Operation(summary = "Update business settings", description = "Business validation checks minimum/maximum bounds and complete, unique refund tiers. Changes apply from the time they are saved and do not alter existing commitments. Holiday management is not supported.")
-	@ApiAccess(value = BRANCH_MANAGER, rules = "UC-DM-07; BR04; BR06–BR10; BR12; TS01–TS27")
+	@Operation(summary = "Update business settings", description = "Business validation checks minimum/maximum bounds and complete, unique refund tiers. Changes apply from the time they are saved and do not alter existing commitments. Holiday rates are configurable; the holiday date list is fixed.")
+	@ApiAccess(value = BRANCH_MANAGER, rules = "UC-DM-07; BR04; BR06–BR10; BR12; TS01–TS29")
 	public BusinessSettingsView update(@Valid @RequestBody BusinessSettingsInput request) {
 		return service.update(request);
 	}

@@ -15,7 +15,7 @@ HTTP request
   -> security filter chain: CORS, JWT validation + live account/family checks, safe errors
   -> controller authorization: ApiAccess role policy (except api-review)
   -> feature controller: HTTP binding and request-shape validation
-  -> feature service: accounts, catalog, equipment and inventory implemented; remaining workflows return 501
+  -> feature service: accounts, catalog, settings, equipment and inventory implemented; remaining workflows return 501
 
 Persistence boundary (used by implemented features; prepared for remaining operations):
 feature service -> feature repository -> existing JPA entities -> PostgreSQL
@@ -27,7 +27,7 @@ Feature controllers use constructor-injected services with explicit, typed metho
 dispatchers. Phone/password login is implemented by `AccountLoginService` behind `AuthenticationController`
 and `DefaultAuthenticationOperations`;
 `TokenLifecycleService` implements token issuance, refresh rotation and logout.
-Booking, contract, payment, staffing, reporting, settings-write and attachment operations remain stubs
+Booking, contract, payment, staffing, reporting and attachment operations remain stubs
 and return **501**, without fabricated results, file
 uploads, payment calls or workflow changes. Authentication and account administration share controllers
 and DTOs across profiles: `AuthenticationOperations` and `AccountOperations` select the real `api`
@@ -169,7 +169,7 @@ repositories and entities together. Split a feature internally only when impleme
 | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | `accounts` / `AccountService`       | Phone/password access, token lifecycle, customer linkage and internal accounts; UC-TK-01–03, BR02                                  | Account, Customer, RefreshSession, RefreshToken                           |
 | `catalog` / `CatalogService`        | Categories, dishes, menu sets, ingredients, recipes and additional services; UC-DM-01–05, BR03–06                                  | DishCategory, Dish, MenuSet, Ingredient, Service                          |
-| `settings` / `SettingsService`      | Public booking-policy projection and manager settings; UC-DM-07, TS01–27                                                           | BusinessSettings                                                          |
+| `settings` / `SettingsService`      | Effective public booking policy and manager settings; UC-DM-07, TS01–29                                                            | BusinessSettings                                                          |
 | `booking` / `BookingService`        | Estimates, online/on-behalf orders, individual meal surveys, resource plans and whole-order acceptance; UC-DT-01–06, BR01–04, BR07 | Order, Meal                                                               |
 | `contracts` / `ContractService`     | Contract issue/confirmation, meal addenda, cancellation and settlement orchestration; UC-HD-01–02, UC-HD-05–08, BR07–11            | Contract, Addendum                                                        |
 | `payments` / `PaymentService`       | Online payment requests, verified notifications, manual receipts, refunds and allocations; UC-HD-03–04, BR08, BR10–11              | PaymentTransaction                                                        |

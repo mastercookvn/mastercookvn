@@ -305,22 +305,22 @@ chứng từ vẫn dùng `Attachment` trên object storage, không áp dụng ng
 
 ## UC-DM-07: Manage business settings {#uc-dm-07}
 
-| Field          | Content                                                                                             |
-| -------------- | --------------------------------------------------------------------------------------------------- |
-| Name           | Manage business settings                                                                            |
-| Tên tiếng Việt | Quản lý tham số nghiệp vụ                                                                           |
-| Actor          | Branch manager                                                                                      |
-| Goal           | Điều chỉnh tham số cho dữ liệu mới, không đổi cam kết đã chốt.                                      |
-| Trigger        | Cần đổi tỷ lệ/mốc.                                                                                  |
-| Preconditions  | Đã đăng nhập đúng quyền.                                                                            |
-| Postconditions | Tham số mới áp dụng từ thời điểm lưu.                                                               |
-| Relationships  | —                                                                                                   |
-| Rules          | BR04, BR06, BR07, BR08, BR09, BR10, BR12. Ngày lễ/phụ thu lễ là danh sách cố định, không sửa ở đây. |
+| Field          | Content                                                                                                     |
+| -------------- | ----------------------------------------------------------------------------------------------------------- |
+| Name           | Manage business settings                                                                                    |
+| Tên tiếng Việt | Quản lý tham số nghiệp vụ                                                                                   |
+| Actor          | Branch manager                                                                                              |
+| Goal           | Điều chỉnh tham số cho dữ liệu mới, không đổi cam kết đã chốt.                                              |
+| Trigger        | Cần đổi tỷ lệ/mốc.                                                                                          |
+| Preconditions  | Đã đăng nhập đúng quyền.                                                                                    |
+| Postconditions | Tham số mới áp dụng từ thời điểm lưu.                                                                       |
+| Relationships  | —                                                                                                           |
+| Rules          | BR04, BR06, BR07, BR08, BR09, BR10, BR12. Danh sách ngày lễ cố định; chỉ sửa tỷ lệ phụ thu TS28–TS29 ở đây. |
 
 **Luồng chính**
 
 1. Hệ thống hiển thị danh mục tham số nghiệp vụ toàn hệ thống kèm giá trị hiện hành:
-   - _Tài chính & Giá_: Food cost mục tiêu (mặc định 35%), Thuế suất VAT theo cấu hình, Tỷ lệ cọc tối thiểu/tối đa (TS02 = 50%, TS03 = 100%), Đơn vị làm tròn tiền (TS26 = 500 VNĐ).
+   - _Tài chính & Giá_: Food cost mục tiêu (mặc định 35%), Thuế suất VAT theo cấu hình (local khởi tạo 0 nếu chưa cấu hình hoặc lưu tham số; không khẳng định mức thuế pháp định), Tỷ lệ cọc tối thiểu/tối đa (TS02 = 50%, TS03 = 100%), Đơn vị làm tròn tiền (TS26 = 500 VNĐ), Tỷ lệ phụ thu lễ thường (TS28 = 10%) và Tết (TS29 = 20%). Hai tỷ lệ không âm, tính trên tiền món trước thuế theo BR04; không sửa danh sách ngày.
    - _Quy mô & Thực đơn_: Ngưỡng khuyến nghị số món tự chọn (TS01 = 6), Số bàn tối thiểu (TS10 = 1). Bàn chuẩn 10 suất là cơ sở tính giá và định lượng, không phải ngưỡng số người nhập vào.
    - _Thời gian & Giữ chỗ_: Số ngày đặt trước [3, 90] ngày (TS08, TS09), Thời hạn giữ chỗ tạm (TS06 = 24h), Hiệu lực QR (TS07 = 15 phút), Hiệu lực snapshot giá (TS05 = 7 ngày).
    - _Điều chỉnh & Hủy_: Mốc đổi món (TS11 = 5 ngày), Mốc đổi bàn (TS12 = 3 ngày), Tỷ lệ giảm bàn tối đa (TS13 = 15%), Bảng bậc hoàn cọc (TS14: $\ge 30$ ngày 100%, 15–<30 ngày 50%, <15 ngày 0%).

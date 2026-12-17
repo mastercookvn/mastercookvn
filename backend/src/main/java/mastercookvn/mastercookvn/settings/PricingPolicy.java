@@ -30,4 +30,10 @@ public class PricingPolicy {
 
 	@Column(name = "money_rounding_unit", precision = 24, scale = 0)
 	private BigDecimal moneyRoundingUnit;
+
+	@Column(name = "holiday_surcharge_rate", precision = 18, scale = 8)
+	private BigDecimal holidaySurchargeRate = new BigDecimal("0.10");
+
+	@Column(name = "tet_surcharge_rate", precision = 18, scale = 8)
+	private BigDecimal tetSurchargeRate = new BigDecimal("0.20");
 }

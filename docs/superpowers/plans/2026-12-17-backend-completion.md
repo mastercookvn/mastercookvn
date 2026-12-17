@@ -10,6 +10,13 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-17-backend-completion-design.md` — người dùng đã duyệt ngày 2026-12-17; D9 do người dùng giao quyền quyết định.
 
+## Execution Checkpoint
+
+- Thực hiện trực tiếp trên `main`, không subagent hoặc delegated review, theo yêu cầu người dùng.
+- A1–A5 và B1 (business settings) đã hoàn thành; checkpoint B1 ngày 2026-12-18.
+- B1 qua 431 unit tests, 96 integration tests, 14 API-review tests, PMD và formatting.
+- Người dùng yêu cầu hoàn thành B1 rồi **dừng**; không bắt đầu B2 hoặc task tiếp theo nếu chưa có yêu cầu mới.
+
 ## Global Constraints
 
 - Phạm vi **local**, không production rollout, OTP, payroll, attendance, PDF/Excel hoặc danh mục loại tiệc.
