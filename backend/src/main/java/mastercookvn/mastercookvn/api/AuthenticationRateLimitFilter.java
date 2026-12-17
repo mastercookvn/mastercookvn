@@ -64,33 +64,12 @@ public final class AuthenticationRateLimitFilter extends OncePerRequestFilter {
 		byte[] body;
 		try {
 			limits.consume(operation, request.getRemoteAddr(), null);
-			body = request.getInputStream().readNBytes(MAXIMUM_BODY_BYTES + 1);
-			if (body.length > MAXIMUM_BODY_BYTES) {
-				write(response, ProblemDetail.forStatusAndDetail(HttpStatus.PAYLOAD_TOO_LARGE,
-						"Nội dung yêu cầu vượt quá giới hạn cho phép."), request, "REQUEST_TOO_LARGE");
-				return;
-			}
-			var encoding = request.getContentType() == null
-					? null
-					: MediaType.parseMediaType(request.getContentType()).getCharset();
-			if (encoding != null && !StandardCharsets.UTF_8.equals(encoding)) {
-				write(response, ProblemDetail.forStatusAndDetail(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
-						"Yêu cầu xác thực phải sử dụng mã hóa UTF-8."), request, "UNSUPPORTED_AUTH_ENCODING");
+			body = credentialBody(request, response);
+			if (body == null) {
 				return;
 			}
 			if (operation == Operation.LOGIN) {
-				String phone = null;
-				try {
-					var node = json.readTree(body);
-					if (node != null && node.path("phone").isTextual()) {
-						phone = AccountIdentityPolicy.normalizePhone(node.path("phone").asString());
-					}
-				} catch (JacksonException | InvalidPhoneException invalidInput) {
-					phone = null;
-				}
-				if (phone != null) {
-					limits.consumeLoginPhone(phone);
-				}
+				consumeLoginPhone(body);
 			}
 		} catch (AuthenticationRateLimitedException failure) {
 			response.setHeader("Retry-After", Long.toString(failure.retryAfterSeconds()));
@@ -107,6 +86,41 @@ public final class AuthenticationRateLimitFilter extends OncePerRequestFilter {
 			return;
 		}
 		chain.doFilter(new BufferedAuthenticationRequest(request, body), response);
+	}
+
+
+	private byte[] credentialBody(HttpServletRequest request, HttpServletResponse response) throws IOException {
+		byte[] body = request.getInputStream().readNBytes(MAXIMUM_BODY_BYTES + 1);
+		if (body.length > MAXIMUM_BODY_BYTES) {
+			write(response, ProblemDetail.forStatusAndDetail(HttpStatus.PAYLOAD_TOO_LARGE,
+					"Nội dung yêu cầu vượt quá giới hạn cho phép."), request, "REQUEST_TOO_LARGE");
+			return null;
+		}
+		var encoding = request.getContentType() == null
+				? null
+				: MediaType.parseMediaType(request.getContentType()).getCharset();
+		if (encoding != null && !StandardCharsets.UTF_8.equals(encoding)) {
+			write(response, ProblemDetail.forStatusAndDetail(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+					"Yêu cầu xác thực phải sử dụng mã hóa UTF-8."), request, "UNSUPPORTED_AUTH_ENCODING");
+			return null;
+		}
+		return body;
+	}
+
+
+	private void consumeLoginPhone(byte[] body) {
+		String phone = null;
+		try {
+			var node = json.readTree(body);
+			if (node != null && node.path("phone").isTextual()) {
+				phone = AccountIdentityPolicy.normalizePhone(node.path("phone").asString());
+			}
+		} catch (JacksonException | InvalidPhoneException invalidInput) {
+			phone = null;
+		}
+		if (phone != null) {
+			limits.consumeLoginPhone(phone);
+		}
 	}
 
 

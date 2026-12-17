@@ -84,22 +84,28 @@ public class ApiReviewConfiguration {
 			if (!roles.isEmpty()) {
 				operation.setSecurity(List.of(new SecurityRequirement().addList("bearerAuth")));
 			}
-			Map<String, String> errors = Map.of("400", "Invalid input, format, or business setting", "401",
-					"Authentication required (planned)", "403",
-					"Insufficient permissions or record ownership (planned)", "404", "Record not found (planned)",
-					"409", "State, resource, or duplicate transaction conflict (planned)", "501",
-					"Business operation not implemented (actual response)", "500",
-					"Unexpected server failure; internal diagnostics are not exposed");
-			errors.forEach((code, description) -> {
-				if (!roles.isEmpty() || (!code.equals("401") && !code.equals("403"))) {
-					operation.getResponses().addApiResponse(code,
-							new ApiResponse().description(description).content(new Content().addMediaType(
-									"application/problem+json",
-									new MediaType().schema(new Schema<>().$ref("#/components/schemas/ApiProblem")))));
-				}
-			});
+			addErrorResponses(operation, !roles.isEmpty());
 			return operation;
 		};
+	}
+
+
+	private static void addErrorResponses(io.swagger.v3.oas.models.Operation operation,
+			boolean requiresAuthentication) {
+		Map<String, String> errors = Map.of("400", "Invalid input, format, or business setting", "401",
+				"Authentication required (planned)", "403", "Insufficient permissions or record ownership (planned)",
+				"404", "Record not found (planned)", "409",
+				"State, resource, or duplicate transaction conflict (planned)", "501",
+				"Business operation not implemented (actual response)", "500",
+				"Unexpected server failure; internal diagnostics are not exposed");
+		errors.forEach((code, description) -> {
+			if (requiresAuthentication || (!code.equals("401") && !code.equals("403"))) {
+				operation.getResponses().addApiResponse(code,
+						new ApiResponse().description(description).content(new Content().addMediaType(
+								"application/problem+json",
+								new MediaType().schema(new Schema<>().$ref("#/components/schemas/ApiProblem")))));
+			}
+		});
 	}
 
 

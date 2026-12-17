@@ -29,6 +29,13 @@ import static org.springframework.security.config.Customizer.withDefaults;
 @Profile("!api-review")
 @EnableMethodSecurity(prePostEnabled = false)
 public class ApiSecurityConfiguration {
+	private final JsonMapper mapper;
+
+	public ApiSecurityConfiguration(JsonMapper mapper) {
+		this.mapper = mapper;
+	}
+
+
 	@Bean
 	@Role(BeanDefinition.ROLE_INFRASTRUCTURE)
 	static Advisor apiAccessAdvisor() {
@@ -40,8 +47,8 @@ public class ApiSecurityConfiguration {
 
 	@Bean
 	@Profile("api")
-	SecurityFilterChain applicationSecurity(HttpSecurity http, JsonMapper mapper, JwtDecoder decoder,
-			CurrentAccountJwtConverter converter, AuthRateLimitService limits) throws Exception {
+	SecurityFilterChain applicationSecurity(HttpSecurity http, JwtDecoder decoder, CurrentAccountJwtConverter converter,
+			AuthRateLimitService limits) throws Exception {
 		SecurityProblemHandler problems = new SecurityProblemHandler(mapper);
 		return http.cors(withDefaults())
 				.addFilterBefore(new AuthenticationRateLimitFilter(limits, mapper),
@@ -62,7 +69,7 @@ public class ApiSecurityConfiguration {
 
 	@Bean
 	@Profile("!api & !api-review")
-	SecurityFilterChain inactiveSecurity(HttpSecurity http, JsonMapper mapper) throws Exception {
+	SecurityFilterChain inactiveSecurity(HttpSecurity http) throws Exception {
 		var problems = new SecurityProblemHandler(mapper);
 		return http.authorizeHttpRequests(auth -> auth.anyRequest().denyAll())
 				.exceptionHandling(errors -> errors.authenticationEntryPoint(problems).accessDeniedHandler(problems))

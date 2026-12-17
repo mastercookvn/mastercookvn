@@ -43,23 +43,26 @@ public final class SecurityProblemHandler implements AuthenticationEntryPoint, A
 			return;
 		}
 		response.setHeader("WWW-Authenticate", "Bearer");
-		write(request, response, HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Vui lòng đăng nhập.");
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Vui lòng đăng nhập.");
+		problem.setProperty("code", "UNAUTHENTICATED");
+		write(request, response, problem);
 	}
 
 
 	@Override
 	public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException exception)
 			throws IOException {
-		write(request, response, HttpStatus.FORBIDDEN, "FORBIDDEN", "Bạn không có quyền thực hiện thao tác này.");
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN,
+				"Bạn không có quyền thực hiện thao tác này.");
+		problem.setProperty("code", "FORBIDDEN");
+		write(request, response, problem);
 	}
 
 
-	private void write(HttpServletRequest request, HttpServletResponse response, HttpStatus status, String code,
-			String detail) throws IOException {
-		ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
+	private void write(HttpServletRequest request, HttpServletResponse response, ProblemDetail problem)
+			throws IOException {
 		problem.setInstance(URI.create(request.getRequestURI()));
-		problem.setProperty("code", code);
-		response.setStatus(status.value());
+		response.setStatus(problem.getStatus());
 		response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
 		mapper.writeValue(response.getOutputStream(), problem);
 	}
