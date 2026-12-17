@@ -184,7 +184,7 @@ class InventoryServiceIT {
 
 
 	@Test
-	void submittedCountReturnsToDraftWhenAPurchaseOfTheMonthChanges() {
+	void receiptEditInvalidatesSubmittedCount() {
 		IngredientPurchaseView purchase = purchases.createPurchase(UUID.randomUUID(),
 				purchase("2026-11-05T09:00:00+07:00", beef, "60000"));
 		periods.count("2026-11",
@@ -205,6 +205,31 @@ class InventoryServiceIT {
 				new IngredientPurchaseInput(OffsetDateTime.parse("2026-11-07T09:00:00+07:00"), "Chợ", null, null,
 						List.of(new IngredientPurchaseLineInput(beef, "g", BigDecimal.ONE, BigDecimal.ONE)))))
 				.isInstanceOf(PurchaseUnitMismatchException.class);
+	}
+
+
+	@Test
+	void returnedCountRecordsTheActorAndReasonWithoutDiscardingQuantities() {
+		purchases.createPurchase(UUID.randomUUID(), purchase("2026-11-05T09:00:00+07:00", beef, "60000"));
+		periods.count("2026-11",
+				new InventoryCountInput(true, List.of(new InventoryCountLine(beef, new BigDecimal("4"), null),
+						new InventoryCountLine(salt, BigDecimal.ZERO, null))));
+		UUID manager = account("0900000105");
+		signIn(manager);
+
+		closing.returnToCount("2026-11", new CountReturnInput("  Kiểm lại số lượng  "));
+		flushAndClear();
+
+		assertThat(periods.period("2026-11").status()).isNull();
+		assertThat(periods.inventoryLines("2026-11", DEFAULT_PAGE).items())
+				.filteredOn(line -> line.ingredientId().equals(beef)).singleElement()
+				.satisfies(line -> assertThat(line.actualClosingQuantity()).isEqualByComparingTo("4"));
+		assertThat(jdbc.queryForObject("""
+				select actor_id from inventory_period_events where event_type = 'RETURNED_TO_COUNT'
+				""", UUID.class)).isEqualTo(manager);
+		assertThat(jdbc.queryForObject("""
+				select reason from inventory_period_events where event_type = 'RETURNED_TO_COUNT'
+				""", String.class)).isEqualTo("Kiểm lại số lượng");
 	}
 
 

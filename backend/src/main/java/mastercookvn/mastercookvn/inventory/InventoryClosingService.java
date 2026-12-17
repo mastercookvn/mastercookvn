@@ -10,7 +10,6 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import mastercookvn.mastercookvn.application.BusinessClock;
 import mastercookvn.mastercookvn.application.IdempotencyKeyReusedException;
 import mastercookvn.mastercookvn.inventory.InventoryDtos.CountReturnInput;
 import mastercookvn.mastercookvn.inventory.InventoryDtos.InventoryPeriodView;
@@ -26,14 +25,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Closing, returning and reopening monthly inventory periods. Periods are always locked from the earlier month to
- * the later one, so closing a month and reopening its predecessor cannot interleave.
+ * Closing, returning and reopening monthly inventory periods. Periods are
+ * always locked from the earlier month to the later one, so closing a month and
+ * reopening its predecessor cannot interleave.
  */
 @Service
 @Profile("!api-review")
 public class InventoryClosingService {
-	static final Set<MealStatus> SERVED_MEALS = EnumSet.of(MealStatus.AWAITING_COUNT,
-			MealStatus.AWAITING_SETTLEMENT, MealStatus.COMPLETED);
+	static final Set<MealStatus> SERVED_MEALS = EnumSet.of(MealStatus.AWAITING_COUNT, MealStatus.AWAITING_SETTLEMENT,
+			MealStatus.COMPLETED);
 
 	static final Set<MealStatus> UNFINISHED_MEALS = EnumSet.of(MealStatus.PLANNED, MealStatus.CONFIRMED,
 			MealStatus.PREPARING, MealStatus.SERVING);
@@ -42,25 +42,18 @@ public class InventoryClosingService {
 
 	private final InventoryPeriodRepository periodRepository;
 
-	private final InventoryPeriodEventRepository eventRepository;
-
 	private final MealRevenueRepository mealRevenueRepository;
 
-	private final InventoryActors actors;
-
-	private final BusinessClock clock;
+	private final InventoryPeriodAudit audit;
 
 	// Lazy: the DB-free api profile test context starts without repository beans.
 	@Lazy
 	public InventoryClosingService(InventoryLedger ledger, InventoryPeriodRepository periodRepository,
-			InventoryPeriodEventRepository eventRepository, MealRevenueRepository mealRevenueRepository,
-			InventoryActors actors, BusinessClock clock) {
+			MealRevenueRepository mealRevenueRepository, InventoryPeriodAudit audit) {
 		this.ledger = ledger;
 		this.periodRepository = periodRepository;
-		this.eventRepository = eventRepository;
 		this.mealRevenueRepository = mealRevenueRepository;
-		this.actors = actors;
-		this.clock = clock;
+		this.audit = audit;
 	}
 
 
@@ -92,9 +85,7 @@ public class InventoryClosingService {
 		period.setActualFoodCost(InventoryValuation.foodCost(consumption, revenue));
 		period.setIngredientProfit(revenue.subtract(consumption));
 		period.setStatus(InventoryPeriodStatus.CLOSED);
-		period.setClosedBy(actors.current());
-		period.setClosedAt(clock.now());
-		period.setCloseIdempotencyKey(idempotencyKey);
+		audit.closed(period, idempotencyKey);
 		return toView(period);
 	}
 
@@ -106,7 +97,7 @@ public class InventoryClosingService {
 			throw new InventoryPeriodNotAwaitingCloseException();
 		}
 		period.setStatus(null);
-		recordEvent(period, InventoryPeriodEventType.RETURNED_TO_COUNT, request.reason(), null);
+		audit.record(period, InventoryPeriodEventType.RETURNED_TO_COUNT, request.reason(), null);
 		return toView(period);
 	}
 
@@ -114,7 +105,7 @@ public class InventoryClosingService {
 	@Transactional
 	public PeriodReopenView reopen(String month, UUID idempotencyKey, PeriodReopenInput request) {
 		YearMonth target = YearMonth.parse(month);
-		var replay = eventRepository.findByIdempotencyKey(idempotencyKey);
+		var replay = audit.findByIdempotencyKey(idempotencyKey);
 		if (replay.isPresent()) {
 			if (replay.get().getEventType() != InventoryPeriodEventType.REOPENED
 					|| !replay.get().getPeriod().getMonth().equals(target)) {
@@ -129,13 +120,14 @@ public class InventoryClosingService {
 		if (periodRepository.existsByMonthGreaterThanAndStatus(target, InventoryPeriodStatus.CLOSED)) {
 			throw new LaterInventoryPeriodClosedException();
 		}
-		// Later periods take their opening stock from this one, so their submitted counts must be checked again.
+		// Later periods take their opening stock from this one, so their submitted
+		// counts must be checked again.
 		List<YearMonth> invalidated = periodRepository.findLaterForUpdate(target).stream().map(later -> {
 			later.setStatus(null);
 			return later.getMonth();
 		}).toList();
 		clearClosing(period);
-		recordEvent(period, InventoryPeriodEventType.REOPENED, request.reason(), idempotencyKey);
+		audit.record(period, InventoryPeriodEventType.REOPENED, request.reason(), idempotencyKey);
 		return new PeriodReopenView(target, invalidated);
 	}
 
@@ -158,7 +150,10 @@ public class InventoryClosingService {
 	}
 
 
-	/** Values every line with the monthly weighted average and returns the total consumption. */
+	/**
+	 * Values every line with the monthly weighted average and returns the total
+	 * consumption.
+	 */
 	private BigDecimal valueLines(Snapshot snapshot) {
 		BigDecimal consumption = BigDecimal.ZERO;
 		for (Row row : snapshot.rows()) {
@@ -195,18 +190,5 @@ public class InventoryClosingService {
 		period.setClosedBy(null);
 		period.setClosedAt(null);
 		period.setCloseIdempotencyKey(null);
-	}
-
-
-	private void recordEvent(InventoryPeriod period, InventoryPeriodEventType type, String reason,
-			UUID idempotencyKey) {
-		InventoryPeriodEvent event = new InventoryPeriodEvent();
-		event.setPeriod(period);
-		event.setEventType(type);
-		event.setReason(reason.strip());
-		event.setActor(actors.current());
-		event.setOccurredAt(clock.now());
-		event.setIdempotencyKey(idempotencyKey);
-		eventRepository.save(event);
 	}
 }
