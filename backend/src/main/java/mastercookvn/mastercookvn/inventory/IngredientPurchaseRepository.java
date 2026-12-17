@@ -15,8 +15,8 @@ import org.springframework.data.repository.query.Param;
 public interface IngredientPurchaseRepository extends EntityRepository<IngredientPurchase> {
 	@Query("""
 			select p from IngredientPurchase p
-			where (:from is null or p.enteredAt >= :from)
-				and (:to is null or p.enteredAt < :to)
+			where (cast(:from as OffsetDateTime) is null or p.enteredAt >= :from)
+				and (cast(:to as OffsetDateTime) is null or p.enteredAt < :to)
 				and (:pattern is null
 					or lower(p.code) like :pattern escape '\\'
 					or lower(p.supplierName) like :pattern escape '\\')

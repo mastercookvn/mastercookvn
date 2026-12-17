@@ -66,7 +66,8 @@ class InventoryServiceIT {
 
 	@BeforeEach
 	void isolateInventoryData() {
-		// Everything below is rolled back with the test transaction; it only hides data other tests may have left.
+		// Everything below is rolled back with the test transaction; it only hides data
+		// other tests may have left.
 		jdbc.update("delete from price_proposal_lines");
 		jdbc.update("delete from price_proposal_batches");
 		jdbc.update("delete from inventory_period_events");
@@ -96,9 +97,28 @@ class InventoryServiceIT {
 
 
 	@Test
+	void purchaseSearchSupportsOptionalVietnamDateBounds() {
+		purchases.createPurchase(UUID.randomUUID(), purchase("2026-10-31T23:59:59+07:00", beef, "60000"));
+		purchases.createPurchase(UUID.randomUUID(), purchase("2026-11-01T00:00:00+07:00", beef, "61000"));
+		purchases.createPurchase(UUID.randomUUID(), purchase("2026-11-01T23:59:59+07:00", beef, "62000"));
+		purchases.createPurchase(UUID.randomUUID(), purchase("2026-11-02T00:00:00+07:00", beef, "63000"));
+		flushAndClear();
+
+		java.time.LocalDate date = java.time.LocalDate.of(2026, 11, 1);
+		assertThat(purchases.purchases(null, null, null, null, DEFAULT_PAGE).totalElements()).isEqualTo(4);
+		assertThat(purchases.purchases(date, null, null, null, DEFAULT_PAGE).totalElements()).isEqualTo(3);
+		assertThat(purchases.purchases(null, date, null, null, DEFAULT_PAGE).totalElements()).isEqualTo(3);
+		assertThat(purchases.purchases(date, date, null, beef, DEFAULT_PAGE).items())
+				.extracting(IngredientPurchaseView::code).containsExactlyInAnyOrder("PN-202611-0001", "PN-202611-0002");
+		assertThat(purchases.purchases(date, date, null, salt, DEFAULT_PAGE).totalElements()).isZero();
+	}
+
+
+	@Test
 	void recordsCountsAndClosesTheMonthAgainstPostgres() {
 		UUID key = UUID.randomUUID();
-		IngredientPurchaseView first = purchases.createPurchase(key, purchase("2026-11-05T09:00:00+07:00", beef, "60000"));
+		IngredientPurchaseView first = purchases.createPurchase(key,
+				purchase("2026-11-05T09:00:00+07:00", beef, "60000"));
 		purchases.createPurchase(UUID.randomUUID(), purchase("2026-11-15T09:00:00+07:00", beef, "70000"));
 		purchases.createPurchase(UUID.randomUUID(), purchase("2026-11-25T09:00:00+07:00", beef, "80000"));
 		flushAndClear();
@@ -106,15 +126,15 @@ class InventoryServiceIT {
 		assertThat(purchases.createPurchase(key, purchase("2026-11-05T09:00:00+07:00", beef, "60000")).id())
 				.isEqualTo(first.id());
 		assertThat(purchases.purchases(null, null, "pn-202611", beef, DEFAULT_PAGE).totalElements()).isEqualTo(3);
-		assertThat(purchases.purchases(java.time.LocalDate.of(2026, 11, 15), java.time.LocalDate.of(2026, 11, 15),
-				null, null, DEFAULT_PAGE).items()).singleElement()
+		assertThat(purchases.purchases(java.time.LocalDate.of(2026, 11, 15), java.time.LocalDate.of(2026, 11, 15), null,
+				null, DEFAULT_PAGE).items()).singleElement()
 				.satisfies(view -> assertThat(view.code()).isEqualTo("PN-202611-0002"));
 
 		periods.opening("2026-11", new OpeningInventoryInput(
 				List.of(new OpeningInventoryLine(beef, new BigDecimal("10"), new BigDecimal("60000")))));
-		periods.count("2026-11", new InventoryCountInput(true, List.of(
-				new InventoryCountLine(beef, new BigDecimal("8"), " cuối tháng "),
-				new InventoryCountLine(salt, BigDecimal.ZERO, null))));
+		periods.count("2026-11",
+				new InventoryCountInput(true, List.of(new InventoryCountLine(beef, new BigDecimal("8"), " cuối tháng "),
+						new InventoryCountLine(salt, BigDecimal.ZERO, null))));
 		meal("2026-11-10T11:00:00+07:00", "COMPLETED", "24000000");
 		meal("2026-11-12T11:00:00+07:00", "CANCELLED", "5000000");
 		meal("2026-12-02T11:00:00+07:00", "PLANNED", "7000000");
@@ -138,19 +158,20 @@ class InventoryServiceIT {
 		assertThat(beefLine.averageUnitPrice()).isEqualByComparingTo("67500");
 		assertThat(beefLine.closingValue()).isEqualByComparingTo("540000");
 		assertThat(beefLine.notes()).isEqualTo("cuối tháng");
-		assertThat(periods.targetFoodCostSuggestion("2026-11").suggestedTargetFoodCost())
-				.isEqualByComparingTo("0.09");
+		assertThat(periods.targetFoodCostSuggestion("2026-11").suggestedTargetFoodCost()).isEqualByComparingTo("0.09");
 
 		signIn(storekeeper);
-		assertThatThrownBy(() -> purchases.createPurchase(UUID.randomUUID(),
-				purchase("2026-11-20T09:00:00+07:00", beef, "1"))).isInstanceOf(InventoryPeriodClosedException.class);
+		assertThatThrownBy(
+				() -> purchases.createPurchase(UUID.randomUUID(), purchase("2026-11-20T09:00:00+07:00", beef, "1")))
+				.isInstanceOf(InventoryPeriodClosedException.class);
 		InventoryLineView december = periods.inventoryLines("2026-12", DEFAULT_PAGE).items().stream()
 				.filter(line -> line.ingredientId().equals(beef)).findFirst().orElseThrow();
 		assertThat(december.openingQuantity()).isEqualByComparingTo("8");
 		assertThat(december.openingValue()).isEqualByComparingTo("540000");
 
-		periods.count("2026-12", new InventoryCountInput(true,
-				List.of(new InventoryCountLine(beef, BigDecimal.ONE, null), new InventoryCountLine(salt, BigDecimal.ZERO, null))));
+		periods.count("2026-12",
+				new InventoryCountInput(true, List.of(new InventoryCountLine(beef, BigDecimal.ONE, null),
+						new InventoryCountLine(salt, BigDecimal.ZERO, null))));
 		signIn(account("0900000103"));
 		PeriodReopenView reopened = closing.reopen("2026-11", UUID.randomUUID(), new PeriodReopenInput("Sai giá"));
 		flushAndClear();
@@ -166,8 +187,9 @@ class InventoryServiceIT {
 	void submittedCountReturnsToDraftWhenAPurchaseOfTheMonthChanges() {
 		IngredientPurchaseView purchase = purchases.createPurchase(UUID.randomUUID(),
 				purchase("2026-11-05T09:00:00+07:00", beef, "60000"));
-		periods.count("2026-11", new InventoryCountInput(true,
-				List.of(new InventoryCountLine(beef, new BigDecimal("4"), null), new InventoryCountLine(salt, BigDecimal.ZERO, null))));
+		periods.count("2026-11",
+				new InventoryCountInput(true, List.of(new InventoryCountLine(beef, new BigDecimal("4"), null),
+						new InventoryCountLine(salt, BigDecimal.ZERO, null))));
 		flushAndClear();
 		assertThat(periods.period("2026-11").status()).isEqualTo(ApiTypes.InventoryPeriodStatus.AWAITING_CLOSE);
 
@@ -206,13 +228,15 @@ class InventoryServiceIT {
 
 		signIn(account("0900000104"));
 		UUID key = UUID.randomUUID();
-		proposals.decision(line.id(), key, new PriceDecisionInput(ApiTypes.PriceDecision.ADJUSTED, new BigDecimal("72000")));
+		proposals.decision(line.id(), key,
+				new PriceDecisionInput(ApiTypes.PriceDecision.ADJUSTED, new BigDecimal("72000")));
 		flushAndClear();
 
 		assertThat(jdbc.queryForObject("select current_price from ingredients where id = ?", BigDecimal.class, beef))
 				.isEqualByComparingTo("72000");
-		assertThat(jdbc.queryForObject("select status from price_proposal_batches where id = ?", String.class,
-				batch.id())).isEqualTo("COMPLETED");
+		assertThat(
+				jdbc.queryForObject("select status from price_proposal_batches where id = ?", String.class, batch.id()))
+				.isEqualTo("COMPLETED");
 		assertThat(proposals.decision(line.id(), key, new PriceDecisionInput(ApiTypes.PriceDecision.SKIPPED, null))
 				.decision()).isEqualTo(ApiTypes.PriceDecision.ADJUSTED);
 		assertThatThrownBy(() -> proposals.decision(line.id(), UUID.randomUUID(),
@@ -223,8 +247,8 @@ class InventoryServiceIT {
 
 	private IngredientPurchaseInput purchase(String at, UUID ingredient, String unitPrice) {
 		String unit = ingredient.equals(beef) ? "kg" : "g";
-		return new IngredientPurchaseInput(OffsetDateTime.parse(at), "ITINV Cửa hàng A", "0901234567", null,
-				List.of(new IngredientPurchaseLineInput(ingredient, unit, new BigDecimal("10"), new BigDecimal(unitPrice))));
+		return new IngredientPurchaseInput(OffsetDateTime.parse(at), "ITINV Cửa hàng A", "0901234567", null, List.of(
+				new IngredientPurchaseLineInput(ingredient, unit, new BigDecimal("10"), new BigDecimal(unitPrice))));
 	}
 
 
@@ -240,7 +264,8 @@ class InventoryServiceIT {
 
 	private UUID ingredient(String name, String unit, String price) {
 		UUID id = UUID.randomUUID();
-		jdbc.update("insert into ingredients (id, name, standard_unit, current_price, active) values (?, ?, ?, ?, true)",
+		jdbc.update(
+				"insert into ingredients (id, name, standard_unit, current_price, active) values (?, ?, ?, ?, true)",
 				id, name, unit, new BigDecimal(price));
 		return id;
 	}
