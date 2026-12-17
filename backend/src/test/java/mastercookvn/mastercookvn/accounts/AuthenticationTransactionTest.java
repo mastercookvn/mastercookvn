@@ -99,9 +99,8 @@ class AuthenticationTransactionTest {
 		when(tokens.findSessionId(anyString())).thenReturn(Optional.of(sessionId));
 		when(tokens.findByTokenHash(anyString())).thenReturn(Optional.of(token));
 		when(access.issue(accountId, sessionId)).thenReturn("signed-access");
-		lifecycle = proxy(
-				new TokenLifecycleService(new RefreshCredentialStore(sessions, tokens, clock), accounts, access),
-				TokenLifecycleService.class);
+		lifecycle = proxy(new TokenLifecycleService(new RefreshCredentialStore(sessions, tokens, clock), accounts,
+				access, new RefreshFamilyRevocation(sessions, clock)), TokenLifecycleService.class);
 		var login = proxy(
 				new AccountLoginService(accounts, new LoginFailurePolicy(settings, clock), passwords, lifecycle),
 				AccountLoginService.class);

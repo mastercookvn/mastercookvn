@@ -23,13 +23,16 @@ public class TokenLifecycleService {
 
 	private final JwtAccessTokens accessTokens;
 
+	private final RefreshFamilyRevocation revocation;
+
 	private final SecureRandom random = new SecureRandom();
 
 	public TokenLifecycleService(RefreshCredentialStore credentials, AccountRepository accounts,
-			JwtAccessTokens accessTokens) {
+			JwtAccessTokens accessTokens, RefreshFamilyRevocation revocation) {
 		this.credentials = credentials;
 		this.accounts = accounts;
 		this.accessTokens = accessTokens;
+		this.revocation = revocation;
 	}
 
 
@@ -93,7 +96,7 @@ public class TokenLifecycleService {
 	 */
 	@Transactional(propagation = Propagation.MANDATORY)
 	public void revokeAll(UUID accountId) {
-		credentials.revokeAll(accountId);
+		revocation.revokeAll(accountId);
 	}
 
 

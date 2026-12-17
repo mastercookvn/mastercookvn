@@ -87,13 +87,6 @@ public class RefreshCredentialStore {
 	}
 
 
-	public void revokeAll(UUID accountId) {
-		for (RefreshSession session : sessions.findAllForRevocation(accountId)) {
-			revoke(session);
-		}
-	}
-
-
 	public void requireActiveFamily(UUID accountId, UUID sessionId) {
 		var session = sessions.findById(sessionId).orElseThrow(() -> new BadCredentialsException("Invalid token"));
 		if (!active(session) || !session.getAccount().getId().equals(accountId)) {

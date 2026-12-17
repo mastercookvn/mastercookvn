@@ -43,9 +43,11 @@ class AccountAdministrationTest {
 		Query query = mock(Query.class);
 		when(entities.createNativeQuery(anyString())).thenReturn(query);
 		when(query.getSingleResult()).thenReturn(1);
-		service = new AccountService(accounts, mock(CustomerRepository.class),
-				new AccountAdministrationGuard(entities, accounts), staff, mock(PasswordEncoder.class), audit, tokens,
-				actor);
+		var passwords = mock(PasswordEncoder.class);
+		service = new AccountService(new AccountDirectoryService(accounts, mock(CustomerRepository.class)),
+				new InternalAccountService(accounts, staff, passwords, new AccountRoleChanges(accounts, tokens, audit)),
+				new AccountSecurityService(accounts, passwords, tokens, audit),
+				new AccountAdministration(new AccountAdministrationGuard(entities, accounts), actor));
 		when(actor.requireAccountId()).thenReturn(actorId);
 		when(accounts.findRoleCodes(actorId)).thenReturn(Set.of(RoleCode.BRANCH_MANAGER));
 		Account manager = new Account();

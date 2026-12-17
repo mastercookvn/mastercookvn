@@ -1,14 +1,9 @@
 package mastercookvn.mastercookvn.accounts;
 
-import java.time.Clock;
-import java.time.OffsetDateTime;
-import java.util.EnumSet;
 import java.util.Set;
 import java.util.UUID;
 import mastercookvn.mastercookvn.persistence.DomainTypes.RoleCode;
 import org.springframework.context.annotation.Profile;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,22 +14,13 @@ public class BootstrapAdminService {
 
 	private final AccountAdministrationGuard guard;
 
-	private final PasswordEncoder passwords;
-
-	private final AccountSecurityAudit audit;
-
-	private final RefreshSessionRepository families;
-
-	private final Clock clock;
+	private final BootstrapAccountWriter writer;
 
 	public BootstrapAdminService(AccountRepository accounts, AccountAdministrationGuard guard,
-			PasswordEncoder passwords, AccountSecurityAudit audit, RefreshSessionRepository families, Clock clock) {
+			BootstrapAccountWriter writer) {
 		this.accounts = accounts;
 		this.guard = guard;
-		this.passwords = passwords;
-		this.audit = audit;
-		this.families = families;
-		this.clock = clock;
+		this.writer = writer;
 	}
 
 
@@ -53,19 +39,7 @@ public class BootstrapAdminService {
 		if (accounts.existsByPhone(phone)) {
 			throw new AccountPhoneConflictException();
 		}
-		Account account = new Account();
-		account.setPhone(phone);
-		account.setDisplayName(AccountIdentityPolicy.normalizeName(input.displayName()));
-		account.setPasswordHash(passwords.encode(input.password()));
-		account.setStatus(Account.ACTIVE_STATUS);
-		try {
-			account = accounts.saveAndFlush(account);
-		} catch (DataIntegrityViolationException failure) {
-			throw AccountConstraintViolations.translate(failure);
-		}
-		AccountRoleAssignments.assignInternal(account, EnumSet.of(RoleCode.BRANCH_MANAGER), accounts);
-		audit.record(null, account.getId(), AccountSecurityAudit.Action.BOOTSTRAP_BRANCH_MANAGER);
-		return account.getId();
+		return writer.create(phone, input);
 	}
 
 
@@ -84,16 +58,7 @@ public class BootstrapAdminService {
 		if (!accounts.findRoleCodes(input.accountId()).contains(RoleCode.BRANCH_MANAGER)) {
 			throw new BootstrapAdminDeniedException();
 		}
-		account.setPasswordHash(passwords.encode(input.password()));
-		account.setFailedLoginAttempts(0);
-		account.setStatus(Account.ACTIVE_STATUS);
-		accounts.save(account);
-		OffsetDateTime now = OffsetDateTime.now(clock);
-		for (RefreshSession family : families.findAllForRevocation(input.accountId())) {
-			family.setRevokedAt(now);
-			families.save(family);
-		}
-		audit.record(null, input.accountId(), AccountSecurityAudit.Action.RECOVER_BRANCH_MANAGER);
+		writer.recover(account, input);
 	}
 
 	public record ProvisionManager(String displayName, String phone, String password) {

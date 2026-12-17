@@ -50,8 +50,11 @@ class AccountServiceTest {
 
 	@BeforeEach
 	void setUp() {
-		service = new AccountService(accounts, mock(CustomerRepository.class), guard, mock(StaffRepository.class),
-				passwords, audit, tokens, currentAccount);
+		service = new AccountService(new AccountDirectoryService(accounts, mock(CustomerRepository.class)),
+				new InternalAccountService(accounts, mock(StaffRepository.class), passwords,
+						new AccountRoleChanges(accounts, tokens, audit)),
+				new AccountSecurityService(accounts, passwords, tokens, audit),
+				new AccountAdministration(guard, currentAccount));
 		when(currentAccount.requireAccountId()).thenReturn(actorId);
 		when(passwords.encode("temporary-pass")).thenReturn("{bcrypt}encoded");
 	}

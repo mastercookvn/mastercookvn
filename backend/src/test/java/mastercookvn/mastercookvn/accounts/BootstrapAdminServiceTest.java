@@ -35,7 +35,8 @@ class BootstrapAdminServiceTest {
 
 	@BeforeEach
 	void setUp() {
-		service = new BootstrapAdminService(accounts, guard, passwords, audit, families, clock);
+		service = new BootstrapAdminService(accounts, guard,
+				new BootstrapAccountWriter(accounts, passwords, audit, new RefreshFamilyRevocation(families, clock)));
 		when(passwords.encode("new-password")).thenReturn("{bcrypt}encoded");
 		when(accounts.saveAndFlush(any())).thenAnswer(invocation -> {
 			Account account = spy((Account) invocation.getArgument(0));

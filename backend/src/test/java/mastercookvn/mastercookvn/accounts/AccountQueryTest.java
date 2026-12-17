@@ -10,21 +10,18 @@ import java.util.UUID;
 import mastercookvn.mastercookvn.api.ApiTypes.PageQuery;
 import mastercookvn.mastercookvn.api.ApiTypes.Role;
 import mastercookvn.mastercookvn.persistence.DomainTypes.RoleCode;
-import mastercookvn.mastercookvn.staffing.StaffRepository;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 class AccountQueryTest {
 	private final AccountRepository accounts = mock(AccountRepository.class);
 
 	private final CustomerRepository customers = mock(CustomerRepository.class);
 
-	private final AccountService service = new AccountService(accounts, customers,
-			mock(AccountAdministrationGuard.class), mock(StaffRepository.class), mock(PasswordEncoder.class),
-			mock(AccountSecurityAudit.class), mock(TokenLifecycleService.class), mock(CurrentAccount.class));
+	private final AccountService service = new AccountService(new AccountDirectoryService(accounts, customers),
+			mock(InternalAccountService.class), mock(AccountSecurityService.class), mock(AccountAdministration.class));
 
 	@Test
 	void accountQueriesAreBoundedAndCollectMultipleRolesWithoutDuplicateAccounts() {
