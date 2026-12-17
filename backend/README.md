@@ -12,6 +12,23 @@ Spring Data JPA supplies Hibernate ORM; PostgreSQL is the database. These depend
 Flyway owns the schema in `src/main/resources/db/migration/`. Hibernate validates mappings at startup and does not create or update tables.
 The initial migration requires an empty application schema; it does not import or backfill an existing database.
 
+### Fresh-database migration ordering
+
+The local owner confirmed **no existing database** on 2026-12-17: there is no applied migration
+history to preserve. Under that precondition, the duplicate V8 inventory script is renamed to
+`V13__inventory_workflow.sql`, the next unused integer version after V12. Its SQL is unchanged.
+`V8__remember_manager_assignment.sql` and V1–V12 otherwise remain unchanged, including the
+sticky manager-assignment trigger and its current-role/audit backfill. V9–V12 do not depend on
+the inventory workflow additions, so applying those additions at V13 preserves both scripts'
+behavior on a fresh database.
+
+This is a fresh-database baseline, **not a verified upgrade path for a legacy database**.
+If an existing database is discovered, stop before running migrations. Obtain authorized read-only
+evidence from `flyway_schema_history` (version, description, script, checksum and success) and review
+manager-assignment/audit history before choosing a forward-only reconciliation for that exact history.
+Do not rename an applied script, repair checksums, mark migrations applied manually, reset the database,
+or assume this rename supports a database that already applied either former V8 script.
+
 Entities live in business-feature packages under `mastercookvn.mastercookvn`, following
 `docs/src/models/domain-model.md`, `docs/src/specification.md` (BR01–BR14), and
 `docs/src/business/system-parameters.md` (TS01–TS27).
@@ -282,11 +299,40 @@ Do not point integration tests at an application or production database: Flyway 
 Mapping tests roll back their fixtures; authentication tests explicitly clean up their committed fixtures.
 They exercise mappings, exact values, snapshots, optimistic locking, login counters, token rotation/replay and database constraints.
 
+After explicit operator authorization to provision/use a separate, empty disposable PostgreSQL test
+database, the focused fresh-schema migration check is:
+
+```sh
+TEST_DATABASE_URL=jdbc:postgresql://localhost:5433/mastercookvn_test \
+  ./mvnw -B -ntp -pl backend -am -Pintegration-test \
+  -Dit.test=RepositoryWiringIT,DomainPersistenceIT clean verify
+```
+
+`clean` removes build output that may still contain the old V8 inventory resource after the rename;
+it does not clean a database.
+`RepositoryWiringIT` checks context startup, schema validation and repository wiring;
+`DomainPersistenceIT.migrationPreservesManagerHistoryAndInventoryConstraints` checks the applied
+manager/inventory scripts, sticky manager history after role removal, and validated receipt/period-event
+constraints. Its fixtures roll back. No upgrade-copy test is applicable to the confirmed absence of
+legacy history. Database-free compilation or filename checks are not PostgreSQL acceptance evidence.
+Do not start a database service or run this command against any database without authorization.
+Existing PMD/Spotless failures still block `verify`; do not skip or suppress those gates to claim success.
+
 ### Dedicated test database with Compose
 
 `backend/compose.yaml` runs only a disposable PostgreSQL test database, not the Java backend.
+
+The host port defaults to `5433`. If another project uses it, set `TEST_DATABASE_PORT`
+when starting this service and use the same port in `TEST_DATABASE_URL`, for example:
+
+```sh
+TEST_DATABASE_PORT=15433 docker compose -f backend/compose.yaml up -d --wait postgres
+TEST_DATABASE_URL=jdbc:postgresql://localhost:15433/mastercookvn_test \
+  ./mvnw -B -ntp -pl backend -am -Pintegration-test verify
+```
+
 It uses a separate Compose project and volume from the root application's database, binds only to
-`127.0.0.1:5433`, and uses the test database/user/password above. These credentials are for local tests only.
+`127.0.0.1:5433` by default, and uses the test database/user/password above. These credentials are for local tests only.
 Docker must be running first. From the repository root:
 
 ```sh

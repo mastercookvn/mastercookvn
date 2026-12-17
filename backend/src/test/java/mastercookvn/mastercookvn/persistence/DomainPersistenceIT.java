@@ -48,6 +48,57 @@ class DomainPersistenceIT {
 
 
 	@Test
+	void migrationPreservesManagerHistoryAndInventoryConstraints() {
+		assertThat(jdbc.queryForList("""
+				SELECT script FROM flyway_schema_history WHERE success
+				""", String.class)).contains("V8__remember_manager_assignment.sql", "V13__inventory_workflow.sql");
+
+		var account = persistMeal().getOrder().getCreatedBy();
+		entityManager.flush();
+		jdbc.update("UPDATE account_administration_guard SET manager_ever_assigned = false WHERE id = 1");
+		assertThat(jdbc.queryForObject("""
+				SELECT manager_ever_assigned FROM account_administration_guard WHERE id = 1
+				""", Boolean.class)).isFalse();
+		assertThat(jdbc.update("""
+				INSERT INTO account_roles (account_id, role_id)
+				SELECT ?, id FROM roles WHERE code = 'BRANCH_MANAGER'
+				""", account.getId())).isEqualTo(1);
+		assertThat(jdbc.queryForObject("""
+				SELECT manager_ever_assigned FROM account_administration_guard WHERE id = 1
+				""", Boolean.class)).isTrue();
+		assertThat(jdbc.update("DELETE FROM account_roles WHERE account_id = ?", account.getId())).isEqualTo(1);
+		assertThat(jdbc.queryForObject("""
+				SELECT manager_ever_assigned FROM account_administration_guard WHERE id = 1
+				""", Boolean.class)).isTrue();
+
+		var receiptConstraints = jdbc.queryForList("""
+				SELECT pg_get_constraintdef(oid) FROM pg_constraint
+				WHERE conrelid = 'ingredient_purchases'::regclass AND convalidated
+				""", String.class);
+		assertThat(receiptConstraints)
+				.anySatisfy(definition -> assertThat(definition).contains("UNIQUE (idempotency_key)"))
+				.anySatisfy(definition -> assertThat(definition)
+						.contains("FOREIGN KEY (updated_by_id) REFERENCES accounts(id)"))
+				.anySatisfy(definition -> assertThat(definition).contains("CHECK", "(updated_by_id IS NULL)",
+						"(updated_at IS NULL)"));
+
+		var eventConstraints = jdbc.queryForList("""
+				SELECT pg_get_constraintdef(oid) FROM pg_constraint
+				WHERE conrelid = 'inventory_period_events'::regclass AND convalidated
+				""", String.class);
+		assertThat(eventConstraints).anySatisfy(definition -> assertThat(definition).contains("PRIMARY KEY (id)"))
+				.anySatisfy(definition -> assertThat(definition).contains("UNIQUE (idempotency_key)"))
+				.anySatisfy(definition -> assertThat(definition)
+						.contains("FOREIGN KEY (period_id) REFERENCES inventory_periods(id)"))
+				.anySatisfy(
+						definition -> assertThat(definition).contains("FOREIGN KEY (actor_id) REFERENCES accounts(id)"))
+				.anySatisfy(definition -> assertThat(definition).contains("CHECK", "event_type", "'RETURNED_TO_COUNT'",
+						"'REOPENED'"))
+				.anySatisfy(definition -> assertThat(definition).contains("CHECK", "btrim(reason)", "<> ''"));
+	}
+
+
+	@Test
 	void persistsExactRecipeQuantitiesWithCompositeForeignKeys() {
 		var dish = persistDish();
 		var ingredient = new Ingredient();

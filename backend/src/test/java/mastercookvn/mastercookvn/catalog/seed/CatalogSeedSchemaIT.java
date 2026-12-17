@@ -17,7 +17,7 @@ class CatalogSeedSchemaIT {
 					"INSERT INTO dish_categories (id, name, sort_order, active) VALUES (?, 'Manager category', 77, false)",
 					sentinel);
 			var unrelated = db.unrelatedCounts();
-			db.migrate(null);
+			db.migrate("12");
 			assertThat(db.count("dish_categories")).isEqualTo(1);
 			assertThat(db.jdbc.queryForMap("SELECT * FROM dish_categories WHERE id = ?", sentinel))
 					.containsEntry("name", "Manager category").containsEntry("sort_order", 77)

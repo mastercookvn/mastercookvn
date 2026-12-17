@@ -17,7 +17,6 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 class CatalogSeedProcessIT {
 	@TempDir
@@ -111,14 +110,14 @@ class CatalogSeedProcessIT {
 
 	@Test
 	void schemaDriftFailsBeforeAnyCatalogWritesInOwnedTestSchema() throws Exception {
-		var url = "jdbc:postgresql://localhost:5433/mastercookvn_test?connectTimeout=3";
-		var dataSource = new DriverManagerDataSource(url, "mastercookvn_test", "mastercookvn_test");
+		var dataSource = CatalogSeedTestDatabase.configuredDataSource();
+		var url = dataSource.getUrl();
 		try (var connection = dataSource.getConnection();
 				var statement = connection.createStatement();
 				var identity = statement.executeQuery("SELECT current_database(), current_user")) {
 			assertThat(identity.next()).isTrue();
 			assertThat(identity.getString(1)).isEqualTo("mastercookvn_test");
-			assertThat(identity.getString(2)).isEqualTo("mastercookvn_test");
+			assertThat(identity.getString(2)).isEqualTo(dataSource.getUsername());
 		}
 		var schema = "catalog_seed_process_it_" + UUID.randomUUID().toString().replace("-", "");
 		var jdbc = new JdbcTemplate(dataSource);
@@ -129,9 +128,10 @@ class CatalogSeedProcessIT {
 			jdbc.execute("ALTER TABLE customers RENAME COLUMN phone TO phone_schema_drift");
 			var before = snapshot(jdbc);
 			var result = launch(Map.of("APP_SEED_CATALOG_APPLY", "true", "SPRING_DATASOURCE_URL",
-					url + "&currentSchema=" + schema, "SPRING_DATASOURCE_USERNAME", "mastercookvn_test",
-					"SPRING_DATASOURCE_PASSWORD", "mastercookvn_test", "SPRING_FLYWAY_SCHEMAS", schema,
-					"SPRING_FLYWAY_DEFAULT_SCHEMA", schema, "SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_SCHEMA", schema));
+					url + (url.contains("?") ? "&" : "?") + "currentSchema=" + schema, "SPRING_DATASOURCE_USERNAME",
+					dataSource.getUsername(), "SPRING_DATASOURCE_PASSWORD", dataSource.getPassword(),
+					"SPRING_FLYWAY_SCHEMAS", schema, "SPRING_FLYWAY_DEFAULT_SCHEMA", schema,
+					"SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_SCHEMA", schema));
 			assertThat(result.exit()).withFailMessage(result.output()).isNotZero();
 			assertThat(result.output()).doesNotContain("APPLIED", "ALREADY_APPLIED", "VALIDATED");
 			assertThat(snapshot(jdbc)).isEqualTo(before);
@@ -146,14 +146,14 @@ class CatalogSeedProcessIT {
 
 	@Test
 	void applyRerunAndConflictUseOnlyOwnedTestSchema() throws Exception {
-		var url = "jdbc:postgresql://localhost:5433/mastercookvn_test?connectTimeout=3";
-		var dataSource = new DriverManagerDataSource(url, "mastercookvn_test", "mastercookvn_test");
+		var dataSource = CatalogSeedTestDatabase.configuredDataSource();
+		var url = dataSource.getUrl();
 		try (var connection = dataSource.getConnection();
 				var statement = connection.createStatement();
 				var identity = statement.executeQuery("SELECT current_database(), current_user")) {
 			assertThat(identity.next()).isTrue();
 			assertThat(identity.getString(1)).isEqualTo("mastercookvn_test");
-			assertThat(identity.getString(2)).isEqualTo("mastercookvn_test");
+			assertThat(identity.getString(2)).isEqualTo(dataSource.getUsername());
 		}
 		var schema = "catalog_seed_process_it_" + UUID.randomUUID().toString().replace("-", "");
 		var jdbc = new JdbcTemplate(dataSource);
@@ -162,12 +162,13 @@ class CatalogSeedProcessIT {
 			dataSource.setSchema(schema);
 			Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).load().migrate();
 			var properties = Map.of("APP_SEED_CATALOG_APPLY", "true", "SPRING_DATASOURCE_URL",
-					url + "&currentSchema=" + schema, "SPRING_DATASOURCE_USERNAME", "mastercookvn_test",
-					"SPRING_DATASOURCE_PASSWORD", "mastercookvn_test", "SPRING_FLYWAY_SCHEMAS", schema,
-					"SPRING_FLYWAY_DEFAULT_SCHEMA", schema, "SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_SCHEMA", schema);
+					url + (url.contains("?") ? "&" : "?") + "currentSchema=" + schema, "SPRING_DATASOURCE_USERNAME",
+					dataSource.getUsername(), "SPRING_DATASOURCE_PASSWORD", dataSource.getPassword(),
+					"SPRING_FLYWAY_SCHEMAS", schema, "SPRING_FLYWAY_DEFAULT_SCHEMA", schema,
+					"SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_SCHEMA", schema);
 			var first = launch(properties);
 			assertThat(first.exit()).withFailMessage(first.output()).isZero();
-			assertThat(first.output()).contains("APPLIED", "target=localhost:5433/mastercookvn_test");
+			assertThat(first.output()).contains("APPLIED", "target=");
 			var seed = new CatalogSeedLoader().load();
 			assertThat(jdbc.queryForObject("SELECT count(*) FROM dish_categories", Integer.class))
 					.isEqualTo(seed.counts().categories());

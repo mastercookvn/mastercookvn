@@ -28,13 +28,7 @@ final class CatalogSeedTestDatabase implements AutoCloseable {
 	private AnnotationConfigApplicationContext context;
 
 	CatalogSeedTestDatabase() throws SQLException {
-		dataSource = new DriverManagerDataSource(
-				System.getenv().getOrDefault("TEST_DATABASE_URL", "jdbc:postgresql://localhost:5433/mastercookvn_test"),
-				System.getenv().getOrDefault("TEST_DATABASE_USERNAME", "mastercookvn_test"),
-				System.getenv().getOrDefault("TEST_DATABASE_PASSWORD", "mastercookvn_test"));
-		var properties = new Properties();
-		properties.setProperty("connectTimeout", "3");
-		dataSource.setConnectionProperties(properties);
+		dataSource = configuredDataSource();
 		jdbc = new JdbcTemplate(dataSource);
 		try (var connection = dataSource.getConnection();
 				var statement = connection.createStatement();
@@ -45,6 +39,18 @@ final class CatalogSeedTestDatabase implements AutoCloseable {
 		}
 		jdbc.execute("CREATE SCHEMA " + schema);
 		dataSource.setSchema(schema);
+	}
+
+
+	static DriverManagerDataSource configuredDataSource() {
+		var dataSource = new DriverManagerDataSource(
+				System.getenv().getOrDefault("TEST_DATABASE_URL", "jdbc:postgresql://localhost:5433/mastercookvn_test"),
+				System.getenv().getOrDefault("TEST_DATABASE_USERNAME", "mastercookvn_test"),
+				System.getenv().getOrDefault("TEST_DATABASE_PASSWORD", "mastercookvn_test"));
+		var properties = new Properties();
+		properties.setProperty("connectTimeout", "3");
+		dataSource.setConnectionProperties(properties);
+		return dataSource;
 	}
 
 
