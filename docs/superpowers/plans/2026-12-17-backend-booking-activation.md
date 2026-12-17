@@ -1,0 +1,246 @@
+# Backend Booking and Activation Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Chạy được tạm tính → gửi/khảo sát → giữ tài nguyên/phát hành → ký và cọc.
+
+**Architecture:** Booking sở hữu đơn/bữa, contracts sở hữu nội dung đã phát hành,
+payments sở hữu successful transactions/allocations. Capacity và activation là collaborators
+có transaction protocol chung, không tạo vòng gọi giữa ba facade services.
+
+**Tech Stack:** Existing Java/Spring/PostgreSQL stack; provider adapter chỉ sau D6.
+
+**Spec:** `docs/superpowers/specs/2026-12-17-backend-completion-design.md`, P3–P5.
+
+## Global Constraints
+
+Kế thừa [parent plan](2026-12-17-backend-completion.md#global-constraints).
+Accept+issue nguyên tử, 24h hold, 15m QR, immutable snapshots, cọc mặc định 50–100%.
+Không nhận giá, payment status hoặc availability do client tự khai.
+
+## Review Focus
+
+- Nhiều bữa trong cùng đơn có thể tự cạnh tranh tài nguyên.
+- Unnamed planned staff demand vẫn chiếm capacity, không chờ phân công tên.
+- Confirm trước/pay trước cho cùng committed state, kể cả concurrency.
+- Expiry không phụ thuộc cron; tiền muộn lưu thu và refund due, không hồi sinh giữ.
+- Payment callback draft hiện có không phải wire format/signature của đối tác thật.
+
+---
+
+## File Map
+
+| Task | Files và trách nhiệm                                                                                                                                                                                                                                                                                                         |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C1   | Modify `M/booking/BookingService.java`, `BookingDtos.java`; create `M/booking/MealPricing.java`, `HolidaySurchargePolicy.java`, `T/booking/MealPricingTest.java`, `HolidaySurchargePolicyTest.java`                                                                                                                          |
+| C2   | Modify `M/booking/Order.java`, `Meal.java`, `MealDish.java`, `MealService.java`, `MealPrice.java`, `OrderRepository.java`, `MealRepository.java`, `BookingService.java`; `M/accounts/CustomerRepository.java`; create `T/booking/BookingServiceIT.java`, `BookingOwnershipIT.java`                                           |
+| C3   | Modify `M/booking/SiteSurvey.java`, `SurveyAnswer.java`, `BookingService.java`; create `T/booking/SurveyServiceIT.java`                                                                                                                                                                                                      |
+| C4   | Create `M/booking/ResourceAvailability.java`, `ResourceCapacityGuard.java`, `T/booking/ResourceAvailabilityIT.java`; modify resource reservation/repository queries trong `equipment/`, `staffing/`; migration suffix `resource_capacity_guard`                                                                              |
+| C5   | Modify `M/booking/BookingController.java`, `BookingService.java`, `M/contracts/ContractController.java`, `ContractService.java`, `Contract.java`, `ContractRepository.java`; create `M/contracts/ContractIssuance.java`, `T/contracts/ContractIssuanceIT.java`; migration suffix `contract_snapshots_and_requests`           |
+| C6   | Modify `M/contracts/DocumentConfirmation.java`, `ContractService.java`, `M/payments/PaymentService.java`, `PaymentTransaction.java`, `PaymentAllocation.java`, `PaymentTransactionRepository.java`; create `M/contracts/ContractActivation.java`, `T/contracts/ContractActivationIT.java`, `T/payments/ManualPaymentIT.java` |
+| C7   | Create `M/payments/OnlinePaymentRequest.java`, `OnlinePaymentRequestRepository.java`, `PaymentProvider.java`, `T/payments/OnlinePaymentIT.java`, `PaymentProviderSandboxIT.java`; modify `PaymentService.java`, `PaymentController.java`, `PaymentDtos.java`; migration suffix `online_payment_requests`                     |
+
+Migration suffixes mô tả trách nhiệm; version cấp tại execution theo A1/parent.
+Thêm persistence cho replay/version/constraints khi schema cũ thiếu; không chỉ thay stub body.
+
+### Task C1: Server Pricing and Non-binding Estimates
+
+**Interfaces:**
+
+- `BookingService.estimate(EstimateInput): EstimateView`.
+- New `MealPricing.quote(MealInput, BusinessSettingsView, BigDecimal distanceKm,
+BigDecimal agreedSurcharge): PriceBreakdown`; `distanceKm == null` nghĩa chưa khảo sát.
+- New `HolidaySurchargePolicy.rate(LocalDate serviceDate, BigDecimal holidayRate,
+BigDecimal tetRate): BigDecimal`; `serviceDate` đã là ngày VN.
+- Estimate load settings một lần và dùng cùng snapshot cho mọi bữa.
+
+- [ ] **Step 1 — Write failing tests.** `MealPricingTest`:
+      `menuPriceIsSumOfDishes`, `rejectsEmptyOrMixedMenuSelection`,
+      `unavailableDishCannotBeBooked`, `fewerThanSixDishesOnlyWarns`,
+      `deliveryAtTenAndBeyondTwentyKilometres`, `roundsFinalMealOnly`,
+      `datesAtThreeAndNinetyDays`, `estimateHasNoPersistenceSideEffects`.
+      Assertions chính xác:
+
+  ```java
+  assertEquals(0, at10Km.deliveryFee().compareTo(BigDecimal.ZERO));
+  assertEquals(0, at25Km.deliveryFee().compareTo(new BigDecimal("225000")));
+  assertEquals(0, halfStep.total().compareTo(new BigDecimal("1000500")));
+  assertFalse(estimate.binding());
+  ```
+
+  `halfStep` là tổng trước làm tròn `1000250`. Setup tables > serving tables phải reject.
+
+- [ ] **Step 2 — Pin D9.** `HolidaySurchargePolicyTest`: solar dates, Tết days 1–3,
+      lunar 10/03 tháng thường, highest-only khi trùng, ngày thường 0, không nghỉ bù/tháng nhuận.
+      Cross-check lunar test dates bằng nguồn lịch Việt Nam độc lập trước khi chọn implementation.
+      Với food subtotal 10.000.000đ, assert holiday 1.000.000đ, Tết 2.000.000đ;
+      thêm service/delivery không tăng holiday base. UTC timestamp rơi ngày khác VN dùng ngày VN.
+- [ ] **Step 3 — Verify red.** Run focused `MealPricingTest,HolidaySurchargePolicyTest`;
+      expected chưa có calculator hoặc estimate còn 501. Không chọn library lịch âm trước
+      khi kiểm tra dependencies và current docs; thêm dependency phải theo B3 review protocol.
+- [ ] **Step 4 — Implement.** Dùng server catalog, exact decimals, final-only half-up TS26,
+      cộng delivery một lần, phụ thu lễ và thỏa thuận tách căn cứ dù DTO tổng hợp.
+      Validate chronology/advance days từ Clock; eventType vẫn free text.
+      Không tạo order/meal/hold từ estimate.
+- [ ] **Step 5 — Verify.** Run focused tests + parent gates phù hợp.
+- [ ] **Step 6 — Review and commit.** `feat(backend): calculate non-binding booking estimates`.
+
+### Task C2: Submit and Query Multi-meal Orders Safely
+
+**Interfaces:** `createOrder(UUID, CustomerOrderInput): OrderView`,
+`createOnBehalf(UUID, OnBehalfOrderInput): OrderView`,
+`orders(OrderFilter, PageQuery): PageResponse<OrderSummary>`,
+`order(UUID): OrderView`, `meals(LocalDate, LocalDate, MealStatus, PageQuery): PageResponse<MealSummary>`,
+`meal(UUID): MealView`. Filter record theo A4.
+
+- [ ] **Step 1 — Write failing IT.** `BookingServiceIT`: `allMealsCreatedAtomically`,
+      `sameKeyReplaysSameOrder`, `differentPayloadWithSameKeyConflicts`,
+      `onBehalfMatchesCanonicalPhoneWithoutOverwritingCustomer`,
+      `differentExistingNameNeedsConfirmedCustomerId`, `concurrentCustomerLinkCreatesOneProfile`.
+      Assert 2 requested meals → one PENDING order/two meals/no contract/no holds;
+      invalid second meal → no persisted order; actor lấy từ CurrentAccount.
+- [ ] **Step 2 — Pin ownership.** `BookingOwnershipIT`: owner sees own list/detail,
+      stranger cannot read order/meal or widen scope using customerId, consultant has allowed
+      on-behalf access, missing/invalid bearer không được bypass. Test pagination/sort/filter
+      không lộ count của khách khác.
+- [ ] **Step 3 — Verify red.** Focused `BookingServiceIT,BookingOwnershipIT`; expected 501.
+- [ ] **Step 4 — Implement.** One transaction for order/customer linking/meal selection/pricing;
+      reuse canonical identity behavior, unique constraints và safe typed conflicts.
+      Add durable request fingerprint/actor/key constraint where missing; no app-only precheck.
+      Query owner predicates trước mapping/pagination; filter unsupported sorts through allowlist.
+- [ ] **Step 5 — Verify.** Focused DB/API tests, migration validation, full gates.
+- [ ] **Step 6 — Review and commit.** `feat(backend): submit and query scoped multi-meal orders`.
+
+### Task C3: Survey and Resource Plans
+
+**Interfaces:** `BookingService.survey(UUID, SurveyInput): SurveyView`,
+`resourcePlan(UUID, ResourcePlanInput): MealView`; consumes MealPricing C1.
+
+- [ ] **Step 1 — Write failing IT.** `SurveyServiceIT.surveyIsPerMeal`,
+      `surveyAfterAcceptanceRejected`, `distanceNeverBlockedByReferenceRadius`,
+      `equipmentWindowIncludesCleaningBuffer`, `resourcePlanDoesNotReserveCapacity`.
+      Assert survey 25km → delivery225000; other meal unchanged;
+      staff window = startsAt−3h đến endsAt; equipment window manually supplied must cover
+      service/return+12h theo policy, không tự tính travel route.
+- [ ] **Step 2 — Verify red.** Focused `SurveyServiceIT`; expected 501.
+- [ ] **Step 3 — Implement.** Save survey answers/surcharge actor/time atomically,
+      recalculate working price once, persist plan and manual equipment additions.
+      Reject duplicate equipment IDs or ambiguous plan lines rather than silently double-count.
+- [ ] **Step 4 — Verify.** Focused IT + parent gates.
+- [ ] **Step 5 — Review and commit.** `feat(backend): record meal surveys and resource plans`.
+
+### Task C4: Capacity, Holds and Expiry
+
+**Interfaces:** `BookingService.availability(UUID): AvailabilityView`;
+new `ResourceAvailability.check(UUID orderId): AvailabilityView`,
+`reserve(UUID orderId, UUID contractId, OffsetDateTime expiresAt): void`;
+new `ResourceCapacityGuard.lock(): void`, requiring an existing caller transaction.
+Reserve rechecks capacity after lock, không dùng AvailabilityView từ client.
+
+**Lock protocol chosen for local scope:** singleton capacity-guard row serializes capacity
+writers, tránh phantom overlap khi chưa có hold row. Sau guard: order → contract → meal IDs
+ascending UUID → equipment type IDs ascending → Staff IDs ascending khi cần.
+Expiry/promotion/addendum và writers đổi usable stock/staff capacity dùng cùng guard;
+không gọi provider/storage network trong lock. Không mở account write locks từ workflow này.
+
+- [ ] **Step 1 — Write failing IT.** `ResourceAvailabilityIT`:
+      `overlapWithinOneOrderCountsBothMeals`, `unnamedStaffDemandConsumesCapacity`,
+      `nullReserveUsesTenPercentButZeroDoesNot`, `personBasisUsesServingTablesTimesTen`,
+      `expiredHoldsDisappearWithoutScheduler`, `belowMinimumWarnsButShortageBlocks`,
+      `issuedStockNotDeductedTwiceFromFutureCapacity`, `twoAcceptancesCannotOversell`,
+      `namedAssignmentsDoNotDoubleConsumeTheirMealPlan`, `capacityDropAndAcceptanceSerialize`.
+      Demand test: rate1 × tables10 ×1.10 →11; explicit reserve0 →10.
+- [ ] **Step 2 — Verify red.** Focused `ResourceAvailabilityIT` with deterministic
+      multi-connection barrier; expected missing holds/capacity behavior, not a timing-dependent test.
+- [ ] **Step 3 — Implement.** Add guard migration/repository, interval queries with shared
+      overlap semantics, whole-order demand aggregation and atomic expiry cleanup.
+      Availability reads must exclude expired holds; transition/cleanup occurs under guarded command.
+      Wire guard into existing stock/capacity writers without reversing A2 account protocol.
+- [ ] **Step 4 — Verify.** Focused IT, `EquipmentServiceIT`, `StaffProfileIT`,
+      all parent gates. Assert final committed holds never exceed usable capacity.
+- [ ] **Step 5 — Review and commit.** `feat(backend): enforce atomic resource capacity and hold expiry`.
+
+### Task C5: Atomic Acceptance and Contract Issuance
+
+**Gate:** D7 must define HTTP command/payload and treatment of the existing acceptance route.
+Update business docs, `BookingController`/`ContractController`, DTOs/OpenAPI before implementation.
+Do not implement two separately committed “accept then issue” calls.
+
+**Interfaces:** preserve `ContractService.preview(UUID, IssueContractInput): ContractView`,
+`issue(UUID, UUID, IssueContractInput): ContractView`; new
+`ContractIssuance.acceptAndIssue(UUID orderId, UUID key, IssueContractInput): ContractView`.
+Acceptance HTTP adapter/signature follows D7; update this block once decided.
+`BookingService.reject(UUID, RejectOrder): OrderView` remains independent.
+
+- [ ] **Step 1 — Write failing IT.** `ContractIssuanceIT`:
+      `acceptCreatesOneContractAndEveryHold`, `oneShortMealRollsBackWholeAcceptance`,
+      `concurrentReplayCreatesOneSnapshot`, `changedReplayPayloadConflicts`,
+      `catalogAndSettingsChangesDoNotRewriteIssuedContent`, `rejectionRecordsReasonAndActor`.
+      Assert 2 meals → one issued contract and all required holds; no partial acceptance.
+      Content version changes when preview content differs; TS05 and TS06 are distinct deadlines.
+- [ ] **Step 2 — Verify red.** Focused `ContractIssuanceIT`; expected 501 or missing atomic state.
+- [ ] **Step 3 — Implement.** Guarded transaction acquires protocol C4, validates pending state,
+      surveys/plans/catalog, captures names/quantities/prices/tax/terms/compensation, persists
+      immutable issued snapshot+version and 24h holds, then returns committed view.
+      Unique order→contract and scoped idempotency constraints prevent duplicate issuance.
+      Reject read-only preview side effects; reject IDs/surcharges outside the same order.
+- [ ] **Step 4 — Verify.** Focused IT and all gates, plus API-review to detect contract drift after D7.
+- [ ] **Step 5 — Review and commit.** `feat(backend): accept orders and issue contracts atomically`.
+
+### Task C6: Confirmations, Manual Payments and Activation
+
+**Interfaces:** `ContractService.confirm(UUID, OnlineConfirmation): ContractView`,
+`paper(UUID, PaperConfirmation): ContractView`, `contract(UUID): ContractView`,
+`contracts(ContractStatus, UUID, String, PageQuery): PageResponse<ContractSummary>`;
+`PaymentService.manual(UUID, UUID, ManualPaymentInput): PaymentView`,
+`transactions(PaymentFilter, PageQuery): PageResponse<PaymentView>`;
+new `ContractActivation.activateIfEligible(UUID contractId): void`.
+Activation called in the guarded transaction and checks current DB state, not supplied flags.
+
+- [ ] **Step 1 — Write failing IT.** `ContractActivationIT`:
+      `confirmThenPayEqualsPayThenConfirm`, `staleContentVersionConflicts`,
+      `wrongCustomerCannotConfirm`, `paperNeedsCompletedCorrectPurposeAttachment`,
+      `expiryAtBoundaryCannotPromoteHolds`, `concurrentConfirmAndPaymentActivateOnce`.
+      `ManualPaymentIT`: `allocationsMustEqualAmountAndBelongToContract`,
+      `duplicateKeyDoesNotDoubleCollect`, `classifiesDepositAndExcessOnce`,
+      `lateManualFundsCreateRefundDueWithoutReactivation`.
+- [ ] **Step 2 — Verify red.** Focused two IT classes, independent-connection commit checks.
+- [ ] **Step 3 — Implement.** Version-checked confirmation/audit, immutable successful
+      payments and allocations, same-contract constraints, allowed deposit bounds.
+      Activation under C4 locks requires confirmation+enough deposit before deadline,
+      promotes every hold once. Successful late receipt remains recorded and excluded from
+      capacity resurrection. Owner-scoped transaction/contract queries share C2 authorization.
+- [ ] **Step 4 — Verify.** Focused IT, authorization tests, three gates.
+- [ ] **Step 5 — Review and commit.** `feat(backend): confirm contracts and activate deposits safely`.
+
+### Task C7: Verified Online Payment Boundary
+
+**Gate:** D6 selects provider, sandbox credentials and official signature/replay contract.
+Internal orchestration can be tested first; UC-HD-03 remains incomplete until real adapter passes.
+
+**Interfaces:** existing `PaymentService.online(UUID, UUID, OnlinePaymentInput): OnlinePaymentView`,
+`onlineStatus(UUID): OnlinePaymentView`, `notification(String, PaymentNotification): void`
+is a draft boundary, not a promise to preserve a wrong wire format.
+New `PaymentProvider` owns request/verified-notification mapping; exact methods and input bytes/headers
+must be recorded from D6 provider docs before writing adapter, not guessed here.
+
+- [ ] **Step 1 — Resolve and record D6.** Fetch current provider docs/SDK version and define
+      exact request, raw-body/header authentication, event identifiers, expiry/status behavior,
+      amount/currency/reference checks and expected retry responses. Update DTO/controller/OpenAPI
+      if raw payload is needed; public callback cannot trust a `succeeded` Boolean.
+- [ ] **Step 2 — Write failing tests.** `OnlinePaymentIT`:
+      `requestExpiresAfterFifteenMinutes`, `rejectsForeignMealOrAddendum`,
+      `notificationRequiresValidSignature`, `amountOrReferenceMismatchDoesNotCollect`,
+      `replayedAndConcurrentNotificationsRecordOnce`, `pendingStatusCannotUndoSuccess`,
+      `lateSuccessRecordsMoneyAndRefundDue`, `providerFailureLeavesRetryableRequest`.
+      Assert unknown/forged events cannot create successful transaction or activate holds.
+- [ ] **Step 3 — Verify red.** Focused `OnlinePaymentIT` with deterministic adapter;
+      expected 501/missing persistence. Do not use sandbox as the only deterministic test.
+- [ ] **Step 4 — Implement.** Persist stable request/idempotency before external call,
+      reconcile uncertain provider responses, unique successful external reference.
+      Verify notification outside business locks, then guarded transactional ledger/activation.
+      Never hold database transaction during provider network call or log secret/full payload.
+- [ ] **Step 5 — Verify sandbox.** `PaymentProviderSandboxIT` verifies actual
+      signed success, rejected forged notification, repeat delivery and status reconciliation.
+      Run all gates; skipped sandbox does not satisfy C7.
+- [ ] **Step 6 — Review and commit.** `feat(backend): integrate verified online payment notifications`.

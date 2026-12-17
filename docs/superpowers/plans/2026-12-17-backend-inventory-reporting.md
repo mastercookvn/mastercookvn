@@ -1,0 +1,187 @@
+# Backend Inventory and Reporting Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Nối kho tháng với bữa phục vụ thật, hoàn thiện đánh giá/báo cáo và bàn giao local có evidence.
+
+**Architecture:** Giữ inventory ledger/closing đã có, bổ sung query/invariant còn thiếu thay vì viết lại.
+Reports là read models từ obligations, successful money transactions, served meals và stock history;
+không lấy một con số cash để thay mọi loại doanh thu.
+
+**Tech Stack:** Existing Java/Spring/PostgreSQL stack, workflow/persistence từ các plan trước.
+
+**Spec:** `docs/superpowers/specs/2026-12-17-backend-completion-design.md`, P8–P9.
+
+## Global Constraints
+
+Kế thừa [parent plan](2026-12-17-backend-completion.md#global-constraints).
+Không xuất nguyên liệu từng bữa; weighted average theo tháng VN.
+Zero dish revenue hoặc kỳ chưa chốt → actual food cost undefined, không0.
+Không gọi ingredient margin là net profit, không xuất PDF/Excel.
+
+## Review Focus
+
+- Bữa đã phục vụ nhưng chưa quyết toán vẫn vào đúng tháng phục vụ.
+- Reopen source period làm mất hiệu lực dữ liệu phụ thuộc, không để stale closed reports.
+- Scheduled/manual price proposals cùng anchor và chỉ một batch tháng.
+- Báo cáo nhiều dòng join không nhân đôi payment/compensation.
+- Người có union roles thấy đúng hợp các block, không nhận raw data của role khác.
+
+---
+
+## File Map
+
+| Task | Files và trách nhiệm                                                                                                                                                                                                                                                                                                 |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E1   | Modify `M/inventory/InventoryClosingService.java`, `InventoryPeriodService.java`, `IngredientPurchaseService.java`, `PriceProposalService.java`, `InventoryLedger.java`, `M/booking/MealRepository.java`; tests `T/inventory/InventoryServiceIT.java`, `InventoryConcurrencyIT.java`, new `InventoryWorkflowIT.java` |
+| E2   | Modify `M/settings/SettingsService.java`, `SettingsDtos.java`, `BusinessSettings.java`, `BusinessSettingsRepository.java`, `M/inventory/InventoryPeriodService.java`; create `T/settings/TargetFoodCostAcceptanceIT.java`; new provenance/effective-setting persistence chỉ nếu D4 yêu cầu                           |
+| E3   | Modify `M/reporting/ReportingService.java`, `Review.java`, `ReviewRepository.java`; create `T/reporting/ReviewServiceIT.java`; migration suffix `review_actor_and_replay` nếu schema còn thiếu                                                                                                                       |
+| E4   | Modify `M/reporting/ReportingService.java`, `ReportingDtos.java`, create `M/reporting/ReportingQueries.java`, `T/reporting/ReportingServiceIT.java`, `ReportingAuthorizationIT.java`; repository projections trong feature sở hữu dữ liệu nếu cần                                                                    |
+| E5   | Create `T/workflow/BackendCompletionIT.java`, `BackendWorkflowFixture.java`; modify `backend/README.md`, `ARCHITECTURE.md`, `AUTHENTICATION.md`, relevant `AGENTS.md`; update parent evidence checklist                                                                                                              |
+
+### Task E1: Inventory Close/Reopen Against Served Meals
+
+**Interfaces:** existing `InventoryClosingService.close(String, UUID): InventoryPeriodView`,
+`returnToCount(String, CountReturnInput): InventoryPeriodView`,
+`reopen(String, UUID, PeriodReopenInput): PeriodReopenView`;
+`InventoryPeriodService.targetFoodCostSuggestion(String): TargetFoodCostSuggestionView`;
+`PriceProposalService.ensureCurrent(PriceProposalSource): PriceProposalBatchView`,
+`decision(UUID, UUID, PriceDecisionInput): PriceProposalLineView`.
+No new per-meal inventory allocation service.
+
+- [ ] **Step 1 — Write workflow tests.** `InventoryWorkflowIT`:
+      `servedRevenueUsesVietnamStartMonthNotPaymentMonth`,
+      `awaitingCountAndSettlementMealsAreServedRevenue`,
+      `unfinishedMealOrMissingPriceBlocksClose`, `zeroDishRevenueRemainsUndefined`,
+      `receiptEditInvalidatesSubmittedCount`, `countCannotExceedOpeningPlusPurchases`,
+      `zeroAvailabilityCannotHavePositiveClosingStock`.
+      Two-month fixture: opening10units@10000 + purchases10@20000, closing5 →
+      average15000, consumption225000. Dish revenue900000 → actual0.25,
+      ingredient profit675000. Cash receipt dates khác không đổi các số này.
+- [ ] **Step 2 — Pin concurrency and reopen.** In `InventoryConcurrencyIT`, add missing:
+      `closeCompetesSafelyWithReceiptEdit`, `onlyLatestClosedPeriodCanReopen`,
+      `reopenInvalidatesLaterDraftOpeningAndSubmittedCount`,
+      `scheduledAndManualProposalUseSameMonthAnchorAndOneBatch`.
+      Proposal window =30 ngày trước đầu tháng, ba đoạn10 ngày với trọng số1.5/1.5/2;
+      không có purchase không suy giá0. Accept ingredient price không tự sửa dish selling price.
+- [ ] **Step 3 — Verify red/baseline.** Run focused inventory tests. Preserve existing green
+      logic; report missing seam/defect that makes new workflow test fail before changing production.
+- [ ] **Step 4 — Implement only gaps.** Use immutable meal pricing/current confirmed obligations
+      appropriate to served dish revenue; include AWAITING_COUNT/AWAITING_SETTLEMENT/COMPLETED,
+      exclude cancelled service value. Lock periods theo tháng tăng dần; same lock protocol
+      for purchase edit/count/close/reopen. Reopen retains reason/actor/time and invalidates
+      dependent drafts; retain closing snapshots in audit rather than silently losing evidence.
+      Nếu close đua với meal transitions/pricing changes, serialize/recheck source dữ liệu
+      trong transaction; không chỉ lock period rồi giả định meal source bất biến.
+- [ ] **Step 5 — Verify.** Focused workflow/concurrency tests + all three gates.
+- [ ] **Step 6 — Review and commit.** `feat(backend): reconcile monthly inventory with served meal revenue`.
+
+### Task E2: Explicit Food-cost Target Acceptance
+
+**Gate:** D4 must decide effective time, pending acceptance visibility và source-reopen behavior.
+Không dùng việc người dùng giao quyền D9 làm quyền tự chọn D4.
+
+**Interfaces:** existing suggestion getter giữ nguyên. Planned internal command
+`SettingsService.acceptFoodCostSuggestion(String month, UUID key): TargetFoodCostAcceptanceView`;
+new DTO `TargetFoodCostAcceptanceView(YearMonth sourceMonth, BigDecimal targetFoodCost,
+OffsetDateTime effectiveAt)`. HTTP mapping và persistence phù hợp D4 được ghi vào contract
+trước implementation; không tạo endpoint nếu quyết định dùng existing settings command.
+Nếu dùng existing HTTP command, nó gọi cùng internal acceptance behavior để giữ provenance.
+
+- [ ] **Step 1 — Record D4 and exact expectations.** Update BR06/UC-DM-07/system parameters,
+      Settings DTO/OpenAPI và this task với mapping đã chọn. Chỉ thêm scheduled-setting state
+      nếu quyết định là future effective; không xây scheduler để giải quyết nhánh immediate.
+- [ ] **Step 2 — Write failing IT.** `TargetFoodCostAcceptanceIT`:
+      `undefinedActualCannotBecomeTarget`, `unclosedPeriodCannotBeAccepted`,
+      `acceptanceRecordsSourceActorAndEffectiveAt`, `replayDoesNotCreateSecondAcceptance`,
+      `sourceReopenFollowsAgreedInvalidationRule`, `oldIssuedPricingIsUnchanged`.
+      Source actual0.25 → target0.25 tại thời điểm D4 chọn; before/at effective instant
+      trả đúng target theo quyết định, không test bằng wall-clock sleep.
+- [ ] **Step 3 — Verify red.** Focused `TargetFoodCostAcceptanceIT`; expected missing command/provenance.
+- [ ] **Step 4 — Implement.** Snapshot source closed-period version, target/effectiveAt and actor;
+      use period/settings lock order thống nhất với E1. Race reopen/accept cannot accept stale
+      closed value as if still valid. Preserve historical applied values under D4, never zero fallback.
+- [ ] **Step 5 — Verify.** Focused IT, E1 reopen tests và parent gates.
+- [ ] **Step 6 — Review and commit.** `feat(backend): apply approved food-cost target acceptance semantics`.
+
+### Task E3: One Internal Review per Completed Meal
+
+**Interfaces:** `ReportingService.review(UUID, UUID, ReviewInput): ReviewView`,
+`reviewDetail(UUID): ReviewView`, `reviews(ReviewFilter, PageQuery): PageResponse<ReviewView>`.
+Customer relationship from order owner; `enteredById` is actual authenticated actor.
+
+- [ ] **Step 1 — Write failing IT.** `ReviewServiceIT`:
+      `onlyCompletedMealCanBeReviewed`, `ownerAndConsultantCanRecordWithActualActor`,
+      `strangerCannotRecordOrRead`, `ratingMustBeOneThroughFive`,
+      `concurrentReviewsCreateOneRow`, `sameKeyDifferentRatingConflicts`,
+      `reviewNotExposedAsPublicMarketingContent`.
+      Assert owner Customer ID and consultant enteredBy ID differ correctly for entered-on-behalf.
+- [ ] **Step 2 — Verify red.** Focused `ReviewServiceIT`; expected501.
+- [ ] **Step 3 — Implement.** Unique meal constraint plus scoped replay payload; permission
+      checks before read/write, completed status checked under lock. No edit/delete endpoint
+      or public testimonial publishing without spec change. Preserve Vietnamese comments as data.
+- [ ] **Step 4 — Verify.** Focused IT + API-review/integration/default gates.
+- [ ] **Step 5 — Review and commit.** `feat(backend): record scoped completed-meal reviews`.
+
+### Task E4: Permission-scoped Dashboard and Reconciled Reports
+
+**Interfaces:**
+
+- `ReportingService.dashboard(LocalDate, LocalDate): DashboardView`.
+- `dashboardItems(DashboardBlock, LocalDate, LocalDate, PageQuery): PageResponse<DashboardItem>`.
+- `revenue(RevenueFilter, PageQuery): RevenueReportView`.
+- `foodCost(String, String, PageQuery): PageResponse<FoodCostRow>`.
+- `bookingStatistics(LocalDate, LocalDate, String): BookingStatisticsView`.
+- `equipment(EquipmentReportFilter, PageQuery): PageResponse<EquipmentReportRow>`.
+- Query/filter records theo A4; `ReportingQueries` trả DTO/read projections, không entities.
+
+- [ ] **Step 1 — Write failing aggregate tests.** `ReportingServiceIT` seeded with served/
+      cancelled meals, addendum, compensation, successful/pending receipts and partial refund:
+      `serviceRevenueNotCashReceipts`, `retainedCancellationMoneyNotDishRevenue`,
+      `joinsDoNotMultiplyAllocations`, `monthlyFoodCostOnlyForClosedPeriods`,
+      `zeroMealsHasUndefinedCancellationRate`, `equipmentBalancesReconcileWithActions`.
+      Use E1 known monthly numbers; two allocations for one transaction do not double its payments total.
+      Date ranges/groupBy DAY/MONTH and eventType free text filter preserve VN service date semantics.
+- [ ] **Step 2 — Write authorization tests.** `ReportingAuthorizationIT`:
+      each role sees only its allowed DashboardBlock/count/item set; unauthorized block request
+      denied before query; union-role user sees union once, not all blocks. Test raw item lists,
+      aggregate counts và filter results, không chỉ HTTP200/403.
+- [ ] **Step 3 — Verify red.** Focused two IT classes; expected501.
+- [ ] **Step 4 — Implement.** Feature-owned aggregate queries with pre-aggregation to avoid
+      join multiplication, allowlisted sorting and bounded paging. Use served snapshots and money
+      ledgers for distinct columns; undefined actual food cost/rates remain null.
+      Financial total vs paginated rows: totals cover full filtered set, not page only.
+      Dashboard expiry/alerts use current effective state C4, không stale hold counts.
+- [ ] **Step 5 — Verify.** Focused DB/API tests and all gates.
+- [ ] **Step 6 — Review and commit.** `feat(backend): deliver permission-scoped operational and financial reports`.
+
+### Task E5: Repeatable Local Completion Evidence and Handoff
+
+**Interfaces:** test-only fixture consumes public HTTP workflows and safe seed/admin tooling,
+produces scenario IDs and expected ledger/stock/report values. It must not create an alternative
+unprotected endpoint or fake successful provider notification.
+
+- [ ] **Step 1 — Write complete workflow acceptance.** `BackendCompletionIT`:
+      `multiMealServedJourneyReconcilesAllLedgers`,
+      `addendumAndPartialCancellationJourneyReconciles`,
+      `expiredContractLateFundsRequireRefundNotCapacity`,
+      `cancelledAfterIssueStillCountsAndSettles`,
+      `twoMonthCloseReopenAndReportsRemainConsistent`.
+      Fixture builds isolated users/catalog/stock/Staff; timestamps via controlled Clock.
+      Use real API operations for transitions, not SQL changing meal state to skip missing workflows.
+- [ ] **Step 2 — Run acceptance before handoff changes.** Focused `BackendCompletionIT`;
+      failures identify feature owner and are fixed there with regression tests. Do not loosen
+      report expectations to conceal ledger discrepancies.
+- [ ] **Step 3 — Write runbook.** Update README local startup, manager provisioning,
+      JWT/rate/storage/provider env names without values, separate test DB, test/cleanup commands,
+      smoke fixture and public-bucket risk. Update architecture/authentication/AGENTS statuses
+      to implemented-and-verified only where evidence exists. Do not claim production readiness.
+- [ ] **Step 4 — Verify final evidence.** All three parent gates plus actual storage smoke
+      B3 and provider sandbox C7 when their code/environment changed. Each selected smoke must
+      run, not skip. Confirm all38UC rows and decision gates, no real service stub left in accepted
+      scope; intentional `Review*` stubs remain.
+- [ ] **Step 5 — Review, record and commit.** Record actual commands/test counts/results and
+      environment limitations, stage only source/tests/docs intended. Backend commit:
+      `test(backend): verify complete local catering workflows`; docs commit:
+      `docs(docs): document verified local backend completion`.
+      Follow branch-finishing workflow only after gates are genuinely green and user chooses integration.

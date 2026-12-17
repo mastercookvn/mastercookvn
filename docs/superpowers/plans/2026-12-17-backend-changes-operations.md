@@ -1,0 +1,215 @@
+# Backend Changes and Operations Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Hoàn thiện phụ lục, hủy/hoàn, phân công, phục vụ, thu hồi và quyết toán.
+
+**Architecture:** Các command thay đổi nghĩa vụ hoặc capacity dùng protocol C4;
+issued document không sửa đè. Payments/refunds là ledger, settlement là kết quả đối chiếu
+với nghĩa vụ, không phải một số dư độc lập tùy ý ghi.
+
+**Tech Stack:** Existing Java/Spring/PostgreSQL stack, collaborators C1–C6.
+
+**Spec:** `docs/superpowers/specs/2026-12-17-backend-completion-design.md`, P6–P7.
+
+## Global Constraints
+
+Kế thừa [parent plan](2026-12-17-backend-completion.md#global-constraints).
+Đổi món ≥5 ngày, đổi bàn ≥3 ngày, tổng giảm ≤floor(15% bàn gốc), tăng >3 bàn/lần
+thêm cọc 50% phần tăng theo đặc tả. Không dời ngày, không thêm món.
+Assignment ≤12h/ngày và nghỉ ≥8h; cleaning12h, miễn compensation khi loss≤1%.
+
+## Review Focus
+
+- Hai phụ lục cùng bữa hoặc thay đổi đúng lúc thanh toán không được apply kép.
+- Cancellation requestedAt không biến preview cũ thành cam kết hoàn vô hạn.
+- Hủy sau xuất không xóa nghĩa vụ count hoặc giải phóng cleaning sớm.
+- Ca qua ngày phải tính giờ trên từng ngày VN, rest xét ca liền kề.
+- Late funds sau đóng phải mở lại nghĩa vụ, không đổi meal CANCELLED thành COMPLETED.
+
+---
+
+## File Map
+
+| Task | Files và trách nhiệm                                                                                                                                                                                                                                                                                                                                 |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1   | Modify `M/contracts/ContractService.java`, `Addendum.java`, `AddendumRepository.java`, `DocumentConfirmation.java`, `ContractDtos.java`; create `T/contracts/AddendumServiceIT.java`; migration suffix `addendum_versions_and_constraints`                                                                                                           |
+| D2   | Modify `M/contracts/MealCancellation.java`, `ContractService.java`, `ContractDtos.java`; create `M/contracts/CancellationPolicy.java`, `CancellationFacts.java`, `CancellationRequest.java`, `CancellationRequestRepository.java`, `T/contracts/CancellationPolicyTest.java`, `CancellationServiceIT.java`; migration suffix `cancellation_requests` |
+| D3   | Modify `M/payments/PaymentService.java`, `PaymentAllocation.java`, `PaymentTransactionRepository.java`; create `T/payments/RefundServiceIT.java`                                                                                                                                                                                                     |
+| D4   | Modify `M/staffing/StaffingService.java`, `StaffAssignment.java`, `StaffAssignmentRepository.java`; create `T/staffing/StaffAssignmentIT.java`                                                                                                                                                                                                       |
+| D5   | Modify `M/staffing/StaffingService.java`, `M/equipment/EquipmentService.java` và A3 collaborators, `EquipmentReservation.java`/repository, `M/booking/Meal.java`; create `T/booking/MealProgressIT.java`, `T/equipment/EquipmentWorkflowIT.java`                                                                                                     |
+| D6   | Modify `M/contracts/ContractService.java`, `Contract.java`, `M/payments/MealSettlement.java`, `PaymentService.java`; create `T/contracts/SettlementServiceIT.java`; migration suffix `settlement_audit_and_reopen` nếu thiếu persisted audit                                                                                                         |
+
+### Task D1: Confirmed Addenda Without Rewriting the Original
+
+**Interfaces:** `ContractService.previewAddendum(UUID, AddendumInput): AddendumView`,
+`createAddendum(UUID, UUID, AddendumInput): AddendumView`,
+`addenda(UUID, UUID, AddendumStatus, PageQuery): PageResponse<AddendumView>`,
+`addendum(UUID): AddendumView`, `confirmAddendum(UUID, OnlineConfirmation): AddendumView`,
+`paperAddendum(UUID, PaperConfirmation): AddendumView`, `cancelAddendum(UUID): AddendumView`.
+Consumes MealPricing, ResourceCapacityGuard/Availability và payment allocations C6.
+
+- [ ] **Step 1 — Write failing IT.** `AddendumServiceIT`:
+      `dishReplacementAtFiveDaysAllowedButLaterRejected`,
+      `tableChangeAtThreeDaysAllowedButLaterRejected`,
+      `cumulativeReductionUsesOriginalSignedTables`,
+      `fourTableIncreaseNeedsHalfOfIncreaseDeposit`,
+      `onlyOneOpenAddendumPerMeal`, `confirmationWithoutExtraDepositDoesNotApply`,
+      `paymentThenConfirmationAndReverseApplyOnce`, `capacityLostBeforeApplyRollsBack`,
+      `originalDocumentAndUnchangedDishPricesRemainImmutable`.
+      Original20 tables → maximum cumulative reduction3; after reducing2, only1 further.
+      Increase3 → no threshold-triggered extra cọc; increase4/value4.000.000đ → extra2.000.000đ.
+- [ ] **Step 2 — Verify red.** Run focused `AddendumServiceIT`; expected 501/missing persistence.
+- [ ] **Step 3 — Implement.** Store before/after content+version, baseline original tables,
+      one-open constraint, reasons/actors and immutable confirmations. Agreed new dish price
+      accepted only from permitted consultant command; unchanged prices come from current agreement.
+      At apply, recheck version/confirmation/deposit/capacity under C4 locks and atomically
+      change working meal, holds and obligations. Cancel pending addendum releases only its
+      temporary effects, never original contract holds or confirmed history.
+- [ ] **Step 4 — Verify.** DB concurrency tests use two independent confirmations/
+      deposits; assert one applied effect and unchanged original snapshot. All gates parent.
+- [ ] **Step 5 — Review and commit.** `feat(backend): apply confirmed and funded contract addenda atomically`.
+
+### Task D2: Cancellation and No-show With Explicit Preview Semantics
+
+**Gate:** D1/D2/D3 owner decisions must be recorded in spec/UC/DTO before this task.
+Keep business decision IDs distinct from task IDs in discussion.
+
+**Interfaces:** `ContractService.requestCancellation(UUID, UUID, CancellationInput): CancellationView`,
+`cancellations(UUID, PageQuery): PageResponse<CancellationView>`,
+`confirmCancellation(UUID, UUID): CancellationView`,
+`noShow(UUID, UUID, NoShowInput): MealCancellationView`.
+New `CancellationPolicy.calculate(UUID mealId, CancellationFacts, BusinessSettingsView): MealCancellationView`.
+`CancellationFacts` carries requestedAt, startsAt, requiredDeposit, remainingAllocatedPaid,
+noShow, agreedAdditionalCharge and agreementNotes; no service/repository dependency.
+
+- [ ] **Step 1 — Write failing policy tests.** `CancellationPolicyTest` pins ≥30d100%,
+      ≥15d50%, below15d/no-show0%, processing fee0. Required2.000.000đ, paid3.000.000đ
+      gives refundable3.000.000đ /2.000.000đ /1.000.000đ at the three tiers.
+      Required2.000.000đ, paid1.000.000đ uses basis1.000.000đ, not required2.000.000đ.
+      Test exact boundary instants, remaining paid after earlier refunds and no double count
+      of agreed no-show charges.
+- [ ] **Step 2 — Write failing IT.** `CancellationServiceIT`: full pending withdrawal without
+      contract/deposit, D3-selected partial behavior, D1-selected confirmation behavior,
+      D2-selected stale/expired/changed-payment preview behavior; reject serving/completed meals.
+      `cancellationOfOneMealDoesNotChangeAnother`, `sameKeyDifferentPayloadConflicts`,
+      `cancellationReleasesUnissuedHoldsAndAssignmentsButKeepsIssuedCountAndCleaning`.
+      Tests must name exact owner-chosen durations/version checks after gate; no generic “handles stale”.
+- [ ] **Step 3 — Verify red.** Run `CancellationPolicyTest` then `CancellationServiceIT`.
+      Expected 501/missing calculations, not a test written to an unapproved interpretation.
+- [ ] **Step 4 — Implement.** Persist request, requestedAt, calculation/version dependencies,
+      expiry/recalculation policy from decision and confirmation audit. Compute per meal, preserve
+      successful payments, apply cancellation/resource/assignment effects once under C4 protocol.
+      No-show uses same retained-obligation model and allowed agreed charge, not duplicated food charge.
+- [ ] **Step 5 — Verify.** Focused unit/DB/API tests + three gates.
+- [ ] **Step 6 — Review and commit.** `feat(backend): implement auditable meal cancellation and no-show`.
+
+### Task D3: Refund Ledger and Refund Due
+
+**Interfaces:** `PaymentService.refund(UUID, UUID, RefundInput): PaymentView`,
+`refundDue(UUID, PageQuery): PageResponse<RefundDueView>`.
+Consumes D2 retained obligations, C6 allocations and B3 completed refund-evidence attachments.
+
+- [ ] **Step 1 — Write failing IT.** `RefundServiceIT`:
+      `refundAllocationsMustSumAndStayInContract`, `refundCannotExceedCurrentDue`,
+      `refundRequiresCorrectPurposeEvidence`, `sameKeyDoesNotRefundTwice`,
+      `sameKeyDifferentAmountConflicts`, `concurrentRefundsCannotOverRefund`,
+      `latePaymentIncreasesRefundDueForCancelledMeal`.
+      Paid3.000.000đ, retained1.000.000đ → due2.000.000đ;
+      after refund500.000đ → due1.500.000đ. Stranger cannot list due or read evidence metadata.
+- [ ] **Step 2 — Verify red.** Run focused `RefundServiceIT`; expected 501.
+- [ ] **Step 3 — Implement.** Lock current contract/meal money state, reread successful
+      allocations/refunds, validate evidence and immutable recorded actor/reference/time.
+      Persist refund and allocations atomically, re-evaluate settlement obligations without
+      altering original receipt or deleting historical transaction.
+- [ ] **Step 4 — Verify.** Focused IT with independent transactions and all gates.
+- [ ] **Step 5 — Review and commit.** `feat(backend): record idempotent refunds against current obligations`.
+
+### Task D4: Named Staff Assignments and Rest Constraints
+
+**Interfaces:** `StaffingService.assignments(AssignmentFilter, PageQuery): PageResponse<AssignmentView>`,
+`assign(UUID, UUID, AssignmentInput): AssignmentView`,
+`updateAssignment(UUID, AssignmentInput): AssignmentView`, `removeAssignment(UUID): void`.
+Consumes B2 profiles, C4 capacity/lock protocol; removal means audited cancellation, not history deletion.
+
+- [ ] **Step 1 — Write failing IT.** `StaffAssignmentIT`:
+      `inactiveStaffCannotBeAssigned`, `simultaneousAssignmentsDoNotOverlap`,
+      `arrivalIsAtLeastThreeHoursBeforeService`, `twelveHoursPerDayAllowedButMoreRejected`,
+      `eightHoursRestAllowedButLessRejected`, `overnightShiftSplitsAtVietnamMidnight`,
+      `updatingAssignmentExcludesItselfFromOverlapCheck`, `removalRetainsAudit`,
+      `suggestedHeadcountIsNotHardMinimum`.
+      Two competing meal assignments for one person must yield one success; 7h59m gap rejects,
+      exactly8h accepts. Task must check previous **and next** shift when inserting in the middle.
+- [ ] **Step 2 — Verify red.** Focused `StaffAssignmentIT`; expected 501.
+- [ ] **Step 3 — Implement.** Active/position/time validation, planned vs named distinction,
+      per-day actual overlap duration and rest using VN boundaries. Serialize same-person changes,
+      acquire Staff locks per C4 protocol, keep assignments cancelled after meal cancellation.
+      Do not turn staffing suggestions into payroll/attendance or mandatory minimum.
+- [ ] **Step 4 — Verify.** Focused IT, `ResourceAvailabilityIT`, all gates.
+- [ ] **Step 5 — Review and commit.** `feat(backend): enforce staffing assignment and rest constraints`.
+
+### Task D5: Service Progress and Physical Equipment Workflow
+
+**Gate:** D5 owner decision before changing replacement behavior of cancelled drafts.
+Existing allowed issue/count/progress branch can proceed without inventing replacement.
+
+**Interfaces:** `StaffingService.progress(UUID, UUID, ProgressInput): MealProgressView`;
+existing equipment `draft(UUID, IssueInput): IssueView`, `issue(UUID, UUID): IssueView`,
+`cancelDraft(UUID, UUID): IssueView`, `count(UUID, UUID, CountInput): CountView`,
+`handleDamage(UUID, UUID, DamageHandlingInput): DamageHandlingView`.
+Keep A3 facade/collaborator mapping, same HTTP contract.
+
+- [ ] **Step 1 — Write failing integration workflow tests.** `MealProgressIT`:
+      confirmed→PREPARING→SERVING; finish with issue→AWAITING_COUNT, without issue→AWAITING_SETTLEMENT;
+      cannot skip/backtrack or start service before contract active; every change stores actor/time.
+      `EquipmentWorkflowIT`: reservation from real C5 order, issue decrement once, good returns ready,
+      damaged stays damaged, missing reduces owned, cleaning hold persists after count.
+- [ ] **Step 2 — Pin financial/stock boundaries.** Exactly1 lost/damaged out of100 issued:
+      customer compensation0. Two lost/damaged out of100: selected customer quantities may be
+      charged in full at snapshot price, no extra one-unit deduction. Reject selected quantity
+      above lost/damaged. Assert issued = good+damaged+missing and owned conservation.
+      Add `concurrentCountsApplyOnce`, `failureAfterCountWriteRollsBackStockAndCompensation`,
+      `cancelledMealWithIssuedEquipmentStillNeedsCount`.
+- [ ] **Step 3 — Verify red.** Focused `MealProgressIT,EquipmentWorkflowIT`.
+      Existing equipment unit/IT may already pass; failure must come from missing real workflow
+      or proven invariant defect, not artificial rewrite.
+- [ ] **Step 4 — Implement.** Add progress transitions and wire existing issue/count to
+      guarded real reservations. Recheck ready stock on issue; preserve at-most-one issue/count
+      constraints, terminal history, compensation snapshot and explicit restore/dispose actions.
+      Implement draft replacement only according to recorded gate, with matching schema if needed.
+- [ ] **Step 5 — Verify.** Focused workflow/race tests + three gates.
+- [ ] **Step 6 — Review and commit.** `feat(backend): connect service progress to equipment issue and recovery`.
+
+### Task D6: Settlement, Reopen and Terminal Aggregation
+
+**Gate:** D8 before terminal ContractStatus aggregation. Settlement calculation/meal history
+can be tested first; do not silently map every terminal contract to COMPLETED.
+
+**Interfaces:** `ContractService.settlement(UUID): SettlementView`,
+`close(UUID, UUID): SettlementView`; payment receipt/refund calls reconciliation within
+their transaction after successful ledger changes. Keep orchestration outside generic entity callbacks.
+
+- [ ] **Step 1 — Write failing IT.** `SettlementServiceIT`:
+      `servedBalanceIncludesCompensationAndRefunds`, `cancelledUsesRetainedNotServiceValue`,
+      `cannotCloseWithBalanceOrUncountedIssue`, `cancelledZeroBalanceAutoClosesButRemainsCancelled`,
+      `lateFundsReopenClosedSettlement`, `contractClosesOnlyWhenEveryMealTerminalAndBalanced`,
+      `replayDoesNotOverwriteOriginalCloseAudit`.
+      Pin exact arithmetic:
+
+  ```java
+  // Served: obligation10m + compensation100k − paid10.5m + refund0.
+  assertEquals(0, served.balance().compareTo(new BigDecimal("-400000")));
+  // Cancelled: retained2m − paid3m + refunded1m.
+  assertEquals(0, cancelled.balance().compareTo(BigDecimal.ZERO));
+  ```
+
+  Negative balance is outstanding refund, not permission to close with unresolved money.
+
+- [ ] **Step 2 — Verify red.** Focused `SettlementServiceIT`, commit observations after errors.
+- [ ] **Step 3 — Implement.** Derive from successful money ledger/current agreed obligation;
+      use compensation from count, no deferred-debt path. Record close/reopen actor/time/cause.
+      Re-evaluate on late receipts/refunds/count completion; preserve cancelled meal status.
+      Apply D8 terminal contract semantics only when all meals terminal and balanced.
+- [ ] **Step 4 — Verify.** Full served and cancellation-after-issue HTTP workflows,
+      focused concurrency/replay tests and all gates.
+- [ ] **Step 5 — Review and commit.** `feat(backend): reconcile settlements and terminal contract states`.
