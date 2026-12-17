@@ -101,7 +101,8 @@ class AuthenticationTransactionTest {
 		when(access.issue(accountId, sessionId)).thenReturn("signed-access");
 		lifecycle = proxy(new TokenLifecycleService(sessions, tokens, accounts, access, clock),
 				TokenLifecycleService.class);
-		var login = proxy(new AccountLoginService(accounts, settings, passwords, clock, lifecycle),
+		var login = proxy(
+				new AccountLoginService(accounts, new LoginFailurePolicy(settings, clock), passwords, lifecycle),
 				AccountLoginService.class);
 		var registration = proxy(new AccountRegistrationService(accounts, customers, passwords, audit),
 				AccountRegistrationService.class);

@@ -1,8 +1,6 @@
 package mastercookvn.mastercookvn.accounts;
 
 import java.nio.charset.StandardCharsets;
-import java.time.Clock;
-import java.time.OffsetDateTime;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -12,27 +10,21 @@ import static mastercookvn.mastercookvn.accounts.AccountDtos.*;
 @Service
 @Profile("api")
 public class AccountLoginService {
-	private static final int DEFAULT_MAXIMUM_FAILURES = 5;
-
 	private final AccountRepository accounts;
 
-	private final mastercookvn.mastercookvn.settings.BusinessSettingsRepository settings;
+	private final LoginFailurePolicy failures;
 
 	private final PasswordEncoder passwords;
-
-	private final Clock clock;
 
 	private final TokenLifecycleService tokens;
 
 	private final String dummyHash;
 
-	public AccountLoginService(AccountRepository accounts,
-			mastercookvn.mastercookvn.settings.BusinessSettingsRepository settings, PasswordEncoder passwords,
-			Clock clock, TokenLifecycleService tokens) {
+	public AccountLoginService(AccountRepository accounts, LoginFailurePolicy failures, PasswordEncoder passwords,
+			TokenLifecycleService tokens) {
 		this.accounts = accounts;
-		this.settings = settings;
+		this.failures = failures;
 		this.passwords = passwords;
-		this.clock = clock;
 		this.tokens = tokens;
 		this.dummyHash = passwords.encode(java.util.UUID.randomUUID().toString());
 	}
@@ -54,33 +46,14 @@ public class AccountLoginService {
 
 	@Transactional(noRollbackFor = InvalidCredentialsException.class)
 	public AccountView authenticate(SignIn request) {
-		String phone;
-		try {
-			phone = AccountIdentityPolicy.normalizePhone(request.phone());
-		} catch (InvalidPhoneException exception) {
-			throw new InvalidCredentialsException();
-		}
-		if (request.password().getBytes(StandardCharsets.UTF_8).length > AccountIdentityPolicy.MAXIMUM_PASSWORD_BYTES) {
-			throw new InvalidCredentialsException();
-		}
+		String phone = loginPhone(request);
 		Account account = accounts.findForLogin(phone).orElse(null);
 		if (account == null || !Account.ACTIVE_STATUS.equals(account.getStatus())) {
 			passwords.matches(request.password(), dummyHash);
 			throw new InvalidCredentialsException();
 		}
 		if (!passwords.matches(request.password(), account.getPasswordHash())) {
-			int maximumFailures = settings
-					.findFirstByEffectiveAtLessThanEqualOrderByEffectiveAtDescIdDesc(OffsetDateTime.now(clock))
-					.map(policy -> policy.getMaximumFailedLoginAttempts()).orElse(DEFAULT_MAXIMUM_FAILURES);
-			if (maximumFailures < 1) {
-				throw new IllegalStateException("Invalid failed-login policy");
-			}
-			account.setFailedLoginAttempts(Math.min(account.getFailedLoginAttempts(), maximumFailures - 1) + 1);
-			if (account.getFailedLoginAttempts() >= maximumFailures) {
-				account.setStatus(Account.LOCKED_STATUS);
-				tokens.revokeAll(account.getId());
-			}
-			accounts.save(account);
+			recordFailure(account);
 			throw new InvalidCredentialsException();
 		}
 		AccountView view = AccountViews.from(account, accounts.findRoleCodes(account.getId()));
@@ -90,5 +63,30 @@ public class AccountLoginService {
 		account.setFailedLoginAttempts(0);
 		accounts.save(account);
 		return view;
+	}
+
+
+	private static String loginPhone(SignIn request) {
+		String phone;
+		try {
+			phone = AccountIdentityPolicy.normalizePhone(request.phone());
+		} catch (InvalidPhoneException exception) {
+			throw new InvalidCredentialsException();
+		}
+		if (request.password().getBytes(StandardCharsets.UTF_8).length > AccountIdentityPolicy.MAXIMUM_PASSWORD_BYTES) {
+			throw new InvalidCredentialsException();
+		}
+		return phone;
+	}
+
+
+	private void recordFailure(Account account) {
+		int maximumFailures = failures.maximumFailures();
+		account.setFailedLoginAttempts(Math.min(account.getFailedLoginAttempts(), maximumFailures - 1) + 1);
+		if (account.getFailedLoginAttempts() >= maximumFailures) {
+			account.setStatus(Account.LOCKED_STATUS);
+			tokens.revokeAll(account.getId());
+		}
+		accounts.save(account);
 	}
 }

@@ -27,7 +27,8 @@ import static org.hamcrest.Matchers.containsString;
 @WebMvcTest(value = AuthenticationController.class, properties = "app.jwt.secret=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
 @Import({ApiSecurityConfiguration.class, LoginConfiguration.class, JwtConfiguration.class, JwtAccessTokens.class,
 		CurrentAccountJwtConverter.class, CorsConfiguration.class, ApiExceptionHandler.class,
-		DefaultAuthenticationOperations.class, SecurityCurrentAccount.class, AccountLoginService.class})
+		DefaultAuthenticationOperations.class, SecurityCurrentAccount.class, AccountLoginService.class,
+		LoginFailurePolicy.class})
 @ActiveProfiles("api")
 class CurrentAccountFlowTest {
 	@MockitoBean

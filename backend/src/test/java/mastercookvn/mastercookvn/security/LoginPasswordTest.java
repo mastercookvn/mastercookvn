@@ -8,6 +8,7 @@ import mastercookvn.mastercookvn.accounts.AccountDtos.SignIn;
 import mastercookvn.mastercookvn.accounts.AccountLoginService;
 import mastercookvn.mastercookvn.accounts.AccountRepository;
 import mastercookvn.mastercookvn.accounts.InvalidCredentialsException;
+import mastercookvn.mastercookvn.accounts.LoginFailurePolicy;
 import mastercookvn.mastercookvn.persistence.DomainTypes.RoleCode;
 import mastercookvn.mastercookvn.settings.BusinessSettingsRepository;
 import org.junit.jupiter.api.Test;
@@ -35,7 +36,7 @@ class LoginPasswordTest {
 		var passwords = new LoginConfiguration().passwordEncoder();
 		var accounts = mock(AccountRepository.class);
 		var settings = mock(BusinessSettingsRepository.class);
-		var service = new AccountLoginService(accounts, settings, passwords, Clock.systemUTC(),
+		var service = new AccountLoginService(accounts, new LoginFailurePolicy(settings, Clock.systemUTC()), passwords,
 				mock(mastercookvn.mastercookvn.accounts.TokenLifecycleService.class));
 		var account = new Account();
 		account.setPhone("0901234567");
@@ -55,7 +56,7 @@ class LoginPasswordTest {
 		var passwords = new LoginConfiguration().passwordEncoder();
 		var accounts = mock(AccountRepository.class);
 		var settings = mock(BusinessSettingsRepository.class);
-		var service = new AccountLoginService(accounts, settings, passwords, Clock.systemUTC(),
+		var service = new AccountLoginService(accounts, new LoginFailurePolicy(settings, Clock.systemUTC()), passwords,
 				mock(mastercookvn.mastercookvn.accounts.TokenLifecycleService.class));
 		var account = new Account();
 		account.setPhone("0901234567");

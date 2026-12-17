@@ -32,8 +32,9 @@ class AccountLoginServiceTest {
 	@BeforeEach
 	void setUp() {
 		when(passwords.encode(any())).thenReturn("dummy-hash");
-		service = new AccountLoginService(accounts, settings, passwords,
-				Clock.fixed(Instant.parse("2026-12-04T00:00:00Z"), ZoneOffset.UTC), tokens);
+		service = new AccountLoginService(accounts,
+				new LoginFailurePolicy(settings, Clock.fixed(Instant.parse("2026-12-04T00:00:00Z"), ZoneOffset.UTC)),
+				passwords, tokens);
 		account = new Account();
 		account.setPhone("0901234567");
 		account.setDisplayName("Quản lý");
