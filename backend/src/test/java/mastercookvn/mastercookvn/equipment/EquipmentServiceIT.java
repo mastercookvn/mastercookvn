@@ -201,6 +201,87 @@ class EquipmentServiceIT {
 	}
 
 
+	@Test
+	void sameKeyDifferentPayloadDoesNotMoveStock() {
+		EquipmentTypeView plate = createType("ITEQ Replay", 0);
+		UUID key = UUID.randomUUID();
+		EquipmentPurchaseView original = equipment.purchase(key, new EquipmentPurchaseInput(OffsetDateTime.now(), "Chợ",
+				null, null, List.of(new EquipmentPurchaseLineInput(plate.id(), 10, new BigDecimal("20000")))));
+		EquipmentPurchaseView replay = equipment.purchase(key, new EquipmentPurchaseInput(OffsetDateTime.now(), "Khác",
+				null, null, List.of(new EquipmentPurchaseLineInput(plate.id(), 50, new BigDecimal("90000")))));
+		flushAndClear();
+
+		assertThat(replay.id()).isEqualTo(original.id());
+		assertThat(replay.total()).isEqualByComparingTo("200000");
+		assertThat(replay.lines().getFirst().quantity()).isEqualTo(10);
+		EquipmentStockView stock = equipment.stock("iteq replay", null, DEFAULT_PAGE).items().getFirst();
+		assertThat(stock.ownedQuantity()).isEqualTo(10);
+		assertThat(stock.readyQuantity()).isEqualTo(10);
+		assertThat(stock.inUseQuantity()).isZero();
+		assertThat(stock.damagedQuantity()).isZero();
+	}
+
+
+	@Test
+	void countAtOnePercentChargesNothing() {
+		EquipmentTypeView plate = createType("ITEQ Threshold", 0);
+		setStock(plate.id(), 100, 100, 0, 0);
+		UUID mealId = insertMeal("PREPARING", "ACTIVE");
+		insertReservation(mealId, plate.id(), 100);
+		insert("insert into meal_compensation_prices (meal_id, equipment_type_id, name_snapshot, unit_price_snapshot) values (?1, ?2, 'Snapshot', 15000)",
+				mealId, plate.id());
+		IssueView draft = equipment.draft(mealId, new IssueInput(List.of(new IssueLineInput(plate.id(), 100))));
+		IssueView issued = equipment.issue(draft.id(), UUID.randomUUID());
+		setMealStatus(mealId, "AWAITING_COUNT");
+
+		CountView counted = equipment.count(issued.id(), UUID.randomUUID(), new CountInput(OffsetDateTime.now(), true,
+				List.of(new CountLineInput(issued.lines().getFirst().id(), 99, 0, 1, 1, "mất"))));
+		flushAndClear();
+
+		assertThat(counted.totalCompensation()).isEqualByComparingTo("0");
+		assertThat(counted.lines().getFirst().customerLiableQuantity()).isZero();
+		EquipmentStockView stock = equipment.stock("iteq threshold", null, DEFAULT_PAGE).items().getFirst();
+		assertThat(stock.ownedQuantity()).isEqualTo(99);
+		assertThat(stock.readyQuantity()).isEqualTo(99);
+		assertThat(stock.inUseQuantity()).isZero();
+		assertThat(stock.damagedQuantity()).isZero();
+	}
+
+
+	@Test
+	void countAboveThresholdDoesNotDeductThresholdAgain() {
+		EquipmentTypeView plate = createType("ITEQ Above", 0);
+		setStock(plate.id(), 100, 100, 0, 0);
+		UUID mealId = insertMeal("PREPARING", "ACTIVE");
+		insertReservation(mealId, plate.id(), 100);
+		insert("insert into meal_compensation_prices (meal_id, equipment_type_id, name_snapshot, unit_price_snapshot) values (?1, ?2, 'Snapshot', 15000)",
+				mealId, plate.id());
+		IssueView draft = equipment.draft(mealId, new IssueInput(List.of(new IssueLineInput(plate.id(), 100))));
+		IssueView issued = equipment.issue(draft.id(), UUID.randomUUID());
+		equipment.updateType(plate.id(), new EquipmentTypeInput("Changed", "cái", EquipmentBasis.MANUAL, null, null, 0,
+				new BigDecimal("90000"), true));
+		setMealStatus(mealId, "AWAITING_COUNT");
+		UUID key = UUID.randomUUID();
+		CountInput request = new CountInput(OffsetDateTime.now(), true,
+				List.of(new CountLineInput(issued.lines().getFirst().id(), 98, 1, 1, 2, "vỡ và mất")));
+
+		CountView counted = equipment.count(issued.id(), key, request);
+		assertThat(equipment.count(issued.id(), key, request).id()).isEqualTo(counted.id());
+		flushAndClear();
+
+		assertThat(counted.totalCompensation()).isEqualByComparingTo("30000");
+		assertThat(counted.lines().getFirst().customerLiableQuantity()).isEqualTo(2);
+		assertThat(counted.lines().getFirst().compensationUnitPriceSnapshot()).isEqualByComparingTo("15000");
+		EquipmentStockView stock = equipment.stock("Changed", null, DEFAULT_PAGE).items().getFirst();
+		assertThat(stock.ownedQuantity()).isEqualTo(99);
+		assertThat(stock.readyQuantity()).isEqualTo(98);
+		assertThat(stock.inUseQuantity()).isZero();
+		assertThat(stock.damagedQuantity()).isEqualTo(1);
+		assertThat(stock.ownedQuantity())
+				.isEqualTo(stock.readyQuantity() + stock.inUseQuantity() + stock.damagedQuantity());
+	}
+
+
 	private EquipmentTypeView createType(String name, int minimum) {
 		return equipment.createType(new EquipmentTypeInput(name, "cái", EquipmentBasis.MANUAL, null, null, minimum,
 				new BigDecimal("15000"), true));
