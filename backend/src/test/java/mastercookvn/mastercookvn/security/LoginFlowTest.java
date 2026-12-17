@@ -36,7 +36,8 @@ import static org.hamcrest.Matchers.*;
 		SettingsController.class}, properties = "app.jwt.secret=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
 @Import({ApiSecurityConfiguration.class, LoginConfiguration.class, JwtConfiguration.class, JwtAccessTokens.class,
 		CurrentAccountJwtConverter.class, CorsConfiguration.class, ApiExceptionHandler.class, SettingsService.class,
-		DefaultAuthenticationOperations.class, SecurityCurrentAccount.class})
+		DefaultAuthenticationOperations.class, SecurityCurrentAccount.class,
+		mastercookvn.mastercookvn.accounts.AccountSelfService.class})
 @ActiveProfiles("api")
 class LoginFlowTest {
 	@MockitoBean

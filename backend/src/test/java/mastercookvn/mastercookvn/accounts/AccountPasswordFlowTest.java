@@ -31,7 +31,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({ApiSecurityConfiguration.class, LoginConfiguration.class, JwtConfiguration.class, JwtAccessTokens.class,
 		CurrentAccountJwtConverter.class, CorsConfiguration.class, ApiExceptionHandler.class,
 		DefaultAuthenticationOperations.class, SecurityCurrentAccount.class, AccountLoginService.class,
-		AccountPasswordService.class, TokenLifecycleService.class, LoginFailurePolicy.class})
+		AccountPasswordService.class, TokenLifecycleService.class, LoginFailurePolicy.class,
+		RefreshCredentialStore.class, AccountSelfService.class})
 @ActiveProfiles("api")
 class AccountPasswordFlowTest {
 	@MockitoBean

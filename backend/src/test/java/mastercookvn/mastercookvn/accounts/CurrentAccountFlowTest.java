@@ -28,7 +28,7 @@ import static org.hamcrest.Matchers.containsString;
 @Import({ApiSecurityConfiguration.class, LoginConfiguration.class, JwtConfiguration.class, JwtAccessTokens.class,
 		CurrentAccountJwtConverter.class, CorsConfiguration.class, ApiExceptionHandler.class,
 		DefaultAuthenticationOperations.class, SecurityCurrentAccount.class, AccountLoginService.class,
-		LoginFailurePolicy.class})
+		LoginFailurePolicy.class, AccountSelfService.class})
 @ActiveProfiles("api")
 class CurrentAccountFlowTest {
 	@MockitoBean

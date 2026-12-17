@@ -69,8 +69,7 @@ public class AccountService implements AccountOperations {
 	public PageResponse<AccountView> accounts(String q, Role role, Boolean locked, PageQuery page) {
 		Pageable pageable = PageQueries.toPageable(page, Sort.Order.asc("displayName"), ACCOUNT_SORT_FIELDS);
 		RoleCode roleCode = role == null ? null : RoleCode.valueOf(role.name());
-		Page<Account> found = accounts.search(SearchPatterns.contains(q), roleCode, locked, Account.ACTIVE_STATUS,
-				pageable);
+		Page<Account> found = accounts.search(SearchPatterns.contains(q), roleCode, locked, pageable);
 		Map<UUID, Set<RoleCode>> rolesByAccount = accounts
 				.findRoleCodesByAccountIds(found.getContent().stream().map(Account::getId).toList()).stream()
 				.collect(Collectors.groupingBy(AccountRoleCode::accountId,

@@ -33,7 +33,8 @@ class TokenLifecycleServiceTest {
 
 	private final JwtAccessTokens access = mock(JwtAccessTokens.class);
 
-	private final TokenLifecycleService service = new TokenLifecycleService(sessions, tokens, accounts, access, clock);
+	private final TokenLifecycleService service = new TokenLifecycleService(
+			new RefreshCredentialStore(sessions, tokens, clock), accounts, access);
 
 	private Account account;
 

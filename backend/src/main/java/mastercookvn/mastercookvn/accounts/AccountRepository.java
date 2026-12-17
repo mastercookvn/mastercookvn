@@ -63,14 +63,14 @@ public interface AccountRepository extends EntityRepository<Account> {
 					or lower(a.displayName) like :namePattern escape '\\'
 					or a.phone like :namePattern escape '\\')
 				and (:locked is null
-					or (:locked = true and a.status <> :activeStatus)
-					or (:locked = false and a.status = :activeStatus))
+					or (:locked = true and a.status <> :#{T(mastercookvn.mastercookvn.accounts.Account).ACTIVE_STATUS})
+					or (:locked = false and a.status = :#{T(mastercookvn.mastercookvn.accounts.Account).ACTIVE_STATUS}))
 				and (:roleCode is null or exists (
 					select 1 from AccountRole assignment
 					where assignment.account = a and assignment.role.code = :roleCode))
 			""")
 	Page<Account> search(@Param("namePattern") String namePattern, @Param("roleCode") RoleCode roleCode,
-			@Param("locked") Boolean locked, @Param("activeStatus") String activeStatus, Pageable pageable);
+			@Param("locked") Boolean locked, Pageable pageable);
 
 
 	@Query("""

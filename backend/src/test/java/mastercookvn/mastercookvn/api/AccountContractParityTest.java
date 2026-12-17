@@ -142,8 +142,8 @@ class AccountContractParityTest {
 		context.getEnvironment().setActiveProfiles(profile);
 		context.register(MvcConfiguration.class, ApiExceptionHandler.class);
 		for (String type : new String[]{"AuthenticationController", "AccountController",
-				"DefaultAuthenticationOperations", "ReviewAuthenticationOperations", "AccountService",
-				"ReviewAccountOperations"}) {
+				"DefaultAuthenticationOperations", "AccountSelfService", "ReviewAuthenticationOperations",
+				"AccountService", "ReviewAccountOperations"}) {
 			context.register(Class.forName("mastercookvn.mastercookvn.accounts." + type));
 		}
 		context.refresh();

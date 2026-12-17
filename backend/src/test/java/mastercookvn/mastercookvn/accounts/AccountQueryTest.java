@@ -34,15 +34,14 @@ class AccountQueryTest {
 		account.setStatus(Account.ACTIVE_STATUS);
 		account.setDisplayName("Nhân viên");
 		account.setPhone("0901234567");
-		when(accounts.search(any(), any(), any(), any(), any())).thenAnswer(
-				invocation -> new PageImpl<>(List.of(account), invocation.getArgument(4, Pageable.class), 21));
+		when(accounts.search(any(), any(), any(), any())).thenAnswer(
+				invocation -> new PageImpl<>(List.of(account), invocation.getArgument(3, Pageable.class), 21));
 		when(accounts.findRoleCodesByAccountIds(List.of(id))).thenReturn(
 				List.of(new AccountRoleCode(id, RoleCode.CONSULTANT), new AccountRoleCode(id, RoleCode.ACCOUNTANT)));
 
 		var result = service.accounts(" Nhân ", Role.CONSULTANT, false, new PageQuery(null, null, null));
 		ArgumentCaptor<Pageable> paging = ArgumentCaptor.forClass(Pageable.class);
-		verify(accounts).search(eq("%nhân%"), eq(RoleCode.CONSULTANT), eq(false), eq(Account.ACTIVE_STATUS),
-				paging.capture());
+		verify(accounts).search(eq("%nhân%"), eq(RoleCode.CONSULTANT), eq(false), paging.capture());
 		assertThat(paging.getValue().getPageNumber()).isZero();
 		assertThat(paging.getValue().getPageSize()).isEqualTo(20);
 		assertThat(paging.getValue().getSort().stream().map(order -> order.getProperty()).toList())

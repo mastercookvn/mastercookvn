@@ -12,29 +12,20 @@ public class DefaultAuthenticationOperations implements AuthenticationOperations
 
 	private final TokenLifecycleService tokens;
 
-	private final CurrentAccount actor;
-
-	private final AccountRegistrationService registration;
-
-	private final AccountPasswordService passwords;
+	private final AccountSelfService self;
 
 	public DefaultAuthenticationOperations(AccountLoginService login, TokenLifecycleService tokens,
-			CurrentAccount actor, AccountRegistrationService registration, AccountPasswordService passwords) {
+			AccountSelfService self) {
 		this.login = login;
 		this.tokens = tokens;
-		this.actor = actor;
-		this.registration = registration;
-		this.passwords = passwords;
+		this.self = self;
 	}
 
 
 	@Override
 	@Transactional
 	public LoginTokens register(RegisterCustomer request) {
-		if (actor.accountId().isPresent()) {
-			throw new AlreadyAuthenticatedException();
-		}
-		return tokens.issue(registration.register(request));
+		return tokens.issue(self.register(request));
 	}
 
 
@@ -49,13 +40,13 @@ public class DefaultAuthenticationOperations implements AuthenticationOperations
 	@Override
 	@Transactional(readOnly = true)
 	public AccountView current() {
-		return login.current(actor.requireAccountId());
+		return self.current();
 	}
 
 
 	@Override
 	public void changePassword(ChangePassword request) {
-		passwords.change(actor.requireAccountId(), request);
+		self.changePassword(request);
 	}
 
 
