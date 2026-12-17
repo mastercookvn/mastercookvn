@@ -58,12 +58,21 @@ class CatalogServiceTest {
 
 	private final PricingSettings pricing = mock(PricingSettings.class);
 
-	private final CatalogService catalog = new CatalogService(categories, dishes, menuSets, menuSetDishes, ingredients,
-			recipeLines, services, attachments, new AttachmentUrls("https://cdn.example.test/images/"), pricing);
+	private final CatalogService catalog = catalogWithStorage(new AttachmentUrls("https://cdn.example.test/images/"));
 
 	private final DishCategory mainCourse = category("Món chính", true);
 
 	private final DishCategory stoppedCategory = category("Món cũ", false);
+
+	private CatalogService catalogWithStorage(AttachmentUrls urls) {
+		DishDetails details = new DishDetails(attachments, urls);
+		MenuSetMembership memberships = new MenuSetMembership(categories, dishes, menuSetDishes);
+		MenuCatalogService menus = new MenuCatalogService(menuSets, memberships, details);
+		return new CatalogService(new DishCatalogService(categories, dishes, menus, details), menus,
+				new RecipeCatalogService(dishes, ingredients, recipeLines, pricing),
+				new ServiceCatalogService(services));
+	}
+
 
 	@BeforeEach
 	void setUp() {
@@ -77,7 +86,8 @@ class CatalogServiceTest {
 		when(services.save(any(Service.class))).thenAnswer(returnsFirstArg());
 		when(categories.findByActive(anyBoolean(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
 		when(categories.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
-		when(dishes.search(any(), any(), any(), any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+		when(dishes.search(any(DishRepository.DishSearch.class), any(Pageable.class)))
+				.thenReturn(new PageImpl<>(List.of()));
 		when(categories.findByIdForShare(mainCourse.getId())).thenReturn(Optional.of(mainCourse));
 		when(categories.findByIdForShare(stoppedCategory.getId())).thenReturn(Optional.of(stoppedCategory));
 	}
@@ -122,7 +132,7 @@ class CatalogServiceTest {
 	void publicDishSearchOnlyReturnsServingDishesAndEscapesWildcards() {
 		catalog.dishes("50%", null, null, DEFAULT_PAGE);
 
-		verify(dishes).search(eq("%50\\%%"), isNull(), eq(true), eq(true), any(Pageable.class));
+		verify(dishes).search(eq(new DishRepository.DishSearch("%50\\%%", null, true, true)), any(Pageable.class));
 	}
 
 
@@ -132,7 +142,7 @@ class CatalogServiceTest {
 
 		catalog.dishes(null, null, null, DEFAULT_PAGE);
 
-		verify(dishes).search(isNull(), isNull(), isNull(), isNull(), any(Pageable.class));
+		verify(dishes).search(eq(new DishRepository.DishSearch(null, null, null, null)), any(Pageable.class));
 	}
 
 
@@ -519,8 +529,7 @@ class CatalogServiceTest {
 
 	@Test
 	void externalImageSurvivesWithoutStorageConfiguration() {
-		CatalogService withoutStorage = new CatalogService(categories, dishes, menuSets, menuSetDishes, ingredients,
-				recipeLines, services, attachments, new AttachmentUrls(""), pricing);
+		CatalogService withoutStorage = catalogWithStorage(new AttachmentUrls(""));
 		DishView created = withoutStorage.createDish(DishInput.builder().categoryId(mainCourse.getId()).name("Gà hấp")
 				.externalImageUrl(" http://example.com/a.jpg?x=1 ").standardPrice(new BigDecimal("450000"))
 				.available(true).build());
@@ -537,8 +546,7 @@ class CatalogServiceTest {
 		Attachment image = withId(new Attachment());
 		image.setStorageKey("dishes/chicken.jpg");
 		when(attachments.findById(image.getId())).thenReturn(Optional.of(image));
-		CatalogService withoutStorage = new CatalogService(categories, dishes, menuSets, menuSetDishes, ingredients,
-				recipeLines, services, attachments, new AttachmentUrls(""), pricing);
+		CatalogService withoutStorage = catalogWithStorage(new AttachmentUrls(""));
 		DishView created = withoutStorage.createDish(DishInput.builder().categoryId(mainCourse.getId()).name("Gà hấp")
 				.imageId(image.getId()).standardPrice(new BigDecimal("450000")).available(true).build());
 
@@ -612,7 +620,8 @@ class CatalogServiceTest {
 		when(menuSets.search(any(), any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(set)));
 		when(menuSetDishes.findWithDishByMenuSetIdIn(List.of(set.getId())))
 				.thenReturn(List.of(item(set, external, 0), item(set, attached, 1)));
-		when(dishes.search(any(), any(), any(), any(), any(Pageable.class))).thenReturn(new PageImpl<>(sources));
+		when(dishes.search(any(DishRepository.DishSearch.class), any(Pageable.class)))
+				.thenReturn(new PageImpl<>(sources));
 		for (Dish source : sources) {
 			when(dishes.findById(source.getId())).thenReturn(Optional.of(source));
 		}

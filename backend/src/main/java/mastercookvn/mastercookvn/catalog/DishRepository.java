@@ -17,13 +17,15 @@ public interface DishRepository extends EntityRepository<Dish> {
 	@EntityGraph(attributePaths = {"category", "image"})
 	@Query("""
 			select d from Dish d
-			where (:namePattern is null or lower(d.name) like :namePattern escape '\\')
-				and (:categoryId is null or d.category.id = :categoryId)
-				and (:available is null or d.available = :available)
-				and (:categoryActive is null or d.category.active = :categoryActive)
+			where (:#{#filter.namePattern} is null or lower(d.name) like :#{#filter.namePattern} escape '\\')
+				and (:#{#filter.categoryId} is null or d.category.id = :#{#filter.categoryId})
+				and (:#{#filter.available} is null or d.available = :#{#filter.available})
+				and (:#{#filter.categoryActive} is null or d.category.active = :#{#filter.categoryActive})
 			""")
-	Page<Dish> search(@Param("namePattern") String namePattern, @Param("categoryId") UUID categoryId,
-			@Param("available") Boolean available, @Param("categoryActive") Boolean categoryActive, Pageable pageable);
+	Page<Dish> search(@Param("filter") DishSearch filter, Pageable pageable);
+
+	record DishSearch(String namePattern, UUID categoryId, Boolean available, Boolean categoryActive) {
+	}
 
 
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
