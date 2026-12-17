@@ -80,6 +80,20 @@ original checkpoints, not a claim that every database race or business workflow 
 Use the verification commands below for current full-suite evidence; API-review tests alone prove
 neither ownership enforcement nor database-backed business completion.
 
+Database acceptance coverage for the implemented use cases:
+
+| Scope                               | Decisive tests                                                                                                                                                                                                                                              |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Accounts (UC-TK-01–03)              | `AccountLoginIT`, `AccountServiceIT`, `AccountLifecycleIT`: durable failed-login locking, role changes and old-token revocation; `BusinessApiAuthorizationIT`: concurrent self-demotions leave one active manager.                                          |
+| Catalog (UC-DM-01–04)               | `CatalogServiceIT`, `CatalogConcurrencyIT`: real query/filter behavior and serialized recipe/menu replacements.                                                                                                                                             |
+| Equipment (UC-DM-05, UC-KHO-05–08)  | `EquipmentServiceIT`: purchase replay, issue/count conservation, snapshot compensation and loss threshold; `EquipmentConcurrencyIT`: competing physical issues cannot oversell ready stock.                                                                 |
+| Ingredient inventory (UC-KHO-01–04) | `InventoryServiceIT`, `InventoryConcurrencyIT`: receipt edits invalidate submitted counts, month close/reopen, unique concurrent purchase codes and one shared scheduled/catch-up proposal batch.                                                           |
+| Business authorization              | `BusinessApiAuthorizationIT`: real bearer login and implemented catalog/inventory/equipment routes, denied mutations leave no row, manager role inheritance and unknown-sort rejection. Business-record ownership remains a later workflow acceptance gate. |
+
+These tests do not make the remaining 501 workflows complete. Equipment contention uses committed
+fixture meals with separate future reservation windows, then competes for the same physical ready
+stock; it does not claim that booking acceptance or future-capacity allocation is implemented.
+
 Authentication routes are declared once in `AuthenticationController`; account administration and
 Customer queries remain in `AccountController`. Their operation interfaces select real `api` or
 explicit 501 `api-review` implementations, preventing duplicate route declarations. Registration's
