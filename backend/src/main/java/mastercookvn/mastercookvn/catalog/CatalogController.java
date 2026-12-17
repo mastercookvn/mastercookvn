@@ -18,9 +18,9 @@ import static mastercookvn.mastercookvn.api.ApiTypes.Role.*;
 @RequestMapping("/api/v1")
 @Tag(name = "02. Catalog")
 public class CatalogController {
-	private final CatalogService service;
+	private final CatalogOperations service;
 
-	public CatalogController(CatalogService service) {
+	public CatalogController(CatalogOperations service) {
 		this.service = service;
 	}
 

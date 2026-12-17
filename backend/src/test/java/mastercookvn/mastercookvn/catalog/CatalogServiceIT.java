@@ -45,12 +45,47 @@ class CatalogServiceIT {
 
 
 	@Test
+	void externalImageRoundTripsAcrossCatalogViewsAndReplacementClearsIt() {
+		CategoryView category = catalog.createCategory(new CategoryInput("ITIMG món chính", 1, true));
+		DishInput input = DishInput.builder().categoryId(category.id()).name("ITIMG Gà hấp")
+				.externalImageUrl(" http://example.com/chicken.jpg?q=1#photo ").standardPrice(new BigDecimal("450000"))
+				.available(true).build();
+		DishView created = catalog.createDish(input);
+		MenuSetView set = catalog.createMenuSet(
+				MenuSetInput.builder().name("ITIMG Set").dishIds(List.of(created.id())).available(true).build());
+		flushAndClear();
+
+		DishView detail = catalog.dish(created.id());
+		assertThat(detail.externalImageUrl()).isEqualTo("http://example.com/chicken.jpg?q=1#photo");
+		assertThat(detail.imageUrl()).isEqualTo(detail.externalImageUrl());
+		assertThat(detail.imageId()).isNull();
+		assertThat(catalog.dishes("ITIMG ", category.id(), null, DEFAULT_PAGE).items()).containsExactly(detail);
+		assertThat(catalog.menuSet(set.id()).dishes()).containsExactly(detail);
+		assertThat(catalog.menuSets("ITIMG ", null, DEFAULT_PAGE).items().getFirst().dishes()).containsExactly(detail);
+
+		DishView updated = catalog.updateDish(created.id(),
+				input.toBuilder().externalImageUrl("https://example.com/replacement.jpg").build());
+		flushAndClear();
+		assertThat(catalog.dish(created.id())).isEqualTo(updated);
+		assertThat(catalog.menuSet(set.id()).dishes()).containsExactly(updated);
+
+		catalog.updateDish(created.id(), input.toBuilder().externalImageUrl(null).build());
+		flushAndClear();
+		DishView cleared = catalog.dish(created.id());
+		assertThat(cleared.externalImageUrl()).isNull();
+		assertThat(cleared.imageId()).isNull();
+		assertThat(cleared.imageUrl()).isNull();
+		assertThat(catalog.menuSet(set.id()).dishes()).containsExactly(cleared);
+	}
+
+
+	@Test
 	void managesDishesAndMenuSetsAgainstPostgres() {
 		CategoryView category = catalog.createCategory(new CategoryInput("ITCAT món chính", 1, true));
-		DishView chicken = catalog.createDish(
-				new DishInput(category.id(), "ITCAT Gà hấp lá chanh", null, null, new BigDecimal("450000"), true));
-		DishView salad = catalog.createDish(
-				new DishInput(category.id(), "ITCAT Gỏi ngó sen 100%", null, null, new BigDecimal("300000"), true));
+		DishView chicken = catalog.createDish(DishInput.builder().categoryId(category.id())
+				.name("ITCAT Gà hấp lá chanh").standardPrice(new BigDecimal("450000")).available(true).build());
+		DishView salad = catalog.createDish(DishInput.builder().categoryId(category.id()).name("ITCAT Gỏi ngó sen 100%")
+				.standardPrice(new BigDecimal("300000")).available(true).build());
 		MenuSetView created = catalog
 				.createMenuSet(new MenuSetInput("ITCAT Tiệc cưới A", null, List.of(salad.id(), chicken.id()), true));
 		flushAndClear();
@@ -59,8 +94,8 @@ class CatalogServiceIT {
 		assertThat(stored.standardPrice()).isEqualByComparingTo("750000");
 		assertThat(stored.dishes()).extracting(DishView::id).containsExactly(salad.id(), chicken.id());
 
-		DishView stopped = catalog.updateDish(chicken.id(),
-				new DishInput(category.id(), "ITCAT Gà hấp lá chanh", null, null, new BigDecimal("450000"), false));
+		DishView stopped = catalog.updateDish(chicken.id(), DishInput.builder().categoryId(category.id())
+				.name("ITCAT Gà hấp lá chanh").standardPrice(new BigDecimal("450000")).available(false).build());
 		assertThat(stopped.affectedMenuSets())
 				.containsExactly(new MenuSetReference(created.id(), "ITCAT Tiệc cưới A", false));
 		flushAndClear();
@@ -87,8 +122,8 @@ class CatalogServiceIT {
 	@Test
 	void replacesRecipesAndListsAffectedDishesAgainstPostgres() {
 		CategoryView category = catalog.createCategory(new CategoryInput("ITCAT lẩu", 2, true));
-		DishView hotpot = catalog
-				.createDish(new DishInput(category.id(), "ITCAT Lẩu gà", null, null, new BigDecimal("650000"), true));
+		DishView hotpot = catalog.createDish(DishInput.builder().categoryId(category.id()).name("ITCAT Lẩu gà")
+				.standardPrice(new BigDecimal("650000")).available(true).build());
 		IngredientView chicken = catalog
 				.createIngredient(new IngredientInput("ITCAT Gà ta", "kg", new BigDecimal("35000"), true));
 		IngredientView lemongrass = catalog
@@ -122,10 +157,10 @@ class CatalogServiceIT {
 	void stoppingCategoryHidesItsDishesAndSwitchesOffTheirMenuSets() {
 		CategoryView desserts = catalog.createCategory(new CategoryInput("ITCAT tráng miệng", 5, true));
 		CategoryView drinks = catalog.createCategory(new CategoryInput("ITCAT đồ uống", 6, true));
-		DishView pudding = catalog.createDish(
-				new DishInput(desserts.id(), "ITCAT Chè hạt sen", null, null, new BigDecimal("120000"), true));
-		DishView tea = catalog
-				.createDish(new DishInput(drinks.id(), "ITCAT Trà đá", null, null, new BigDecimal("20000"), true));
+		DishView pudding = catalog.createDish(DishInput.builder().categoryId(desserts.id()).name("ITCAT Chè hạt sen")
+				.standardPrice(new BigDecimal("120000")).available(true).build());
+		DishView tea = catalog.createDish(DishInput.builder().categoryId(drinks.id()).name("ITCAT Trà đá")
+				.standardPrice(new BigDecimal("20000")).available(true).build());
 		MenuSetView withPudding = catalog
 				.createMenuSet(new MenuSetInput("ITCAT Set có chè", null, List.of(pudding.id(), tea.id()), true));
 		MenuSetView teaOnly = catalog.createMenuSet(new MenuSetInput("ITCAT Set trà", null, List.of(tea.id()), true));
@@ -136,8 +171,8 @@ class CatalogServiceIT {
 
 		assertThat(catalog.menuSet(withPudding.id()).available()).isFalse();
 		assertThat(catalog.menuSet(teaOnly.id()).available()).isTrue();
-		assertThatThrownBy(() -> catalog.createDish(
-				new DishInput(desserts.id(), "ITCAT Chè khúc bạch", null, null, new BigDecimal("150000"), true)))
+		assertThatThrownBy(() -> catalog.createDish(DishInput.builder().categoryId(desserts.id())
+				.name("ITCAT Chè khúc bạch").standardPrice(new BigDecimal("150000")).available(true).build()))
 				.isInstanceOf(InactiveDishCategoryException.class);
 		assertThatThrownBy(() -> catalog.updateMenuSet(teaOnly.id(),
 				new MenuSetInput("ITCAT Set trà", null, List.of(tea.id(), pudding.id()), true)))

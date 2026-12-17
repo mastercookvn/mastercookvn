@@ -164,7 +164,8 @@ Mỗi bữa hoàn tất tối đa một đánh giá, không bắt buộc; ngư�
 - Server kiểm tra quyền/sở hữu hồ sơ, tự tính tiền/kiểm tra tài nguyên; mật khẩu băm.
 - Lưu người, thời điểm, mã tham chiếu/bằng chứng cho ký, thu/hoàn, phụ lục, kiểm kê, chấp nhận giá. Danh mục đã dùng chỉ ngưng, không xóa.
 - Ghi tiền, giữ tài nguyên, chốt kỳ, tạo đợt giá nguyên tử và không ghi hai lần; lượng/tiền dùng số chính xác.
-- Ảnh món, bản ký giấy và chứng từ lưu trong bucket public trên S3 hoặc dịch vụ lưu trữ object tương thích; cơ sở dữ liệu lưu object key và metadata qua `Attachment`, không lưu URL thay key. Tên bucket cấu hình riêng cho từng môi trường triển khai; URL được tạo từ cấu hình lưu trữ và key. Bất kỳ ai biết URL đều có thể truy cập tệp trực tiếp, kể cả bản ký và chứng từ.
+- Bản ký giấy, chứng từ và ảnh món tải lên lưu trong bucket public trên S3 hoặc dịch vụ lưu trữ object tương thích; cơ sở dữ liệu lưu object key và metadata qua `Attachment`, không lưu URL thay key. Tên bucket cấu hình riêng cho từng môi trường triển khai; URL được tạo từ cấu hình lưu trữ và key. Bất kỳ ai biết URL đều có thể truy cập tệp trực tiếp, kể cả bản ký và chứng từ.
+- Riêng ảnh món được phép dùng URL bên ngoài lưu trực tiếp tại `Dish.externalImageUrl`, không tạo `Attachment` giả hoặc ghi URL vào `storageKey`. Mỗi món có tối đa một nguồn ảnh: `Attachment`, URL bên ngoài hoặc không có ảnh; cơ sở dữ liệu cũng ràng buộc không đồng thời có hai nguồn. Hệ thống chỉ lưu URL, không tải, proxy hoặc kiểm tra khả năng truy cập ảnh. Ngoại lệ này không áp dụng cho bản ký giấy và chứng từ.
 - Sao lưu, phục hồi dữ liệu và tệp lưu trữ.
 - SĐT là căn cứ liên kết theo phạm vi đã chốt, không xác minh OTP.
 

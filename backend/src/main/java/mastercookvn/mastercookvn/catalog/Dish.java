@@ -29,6 +29,9 @@ public class Dish extends BaseEntity {
 	@JoinColumn(name = "image_id")
 	private Attachment image;
 
+	@Column(name = "external_image_url", columnDefinition = "text")
+	private String externalImageUrl;
+
 	@Column(precision = 24, scale = 0)
 	private BigDecimal standardPrice;
 

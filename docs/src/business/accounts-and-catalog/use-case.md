@@ -159,6 +159,15 @@ specification risk rather than an implemented verification mechanism.
 4. Quản lý chấp nhận giá gợi ý hoặc nhập giá bán khác.
 5. Hệ thống lưu món ở trạng thái đang phục vụ.
 
+**Nguồn ảnh món**
+
+Ảnh là tùy chọn: món dùng `Attachment` qua `imageId`, URL bên ngoài qua
+`externalImageUrl`, hoặc không có ảnh. Không cho phép đồng thời cả hai nguồn;
+cơ sở dữ liệu ràng buộc tính loại trừ này. URL bên ngoài được lưu trực tiếp,
+không thay cho object key và không cần tạo `Attachment` hay tài khoản tải lên.
+Hệ thống không tải, proxy hoặc kiểm tra khả năng truy cập ảnh. Bản ký giấy và
+chứng từ vẫn dùng `Attachment` trên object storage, không áp dụng ngoại lệ URL.
+
 **Luồng thay thế**
 
 - 2a. Sửa món: đổi thông tin/giá; hợp đồng đã chốt giữ giá cũ.

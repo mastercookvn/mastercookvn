@@ -12,6 +12,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class ApiReviewProfileTest {
 	@ParameterizedTest
+	@ValueSource(strings = {"api", "api-review", "bootstrap-admin", "production"})
+	void seedRunnerIsAbsentOutsideSeedProfile(String profile) {
+		try (var context = new AnnotationConfigApplicationContext()) {
+			context.getEnvironment().setActiveProfiles(profile);
+			context.register(mastercookvn.mastercookvn.catalog.seed.CatalogSeedConfiguration.class);
+			context.refresh();
+			assertThat(context.getBeansOfType(mastercookvn.mastercookvn.catalog.seed.CatalogSeedRunner.class))
+					.isEmpty();
+			assertThat(context.getBeansOfType(mastercookvn.mastercookvn.catalog.seed.CatalogSeedLoader.class))
+					.isEmpty();
+		}
+	}
+
+
+	@ParameterizedTest
 	@ValueSource(strings = {"", "production"})
 	void reviewSurfaceIsAbsentOutsideReviewProfile(String profile) {
 		try (var context = new AnnotationConfigApplicationContext()) {

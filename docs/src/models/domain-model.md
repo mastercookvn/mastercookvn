@@ -331,6 +331,7 @@ classDiagram
         +string name
         +text? description
         +UUID? imageId
+        +text? externalImageUrl
         +money standardPrice
         +bool available
         +estimatedCost()
@@ -757,6 +758,7 @@ classDiagram
     Meal "1" --> "0..1" MealCancellation : cancel
     DishCategory "1" --> "0..*" Dish : classifies
     Dish "0..*" --> "0..1" Attachment : image
+    note for Dish "At most one image source: imageId or externalImageUrl. Both may be absent."
     MenuSet "1" *-- "0..*" MenuSetDish : includes
     Dish "1" <-- "0..*" MenuSetDish : contains
     Dish "1" *-- "0..*" RecipeLine : recipe
@@ -1165,7 +1167,7 @@ meal3 *-- mealPrice16 : calculatePrice
 - **Addendum**: Một phụ lục cho đúng một bữa tiệc; không cho phép dời ngày tiệc. Mỗi bữa chỉ có tối đa một phụ lục chưa xử lý để tránh xung đột dữ liệu.
 - **MealCancellation**: Lưu kết quả và căn cứ hoàn tiền độc lập cho từng bữa tiệc; hủy toàn hợp đồng tạo kết quả cho từng bữa tương ứng.
 - **PaymentTransaction & PaymentAllocation**: Mọi số tiền giao dịch là số dương (loại `REFUND` quyết định chiều chi). Tổng tiền phân bổ cho các bữa phải bằng chính xác số tiền giao dịch.
-- **Attachment**: Nội dung tệp lưu trong bucket public trên S3 hoặc dịch vụ lưu trữ object tương thích; `storageKey` là object key, không phải URL. Cơ sở dữ liệu lưu key và metadata; tên bucket cấu hình riêng cho từng môi trường triển khai. Ảnh món, bản ký giấy và chứng từ dùng chung mô hình này. URL truy cập được tạo từ cấu hình lưu trữ và key, không lưu thay key. Vì bucket public, bất kỳ ai biết URL đều có thể truy cập trực tiếp, kể cả bản ký và chứng từ.
+- **Attachment**: Nội dung tệp lưu trong bucket public trên S3 hoặc dịch vụ lưu trữ object tương thích; `storageKey` là object key, không phải URL. Cơ sở dữ liệu lưu key và metadata; tên bucket cấu hình riêng cho từng môi trường triển khai. Ảnh món tải lên, bản ký giấy và chứng từ dùng chung mô hình này. URL truy cập được tạo từ cấu hình lưu trữ và key, không lưu thay key. Riêng ảnh món có thể dùng URL bên ngoài qua `Dish.externalImageUrl` mà không tạo `Attachment`; bản ký giấy và chứng từ không có ngoại lệ này. Vì bucket public, bất kỳ ai biết URL đều có thể truy cập trực tiếp, kể cả bản ký và chứng từ.
 - **MealSettlement**: Số tiền đã thu/hoàn và số dư tính từ các giao dịch thành công. Bữa tiệc bị hủy thay thế tiền phục vụ bằng nghĩa vụ thanh toán sau hủy.
 
 ### Ví dụ sơ đồ đối tượng
@@ -1317,7 +1319,7 @@ paymentTransaction9 *-- paymentAllocation13 : allocate
 
 ### Ràng buộc nghiệp vụ
 
-- **DishCategory & Dish**: Phân nhóm để lọc danh mục; thực đơn tự chọn không được rỗng, dưới ngưỡng khuyến nghị thì cảnh báo nhưng không chặn. Đơn giá chuẩn áp dụng cho bàn ăn chuẩn 10 suất. Ảnh món tùy chọn, tham chiếu `Attachment` qua `imageId`; không lưu URL ảnh trực tiếp. Loại món đã ngưng thì món thuộc loại coi như không phục vụ; không tạo hoặc chuyển món vào loại đã ngưng.
+- **DishCategory & Dish**: Phân nhóm để lọc danh mục; thực đơn tự chọn không được rỗng, dưới ngưỡng khuyến nghị thì cảnh báo nhưng không chặn. Đơn giá chuẩn áp dụng cho bàn ăn chuẩn 10 suất. Ảnh món tùy chọn, tham chiếu `Attachment` qua `imageId` hoặc lưu URL bên ngoài trực tiếp qua `externalImageUrl` (kiểu `text`, cho phép null). Mỗi món có tối đa một nguồn ảnh; cả hai cùng trống là hợp lệ, cả hai cùng có giá trị bị cơ sở dữ liệu từ chối. URL không phải object key; hệ thống không tải, proxy hoặc kiểm tra khả năng truy cập ảnh. Loại món đã ngưng thì món thuộc loại coi như không phục vụ; không tạo hoặc chuyển món vào loại đã ngưng.
 - **MenuSet**: Đơn giá set tính bằng tổng đơn giá các món thành phần, không cộng thêm biên lợi nhuận kép. Bữa tiệc lưu danh sách món chốt, không trỏ động vào set. Set đang phục vụ chỉ gồm món đang phục vụ; ngưng món hoặc loại món thì set chứa món đó tự ngưng.
 - **MenuSetDish**: Cặp set–món là duy nhất.
 - **Ingredient & RecipeLine**: Định lượng xác định lượng nguyên liệu cho 1 bàn ăn chuẩn 10 người (cặp món–nguyên liệu là duy nhất). Đơn giá hiện hành (VNĐ nguyên) dùng để tính chi phí ước tính và đề xuất giá bán món. Đơn vị chuẩn không đổi sau khi tạo nguyên liệu.
@@ -1341,11 +1343,14 @@ object "dish2 : Dish" as dish2 {
   name = "Gà hấp"
   standardPrice = 200000
   imageId = T02
+  externalImageUrl = null
   available = true
 }
 object "dish3 : Dish" as dish3 {
   name = "Gỏi"
   standardPrice = 100000
+  imageId = null
+  externalImageUrl = "https://example.com/goi.jpg?size=original"
 }
 object "dish4 : Dish" as dish4 {
   name = "Súp"

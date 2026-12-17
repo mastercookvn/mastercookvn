@@ -133,8 +133,8 @@ class CatalogConcurrencyIT {
 		if (categoryIds.isEmpty()) {
 			categoryIds.add(catalog.createCategory(new CategoryInput("ITLOCK món", 1, true)).id());
 		}
-		DishView dish = catalog
-				.createDish(new DishInput(categoryIds.getFirst(), name, null, null, new BigDecimal("300000"), true));
+		DishView dish = catalog.createDish(DishInput.builder().categoryId(categoryIds.getFirst()).name(name)
+				.standardPrice(new BigDecimal("300000")).available(true).build());
 		dishIds.add(dish.id());
 		return dish;
 	}

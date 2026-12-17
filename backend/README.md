@@ -195,6 +195,17 @@ browser clients should omit cookies. Keep tokens out of URLs, logs and browser `
 isolated development. JSON tokens remain exposed to XSS; an in-memory client loses login on reload.
 See [ARCHITECTURE.md](ARCHITECTURE.md#jwt-access-and-rotating-refresh-tokens) for policy and remaining safeguards.
 
+## Operator-only demo catalog
+
+See the [catalog seeding runbook](docs/catalog-seeding.md) for commands, prerequisites,
+conflict recovery and [release evidence](../docs/superpowers/verification/2026-12-13-backend-catalog-seeding.md).
+The isolated, non-web `seed-catalog` profile validates fixed packaged JSON by default,
+without a database, JWT or object-storage secrets. It never seeds on ordinary startup.
+Only explicit `APP_SEED_CATALOG_APPLY=true` enables database migrations and catalog writes;
+never combine it with `api`, `api-review` or `bootstrap-admin`.
+The sample prices and recipes describe a 10-person demo table, not verified commercial data.
+Live PostgreSQL acceptance is blocked; do not treat the packaged validation as apply approval.
+
 ## Local database
 
 Start PostgreSQL using the root `compose.yaml`, or supply a local PostgreSQL instance.

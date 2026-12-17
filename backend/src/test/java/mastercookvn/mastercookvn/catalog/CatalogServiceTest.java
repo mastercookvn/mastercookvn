@@ -29,6 +29,8 @@ import mastercookvn.mastercookvn.settings.PricingSettings;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.authentication.TestingAuthenticationToken;
@@ -187,16 +189,16 @@ class CatalogServiceTest {
 
 	@Test
 	void rejectsDishInMissingCategory() {
-		assertThatThrownBy(() -> catalog
-				.createDish(new DishInput(UUID.randomUUID(), "Gà hấp", null, null, new BigDecimal("450000"), true)))
+		assertThatThrownBy(() -> catalog.createDish(DishInput.builder().categoryId(UUID.randomUUID()).name("Gà hấp")
+				.standardPrice(new BigDecimal("450000")).available(true).build()))
 				.isInstanceOf(DishCategoryNotFoundException.class);
 	}
 
 
 	@Test
 	void rejectsNewDishInStoppedCategory() {
-		assertThatThrownBy(() -> catalog.createDish(
-				new DishInput(stoppedCategory.getId(), "Gà hấp", null, null, new BigDecimal("450000"), true)))
+		assertThatThrownBy(() -> catalog.createDish(DishInput.builder().categoryId(stoppedCategory.getId())
+				.name("Gà hấp").standardPrice(new BigDecimal("450000")).available(true).build()))
 				.isInstanceOf(InactiveDishCategoryException.class);
 	}
 
@@ -207,7 +209,8 @@ class CatalogServiceTest {
 		when(dishes.findByIdForUpdate(dish.getId())).thenReturn(Optional.of(dish));
 
 		assertThatThrownBy(() -> catalog.updateDish(dish.getId(),
-				new DishInput(stoppedCategory.getId(), "Gà hấp", null, null, new BigDecimal("450000"), true)))
+				DishInput.builder().categoryId(stoppedCategory.getId()).name("Gà hấp")
+						.standardPrice(new BigDecimal("450000")).available(true).build()))
 				.isInstanceOf(InactiveDishCategoryException.class);
 	}
 
@@ -218,8 +221,8 @@ class CatalogServiceTest {
 		dish.setCategory(stoppedCategory);
 		when(dishes.findByIdForUpdate(dish.getId())).thenReturn(Optional.of(dish));
 
-		DishView updated = catalog.updateDish(dish.getId(),
-				new DishInput(stoppedCategory.getId(), "Gà hấp lá chanh", null, null, new BigDecimal("480000"), true));
+		DishView updated = catalog.updateDish(dish.getId(), DishInput.builder().categoryId(stoppedCategory.getId())
+				.name("Gà hấp lá chanh").standardPrice(new BigDecimal("480000")).available(true).build());
 
 		assertThat(updated.name()).isEqualTo("Gà hấp lá chanh");
 	}
@@ -227,8 +230,8 @@ class CatalogServiceTest {
 
 	@Test
 	void createsDishWithoutImageUrlOrMenuSetList() {
-		DishView created = catalog
-				.createDish(new DishInput(mainCourse.getId(), " Gà hấp ", "  ", null, new BigDecimal("450000"), true));
+		DishView created = catalog.createDish(DishInput.builder().categoryId(mainCourse.getId()).name(" Gà hấp ")
+				.description("  ").standardPrice(new BigDecimal("450000")).available(true).build());
 
 		assertThat(created.name()).isEqualTo("Gà hấp");
 		assertThat(created.description()).isNull();
@@ -243,8 +246,8 @@ class CatalogServiceTest {
 		image.setStorageKey("dishes/gà hấp.png");
 		when(attachments.findById(image.getId())).thenReturn(Optional.of(image));
 
-		DishView created = catalog.createDish(
-				new DishInput(mainCourse.getId(), "Gà hấp", null, image.getId(), new BigDecimal("450000"), true));
+		DishView created = catalog.createDish(DishInput.builder().categoryId(mainCourse.getId()).name("Gà hấp")
+				.imageId(image.getId()).standardPrice(new BigDecimal("450000")).available(true).build());
 
 		assertThat(created.imageId()).isEqualTo(image.getId());
 		assertThat(created.imageUrl()).isEqualTo("https://cdn.example.test/images/dishes/g%C3%A0%20h%E1%BA%A5p.png");
@@ -279,8 +282,8 @@ class CatalogServiceTest {
 		when(dishes.findByIdForUpdate(dish.getId())).thenReturn(Optional.of(dish));
 		when(menuSetDishes.findWithMenuSetByDishId(dish.getId())).thenReturn(List.of(item(weddingSet, dish, 0)));
 
-		DishView updated = catalog.updateDish(dish.getId(),
-				new DishInput(mainCourse.getId(), "Gà hấp", null, null, new BigDecimal("450000"), false));
+		DishView updated = catalog.updateDish(dish.getId(), DishInput.builder().categoryId(mainCourse.getId())
+				.name("Gà hấp").standardPrice(new BigDecimal("450000")).available(false).build());
 
 		verify(menuSets).deactivateContainingDish(dish.getId());
 		assertThat(updated.affectedMenuSets())
@@ -293,8 +296,8 @@ class CatalogServiceTest {
 		Dish dish = dish("Gà hấp", "450000", true);
 		when(dishes.findByIdForUpdate(dish.getId())).thenReturn(Optional.of(dish));
 
-		DishView updated = catalog.updateDish(dish.getId(),
-				new DishInput(mainCourse.getId(), "Gà hấp", null, null, new BigDecimal("480000"), true));
+		DishView updated = catalog.updateDish(dish.getId(), DishInput.builder().categoryId(mainCourse.getId())
+				.name("Gà hấp").standardPrice(new BigDecimal("480000")).available(true).build());
 
 		assertThat(updated.affectedMenuSets()).isNull();
 		verify(menuSets, never()).deactivateContainingDish(any());
@@ -511,6 +514,151 @@ class CatalogServiceTest {
 		assertThatThrownBy(() -> catalog.updateService(serviceId,
 				new ServiceInput("Karaoke", null, "gói", new BigDecimal("1500000"), true)))
 				.isInstanceOf(ServiceNotFoundException.class);
+	}
+
+
+	@Test
+	void externalImageSurvivesWithoutStorageConfiguration() {
+		CatalogService withoutStorage = new CatalogService(categories, dishes, menuSets, menuSetDishes, ingredients,
+				recipeLines, services, attachments, new AttachmentUrls(""), pricing);
+		DishView created = withoutStorage.createDish(DishInput.builder().categoryId(mainCourse.getId()).name("Gà hấp")
+				.externalImageUrl(" http://example.com/a.jpg?x=1 ").standardPrice(new BigDecimal("450000"))
+				.available(true).build());
+
+		assertThat(created.externalImageUrl()).isEqualTo("http://example.com/a.jpg?x=1");
+		assertThat(created.imageUrl()).isEqualTo(created.externalImageUrl());
+		assertThat(created.imageId()).isNull();
+		verify(attachments, never()).findById(any());
+	}
+
+
+	@Test
+	void attachmentWithoutStorageConfigurationStillHasNoDisplayUrl() {
+		Attachment image = withId(new Attachment());
+		image.setStorageKey("dishes/chicken.jpg");
+		when(attachments.findById(image.getId())).thenReturn(Optional.of(image));
+		CatalogService withoutStorage = new CatalogService(categories, dishes, menuSets, menuSetDishes, ingredients,
+				recipeLines, services, attachments, new AttachmentUrls(""), pricing);
+		DishView created = withoutStorage.createDish(DishInput.builder().categoryId(mainCourse.getId()).name("Gà hấp")
+				.imageId(image.getId()).standardPrice(new BigDecimal("450000")).available(true).build());
+
+		assertThat(created.imageId()).isEqualTo(image.getId());
+		assertThat(created.externalImageUrl()).isNull();
+		assertThat(created.imageUrl()).isNull();
+	}
+
+
+	@ParameterizedTest
+	@ValueSource(booleans = {false, true})
+	void replacementUpdateClearsOmittedImageSources(boolean external) {
+		Dish dish = dish("Gà hấp", "450000", true);
+		if (external) {
+			dish.setExternalImageUrl("https://example.com/a.jpg");
+		} else {
+			dish.setImage(withId(new Attachment()));
+		}
+		when(dishes.findByIdForUpdate(dish.getId())).thenReturn(Optional.of(dish));
+
+		DishView updated = catalog.updateDish(dish.getId(), DishInput.builder().categoryId(mainCourse.getId())
+				.name(dish.getName()).standardPrice(dish.getStandardPrice()).available(true).build());
+
+		assertThat(updated.imageId()).isNull();
+		assertThat(updated.externalImageUrl()).isNull();
+		assertThat(updated.imageUrl()).isNull();
+		assertThat(dish.getImage()).isNull();
+		assertThat(dish.getExternalImageUrl()).isNull();
+	}
+
+
+	@Test
+	void switchingImageSourceClearsPreviousSource() {
+		Dish dish = dish("Gà hấp", "450000", true);
+		Attachment image = withId(new Attachment());
+		image.setStorageKey("dishes/chicken.jpg");
+		dish.setImage(image);
+		when(dishes.findByIdForUpdate(dish.getId())).thenReturn(Optional.of(dish));
+		when(attachments.findById(image.getId())).thenReturn(Optional.of(image));
+		DishInput external = DishInput.builder().categoryId(mainCourse.getId()).name(dish.getName())
+				.externalImageUrl(" https://example.com/a.jpg ").standardPrice(dish.getStandardPrice()).available(true)
+				.build();
+
+		DishView externalView = catalog.updateDish(dish.getId(), external);
+		assertThat(externalView.imageId()).isNull();
+		assertThat(externalView.imageUrl()).isEqualTo("https://example.com/a.jpg");
+		assertThat(dish.getImage()).isNull();
+		assertThat(dish.getExternalImageUrl()).isEqualTo("https://example.com/a.jpg");
+
+		DishView attachmentView = catalog.updateDish(dish.getId(),
+				external.toBuilder().externalImageUrl(" ").imageId(image.getId()).build());
+		assertThat(attachmentView.externalImageUrl()).isNull();
+		assertThat(attachmentView.imageId()).isEqualTo(image.getId());
+		assertThat(attachmentView.imageUrl()).isEqualTo("https://cdn.example.test/images/dishes/chicken.jpg");
+		assertThat(dish.getExternalImageUrl()).isNull();
+		assertThat(dish.getImage()).isSameAs(image);
+	}
+
+
+	@Test
+	void menuSetUsesSameImageResolutionAsDish() {
+		Dish external = dish("Gà hấp", "450000", true);
+		external.setExternalImageUrl("http://example.com/a.jpg?q=1#photo");
+		Dish attached = dish("Gỏi", "300000", true);
+		Attachment image = withId(new Attachment());
+		image.setStorageKey("dishes/salad.jpg");
+		attached.setImage(image);
+		MenuSet set = menuSet("Set", true);
+		List<Dish> sources = List.of(external, attached);
+		when(menuSets.findById(set.getId())).thenReturn(Optional.of(set));
+		when(menuSets.search(any(), any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of(set)));
+		when(menuSetDishes.findWithDishByMenuSetIdIn(List.of(set.getId())))
+				.thenReturn(List.of(item(set, external, 0), item(set, attached, 1)));
+		when(dishes.search(any(), any(), any(), any(), any(Pageable.class))).thenReturn(new PageImpl<>(sources));
+		for (Dish source : sources) {
+			when(dishes.findById(source.getId())).thenReturn(Optional.of(source));
+		}
+
+		List<DishView> details = sources.stream().map(source -> catalog.dish(source.getId())).toList();
+		assertThat(catalog.dishes(null, null, null, DEFAULT_PAGE).items()).containsExactlyElementsOf(details);
+		assertThat(catalog.menuSet(set.getId()).dishes()).containsExactlyElementsOf(details);
+		assertThat(catalog.menuSets(null, null, DEFAULT_PAGE).items().getFirst().dishes())
+				.containsExactlyElementsOf(details);
+		assertThat(details).extracting(DishView::imageUrl).containsExactly("http://example.com/a.jpg?q=1#photo",
+				"https://cdn.example.test/images/dishes/salad.jpg");
+	}
+
+
+	@ParameterizedTest
+	@ValueSource(strings = {"javascript:alert(1)", "https://u:p@example.com/a", "https://example.com:65536/a"})
+	void directServiceCallRejectsInvalidImageSource(String url) {
+		Dish dish = dish("Gà hấp", "450000", true);
+		when(dishes.findByIdForUpdate(dish.getId())).thenReturn(Optional.of(dish));
+		DishInput invalid = DishInput.builder().categoryId(mainCourse.getId()).name(dish.getName())
+				.externalImageUrl(url).standardPrice(dish.getStandardPrice()).available(true).build();
+		assertThatThrownBy(() -> catalog.createDish(invalid)).isInstanceOfSatisfying(InvalidDishImageException.class,
+				failure -> {
+					assertThat(failure.kind()).isEqualTo(Kind.INVALID_INPUT);
+					assertThat(failure.code()).isEqualTo("INVALID_DISH_IMAGE");
+					assertThat(failure.getMessage()).isEqualTo("Nguồn ảnh món không hợp lệ.");
+				});
+		assertThatThrownBy(() -> catalog.updateDish(dish.getId(), invalid))
+				.isInstanceOf(InvalidDishImageException.class);
+		verify(attachments, never()).findById(any());
+		verify(dishes, never()).save(any());
+	}
+
+
+	@Test
+	void directServiceCallRejectsTwoSourcesBeforeAttachmentLookup() {
+		Dish dish = dish("Gà hấp", "450000", true);
+		when(dishes.findByIdForUpdate(dish.getId())).thenReturn(Optional.of(dish));
+		DishInput invalid = DishInput.builder().categoryId(mainCourse.getId()).name(dish.getName())
+				.imageId(UUID.randomUUID()).externalImageUrl("https://example.com/a.jpg")
+				.standardPrice(dish.getStandardPrice()).available(true).build();
+		assertThatThrownBy(() -> catalog.createDish(invalid)).isInstanceOf(InvalidDishImageException.class);
+		assertThatThrownBy(() -> catalog.updateDish(dish.getId(), invalid))
+				.isInstanceOf(InvalidDishImageException.class);
+		verify(attachments, never()).findById(any());
+		verify(dishes, never()).save(any());
 	}
 
 

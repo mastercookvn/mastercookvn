@@ -7,6 +7,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
+import lombok.Builder;
 
 public final class CatalogDtos {
 	private CatalogDtos() {
@@ -16,17 +17,22 @@ public final class CatalogDtos {
 	}
 	public record CategoryView(UUID id, String name, int sortOrder, boolean active) {
 	}
+	@Builder(toBuilder = true)
 	public record DishInput(@NotNull UUID categoryId, @NotBlank String name, String description, UUID imageId,
+			@Schema(description = "Optional absolute HTTP or HTTPS image URL without credentials. Mutually exclusive with imageId; omit both sources to remove the image on replacement.") String externalImageUrl,
 			@Schema(description = "Price in VND for one standard table of 10 servings.") @NotNull @Positive @Digits(integer = 15, fraction = 0) BigDecimal standardPrice,
 			@NotNull Boolean available) {
 	}
+	@Builder(toBuilder = true)
 	public record DishView(UUID id, UUID categoryId, String name, String description, UUID imageId,
-			@Schema(description = "Public image URL built from the storage configuration and the image's stored key. Null without an image, a stored key or a configured storage address. Anyone with the URL can read the file.") String imageUrl,
+			@Schema(description = "Display image URL: the external URL when present, otherwise the attachment URL resolved from storage configuration. Null without an image or when attachment storage configuration or key is missing.") String imageUrl,
+			@Schema(description = "Stored external image source, or null for an attachment or no image. External images do not require storage configuration.") String externalImageUrl,
 			BigDecimal standardPrice, boolean available,
 			@Schema(description = "Only returned by PUT /dishes/{dishId} when the dish is unavailable after the update: menu sets containing the dish, which the same request switches off.") @JsonInclude(JsonInclude.Include.NON_NULL) List<MenuSetReference> affectedMenuSets) {
 	}
 	public record MenuSetReference(UUID id, String name, boolean available) {
 	}
+	@Builder(toBuilder = true)
 	public record MenuSetInput(@NotBlank String name, String description, @NotEmpty List<@NotNull UUID> dishIds,
 			@NotNull Boolean available) {
 	}
