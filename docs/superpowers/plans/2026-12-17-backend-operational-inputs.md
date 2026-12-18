@@ -88,19 +88,23 @@ và `-Pintegration-test verify` đều thành công: 431 unit tests, 14 API-revi
 `staff(StaffFilter, PageQuery): PageResponse<StaffView>` theo A4 query record thực tế.
 Staff luôn có ID độc lập; optional Account link vẫn do account administration sở hữu.
 
-- [ ] **Step 1 — Write failing tests.** `StaffProfileIT`:
+- [x] **Step 1 — Write failing tests.** `StaffProfileIT`:
       `createDoesNotCreateAccount`, `positionDoesNotGrantRole`,
       `inactiveProfileExcludedFromNewCapacity`, `updateRetainsAssignmentHistory`,
       `staffQueriesApplyRoleAndPagination`.
       Assert tạo một Staff làm account count không đổi; người thiếu quyền bị deny;
       đổi phone không đổi Customer hoặc token families.
-- [ ] **Step 2 — Verify red.** Run focused `StaffProfileIT`; expected 501 từ stub.
-- [ ] **Step 3 — Implement.** Hoàn thiện bốn methods trên, dùng identity policy khi applicable
+- [x] **Step 2 — Verify red.** Run focused `StaffProfileIT`; expected 501 từ stub.
+- [x] **Step 3 — Implement.** Hoàn thiện bốn methods trên, dùng identity policy khi applicable
       nhưng không thêm uniqueness/account-link rule ngoài spec. Query capacity C4 chỉ lấy active Staff.
       Historical assignments vẫn truy vấn được khi staff inactive.
-- [ ] **Step 4 — Verify.** Focused IT + full gates theo parent; expected 0 failures/errors.
+- [x] **Step 4 — Verify.** Focused IT + full gates theo parent; expected 0 failures/errors.
       Account linking tests A2/A5 vẫn qua.
-- [ ] **Step 5 — Review and commit.** `feat(backend): implement independent staff profiles`.
+- [x] **Step 5 — Review and commit.** `feat(backend): implement independent staff profiles`.
+
+**Checkpoint 2026-12-18:** 431 unit tests, 102 integration tests và 14 API-review tests qua;
+PMD và formatting qua. Profile tách biệt identity; capacity C4 chỉ dùng active profiles,
+assignment queries/replacement D4 chưa triển khai trong B2.
 
 ### Task B3: Durable Local Attachment Uploads
 

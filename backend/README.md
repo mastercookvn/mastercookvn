@@ -58,8 +58,8 @@ traceability and implementation sequence.
 
 Feature controllers delegate to constructor-injected services. The `api` profile implements customer
 registration, phone/password login, current-account lookup, JWT token lifecycle, account administration,
-catalog maintenance, business settings, equipment stock workflows and monthly ingredient inventory workflows.
-Booking, contracts, payments, staff workflows, reports and uploads remain explicitly
+catalog maintenance, business settings, independent staff profiles, equipment stock workflows and monthly ingredient inventory workflows.
+Booking, contracts, payments, staff assignments/service progress, reports and uploads remain explicitly
 unimplemented (501). All review-profile operations, including implemented application features, return 501.
 Selective Spring Data repositories are prepared for persistence entry points, without blanket delete APIs
 or repositories for every child entity. They are not called or injected by the service stubs.
@@ -89,6 +89,7 @@ Database acceptance coverage for the implemented use cases:
 | Equipment (UC-DM-05, UC-KHO-05–08)  | `EquipmentServiceIT`: purchase replay, issue/count conservation, snapshot compensation and loss threshold; `EquipmentConcurrencyIT`: competing physical issues cannot oversell ready stock.                                                                 |
 | Ingredient inventory (UC-KHO-01–04) | `InventoryServiceIT`, `InventoryConcurrencyIT`: receipt edits invalidate submitted counts, month close/reopen, unique concurrent purchase codes and one shared scheduled/catch-up proposal batch.                                                           |
 | Business settings (UC-DM-07)        | `SettingsServiceIT`: effective defaults, manager authorization, atomic validation, actor/time attribution and unchanged issued snapshots; `HolidaySettingsMigrationIT`: V13 rows retain all values and receive holiday defaults on V14.                     |
+| Staff profiles (UC-NS-01)           | `StaffProfileIT`: independent IDs, canonical unique phones, HR/manager permissions, filtered pagination and deactivation without changing assignment history, linked accounts, Customers or refresh families.                                               |
 | Business authorization              | `BusinessApiAuthorizationIT`: real bearer login and implemented catalog/inventory/equipment routes, denied mutations leave no row, manager role inheritance and unknown-sort rejection. Business-record ownership remains a later workflow acceptance gate. |
 
 These tests do not make the remaining 501 workflows complete. Equipment contention uses committed

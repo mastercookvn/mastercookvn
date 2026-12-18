@@ -15,6 +15,10 @@ import mastercookvn.mastercookvn.persistence.DomainTypes.StaffType;
 @Getter
 @Setter
 public class Staff extends BaseEntity {
+	public static final String ACTIVE_STATUS = "ACTIVE";
+
+	public static final String INACTIVE_STATUS = "INACTIVE";
+
 	private String name;
 
 	private String phone;

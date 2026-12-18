@@ -27,11 +27,18 @@ Feature controllers use constructor-injected services with explicit, typed metho
 dispatchers. Phone/password login is implemented by `AccountLoginService` behind `AuthenticationController`
 and `DefaultAuthenticationOperations`;
 `TokenLifecycleService` implements token issuance, refresh rotation and logout.
-Booking, contract, payment, staffing, reporting and attachment operations remain stubs
+Booking, contract, payment, staff assignment/service progress, reporting and attachment operations remain stubs
 and return **501**, without fabricated results, file
 uploads, payment calls or workflow changes. Authentication and account administration share controllers
 and DTOs across profiles: `AuthenticationOperations` and `AccountOperations` select the real `api`
 implementations or explicit 501 review implementations. Controllers do not branch on the active profile.
+
+`StaffingController` uses `StaffingOperations`: the real service implements staff profile
+creation, updates, detail and filtered lists; `ReviewStaffingOperations` remains DB-free and returns 501.
+Profile writes enforce HR permissions (including manager inheritance), canonical unique staff phones
+and transactional row locking on updates. A profile does not create or modify an account, Customer,
+role or token family. Deactivation retains existing assignments; assignment reads/replacement and
+active-only booking capacity remain the later scheduling/booking workflow tasks.
 
 Exception: `CatalogService` implements UC-DM-01–04 (categories, dishes, menu sets, ingredients, recipes and
 services) with repositories, transactions and typed catalog errors. `CatalogController` uses

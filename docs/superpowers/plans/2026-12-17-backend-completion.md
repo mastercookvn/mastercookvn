@@ -13,9 +13,9 @@
 ## Execution Checkpoint
 
 - Thực hiện trực tiếp trên `main`, không subagent hoặc delegated review, theo yêu cầu người dùng.
-- A1–A5 và B1 (business settings) đã hoàn thành; checkpoint B1 ngày 2026-12-18.
-- B1 qua 431 unit tests, 96 integration tests, 14 API-review tests, PMD và formatting.
-- Người dùng yêu cầu hoàn thành B1 rồi **dừng**; không bắt đầu B2 hoặc task tiếp theo nếu chưa có yêu cầu mới.
+- A1–A5, B1 (business settings) và B2 (staff profiles) đã hoàn thành; checkpoint B2 ngày 2026-12-18.
+- B2 qua 431 unit tests, 102 integration tests, 14 API-review tests, PMD và formatting.
+- Tiếp tục B3 trực tiếp trên `main`, không subagent. Dependency mới cho object storage cần được người dùng cho phép trước khi thêm.
 
 ## Global Constraints
 

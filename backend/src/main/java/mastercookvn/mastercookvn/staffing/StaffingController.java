@@ -18,9 +18,9 @@ import static mastercookvn.mastercookvn.api.ApiTypes.Role.*;
 @RequestMapping("/api/v1")
 @Tag(name = "07. Staffing and operations")
 public class StaffingController {
-	private final StaffingService service;
+	private final StaffingOperations service;
 
-	public StaffingController(StaffingService service) {
+	public StaffingController(StaffingOperations service) {
 		this.service = service;
 	}
 
