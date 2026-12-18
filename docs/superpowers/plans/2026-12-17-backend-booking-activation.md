@@ -54,7 +54,7 @@ BigDecimal agreedSurcharge): PriceBreakdown`; `distanceKm == null` nghĩa chưa 
 BigDecimal tetRate): BigDecimal`; `serviceDate` đã là ngày VN.
 - Estimate load settings một lần và dùng cùng snapshot cho mọi bữa.
 
-- [ ] **Step 1 — Write failing tests.** `MealPricingTest`:
+- [x] **Step 1 — Write failing tests.** `MealPricingTest`:
       `menuPriceIsSumOfDishes`, `rejectsEmptyOrMixedMenuSelection`,
       `unavailableDishCannotBeBooked`, `fewerThanSixDishesOnlyWarns`,
       `deliveryAtTenAndBeyondTwentyKilometres`, `roundsFinalMealOnly`,
@@ -70,20 +70,27 @@ BigDecimal tetRate): BigDecimal`; `serviceDate` đã là ngày VN.
 
   `halfStep` là tổng trước làm tròn `1000250`. Setup tables > serving tables phải reject.
 
-- [ ] **Step 2 — Pin D9.** `HolidaySurchargePolicyTest`: solar dates, Tết days 1–3,
+- [x] **Step 2 — Pin D9.** `HolidaySurchargePolicyTest`: solar dates, Tết days 1–3,
       lunar 10/03 tháng thường, highest-only khi trùng, ngày thường 0, không nghỉ bù/tháng nhuận.
       Cross-check lunar test dates bằng nguồn lịch Việt Nam độc lập trước khi chọn implementation.
       Với food subtotal 10.000.000đ, assert holiday 1.000.000đ, Tết 2.000.000đ;
       thêm service/delivery không tăng holiday base. UTC timestamp rơi ngày khác VN dùng ngày VN.
-- [ ] **Step 3 — Verify red.** Run focused `MealPricingTest,HolidaySurchargePolicyTest`;
+- [x] **Step 3 — Verify red.** Run focused `MealPricingTest,HolidaySurchargePolicyTest`;
       expected chưa có calculator hoặc estimate còn 501. Không chọn library lịch âm trước
       khi kiểm tra dependencies và current docs; thêm dependency phải theo B3 review protocol.
-- [ ] **Step 4 — Implement.** Dùng server catalog, exact decimals, final-only half-up TS26,
+- [x] **Step 4 — Implement.** Dùng server catalog, exact decimals, final-only half-up TS26,
       cộng delivery một lần, phụ thu lễ và thỏa thuận tách căn cứ dù DTO tổng hợp.
       Validate chronology/advance days từ Clock; eventType vẫn free text.
       Không tạo order/meal/hold từ estimate.
-- [ ] **Step 5 — Verify.** Run focused tests + parent gates phù hợp.
-- [ ] **Step 6 — Review and commit.** `feat(backend): calculate non-binding booking estimates`.
+- [x] **Step 5 — Verify.** Run focused tests + parent gates phù hợp.
+- [x] **Step 6 — Review and commit.** `feat(backend): calculate non-binding booking estimates`.
+
+**Acceptance checkpoint (2026-12-18):** 446 unit tests, 111 integration tests không skip
+(gồm anonymous estimate API và real storage smoke), 14 API-review tests; tất cả parent gates,
+PMD và formatting pass. Người dùng cho phép Time4J 5.9.4; ngày âm được đối chiếu lịch Việt Nam
+độc lập trước implementation. RED ban đầu là thiếu calculator/types ở compile time;
+các ca API, tháng nhuận và số lẻ bổ sung sau implementation không được ghi nhận là test-first RED.
+Self-review trực tiếp, không delegated reviewer theo yêu cầu người dùng.
 
 ### Task C2: Submit and Query Multi-meal Orders Safely
 

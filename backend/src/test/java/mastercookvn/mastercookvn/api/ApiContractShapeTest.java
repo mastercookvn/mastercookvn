@@ -6,7 +6,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import mastercookvn.mastercookvn.booking.BookingController;
-import mastercookvn.mastercookvn.booking.BookingService;
+import mastercookvn.mastercookvn.booking.ReviewBookingOperations;
 import mastercookvn.mastercookvn.payments.PaymentController;
 import mastercookvn.mastercookvn.payments.PaymentService;
 import mastercookvn.mastercookvn.reporting.ReportingController;
@@ -22,7 +22,7 @@ class ApiContractShapeTest {
 	@BeforeEach
 	void setUp() {
 		mvc = MockMvcBuilders
-				.standaloneSetup(new BookingController(new BookingService()),
+				.standaloneSetup(new BookingController(new ReviewBookingOperations()),
 						new PaymentController(new PaymentService()), new ReportingController(new ReportingService()),
 						new AccountController(new ReviewAccountOperations()))
 				.setControllerAdvice(new ApiExceptionHandler()).build();

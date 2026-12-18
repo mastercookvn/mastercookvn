@@ -27,11 +27,17 @@ Feature controllers use constructor-injected services with explicit, typed metho
 dispatchers. Phone/password login is implemented by `AccountLoginService` behind `AuthenticationController`
 and `DefaultAuthenticationOperations`;
 `TokenLifecycleService` implements token issuance, refresh rotation and logout.
-Booking, contract, payment, staff assignment/service progress, reporting and attachment operations remain stubs
-and return **501**, without fabricated results, file
-uploads, payment calls or workflow changes. Authentication and account administration share controllers
+Order submission/surveys/acceptance, contract, payment, staff assignment/service progress and reporting remain stubs
+and return **501**, without fabricated results, payment calls or workflow changes. Authentication and account administration share controllers
 and DTOs across profiles: `AuthenticationOperations` and `AccountOperations` select the real `api`
 implementations or explicit 501 review implementations. Controllers do not branch on the active profile.
+
+`BookingController` uses `BookingOperations`. `BookingService.estimate` owns the read-only transaction;
+`BookingEstimates` loads one internal effective settings snapshot, `PricingCatalog` resolves serving
+catalog selections, and `MealPricing` validates and calculates exact amounts with one final rounding.
+`HolidaySurchargePolicy` uses Time4J's Vietnamese calendar, not the Chinese calendar or observed leave dates.
+No estimate collaborator has a booking/reservation write dependency. Manager-only settings endpoints
+remain protected; the internal snapshot method is not an endpoint. `ReviewBookingOperations` stays DB-free/501.
 
 `StaffingController` uses `StaffingOperations`: the real service implements staff profile
 creation, updates, detail and filtered lists; `ReviewStaffingOperations` remains DB-free and returns 501.

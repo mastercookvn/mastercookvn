@@ -9,6 +9,7 @@ import java.util.UUID;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
+import lombok.Builder;
 import mastercookvn.mastercookvn.api.ApiTypes.*;
 import mastercookvn.mastercookvn.accounts.AccountDtos.CustomerView;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -23,6 +24,7 @@ public final class BookingDtos {
 	}
 	public record ServiceSelection(@NotNull UUID serviceId, @NotNull @Positive BigDecimal quantity) {
 	}
+	@Builder(toBuilder = true)
 	public record MealInput(
 			@Schema(example = "Tiệc gia đình", description = "Free-text event type, not an enum or managed catalog.") @NotBlank String eventType,
 			@NotBlank String address, @Schema(example = "2026-12-20T11:00:00+07:00") @NotNull OffsetDateTime startsAt,
@@ -42,6 +44,7 @@ public final class BookingDtos {
 			@Schema(description = "Confirms an existing profile when the phone matches but the name differs, avoiding a duplicate customer.") UUID confirmedCustomerId,
 			String contactAddress, String notes, @NotEmpty List<@NotNull @Valid MealInput> meals) {
 	}
+	@Builder
 	public record PriceBreakdown(BigDecimal dishAmount, BigDecimal serviceAmount, BigDecimal deliveryFee,
 			BigDecimal surcharge, String surchargeReason, BigDecimal taxRate, BigDecimal taxAmount,
 			BigDecimal roundingDifference, BigDecimal total) {
@@ -50,6 +53,7 @@ public final class BookingDtos {
 	}
 	public record MealEstimate(int mealIndex, PriceBreakdown price, boolean deliveryFeePending) {
 	}
+	@Builder
 	public record EstimateView(List<MealEstimate> meals, BigDecimal total, List<BookingWarning> warnings,
 			@Schema(description = "Always false. Does not save an order or reserve resources.") boolean binding) {
 	}

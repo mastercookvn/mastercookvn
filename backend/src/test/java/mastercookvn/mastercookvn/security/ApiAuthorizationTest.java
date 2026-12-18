@@ -27,6 +27,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("api")
 class ApiAuthorizationTest {
 	@MockitoBean
+	private mastercookvn.mastercookvn.booking.BookingEstimates estimates;
+
+	@MockitoBean
 	private SettingsOperations settings;
 
 	@MockitoBean

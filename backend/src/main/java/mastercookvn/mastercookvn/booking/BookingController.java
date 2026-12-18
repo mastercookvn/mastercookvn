@@ -20,9 +20,9 @@ import static mastercookvn.mastercookvn.api.ApiTypes.Role.*;
 @RequestMapping("/api/v1")
 @Tag(name = "04. Booking")
 public class BookingController {
-	private final BookingService service;
+	private final BookingOperations service;
 
-	public BookingController(BookingService service) {
+	public BookingController(BookingOperations service) {
 		this.service = service;
 	}
 

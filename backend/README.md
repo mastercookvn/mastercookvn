@@ -58,8 +58,9 @@ traceability and implementation sequence.
 
 Feature controllers delegate to constructor-injected services. The `api` profile implements customer
 registration, phone/password login, current-account lookup, JWT token lifecycle, account administration,
-catalog maintenance, business settings, independent staff profiles, equipment stock workflows and monthly ingredient inventory workflows.
-Booking, contracts, payments, staff assignments/service progress and reports remain explicitly
+catalog maintenance, business settings, independent staff profiles, attachment uploads, non-binding booking estimates,
+equipment stock workflows and monthly ingredient inventory workflows.
+Order submission/surveys/acceptance, contracts, payments, staff assignments/service progress and reports remain explicitly
 unimplemented (501). All review-profile operations, including implemented application features, return 501.
 Selective Spring Data repositories are prepared for persistence entry points, without blanket delete APIs
 or repositories for every child entity. They are not called or injected by the service stubs.
@@ -90,11 +91,29 @@ Database acceptance coverage for the implemented use cases:
 | Ingredient inventory (UC-KHO-01–04) | `InventoryServiceIT`, `InventoryConcurrencyIT`: receipt edits invalidate submitted counts, month close/reopen, unique concurrent purchase codes and one shared scheduled/catch-up proposal batch.                                                           |
 | Business settings (UC-DM-07)        | `SettingsServiceIT`: effective defaults, manager authorization, atomic validation, actor/time attribution and unchanged issued snapshots; `HolidaySettingsMigrationIT`: V13 rows retain all values and receive holiday defaults on V14.                     |
 | Staff profiles (UC-NS-01)           | `StaffProfileIT`: independent IDs, canonical unique phones, HR/manager permissions, filtered pagination and deactivation without changing assignment history, linked accounts, Customers or refresh families.                                               |
+| Estimates (UC-DT-01)                | `MealPricingTest`, `HolidaySurchargePolicyTest`: server prices, exact totals, Vietnam dates and lunar rules; `BookingEstimateIT`: anonymous HTTP estimates with no booking or reservation writes.                                                           |
 | Business authorization              | `BusinessApiAuthorizationIT`: real bearer login and implemented catalog/inventory/equipment routes, denied mutations leave no row, manager role inheritance and unknown-sort rejection. Business-record ownership remains a later workflow acceptance gate. |
 
 These tests do not make the remaining 501 workflows complete. Equipment contention uses committed
 fixture meals with separate future reservation windows, then competes for the same physical ready
 stock; it does not claim that booking acceptance or future-capacity allocation is implemented.
+
+### Non-binding estimates
+
+`POST /api/v1/estimates` is public in `api`. It reads one effective settings snapshot for all
+meals, resolves current serving dishes/menu sets and active services, and rounds only each final
+meal total. It never writes orders, meals, contracts or reservations; delivery remains pending
+until survey. Fewer self-selected dishes than recommended gives a warning, not a rejection.
+The internal calculator also prices surveyed distances and agreed surcharges; this does not
+implement survey persistence or booking acceptance.
+
+Time4J `time4j-base:5.9.4` (LGPL-2.1-or-later) converts Vietnam lunar dates. D9 uses the Vietnam
+start date, only normal lunar months, and the highest matching rate on food only. It does not
+import public-holiday leave schedules or substitute days. Independent date fixtures:
+[Vietnam 2027](https://www.officeholidays.com/countries/vietnam/2027) (Tet February 6,
+Hung Kings April 16) and [Vietnam 2025](https://www.officeholidays.com/countries/vietnam/2025)
+(Tet January 29, Hung Kings April 7). Rate changes affect new estimates, not issued snapshots.
+The DB-free review implementation remains explicitly 501.
 
 ### Local attachment uploads
 

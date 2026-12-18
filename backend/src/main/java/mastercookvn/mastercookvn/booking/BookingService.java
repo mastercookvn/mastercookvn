@@ -3,14 +3,27 @@ package mastercookvn.mastercookvn.booking;
 import java.time.LocalDate;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.context.annotation.Profile;
+import org.springframework.transaction.annotation.Transactional;
 import mastercookvn.mastercookvn.api.ApiTypes.*;
 import mastercookvn.mastercookvn.application.NotImplementedException;
 import static mastercookvn.mastercookvn.booking.BookingDtos.*;
 
 @Service
-public class BookingService {
+@Lazy
+@Profile("!api-review")
+public class BookingService implements BookingOperations {
+	private final BookingEstimates estimates;
+
+	public BookingService(@Lazy BookingEstimates estimates) {
+		this.estimates = estimates;
+	}
+
+
+	@Transactional(readOnly = true)
 	public EstimateView estimate(EstimateInput request) {
-		throw new NotImplementedException();
+		return estimates.estimate(request);
 	}
 
 

@@ -34,7 +34,7 @@ public class SettingsService implements SettingsOperations {
 
 	@Transactional(readOnly = true)
 	public BookingPolicyView policy() {
-		var input = current().values();
+		var input = currentSnapshot().values();
 		return new BookingPolicyView(10, input.recommendedDishCount(), input.minimumAdvanceBookingDays(),
 				input.maximumAdvanceBookingDays(), input.minimumServingTables(), input.minimumDepositRate(),
 				input.maximumDepositRate(), input.depositRefundTiers(), input.dishChangeDeadlineDays(),
@@ -48,7 +48,7 @@ public class SettingsService implements SettingsOperations {
 	@Transactional(readOnly = true)
 	public BusinessSettingsView settings() {
 		requireManager();
-		return current();
+		return currentSnapshot();
 	}
 
 
@@ -65,7 +65,8 @@ public class SettingsService implements SettingsOperations {
 	}
 
 
-	private BusinessSettingsView current() {
+	@Transactional(readOnly = true)
+	public BusinessSettingsView currentSnapshot() {
 		return repository.findFirstByEffectiveAtLessThanEqualOrderByEffectiveAtDescIdDesc(clock.now())
 				.map(settings -> new BusinessSettingsView(values.input(settings), settings.getEffectiveAt(),
 						settings.getUpdatedBy().getId()))
