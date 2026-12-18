@@ -179,13 +179,13 @@ classDiagram
         +UUID id
         +UUID mealId
         +money dishAmount
-        +money serviceAmount
-        +money deliveryFee
-        +money surcharge
+        +decimal-money serviceAmount
+        +decimal-money deliveryFee
+        +decimal-money surcharge
         +text? surchargeReason
         +decimal taxRate
-        +money taxAmount
-        +money roundingDifference
+        +decimal-money taxAmount
+        +decimal-money roundingDifference
         +money total
         +calculateTotal()
     }
@@ -1022,7 +1022,7 @@ role9 --> accountRole12 : assigned
 - **Meal**: Phân biệt rõ số bàn ăn và số bàn ghế bố trí thực tế. `eventType` là chuỗi nhập tự do theo từng bữa, không phải enum hoặc khóa ngoại danh mục; có thể nhập loại khác. Địa chỉ lưu ngay khi gửi đơn. Khung dụng cụ được nhập sau, tính cả thời gian vệ sinh TS19 và bắt buộc đầy đủ trước khi nhận đơn. Khung nhân sự dự kiến dùng `startsAt` trừ TS18 đến `endsAt`, không lưu thêm khung giờ riêng; giờ phân công thực tế nằm ở `StaffAssignment`. Thực đơn, khảo sát và phân công độc lập theo từng bữa.
 - **SiteSurvey & SurveyAnswer**: Bữa mới gửi có thể chưa khảo sát; trước khi nhận đơn, mỗi bữa bắt buộc có một khảo sát riêng tại địa chỉ của bữa. Câu hỏi và câu trả lời lưu trực tiếp tại khảo sát, không dùng chung câu trả lời giữa các bữa. Khoảng cách chỉ dùng tính phí vận chuyển, không tự kiểm tra theo bán kính tham khảo.
 - **MealDish & MealService**: Lưu danh sách món và dịch vụ chốt cố định của bữa tiệc, không liên kết động theo danh mục hiện hành sau khi hợp đồng phát hành.
-- **MealPrice**: Đúng một bảng tính giá hiện hành cho mỗi bữa tiệc. Tiền trước thuế = tiền món + dịch vụ + phí vận chuyển + phụ thu; phí vận chuyển không cộng lại vào phụ thu. Tổng sau thuế làm tròn theo TS26, lưu chênh lệch riêng. Giá trong hợp đồng chốt là dữ liệu lịch sử bất biến.
+- **MealPrice**: Đúng một bảng tính giá hiện hành cho mỗi bữa tiệc. Tiền trước thuế = tiền món + dịch vụ + phí vận chuyển + phụ thu; phí vận chuyển không cộng lại vào phụ thu. Thành phần dịch vụ, vận chuyển, phụ thu, thuế và chênh lệch giữ số thập phân chính xác để không làm tròn trung gian. Chỉ tổng sau thuế làm tròn theo TS26 thành VNĐ nguyên, lưu chênh lệch riêng. Giá trong hợp đồng chốt là dữ liệu lịch sử bất biến.
 
 ### Ví dụ sơ đồ đối tượng
 

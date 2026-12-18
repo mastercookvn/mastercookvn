@@ -39,6 +39,18 @@ catalog selections, and `MealPricing` validates and calculates exact amounts wit
 No estimate collaborator has a booking/reservation write dependency. Manager-only settings endpoints
 remain protected; the internal snapshot method is not an endpoint. `ReviewBookingOperations` stays DB-free/501.
 
+Order submission owns one facade transaction across the actor/key fingerprint claim, canonical
+customer linking and all meal/selection/price writes. `BookingSubmission`, `BookingRequests`,
+`BookingCustomers` and `BookingOrderWriter` separate those responsibilities without independent
+transactions or account-role mutations. PostgreSQL unique keys serialize replay and customer creation;
+the original completed replay bypasses catalog revalidation. No contract or resource hold is created.
+
+`BookingQueries` enforces service-level role/owner scope. `BookingQueryPages` applies bound SQL
+predicates before aggregation, count and pagination, with allowlisted stable ordering and Vietnam
+date bounds. Detail projections use stored price/name snapshots; operational readers do not receive
+financial, contact or note fields. Submission warnings have persisted meal IDs. Exact intermediate
+price columns prevent premature rounding while the payable total remains an integer.
+
 `StaffingController` uses `StaffingOperations`: the real service implements staff profile
 creation, updates, detail and filtered lists; `ReviewStaffingOperations` remains DB-free and returns 501.
 Profile writes enforce HR permissions (including manager inheritance), canonical unique staff phones

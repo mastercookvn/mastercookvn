@@ -100,23 +100,32 @@ Self-review trực tiếp, không delegated reviewer theo yêu cầu người d�
 `order(UUID): OrderView`, `meals(LocalDate, LocalDate, MealStatus, PageQuery): PageResponse<MealSummary>`,
 `meal(UUID): MealView`. Filter record theo A4.
 
-- [ ] **Step 1 — Write failing IT.** `BookingServiceIT`: `allMealsCreatedAtomically`,
+- [x] **Step 1 — Write failing IT.** `BookingServiceIT`: `allMealsCreatedAtomically`,
       `sameKeyReplaysSameOrder`, `differentPayloadWithSameKeyConflicts`,
       `onBehalfMatchesCanonicalPhoneWithoutOverwritingCustomer`,
       `differentExistingNameNeedsConfirmedCustomerId`, `concurrentCustomerLinkCreatesOneProfile`.
       Assert 2 requested meals → one PENDING order/two meals/no contract/no holds;
       invalid second meal → no persisted order; actor lấy từ CurrentAccount.
-- [ ] **Step 2 — Pin ownership.** `BookingOwnershipIT`: owner sees own list/detail,
+- [x] **Step 2 — Pin ownership.** `BookingOwnershipIT`: owner sees own list/detail,
       stranger cannot read order/meal or widen scope using customerId, consultant has allowed
       on-behalf access, missing/invalid bearer không được bypass. Test pagination/sort/filter
       không lộ count của khách khác.
-- [ ] **Step 3 — Verify red.** Focused `BookingServiceIT,BookingOwnershipIT`; expected 501.
-- [ ] **Step 4 — Implement.** One transaction for order/customer linking/meal selection/pricing;
+- [x] **Step 3 — Verify red.** Focused `BookingServiceIT,BookingOwnershipIT`; expected 501.
+- [x] **Step 4 — Implement.** One transaction for order/customer linking/meal selection/pricing;
       reuse canonical identity behavior, unique constraints và safe typed conflicts.
       Add durable request fingerprint/actor/key constraint where missing; no app-only precheck.
       Query owner predicates trước mapping/pagination; filter unsupported sorts through allowlist.
-- [ ] **Step 5 — Verify.** Focused DB/API tests, migration validation, full gates.
-- [ ] **Step 6 — Review and commit.** `feat(backend): submit and query scoped multi-meal orders`.
+- [x] **Step 5 — Verify.** Focused DB/API tests, migration validation, full gates.
+- [x] **Step 6 — Review and commit.** `feat(backend): submit and query scoped multi-meal orders`.
+
+**Acceptance checkpoint (2026-12-18):** 446 unit tests, 124 integration tests không skip
+(gồm real bearer ownership, hai race dùng transaction độc lập và storage smoke),
+14 API-review tests; backend check, migration validation, PMD và formatting pass.
+Các ca submission/ownership ban đầu đã fail 501 trước implementation; concurrency,
+giá trị số lẻ và filter bổ sung sau implementation không được ghi nhận là test-first RED.
+`concurrentCustomerLinkCreatesOneProfile` nằm trong `BookingConcurrencyIT` để kiểm tra
+transaction đã commit, không đặt trong test rollback của `BookingServiceIT`.
+Self-review trực tiếp theo yêu cầu không subagent. Dừng sau C2; chưa bắt đầu C3.
 
 ### Task C3: Survey and Resource Plans
 

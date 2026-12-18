@@ -23,13 +23,13 @@ public class MealPrice extends BaseEntity {
 	@Column(precision = 24, scale = 0)
 	private BigDecimal dishAmount;
 
-	@Column(precision = 24, scale = 0)
+	@Column(precision = 48, scale = 16)
 	private BigDecimal serviceAmount;
 
-	@Column(precision = 24, scale = 0)
+	@Column(precision = 48, scale = 16)
 	private BigDecimal deliveryFee;
 
-	@Column(precision = 24, scale = 0)
+	@Column(precision = 48, scale = 16)
 	private BigDecimal surcharge;
 
 	private String surchargeReason;
@@ -37,10 +37,10 @@ public class MealPrice extends BaseEntity {
 	@Column(precision = 18, scale = 8)
 	private BigDecimal taxRate;
 
-	@Column(precision = 24, scale = 0)
+	@Column(precision = 48, scale = 16)
 	private BigDecimal taxAmount;
 
-	@Column(precision = 24, scale = 0)
+	@Column(precision = 48, scale = 16)
 	private BigDecimal roundingDifference;
 
 	@Column(precision = 24, scale = 0)

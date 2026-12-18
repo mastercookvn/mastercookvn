@@ -1,6 +1,12 @@
 package mastercookvn.mastercookvn.booking;
 
 import java.time.OffsetDateTime;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -40,4 +46,11 @@ public class Order extends BaseEntity {
 	private OffsetDateTime createdAt;
 
 	private String rejectionReason;
+
+	private String notes;
+
+	@ElementCollection
+	@CollectionTable(name = "order_short_menu_warnings", joinColumns = @JoinColumn(name = "order_id"))
+	@Column(name = "meal_id")
+	private Set<UUID> shortMenuWarnings = new HashSet<>();
 }

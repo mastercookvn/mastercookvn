@@ -16,8 +16,15 @@ import static mastercookvn.mastercookvn.booking.BookingDtos.*;
 public class BookingService implements BookingOperations {
 	private final BookingEstimates estimates;
 
-	public BookingService(@Lazy BookingEstimates estimates) {
+	private final BookingSubmission submission;
+
+	private final BookingQueries queries;
+
+	public BookingService(@Lazy BookingEstimates estimates, @Lazy BookingSubmission submission,
+			@Lazy BookingQueries queries) {
 		this.estimates = estimates;
+		this.submission = submission;
+		this.queries = queries;
 	}
 
 
@@ -27,33 +34,39 @@ public class BookingService implements BookingOperations {
 	}
 
 
+	@Transactional
 	public OrderView createOrder(UUID idempotencyKey, CustomerOrderInput request) {
-		throw new NotImplementedException();
+		return queries.order(submission.customer(idempotencyKey, request));
 	}
 
 
+	@Transactional
 	public OrderView createOnBehalf(UUID idempotencyKey, OnBehalfOrderInput request) {
-		throw new NotImplementedException();
+		return queries.order(submission.onBehalf(idempotencyKey, request));
 	}
 
 
+	@Transactional(readOnly = true)
 	public PageResponse<OrderSummary> orders(OrderFilter filter, PageQuery page) {
-		throw new NotImplementedException();
+		return queries.orders(filter, page);
 	}
 
 
+	@Transactional(readOnly = true)
 	public OrderView order(UUID orderId) {
-		throw new NotImplementedException();
+		return queries.order(orderId);
 	}
 
 
+	@Transactional(readOnly = true)
 	public PageResponse<MealSummary> meals(LocalDate from, LocalDate to, MealStatus status, PageQuery page) {
-		throw new NotImplementedException();
+		return queries.meals(from, to, status, page);
 	}
 
 
+	@Transactional(readOnly = true)
 	public MealView meal(UUID mealId) {
-		throw new NotImplementedException();
+		return queries.meal(mealId);
 	}
 
 

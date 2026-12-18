@@ -29,7 +29,8 @@ class RepositoryWiringIT {
 	@Test
 	void allEntryPointRepositoriesAreBackedByJpa() {
 		var repositories = context.getBeansOfType(EntityRepository.class);
-		assertThat(repositories).hasSize(32);
+		assertThat(repositories).hasSize(35).containsKeys("mealDishRepository", "mealServiceRepository",
+				"mealPriceRepository");
 		UUID missingId = UUID.randomUUID();
 		for (EntityRepository<?> repository : repositories.values()) {
 			assertThat(repository.findById(missingId)).isEmpty();

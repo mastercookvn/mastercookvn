@@ -61,6 +61,9 @@ class ApiSecurityContextTest {
 	@MockitoBean
 	private AccountRepository accounts;
 
+	@MockitoBean
+	private mastercookvn.mastercookvn.booking.BookingOperations bookingOperations;
+
 	@Autowired
 	private MockMvc mvc;
 
@@ -101,8 +104,7 @@ class ApiSecurityContextTest {
 		mvc.perform(get("/api/v1/accounts")).andExpect(status().isUnauthorized());
 		mvc.perform(get("/api/v1/accounts").with(user("consultant").roles("CONSULTANT")))
 				.andExpect(status().isForbidden());
-		mvc.perform(get("/api/v1/orders").with(user("manager").roles("BRANCH_MANAGER")))
-				.andExpect(status().isNotImplemented());
+		mvc.perform(get("/api/v1/orders").with(user("manager").roles("BRANCH_MANAGER"))).andExpect(status().isOk());
 	}
 
 	@TestConfiguration(proxyBeanMethods = false)

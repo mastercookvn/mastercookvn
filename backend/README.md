@@ -59,8 +59,9 @@ traceability and implementation sequence.
 Feature controllers delegate to constructor-injected services. The `api` profile implements customer
 registration, phone/password login, current-account lookup, JWT token lifecycle, account administration,
 catalog maintenance, business settings, independent staff profiles, attachment uploads, non-binding booking estimates,
+atomic online/on-behalf order submission and scoped order/meal queries,
 equipment stock workflows and monthly ingredient inventory workflows.
-Order submission/surveys/acceptance, contracts, payments, staff assignments/service progress and reports remain explicitly
+Surveys/acceptance, contracts, payments, staff assignments/service progress and reports remain explicitly
 unimplemented (501). All review-profile operations, including implemented application features, return 501.
 Selective Spring Data repositories are prepared for persistence entry points, without blanket delete APIs
 or repositories for every child entity. They are not called or injected by the service stubs.
@@ -92,6 +93,7 @@ Database acceptance coverage for the implemented use cases:
 | Business settings (UC-DM-07)        | `SettingsServiceIT`: effective defaults, manager authorization, atomic validation, actor/time attribution and unchanged issued snapshots; `HolidaySettingsMigrationIT`: V13 rows retain all values and receive holiday defaults on V14.                     |
 | Staff profiles (UC-NS-01)           | `StaffProfileIT`: independent IDs, canonical unique phones, HR/manager permissions, filtered pagination and deactivation without changing assignment history, linked accounts, Customers or refresh families.                                               |
 | Estimates (UC-DT-01)                | `MealPricingTest`, `HolidaySurchargePolicyTest`: server prices, exact totals, Vietnam dates and lunar rules; `BookingEstimateIT`: anonymous HTTP estimates with no booking or reservation writes.                                                           |
+| Orders (UC-DT-02, part of UC-DT-06) | `BookingServiceIT`, `BookingOwnershipIT`, `BookingConcurrencyIT`: atomic multi-meal writes, durable replay, profile linking, real bearer scope before pagination, exact stored prices and concurrent customer creation.                                     |
 | Business authorization              | `BusinessApiAuthorizationIT`: real bearer login and implemented catalog/inventory/equipment routes, denied mutations leave no row, manager role inheritance and unknown-sort rejection. Business-record ownership remains a later workflow acceptance gate. |
 
 These tests do not make the remaining 501 workflows complete. Equipment contention uses committed
@@ -114,6 +116,29 @@ import public-holiday leave schedules or substitute days. Independent date fixtu
 Hung Kings April 16) and [Vietnam 2025](https://www.officeholidays.com/countries/vietnam/2025)
 (Tet January 29, Hung Kings April 7). Rate changes affect new estimates, not issued snapshots.
 The DB-free review implementation remains explicitly 501.
+
+### Order submission and scoped reads
+
+Online submission uses the authenticated account's customer profile; on-behalf submission requires
+a consultant (or manager) and links the canonical phone without creating an account or replacing
+an existing profile. A different existing name requires its matching `confirmedCustomerId`.
+
+One transaction claims the actor/request key, checks the fingerprint, validates and prices every
+meal, and saves one PENDING order with PLANNED meals and selection/price snapshots. It creates no
+contract, staff assignment or equipment hold. Replays return the stored order without consulting
+today's menu availability. Changing the original request under the same key returns 409.
+Short-menu warnings are recorded at submission, not recomputed from later catalog/settings changes.
+
+Order list predicates constrain customers before pagination/counting, ignoring a customer's attempt
+to select another profile. Foreign order/meal details return 404. Operational meal readers receive
+the resource/schedule projection without prices, dish/service lines, contact details or notes.
+Date filters use inclusive Vietnam calendar days and sorting has an allowlist plus an ID tie-breaker.
+Draft price components retain exact decimal arithmetic; only the final meal total is whole dong.
+
+`BookingServiceIT`, `BookingOwnershipIT` and `BookingConcurrencyIT` cover atomic writes, retry
+conflicts, profile confirmation, real bearer ownership, filtered counts, exact persisted components
+and independent-transaction customer/replay races. Surveys, capacity reservation and acceptance
+remain later tasks; these tests do not claim those workflows are implemented.
 
 ### Local attachment uploads
 
@@ -184,7 +209,7 @@ Before the first saved version, documented defaults apply. The initial tax ratio
 `BUSINESS_DEFAULT_TAX_RATE` (local fallback `0`), not an asserted statutory tax rate.
 Ordinary holiday and Tet ratios default to `0.10` and `0.20`; V14 backfills existing settings.
 The date list and food-only, before-tax, highest-rate-only calculation contract are defined in BR04.
-This task supplies the effective policy; holiday date conversion and meal pricing remain C1 work.
+The effective policy feeds the implemented C1 holiday conversion and meal pricing.
 `referenceRadiusKm` is display-only. Accepting a monthly food-cost suggestion remains blocked on D4.
 `SettingsOperations` selects the database-backed service or the explicit DB-free review implementation.
 
@@ -240,8 +265,8 @@ Actual SQL execution, multi-worker blocking and durable rollback remain unverifi
 It requires the normal PostgreSQL datasource and binds to localhost by default. It cannot be combined
 with `api-review`. Login verifies database credentials and returns access and refresh tokens in JSON.
 Bearer requests reload current account status/roles and check the token family. Allowed business requests
-still return 501 except implemented features. Record ownership and most workflows
-remain unimplemented. This is not production-ready.
+still return 501 except implemented features. Order/meal ownership is enforced; contract, payment
+and other unfinished workflow ownership remains outside that acceptance claim. This is not production-ready.
 
 ### Operator-only manager provisioning and recovery
 

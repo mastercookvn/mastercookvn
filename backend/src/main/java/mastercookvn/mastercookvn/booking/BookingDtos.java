@@ -22,7 +22,8 @@ public final class BookingDtos {
 
 	private BookingDtos() {
 	}
-	public record ServiceSelection(@NotNull UUID serviceId, @NotNull @Positive BigDecimal quantity) {
+	public record ServiceSelection(@NotNull UUID serviceId,
+			@NotNull @Positive @Digits(integer = 18, fraction = 6) BigDecimal quantity) {
 	}
 	@Builder(toBuilder = true)
 	public record MealInput(
@@ -66,6 +67,7 @@ public final class BookingDtos {
 			OffsetDateTime startsAt, OffsetDateTime endsAt, MealStatus status, int servingTables, int setupTables,
 			Map<StaffPosition, Integer> plannedStaffByPosition) {
 	}
+	@Builder
 	public record MealView(UUID id, UUID orderId, String eventType, String address, OffsetDateTime startsAt,
 			OffsetDateTime endsAt, OffsetDateTime equipmentStartsAt, OffsetDateTime equipmentEndsAt,
 			int originalServingTables, int servingTables, int setupTables, int setupChairs,
@@ -77,6 +79,7 @@ public final class BookingDtos {
 			OrderChannel channel, OrderStatus status, OffsetDateTime createdAt, int mealCount,
 			OffsetDateTime firstMealAt, BigDecimal total, UUID contractId) {
 	}
+	@Builder
 	public record OrderView(UUID id, String code, CustomerView customer, UUID createdById, OrderChannel channel,
 			OrderStatus status, OffsetDateTime createdAt, String notes, String rejectionReason,
 			OffsetDateTime temporaryHoldExpiresAt, UUID contractId, List<MealView> meals, BigDecimal total,

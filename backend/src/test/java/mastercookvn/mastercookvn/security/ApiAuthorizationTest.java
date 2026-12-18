@@ -30,6 +30,9 @@ class ApiAuthorizationTest {
 	private mastercookvn.mastercookvn.booking.BookingEstimates estimates;
 
 	@MockitoBean
+	private mastercookvn.mastercookvn.booking.BookingQueries bookingQueries;
+
+	@MockitoBean
 	private SettingsOperations settings;
 
 	@MockitoBean
@@ -79,15 +82,16 @@ class ApiAuthorizationTest {
 
 	@Test
 	void managerInheritsInternalRole() throws Exception {
-		mvc.perform(get("/api/v1/orders").with(user("manager").roles("BRANCH_MANAGER")))
-				.andExpect(status().isNotImplemented());
+		mvc.perform(get("/api/v1/orders").with(user("manager").roles("BRANCH_MANAGER"))).andExpect(status().isOk());
+		verify(bookingQueries).orders(any(), any());
 	}
 
 
 	@Test
 	void anyAssignedRoleCanGrantAccess() throws Exception {
 		mvc.perform(get("/api/v1/orders").with(user("staff").roles("STOREKEEPER", "CONSULTANT")))
-				.andExpect(status().isNotImplemented());
+				.andExpect(status().isOk());
+		verify(bookingQueries).orders(any(), any());
 	}
 
 
