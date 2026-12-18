@@ -14,6 +14,8 @@ services:
   rustfs:
     container_name: mastercookvn-rustfs
     image: rustfs/rustfs:1.0.6
+    ports:
+      - "127.0.0.1:${STORAGE_PORT:-19000}:9000"
     environment:
       RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-mastercookvn}
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-mastercookvn}

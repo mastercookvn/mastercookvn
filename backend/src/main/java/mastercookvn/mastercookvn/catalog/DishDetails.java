@@ -5,6 +5,8 @@ import static mastercookvn.mastercookvn.catalog.CatalogDtos.*;
 import java.util.List;
 import java.util.UUID;
 import mastercookvn.mastercookvn.attachments.AttachmentRepository;
+import mastercookvn.mastercookvn.attachments.Attachment;
+import mastercookvn.mastercookvn.attachments.AttachmentDtos.AttachmentPurpose;
 import mastercookvn.mastercookvn.attachments.AttachmentUrls;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.context.annotation.Profile;
@@ -31,12 +33,19 @@ public class DishDetails {
 		dish.setDescription(request.description() == null || request.description().isBlank()
 				? null
 				: request.description().strip());
-		dish.setImage(request.imageId() == null
-				? null
-				: attachments.findById(request.imageId()).orElseThrow(DishImageNotFoundException::new));
+		dish.setImage(request.imageId() == null ? null : image(request.imageId()));
 		dish.setExternalImageUrl(externalImageUrl);
 		dish.setStandardPrice(request.standardPrice());
 		dish.setAvailable(request.available());
+	}
+
+
+	private Attachment image(UUID id) {
+		var image = attachments.findById(id).orElseThrow(DishImageNotFoundException::new);
+		if (image.getPurpose() != AttachmentPurpose.DISH_IMAGE) {
+			throw new IllegalArgumentException("Tệp không phải ảnh món ăn.");
+		}
+		return image;
 	}
 
 

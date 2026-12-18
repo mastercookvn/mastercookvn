@@ -117,28 +117,34 @@ assignment queries/replacement D4 chưa triển khai trong B2.
 - `AttachmentView.storageKey()` là key bền vững; `url()` luôn derive từ config,
   không persist public URL hoặc credential.
 
-- [ ] **Step 1 — Resolve storage boundary.** Kiểm tra client dependency đã có; tra official/current
+- [x] **Step 1 — Resolve storage boundary.** Kiểm tra client dependency đã có; tra official/current
       docs trước dùng API mới. Nếu phải thêm dependency thì giải thích và xin phép trước.
       Chốt host endpoint và public endpoint tách biệt, bucket/credentials qua environment.
       Chỉ publish port local cần thiết; không đổi app database/service chưa liên quan.
-- [ ] **Step 2 — Write failing tests.** `AttachmentServiceIT`:
+- [x] **Step 2 — Write failing tests.** `AttachmentServiceIT`:
       `sameKeySameContentReturnsOneAttachment`, `sameKeyDifferentContentConflicts`,
       `purposeAndActorArePartOfReplayScope`, `metadataFailureDoesNotClaimSuccessfulUpload`,
       `objectFailureDoesNotExposeCompletedMetadata`, `nonexistentOrWrongPurposeReferenceRejected`.
       Test key xác định từ upload request và content digest: cùng tên/size nhưng bytes khác
       phải conflict. Không chỉ so originalName/contentType.
-- [ ] **Step 3 — Verify red.** Focused IT trước implementation; expected 501.
+- [x] **Step 3 — Verify red.** Focused IT trước implementation; expected 501.
       Dùng recording/failing storage adapter cho failure paths, không gọi đó là smoke evidence thật.
-- [ ] **Step 4 — Implement durability.** Register upload intent và stable key trước external write,
+- [x] **Step 4 — Implement durability.** Register upload intent và stable key trước external write,
       với unique actor/key và content digest; finalize metadata chỉ sau object write thành công.
       Persist internal upload state nếu schema chưa có. Retry dùng lại object key, không tạo UUID mới.
       Khi finalize lỗi, trạng thái phải reconcile được; cleanup failure log key/request ID,
       không credential/file bytes. Không giữ DB transaction mở suốt network upload.
       Reference validation kiểm tra completed state, purpose và quyền theo use case sử dụng.
-- [ ] **Step 5 — Run real smoke.** `ObjectStorageSmokeIT.uploadAndReadBackExactBytes` dùng
+- [x] **Step 5 — Run real smoke.** `ObjectStorageSmokeIT.uploadAndReadBackExactBytes` dùng
       bucket local riêng/test key prefix. Assert bytes/contentType bằng input, public URL truy cập
       được; xóa chỉ test objects task tạo. Ghi rõ required env và command trong README.
       Nếu smoke cần opt-in, gate B3 vẫn phải thực sự chạy nó, không chấp nhận skipped test.
-- [ ] **Step 6 — Verify.** Focused tests, DB/API-review gates và format/check parent.
+- [x] **Step 6 — Verify.** Focused tests, DB/API-review gates và format/check parent.
       Expected test adapter failure cases qua **và** real object round-trip qua.
-- [ ] **Step 7 — Review and commit.** `feat(backend): support durable local attachment uploads`.
+- [x] **Step 7 — Review and commit.** `feat(backend): support durable local attachment uploads`.
+
+**B3 acceptance (2026-12-18):** 431 unit tests, 110 integration tests không skip (gồm real
+SDK/public-URL smoke), 14 API-review tests; PMD không có finding, 438 Java files đúng format.
+Self-review trực tiếp theo yêu cầu không dùng subagent. Bốn test replay/storage được chạy RED
+trước implementation; ba test finalization/reference/authorization bổ sung sau implementation.
+V15 giữ intent pending khi lỗi để retry cùng key; chưa có retention/cleanup tự động.

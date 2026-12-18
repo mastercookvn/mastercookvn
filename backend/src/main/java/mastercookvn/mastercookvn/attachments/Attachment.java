@@ -2,6 +2,8 @@ package mastercookvn.mastercookvn.attachments;
 
 import java.time.OffsetDateTime;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
@@ -16,6 +18,9 @@ import mastercookvn.mastercookvn.persistence.BaseEntity;
 @Getter
 @Setter
 public class Attachment extends BaseEntity {
+	@Enumerated(EnumType.STRING)
+	private AttachmentDtos.AttachmentPurpose purpose = AttachmentDtos.AttachmentPurpose.DISH_IMAGE;
+
 	private String storageKey;
 
 	private String originalName;

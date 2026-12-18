@@ -59,7 +59,7 @@ traceability and implementation sequence.
 Feature controllers delegate to constructor-injected services. The `api` profile implements customer
 registration, phone/password login, current-account lookup, JWT token lifecycle, account administration,
 catalog maintenance, business settings, independent staff profiles, equipment stock workflows and monthly ingredient inventory workflows.
-Booking, contracts, payments, staff assignments/service progress, reports and uploads remain explicitly
+Booking, contracts, payments, staff assignments/service progress and reports remain explicitly
 unimplemented (501). All review-profile operations, including implemented application features, return 501.
 Selective Spring Data repositories are prepared for persistence entry points, without blanket delete APIs
 or repositories for every child entity. They are not called or injected by the service stubs.
@@ -95,6 +95,63 @@ Database acceptance coverage for the implemented use cases:
 These tests do not make the remaining 501 workflows complete. Equipment contention uses committed
 fixture meals with separate future reservation windows, then competes for the same physical ready
 stock; it does not claim that booking acceptance or future-capacity allocation is implemented.
+
+### Local attachment uploads
+
+`AttachmentOperations` selects the real `AttachmentService` or DB-free review implementation.
+Uploads are limited to 10 MiB and checked against JPEG/PNG/WebP signatures for dish images,
+or JPEG/PNG/PDF signatures for documents. Managers upload images, consultants upload signed
+documents and accountants upload payment/refund evidence; managers inherit these permissions.
+Metadata is readable by its uploader or a manager. Referencing workflows must independently
+authorize the record and validate the attachment purpose.
+
+V15 introduces durable upload intents. A short transaction registers the actor/request key,
+purpose, SHA-256 content digest, validated metadata and stable object key. Network upload occurs
+without a database transaction. A second transaction creates completed `Attachment` metadata.
+Retries with identical content reuse the object key; changed content, purpose or metadata under
+the same actor/key returns a conflict. An object or finalization failure leaves the intent pending:
+retry the original request to reconcile it. There is no automatic expiry or deletion of pending
+objects, and no completed metadata is returned until finalization succeeds. Existing attachment
+rows remain completed; V15 infers document/evidence purposes from their existing references,
+with other historical attachments treated as dish images.
+
+Start only the local object-storage services (not the root application database):
+
+```sh
+docker compose up -d --wait rustfs
+docker compose up -d rustfs_bucket
+```
+
+The S3 API binds `127.0.0.1:19000` by default; `STORAGE_PORT` changes that host port.
+The initializer creates the public `assets` bucket. Configure the host-run backend separately:
+
+```sh
+export STORAGE_ENDPOINT=http://127.0.0.1:19000
+export STORAGE_PUBLIC_BASE_URL=http://127.0.0.1:19000/assets
+export STORAGE_BUCKET=assets
+export STORAGE_ACCESS_KEY=mastercookvn
+export STORAGE_SECRET_KEY=mastercookvn
+export STORAGE_REGION=us-east-1
+```
+
+These credentials are local Compose defaults, not deployment credentials. The write endpoint and
+public URL are independent; persist only object keys, never either address or credentials.
+The bucket is intentionally public, including signed documents and payment/refund evidence:
+anyone with the URL can read the object. Metadata authorization does not change this risk.
+
+`AttachmentServiceIT` exercises replay, real database finalization failures, storage failures,
+purpose validation and authorization using a recording storage adapter. Run the real round-trip
+separately, with the environment above:
+
+```sh
+STORAGE_SMOKE=true ./mvnw -B -ntp -pl backend -am -Pintegration-test \
+  -Dtest=PageQueriesTest -Dsurefire.failIfNoSpecifiedTests=false \
+  -Dit.test=ObjectStorageSmokeIT verify
+```
+
+`ObjectStorageSmokeIT` uploads through the SDK, checks exact bytes and content type through
+the anonymous public URL, and deletes only its own random `backend-smoke/` object.
+Without `STORAGE_SMOKE=true` it is skipped; a skipped smoke is not storage acceptance.
 
 ### Effective business settings
 

@@ -304,6 +304,7 @@ classDiagram
 
     class Attachment {
         +UUID id
+        +string purpose
         +string storageKey
         +string originalName
         +string contentType

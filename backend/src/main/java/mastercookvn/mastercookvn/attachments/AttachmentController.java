@@ -18,16 +18,16 @@ import static mastercookvn.mastercookvn.attachments.AttachmentDtos.*;
 @RequestMapping("/api/v1/attachments")
 @Tag(name = "11. Attachments")
 public class AttachmentController {
-	private final AttachmentService service;
+	private final AttachmentOperations service;
 
-	public AttachmentController(AttachmentService service) {
+	public AttachmentController(AttachmentOperations service) {
 		this.service = service;
 	}
 
 
 	@PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	@ResponseStatus(HttpStatus.CREATED)
-	@Operation(summary = "Upload an image or document to the public bucket (not implemented)", description = "Access depends on purpose: images for managers, signed documents for consultants, payment/refund evidence for accountants. Proposed limits: JPEG/PNG/WebP images or JPEG/PNG/PDF documents, up to 10 MiB. File signatures must be checked; Content-Type and filenames are not trusted. WARNING: the specification requires a public bucket, including signed documents and evidence. Anyone with the URL can access them. Only metadata and storage keys are persisted, not URLs. api-review does not write files.")
+	@Operation(summary = "Upload an image or document to the public bucket", description = "Access depends on purpose: images for managers, signed documents for consultants, payment/refund evidence for accountants. JPEG/PNG/WebP images or JPEG/PNG/PDF documents, up to 10 MiB. File signatures are checked. WARNING: the public bucket allows anyone with the URL to access the file, including signed documents and evidence. Only metadata and storage keys are persisted, not URLs. api-review does not write files.")
 	@ApiAccess(value = {CONSULTANT, ACCOUNTANT,
 			BRANCH_MANAGER}, rules = "UC-DM-01; UC-HD-02; UC-HD-04; UC-HD-05; UC-HD-07; attachment architecture")
 	public AttachmentView upload(@RequestHeader("Idempotency-Key") UUID idempotencyKey,
@@ -39,7 +39,7 @@ public class AttachmentController {
 
 
 	@GetMapping("/{attachmentId}")
-	@Operation(summary = "Get attachment metadata", description = "Requires access to the referencing record when implemented. Metadata authorization does not make a public bucket URL private.")
+	@Operation(summary = "Get attachment metadata", description = "Available to the uploader or a manager. Referencing workflows separately validate purpose and record permissions. Metadata authorization does not make a public bucket URL private.")
 	@ApiAccess(value = {CUSTOMER, CONSULTANT,
 			ACCOUNTANT}, owner = true, rules = "BR02; BR08; BR11; attachment architecture")
 	public AttachmentView attachment(@PathVariable UUID attachmentId) {

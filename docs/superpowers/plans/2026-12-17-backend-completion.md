@@ -13,9 +13,11 @@
 ## Execution Checkpoint
 
 - Thực hiện trực tiếp trên `main`, không subagent hoặc delegated review, theo yêu cầu người dùng.
-- A1–A5, B1 (business settings) và B2 (staff profiles) đã hoàn thành; checkpoint B2 ngày 2026-12-18.
-- B2 qua 431 unit tests, 102 integration tests, 14 API-review tests, PMD và formatting.
-- Tiếp tục B3 trực tiếp trên `main`, không subagent. Dependency mới cho object storage cần được người dùng cho phép trước khi thêm.
+- A1–A5 và B1–B3 đã hoàn thành; checkpoint B3 ngày 2026-12-18.
+- B3 qua 431 unit tests, 110 integration tests không skip (gồm real object-storage smoke),
+  14 API-review tests, PMD và formatting.
+- AWS SDK S3 đã được người dùng cho phép. Tiếp tục C1 trực tiếp trên `main`, không subagent;
+  không tự quyết định các owner gate D1–D8.
 
 ## Global Constraints
 
