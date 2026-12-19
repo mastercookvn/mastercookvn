@@ -212,4 +212,5 @@
   title: [Tài liệu tham khảo],
   style: "ieee",
 )
-#include "./appendix/index.typ"
+// Appendix (symbol legend) is disabled for now; re-enable when it has real content.
+// #include "./appendix/index.typ"
