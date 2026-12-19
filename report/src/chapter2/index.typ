@@ -32,7 +32,9 @@ tra nguồn lực và nhận hoặc từ chối đơn.
       hồ sơ nếu chưa có.],
     exception-flow: [Nếu một bữa có dữ liệu không hợp lệ, chỉ rõ bữa cần sửa và
       không gửi đơn.],
-    business-rules: [BR01–BR04; TS08–TS10. Số bàn bố trí không vượt số bàn ăn.],
+    business-rules: [@br-multi-meal, @br-accounts, @br-tables, @br-pricing;
+      @ts-booking-min, @ts-booking-max, @ts-tables-min. Số bàn bố trí không vượt
+      số bàn ăn.],
   ),
   caption: [Đặc tả ca sử dụng tạo đơn đặt tiệc],
 ) <uc-dt-02>

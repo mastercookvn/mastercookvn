@@ -1,8 +1,6 @@
-#import "contract-form.typ": contract-form, contract-rules
-
 = Tổng quan đề tài
 
-== Khảo sát hiện trạng
+== Hiện trạng
 
 === Đặc điểm nghiệp vụ
 
@@ -23,34 +21,34 @@ thống kê về toàn bộ thị trường.
 
 PITO giới thiệu nền tảng đặt tiệc cho phép khách xem thực đơn, gửi yêu cầu, nhận
 báo giá và thanh toán; đơn vị này phối hợp với các đối tác để thực hiện dịch vụ
-@pito-process. Trong khi đó, PosApp giới thiệu phần mềm quản lý nhà hàng tiệc
-cưới với các chức năng theo dõi sảnh, hợp đồng, đặt cọc và kho @posapp-banquet.
-Hai giải pháp cho thấy nhu cầu số hóa đặt tiệc và vận hành, nhưng hướng đến mô
-hình tổ chức khác với phạm vi một cơ sở nấu tiệc lưu động của đề tài.
+@pito-process. Trong khi đó, nhà hàng Sepia giới thiệu không gian tổ chức tiệc,
+thực đơn và thông tin liên hệ trên website @sepia-home @sepia-menu. Hai website
+phục vụ nhu cầu tìm hiểu và đặt tiệc theo mô hình khác với phạm vi một cơ sở nấu
+tiệc lưu động của đề tài.
 
 #figure(
   table(
     columns: (auto, 1fr, 1fr, 1fr),
     align: left,
-    table.header([*Tiêu chí*], [*PITO*], [*PosApp*], [*Đề tài*]),
+    table.header([*Tiêu chí*], [*PITO*], [*Sepia*], [*Đề tài*]),
     [Đối tượng],
     [Nền tảng đặt tiệc phối hợp với đối tác],
-    [Nhà hàng, trung tâm tiệc cưới],
+    [Nhà hàng có không gian tổ chức tiệc],
     [Một cơ sở nấu tiệc lưu động],
 
     [Đặt tiệc],
     [Xem thực đơn, gửi yêu cầu trực tuyến],
-    [Quản lý đặt sảnh và thông tin tiệc],
+    [Liên hệ nhà hàng để trao đổi về tiệc],
     [Khách tự đặt hoặc nhân viên đặt hộ],
 
     [Hợp đồng và thanh toán],
     [Báo giá, thanh toán trực tuyến],
-    [Theo dõi hợp đồng và đặt cọc],
+    [Chưa xác minh qua thông tin công khai],
     [Hợp đồng nhiều bữa; theo dõi cọc, thu và hoàn],
 
     [Vận hành],
     [Phối hợp đối tác phục vụ],
-    [Theo dõi sảnh, món ăn và kho],
+    [Giới thiệu không gian và thực đơn],
     [Kiểm tra nguồn lực; phân công, xuất và thu hồi dụng cụ theo bữa],
   ),
   caption: [So sánh định hướng của một số giải pháp liên quan],
@@ -62,7 +60,11 @@ Bảng so sánh dựa trên thông tin do các đơn vị công bố và đặc 
 không có nghĩa là giải pháp tương ứng không hỗ trợ. Việc đánh giá chi tiết các
 chức năng nội bộ của sản phẩm thương mại cần khảo sát trực tiếp.
 
-== Lý do chọn đề tài
+== Giới thiệu đề tài
+
+=== Mô tả chi tiết đề tài, các giới hạn
+
+==== Lý do chọn đề tài
 
 Đặt tiệc lưu động không chỉ là lựa chọn món ăn mà còn liên quan đến khả năng
 phục vụ tại một địa điểm và thời gian cụ thể. Nếu các bộ phận sử dụng thông tin
@@ -76,9 +78,9 @@ chung, đồng thời tôn trọng các bước cần con người khảo sát v
 qua đề tài, nhóm có cơ hội vận dụng kiến thức phân tích nghiệp vụ, thiết kế và
 xây dựng phần mềm, cũng như rèn luyện kỹ năng phối hợp và quản lý công việc.
 
-== Phạm vi đề tài
+==== Phạm vi đề tài
 
-=== Phạm vi tổ chức
+===== Phạm vi tổ chức
 
 Đề tài hướng đến một cơ sở nấu tiệc lưu động được quản lý tập trung, có nhân sự
 và dụng cụ phục vụ các bữa tiệc tại địa điểm do khách hàng chuẩn bị. Hệ thống
@@ -91,7 +93,7 @@ Số lượng nhân sự, đơn hàng và quy mô bàn tiệc trong tài liệu 
 là giới hạn hoặc số liệu khảo sát đã xác nhận của hệ thống. Khả năng nhận tiệc
 được kiểm tra theo nhân sự và dụng cụ trong các khoảng thời gian liên quan.
 
-=== Phạm vi chức năng
+===== Phạm vi chức năng
 
 Theo đặc tả, hệ thống dự kiến hỗ trợ các nhóm nghiệp vụ sau
 @mastercookvn-specification:
@@ -114,7 +116,7 @@ liệu không được trừ tồn theo từng bữa. Đánh giá được sử 
 thị công khai. Tiền thu và hoàn được ghi nhận riêng; hệ thống không quản lý công
 nợ trả chậm.
 
-=== Giới hạn
+===== Giới hạn
 
 Đề tài không cung cấp mặt bằng, không quản lý phục vụ tại quán, đối tác thuê
 ngoài hay dịch vụ cho thuê dụng cụ độc lập. Trao đổi qua điện thoại hoặc Zalo
@@ -127,9 +129,9 @@ lúc phục vụ, hóa đơn điện tử và theo dõi nguyên liệu theo lô 
 thanh toán trực tuyến dự kiến qua dịch vụ thanh toán; nhà cung cấp chưa được lựa
 chọn @mastercookvn-specification.
 
-== Xác định đối tượng
+==== Xác định đối tượng
 
-=== Đối tượng người và hệ thống liên quan
+===== Đối tượng người và hệ thống liên quan
 
 Một tài khoản nội bộ có thể đảm nhiệm nhiều vai trò; hồ sơ nhân sự độc lập với
 tài khoản. Các quyền được mô tả theo phạm vi nghiệp vụ của đặc tả.
@@ -180,7 +182,7 @@ tài khoản. Các quyền được mô tả theo phạm vi nghiệp vụ của 
   caption: [Các đối tượng liên quan đến hệ thống],
 )
 
-=== Đối tượng thông tin
+===== Đối tượng thông tin
 
 #figure(
   table(
@@ -223,9 +225,7 @@ Một bàn ăn chuẩn dùng để tính giá và định lượng cho 10 suất
 tế được ghi riêng và không vượt số bàn ăn. Hệ thống không coi số bàn ăn là số
 bàn ghế bố trí đồng thời @mastercookvn-specification.
 
-== Biểu mẫu và quy định
-
-=== Danh sách yêu cầu phần mềm
+==== Danh sách yêu cầu phần mềm
 
 Bảng sau tổng hợp các nhóm yêu cầu để trình bày phạm vi, không thay thế danh mục
 ca sử dụng trong tài liệu đặc tả. Các mã BM và QĐ cũ chưa có biểu mẫu hoặc quy
@@ -242,32 +242,41 @@ ca sử dụng trong tài liệu đặc tả. Các mã BM và QĐ cũ chưa có 
 
     [2],
     [Tiếp nhận đặt tiệc],
-    [Tạm tính, đơn đặt, khảo sát và kiểm tra nguồn lực],
+    [Đơn đặt @order-form, khảo sát @survey-form; quy định @order-rules,
+      @survey-rules và kiểm tra nguồn lực],
 
     [3],
     [Hợp đồng và thanh toán],
-    [Hợp đồng BM5, quy định QĐ3; cọc, thu, hoàn và phụ lục],
+    [Hợp đồng @contract-form, giao dịch @payment-form, phụ lục @addendum-form,
+      kết quả hủy @cancellation-form; quy định @contract-rules, @payment-rules,
+      @addendum-rules, @cancellation-rules],
 
-    [4], [Nhân sự và vận hành], [Hồ sơ nhân sự, phân công và tiến độ bữa],
-    [5], [Nguyên liệu], [Phiếu nhập, kiểm kê, chốt kỳ và đề xuất giá],
-    [6], [Dụng cụ], [Danh mục, nhập, xuất, thu hồi, kiểm đếm và bồi thường],
-    [7], [Quyết toán và báo cáo], [Quyết toán bữa, đánh giá và thống kê],
+    [4], [Nhân sự và vận hành], [Phân công @staff-form, quy định @staff-rules],
+    [5],
+    [Nguyên liệu],
+    [Nhập @ingredient-purchase-form, kiểm kê @inventory-form, chốt kỳ
+      @period-form và đề xuất giá @price-form],
+
+    [6],
+    [Dụng cụ],
+    [Nhập @equipment-purchase-form, xuất @equipment-issue-form, kiểm đếm
+      @equipment-count-form],
+
+    [7],
+    [Quyết toán và báo cáo],
+    [Quyết toán @settlement-form, đánh giá @review-form và báo cáo
+      @report-form],
   ),
   caption: [Các nhóm yêu cầu phần mềm],
 )
 
-=== Biểu mẫu và quy định hợp đồng
+#include "reference-catalog.typ"
 
-BM5 minh họa cách trình bày hợp đồng từ dữ liệu đã có trong hồ sơ đặt tiệc. Ngày
-ký và tiền thực thu được ghi nhận ở các bước sau khi phát hành. QĐ3 tóm tắt các
-quy định và tham số mặc định liên quan; BR và TS là các mã tra cứu trong tài
-liệu đặc tả @mastercookvn-specification và bảng tham số hệ thống
-@mastercookvn-parameters. Các tham số có thể được điều chỉnh theo quyền quản lý
-và không làm thay đổi cam kết đã chốt.
+=== Biểu mẫu và quy định
 
-#figure(contract-form, caption: [Biểu mẫu lập hợp đồng đặt tiệc]) <bm5>
+Các biểu mẫu dưới đây minh họa thông tin và xử lý được đặc tả; tài liệu nguồn
+không quy định mẫu giao diện hoặc mẫu in cố định. Giao dịch hoàn được ghi nhận
+trong hồ sơ thanh toán, không lập biểu mẫu hoàn riêng
+@mastercookvn-specification.
 
-#figure(
-  contract-rules,
-  caption: [Quy định liên quan đến hợp đồng đặt tiệc],
-) <qd3>
+#include "business-forms.typ"

@@ -145,7 +145,7 @@
     show link: set text(fill: black)
     link(elem.location(), it.indented(prefix, it.inner()))
   }
-  outline(title: [Mục lục], depth: 3, indent: 1em)
+  outline(title: [Mục lục], depth: 4, indent: 1em)
 }
 
 #{
@@ -191,20 +191,11 @@
 
 // Main chapters block: applies Arabic heading numbering ("1.", "1.1.", …)
 // with supplement "Chương" so level-1 headings render as "Chương 1".
-// Headings deeper than level 3 suppress their number and show only the body
-// text (used for unnumbered sub-items inside chapters).
 #{
   set heading(numbering: "1.")
 
   set heading(supplement: [Chương])
 
-  show heading: it => context {
-    if it.level <= 3 {
-      it
-    } else {
-      it.body
-    }
-  }
   include "./chapter1/index.typ"
 
   include "./chapter2/index.typ"
