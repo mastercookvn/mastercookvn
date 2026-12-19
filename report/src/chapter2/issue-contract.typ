@@ -13,7 +13,8 @@
     basic-flow: [
       + Lấy thông tin hai bên, nội dung từng bữa, phụ thu và phí vận chuyển đã
         ghi qua khảo sát.
-      + Tính tổng từng bữa, tổng hợp đồng, mức cọc tối thiểu và hạn cọc.
+      + Tính tổng từng bữa, tổng hợp đồng, mức cọc tối thiểu và hạn cọc. Hiệu
+        lực báo giá không gia hạn giữ chỗ hoặc hạn ký và cọc.
       + Lưu bản chốt, phát hành hợp đồng cùng thao tác nhận đơn và hiển thị
         trong hồ sơ khách.
     ],
@@ -23,7 +24,7 @@
     forms: [@contract-form — Phiếu lập hợp đồng đặt tiệc.],
     business-rules: [
       @br-multi-meal, @br-pricing, @br-reservation, @br-deposit; @ts-deposit,
-      @ts-quote, @ts-reservation. Xem phần xác nhận và đặt cọc của
+      @ts-quote, @ts-reservation, @ts-rounding. Xem phần xác nhận và đặt cọc của
       @contract-rules.
     ],
   ),
