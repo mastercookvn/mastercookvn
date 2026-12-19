@@ -118,9 +118,44 @@ mã là ký hiệu rút gọn cho UUID trong ví dụ.
 
 == Thiết kế kiến trúc
 
-*Sơ đồ kiến trúc:* …
+Hệ thống được thiết kế theo kiến trúc nguyên khối phân lớp và tổ chức mã máy chủ
+theo chức năng nghiệp vụ. Sơ đồ thể hiện ranh giới trách nhiệm và hướng gửi yêu
+cầu; mũi tên nét đứt là kết nối lưu trữ tệp dự kiến, chưa phải chức năng tải tệp
+hoàn chỉnh.
 
-*Đặc tả:* Giao diện Next.js gọi API của Spring Boot. Phần máy chủ tổ chức theo
-nghiệp vụ; bộ điều khiển tiếp nhận yêu cầu, tầng dịch vụ xử lý quy tắc và tầng
-truy cập dữ liệu làm việc với PostgreSQL. Tệp đính kèm được thiết kế để lưu
-trong dịch vụ lưu trữ tương thích S3.
+#figure(
+  diagrams.diagram(
+    ```mermaid
+    flowchart TB
+      B["Trình duyệt"] -->|"Yêu cầu giao diện"| N["Ứng dụng Next.js"]
+      B -->|"Yêu cầu API"| C
+      subgraph S[" "]
+        C["Spring Boot: bộ điều khiển API"] --> A["Dịch vụ ứng dụng và nghiệp vụ"]
+        A --> R["Kho truy cập dữ liệu và thực thể JPA"]
+      end
+      R -->|"Đọc, ghi dữ liệu"| P[("PostgreSQL")]
+      A -.->|"Lưu tệp dự kiến"| O[("Lưu trữ tương thích S3")]
+    ```.text,
+    width: 100%,
+    height: 11cm,
+    fit: "contain",
+    alt: "Trình duyệt nhận giao diện Next.js và gọi API Spring Boot; bộ điều khiển gọi dịch vụ, dịch vụ dùng kho dữ liệu đến PostgreSQL và dự kiến lưu tệp vào dịch vụ tương thích S3.",
+  ),
+  caption: [Kiến trúc hệ thống theo chức năng và các lớp],
+)
+
+Trình duyệt nhận giao diện từ Next.js và gọi trực tiếp API Spring qua HTTP. Bộ
+điều khiển tiếp nhận, kiểm tra hình dạng yêu cầu và chuyển cho dịch vụ; dịch vụ
+thực hiện nghiệp vụ, phối hợp giao dịch và sử dụng kho truy cập dữ liệu khi cần.
+Kho dữ liệu dùng Spring Data JPA và thực thể để làm việc với PostgreSQL. Các
+chức năng nằm trong cùng một ứng dụng máy chủ, không gọi nhau qua HTTP.
+
+Đây là mô hình thiết kế, không khẳng định mọi luồng đã tích hợp: một số màn hình
+còn dùng dữ liệu thay thế và một số thao tác máy chủ chưa được triển khai. Việc
+tải tệp qua dịch vụ đính kèm vẫn chưa hoàn chỉnh; địa chỉ ảnh có thể được tạo từ
+cấu hình và khóa lưu trữ khi có dữ liệu tương ứng.
+
+Trong môi trường phát triển cục bộ, Compose cung cấp PostgreSQL, RustFS tương
+thích S3 và tác vụ tạo vùng chứa `assets`; Next.js và Spring Boot được chạy
+riêng. Cấu hình này không phải sơ đồ triển khai thực tế: môi trường triển khai
+cần cấu hình địa chỉ, quyền truy cập và các dịch vụ phù hợp.
