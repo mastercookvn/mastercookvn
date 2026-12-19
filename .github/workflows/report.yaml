@@ -35,8 +35,15 @@ jobs:
           inputs: report
       - name: Build
         run: just report::build
-      - uses: actions/upload-artifact@v7
+      - name: Upload HTML report
+        uses: actions/upload-artifact@v7
         with:
-          name: mastercookvn-report
-          path: report/build/
+          path: report/build/index.html
+          archive: false
+          if-no-files-found: error
+      - name: Upload PDF report
+        uses: actions/upload-artifact@v7
+        with:
+          path: report/build/mastercookvn.pdf
+          archive: false
           if-no-files-found: error

@@ -110,7 +110,7 @@ quan hệ với kho lưu trữ được vẽ bằng nét đứt.
     width: 100%,
     height: 14cm,
     fit: "contain",
-    alt: "Người dùng truy cập Gateway API qua HTTPS; Gateway định tuyến mastercook.kevinnitro.id.vn tới Next.js và mastercook-api.kevinnitro.id.vn tới Spring Boot. FluxCD đồng bộ Flux Kustomization từ kho Git cấu hình để áp dụng các tài nguyên trong không gian tên MastercookVN, gồm Next.js, Spring Boot và pod PostgreSQL riêng không dùng CNPG. Spring Boot kết nối tới kho lưu trữ tương thích S3.",
+    alt: "Người dùng truy cập Gateway API qua HTTPS; Gateway định tuyến mastercook.kevinnitro.id.vn tới Next.js và mastercook-api.kevinnitro.id.vn tới Spring Boot. FluxCD đồng bộ Flux Kustomization từ kho Git cấu hình để áp dụng các tài nguyên trong không gian tên ứng dụng, gồm Next.js, Spring Boot và pod PostgreSQL riêng không dùng CNPG. Spring Boot kết nối tới kho lưu trữ tương thích S3.",
   ),
   caption: [Sơ đồ triển khai trên cụm Kubernetes homelab],
 )

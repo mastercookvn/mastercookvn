@@ -78,7 +78,7 @@ order: 10
 | Actor          | Accountant                                                                                                                        |
 | Goal           | Chốt giá trị tồn, chi phí tiêu thụ, food cost thực tế của tháng.                                                                  |
 | Trigger        | Kỳ AWAITING_CLOSE.                                                                                                                |
-| Preconditions  | Kiểm kê đủ; các bữa trong tháng đã có giá trị món xác định.                                                                       |
+| Preconditions  | Kiểm kê đủ; các bữa trong tháng đã có giá trị món xác định; kỳ trước đã chốt (trừ kỳ đầu tiên, dùng tồn ban đầu đã nhập).         |
 | Postconditions | Kỳ CLOSED; tồn cuối thành tồn đầu tháng sau; có food cost cho báo cáo. Sửa sau chốt phải mở lại kỳ đã chốt gần nhất rồi chốt lại. |
 | Relationships  | Sau UC-KHO-02; kết quả dùng ở UC-BC-02, UC-DM-07.                                                                                 |
 | Rules          | BR06                                                                                                                              |
@@ -101,7 +101,7 @@ order: 10
 **Ngoại lệ**
 
 - 1e. Kỳ chưa AWAITING_CLOSE: không cho chốt.
-- 1f. Tháng trước chưa chốt, hoặc còn bữa trong tháng chưa phục vụ xong / chưa có tiền món: không cho chốt.
+- 1f. Từ kỳ thứ hai, tháng trước chưa chốt; hoặc còn bữa trong tháng chưa phục vụ xong / chưa có tiền món: không cho chốt. Kỳ đầu tiên không cần tháng trước, dùng lượng và đơn giá tồn ban đầu đã nhập.
 - 4e. Chênh lệch chưa giải trình: kế toán tự đối chiếu (không có phiếu xuất nên không có tồn dự kiến để so tự động); chưa chốt, trả kỳ về nháp như 4a.
 - 5e. Mở lại một kỳ khi đã có kỳ sau chốt: không cho; chỉ mở lại kỳ đã chốt gần nhất.
 

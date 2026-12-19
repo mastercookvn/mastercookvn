@@ -31,8 +31,9 @@
     name: [Chốt kỳ và tính tỷ lệ chi phí nguyên liệu theo tháng],
     actors: [Kế toán],
     trigger: [Kỳ đã nộp kiểm kê, chờ chốt.],
-    pre-conditions: [Đã kiểm kê đủ, kỳ trước đã chốt và các bữa trong tháng đã
-      phục vụ xong, có tiền món xác định.],
+    pre-conditions: [Đã kiểm kê đủ; kỳ đầu dùng tồn ban đầu đã nhập, các kỳ sau
+      cần kỳ trước đã chốt. Các bữa trong tháng đã phục vụ xong, có tiền món xác
+      định.],
     post-conditions: [Kỳ được chốt, tồn cuối thành tồn đầu tháng sau; báo cáo có
       tỷ lệ chi phí nguyên liệu.],
     basic-flow: [
@@ -47,8 +48,8 @@
       sai hoặc chênh lệch chưa giải trình thì trả về nháp kèm lý do; chỉ mở lại
       được kỳ đã chốt gần nhất và các kỳ sau chưa chốt về nháp. Quản lý có thể
       chọn dùng tỷ lệ thực tế làm mục tiêu tháng sau.],
-    exception-flow: [Kỳ chưa chờ chốt, tháng trước chưa chốt hoặc còn bữa chưa
-      phục vụ xong, chưa có tiền món thì không chốt.],
+    exception-flow: [Kỳ chưa chờ chốt, tháng trước chưa chốt (trừ kỳ đầu), hoặc
+      còn bữa chưa phục vụ xong hay chưa có tiền món thì không chốt.],
     forms: [@inventory-form, @period-form],
     business-rules: [@br-inventory, @br-period; @inventory-rules,
       @period-rules.],
