@@ -7,30 +7,17 @@
 
 Sơ đồ thể hiện các bảng và quan hệ theo cấu trúc cơ sở dữ liệu vật lý.
 
-#let schema-figure = figure(
+#figure(
   diagrams.diagram(
     read("database/schema.mmd"),
     pipeline: "parity",
     site-config: (htmlLabels: false),
-    width: 296cm,
-    height: 37cm,
+    width: 100%,
     fit: "contain",
     alt: "Sơ đồ quan hệ của 54 bảng cơ sở dữ liệu.",
   ),
   caption: [Lược đồ cơ sở dữ liệu vật lý],
 )
-#context if target() == "html" {
-  html.frame(schema-figure)
-} else {
-  page(
-    width: 300cm,
-    height: 42cm,
-    margin: 2cm,
-    header: none,
-    footer: none,
-  )[ #schema-figure ]
-}
-
 #include "database/properties.typ"
 
 == Thiết kế giao diện
