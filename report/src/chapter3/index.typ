@@ -75,11 +75,46 @@ không khẳng định mọi nghiệp vụ đã được tích hợp máy chủ.
 
 == Thiết kế lớp và đối tượng
 
-*Sơ đồ lớp và sơ đồ đối tượng:* …
+Sơ đồ lớp tổng quan được trình bày dưới đây.#footnote(
+  link(
+    "https://mastercookvn.github.io/mastercookvn/models/domain-model.html#class-diagram-overview",
+  ),
+)
 
-*Đặc tả:* `Order` tập hợp các `Meal` và liên kết với tối đa một `Contract`.
-`Contract` lưu nội dung đã chốt; `PaymentTransaction` ghi các khoản thu và hoàn,
-phân bổ về từng bữa @mastercookvn-specification.
+#figure(
+  diagrams.diagram(
+    read("class-overview.mmd"),
+    pipeline: "parity",
+    site-config: (htmlLabels: false),
+    width: 100%,
+    height: 18cm,
+    fit: "contain",
+    alt: "Sơ đồ lớp tổng quan của mô hình miền, gồm các lớp, thành viên và quan hệ.",
+  ),
+  caption: [Sơ đồ lớp tổng quan],
+)
+
+Sơ đồ đối tượng dưới đây minh họa đơn `DT01` gồm hai bữa `B01`, `B02` và hợp
+đồng `HD01`. Mỗi bữa thuộc đơn `DT01`; hợp đồng bao phủ cả hai bữa của đơn. Các
+mã là ký hiệu rút gọn cho UUID trong ví dụ.
+
+#figure(
+  diagrams.diagram(
+    ```mermaid
+    flowchart LR
+      O["order1 : Order<br/>id = DT01<br/>status = ACCEPTED"]
+      M1["meal1 : Meal<br/>id = B01<br/>orderId = DT01"]
+      M2["meal2 : Meal<br/>id = B02<br/>orderId = DT01"]
+      C["contract1 : Contract<br/>id = HD01<br/>orderId = DT01"]
+      O -->|"gồm"| M1
+      O -->|"gồm"| M2
+      O -->|"phát hành"| C
+    ```.text,
+    width: 100%,
+    alt: "Đơn DT01 liên kết với hai bữa B01, B02 và hợp đồng HD01.",
+  ),
+  caption: [Ví dụ đối tượng đơn tiệc, bữa tiệc và hợp đồng],
+)
 
 == Thiết kế kiến trúc
 
