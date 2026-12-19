@@ -28,11 +28,16 @@ reviews:
     - path: backend/**
       instructions: |
 
-    - path: web/note/**
+    - path: web/**
       instructions: |
 
     - path: docs/**
       instructions: |
+        Source of truth, always. Any code changes or report changes must be reflected in the docs.
+
+    - path: report/**
+      instructions: |
+        Follow docs, no introducing new terminology, business logic, or concepts
 
   path_filters:
     - "!**/AGENTS.md"

@@ -1,0 +1,6 @@
+#include "business-forms/booking.typ"
+#include "business-forms/contracts-payments.typ"
+#include "business-forms/ingredients.typ"
+#include "business-forms/equipment.typ"
+#include "business-forms/operations-reports.typ"
+#include "business-forms/contract.typ"

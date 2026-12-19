@@ -1,0 +1,19 @@
+direction: right
+
+browser: "Trình duyệt"
+nextjs: "Next.js"
+spring: "Spring Boot"
+postgres: "PostgreSQL" {
+  shape: cylinder
+}
+storage: "Lưu trữ đối tượng tương thích S3" {
+  shape: cylinder
+}
+
+browser -> nextjs: "HTTP: giao diện"
+browser -> spring: "HTTP/REST: API nghiệp vụ"
+nextjs -> spring: "HTTP/REST: API xác thực"
+spring -> postgres: "JDBC"
+spring -> storage: "S3 API: lưu trữ tệp" {
+  style.stroke-dash: 3
+}

@@ -1,7 +1,19 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "plugins": ["superpowers@git+https://github.com/obra/superpowers.git"],
-  "formatter": true,
+  "formatter": {
+    "typstyle": {
+      "command": [
+        "typstyle",
+        "-i",
+        "--line-width=80",
+        "--indent-width=2",
+        "--wrap-text",
+        "$FILE",
+      ],
+      "extensions": [".typ"],
+    },
+  },
   "mcp": {
     "servers": {
       "codegraph": {
