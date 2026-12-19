@@ -1,20 +1,71 @@
 #import "../lib/database.typ" as db
+#import "../lib/diagrams.typ" as diagrams
 #import "../lib/ui.typ" as ui
 
 = Thiết kế
 
 == Thiết kế cơ sở dữ liệu
 
-*Sơ đồ quan hệ dữ liệu:* … Bổ sung sơ đồ các bảng đơn đặt, bữa tiệc, hợp đồng và
-giao dịch thanh toán.
+Sơ đồ sau trích các bảng và khóa liên quan đến đơn đặt, bữa tiệc, hợp đồng và
+giao dịch thu, hoàn theo cấu trúc cơ sở dữ liệu hiện tại.
 
-Một đơn có nhiều bữa và tối đa một hợp đồng. Khóa ngoại `order_id` trong bảng
-hợp đồng là duy nhất; mỗi bữa lưu thời gian và quy mô riêng. Bảng dưới trích các
-cột chính của bảng hợp đồng.
+#figure(
+  diagrams.diagram(
+    ```mermaid
+    erDiagram
+      orders ||--o{ meals : contains
+      orders ||--o| contracts : has
+      contracts ||--o{ payment_transactions : records
+      payment_transactions ||--o{ payment_allocations : allocates
+      meals ||--o{ payment_allocations : receives
+      orders {
+        uuid id PK
+      }
+      meals {
+        uuid id PK
+        uuid order_id FK
+      }
+      contracts {
+        uuid id PK
+        uuid order_id FK,UK
+      }
+      payment_transactions {
+        uuid id PK
+        uuid contract_id FK
+      }
+      payment_allocations {
+        uuid id PK
+        uuid transaction_id FK
+        uuid meal_id FK
+      }
+    ```.text,
+    width: 100%,
+    alt: "Các bảng đơn, bữa, hợp đồng, giao dịch và phân bổ cùng các khóa liên kết.",
+  ),
+  caption: [Quan hệ dữ liệu đơn đặt và thanh toán],
+)
+
+Mỗi bữa thuộc một đơn qua `meals.order_id`; mỗi hợp đồng thuộc một đơn qua
+`contracts.order_id`, khóa này duy nhất nên một đơn có tối đa một hợp đồng. Theo
+@br-multi-meal, đơn phải có ít nhất một bữa. Sơ đồ biểu diễn giới hạn của khóa
+ngoại trong cơ sở dữ liệu: riêng khóa ngoại không bảo đảm đơn đã có bữa. Mỗi bữa
+lưu thời gian và quy mô riêng. Hợp đồng chốt nội dung và giá của các bữa trong
+đơn @mastercookvn-specification.
+
+Mỗi giao dịch thuộc một hợp đồng; các dòng `payment_allocations` nối giao dịch
+với từng bữa qua `transaction_id` và `meal_id`. Cặp khóa này là duy nhất, nên
+một giao dịch không có hai dòng phân bổ cho cùng một bữa. Theo @br-allocation,
+tổng phân bổ phải bằng số tiền giao dịch; quy tắc này không được bảo đảm chỉ
+bằng các khóa ngoại và ràng buộc từng dòng. Giao dịch thu và hoàn có số tiền
+dương, phân biệt chiều bằng `type`; số dư tính từ các giao dịch thành công
+@mastercookvn-specification.
+
+Bảng dưới trích các cột chính của bảng hợp đồng.
 
 #figure(
   db.db-table(
     db.column("id", "uuid", [Định danh hợp đồng], key: [PK]),
+    db.column("number", "text", [Số hợp đồng duy nhất], key: [UQ]),
     db.column("order_id", "uuid", [Đơn đặt tham chiếu], key: [FK, UQ]),
     db.column(
       "content_snapshot",
@@ -27,6 +78,8 @@ cột chính của bảng hợp đồng.
       [Tổng giá trị hợp đồng, tính bằng VNĐ],
     ),
     db.column("deposit_deadline", "timestamptz", [Hạn ghi nhận cọc bắt buộc]),
+    db.column("issued_at", "timestamptz", [Thời điểm phát hành]),
+    db.column("status", "text", [Trạng thái hợp đồng]),
   ),
   caption: [Các cột chính của bảng hợp đồng],
 )
