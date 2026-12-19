@@ -9,10 +9,12 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
 import mastercookvn.mastercookvn.booking.Order;
+import mastercookvn.mastercookvn.accounts.Account;
 import mastercookvn.mastercookvn.persistence.BaseEntity;
 import mastercookvn.mastercookvn.persistence.DomainTypes.ContractStatus;
 
@@ -36,6 +38,14 @@ public class Contract extends BaseEntity {
 	private OffsetDateTime issuedAt;
 
 	private OffsetDateTime depositDeadline;
+
+	private OffsetDateTime quotationValidUntil;
+
+	@Column(precision = 24, scale = 0)
+	private BigDecimal requiredDeposit;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	private Account issuedBy;
 
 	@Enumerated(EnumType.STRING)
 	private ContractStatus status;

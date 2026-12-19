@@ -115,10 +115,11 @@ public class BookingController {
 
 
 	@PostMapping("/orders/{orderId}/acceptance")
-	@Operation(summary = "Accept an entire order", description = "Rechecks and reserves all resources atomically. Missing surveys or insufficient resources return 409. Issuing a quotation does not extend the hold deadline.")
+	@Operation(summary = "Accept an entire order and issue its contract", description = "Requires terms and agreed surcharges. Atomically issues one immutable contract and every temporary hold. Missing surveys or insufficient resources return 409. Quotation validity never extends the signing and deposit deadline.")
 	@ApiAccess(value = CONSULTANT, rules = "UC-DT-05; BR01; BR07; TS06")
-	public OrderView accept(@PathVariable UUID orderId, @RequestHeader("Idempotency-Key") UUID idempotencyKey) {
-		return service.accept(orderId, idempotencyKey);
+	public OrderView accept(@PathVariable UUID orderId, @RequestHeader("Idempotency-Key") UUID idempotencyKey,
+			@Valid @RequestBody mastercookvn.mastercookvn.contracts.ContractDtos.IssueContractInput request) {
+		return service.accept(orderId, idempotencyKey, request);
 	}
 
 

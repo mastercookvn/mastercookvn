@@ -61,8 +61,8 @@ registration, phone/password login, current-account lookup, JWT token lifecycle,
 catalog maintenance, business settings, independent staff profiles, attachment uploads, non-binding booking estimates,
 atomic online/on-behalf order submission, scoped order/meal queries, per-meal surveys and resource plans,
 equipment stock workflows and monthly ingredient inventory workflows.
-Whole-order capacity checks and guarded reservation primitives are implemented.
-Acceptance/issuance, contracts, payments, staff assignments/service progress and reports remain explicitly
+Whole-order capacity checks, atomic acceptance/contract issuance and rejection are implemented.
+Contract confirmation/query, payments, staff assignments/service progress and reports remain explicitly
 unimplemented (501). All review-profile operations, including implemented application features, return 501.
 Selective Spring Data repositories are prepared for persistence entry points, without blanket delete APIs
 or repositories for every child entity. They are not called or injected by the service stubs.
@@ -101,7 +101,7 @@ Database acceptance coverage for the implemented use cases:
 
 These tests do not make the remaining 501 workflows complete. Equipment contention uses committed
 fixture meals with separate future reservation windows, then competes for the same physical ready
-stock; booking acceptance is still unimplemented. Separate capacity tests exercise guarded future allocation.
+stock. Separate issuance tests exercise real acceptance and guarded future allocation.
 
 ### Non-binding estimates
 
@@ -109,7 +109,7 @@ stock; booking acceptance is still unimplemented. Separate capacity tests exerci
 meals, resolves current serving dishes/menu sets and active services, and rounds only each final
 meal total. It never writes orders, meals, contracts or reservations; delivery remains pending
 until survey. Fewer self-selected dishes than recommended gives a warning, not a rejection.
-The same calculator prices persisted surveys and agreed surcharges. Booking acceptance remains unimplemented.
+The same calculator prices persisted surveys and the immutable content issued at acceptance.
 
 Time4J `time4j-base:5.9.4` (LGPL-2.1-or-later) converts Vietnam lunar dates. D9 uses the Vietnam
 start date, only normal lunar months, and the highest matching rate on food only. It does not
@@ -139,8 +139,7 @@ Draft price components retain exact decimal arithmetic; only the final meal tota
 
 `BookingServiceIT`, `BookingOwnershipIT` and `BookingConcurrencyIT` cover atomic writes, retry
 conflicts, profile confirmation, real bearer ownership, filtered counts, exact persisted components
-and independent-transaction customer/replay races. These submission tests do not claim that
-acceptance is implemented; capacity primitives have separate coverage.
+and independent-transaction customer/replay races. Issuance and capacity have separate acceptance coverage.
 
 ### Surveys and resource plans
 
@@ -174,7 +173,7 @@ planned window is counted once. Suggestions remain advisory; checks do not assig
 One database guard serializes reservation checks/writes, expiry and stock/staff capacity changes,
 before order/contract/meal locks. The internal `ResourceAvailability.reserve` rechecks under that guard
 and writes all temporary equipment/staff holds in the caller's transaction. It requires a matching
-awaiting contract and deadline; it does not implement the acceptance/issuance endpoint.
+awaiting contract and deadline; the atomic issuance command creates that contract before reserving.
 
 Order/meal reads and capacity/preparation commands expire overdue temporary holds without relying on
 a scheduler. Expired awaiting contracts/orders transition atomically; financial records remain intact.
@@ -182,6 +181,27 @@ Actual damage/loss is always recorded: existing commitments are retained and any
 is exposed, rather than silently cancelling holds or rejecting physical facts. New reservations that
 would exceed usable capacity are rejected. No provider/storage calls or account-write locks occur
 inside the capacity protocol.
+
+### Atomic acceptance and contract issuance
+
+`POST /orders/{orderId}/acceptance` requires `IssueContractInput` and returns `OrderView`.
+The compatibility `POST /orders/{orderId}/contract` uses the same command and actor/key replay scope,
+returning `ContractView`. Neither route commits acceptance without the contract and every hold.
+Both remain consultant-only, with manager inheritance.
+
+Preview validates the pending order, all surveys, serving catalog selections and agreed surcharges
+without creating a contract or holds. Explicit surcharges must match the survey agreement; omission
+retains that agreement. Issuance rechecks capacity under the shared guard and saves all meals'
+snapshots, full effective policy, customer identity, terms and compensation prices in one transaction.
+Content versions exclude generated IDs and deadlines. Signing/deposit use the same 24-hour hold;
+the separate seven-day quotation validity never extends it. Required deposit rounds upward to whole dong.
+
+Migration V19 adds durable actor/key issuance requests and issuance/rejection attribution. Snapshot
+envelopes are immutable through these operations; replay returns the original document despite catalog
+or policy edits. Rejection records its actor/time/reason and cancels every meal without issuing a contract.
+`ContractIssuanceIT` covers atomicity, preview, validation, both HTTP adapters and replay; the independent
+transactions in `ContractIssuanceConcurrencyIT` establish one committed snapshot and hold set under replay.
+Confirmation, payment and activation remain unimplemented; issuance does not claim those workflows work.
 
 ### Local attachment uploads
 

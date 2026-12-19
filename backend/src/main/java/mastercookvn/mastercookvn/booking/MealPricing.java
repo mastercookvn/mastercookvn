@@ -63,7 +63,7 @@ public class MealPricing {
 	}
 
 
-	PriceBreakdown quote(PricingBase base, BusinessSettingsInput settings, BigDecimal distanceKm,
+	public PriceBreakdown quote(PricingBase base, BusinessSettingsInput settings, BigDecimal distanceKm,
 			BigDecimal agreedSurcharge) {
 		var dishAmount = base.dishAmount();
 		var serviceAmount = base.serviceAmount();
@@ -110,6 +110,6 @@ public class MealPricing {
 	record Selection(MealInput meal, List<Dish> dishes) {
 	}
 
-	record PricingBase(BigDecimal dishAmount, BigDecimal serviceAmount, LocalDate date) {
+	public record PricingBase(BigDecimal dishAmount, BigDecimal serviceAmount, LocalDate date) {
 	}
 }

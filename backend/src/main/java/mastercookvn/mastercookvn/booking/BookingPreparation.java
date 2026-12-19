@@ -15,26 +15,26 @@ public class BookingPreparation {
 
 	private final ResourceHoldExpiry expiry;
 
-	private final BookingAccess access;
+	private final BookingDecision decision;
 
 	public BookingPreparation(MealPreparation meals, ResourceAvailability resources, ResourceHoldExpiry expiry,
-			BookingAccess access) {
+			BookingDecision decision) {
 		this.meals = meals;
 		this.resources = resources;
 		this.expiry = expiry;
-		this.access = access;
+		this.decision = decision;
 	}
 
 
 	BookingDtos.SurveyView survey(UUID meal, BookingDtos.SurveyInput input) {
-		access.require(mastercookvn.mastercookvn.api.ApiTypes.Role.CONSULTANT);
+		decision.requireConsultant();
 		expiry.expire();
 		return meals.survey(meal, input);
 	}
 
 
 	void resourcePlan(UUID meal, BookingDtos.ResourcePlanInput input) {
-		access.require(mastercookvn.mastercookvn.api.ApiTypes.Role.CONSULTANT);
+		decision.requireConsultant();
 		expiry.expire();
 		meals.resourcePlan(meal, input);
 	}
@@ -42,5 +42,17 @@ public class BookingPreparation {
 
 	BookingDtos.AvailabilityView availability(UUID order) {
 		return resources.check(order);
+	}
+
+
+	void accept(UUID order, UUID key, mastercookvn.mastercookvn.contracts.ContractDtos.IssueContractInput input) {
+		decision.accept(order, key, input);
+	}
+
+
+	void reject(UUID order, BookingDtos.RejectOrder input) {
+		decision.requireConsultant();
+		expiry.expire();
+		decision.reject(order, input);
 	}
 }

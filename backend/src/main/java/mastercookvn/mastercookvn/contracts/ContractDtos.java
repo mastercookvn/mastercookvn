@@ -7,6 +7,7 @@ import java.util.UUID;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
+import lombok.Builder;
 import mastercookvn.mastercookvn.api.ApiTypes.*;
 import mastercookvn.mastercookvn.booking.BookingDtos.MealDishView;
 import mastercookvn.mastercookvn.booking.BookingDtos.MealServiceView;
@@ -41,6 +42,7 @@ public final class ContractDtos {
 			BigDecimal totalValue, BigDecimal requiredDeposit, BigDecimal paid, BigDecimal refunded, BigDecimal balance,
 			OffsetDateTime depositDeadline) {
 	}
+	@Builder(toBuilder = true)
 	public record ContractView(UUID id, String number, UUID orderId, UUID customerId, ContractStatus status,
 			String contentVersion, String termsSnapshot, List<ContractMealSnapshot> issuedMeals,
 			BigDecimal originalTotalValue, BigDecimal currentTotalValue, BigDecimal requiredDeposit,

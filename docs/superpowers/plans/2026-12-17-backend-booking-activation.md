@@ -209,23 +209,33 @@ Không có hai lần commit “accept then issue”.
 **Interfaces:** preserve `ContractService.preview(UUID, IssueContractInput): ContractView`,
 `issue(UUID, UUID, IssueContractInput): ContractView`; new
 `ContractIssuance.acceptAndIssue(UUID orderId, UUID key, IssueContractInput): ContractView`.
-Acceptance HTTP adapter/signature follows D7; update this block once decided.
+`BookingService.accept(UUID, UUID, IssueContractInput): OrderView` là acceptance adapter theo D7.
 `BookingService.reject(UUID, RejectOrder): OrderView` remains independent.
 
-- [ ] **Step 1 — Write failing IT.** `ContractIssuanceIT`:
+- [x] **Step 1 — Write failing IT.** `ContractIssuanceIT`:
       `acceptCreatesOneContractAndEveryHold`, `oneShortMealRollsBackWholeAcceptance`,
       `concurrentReplayCreatesOneSnapshot`, `changedReplayPayloadConflicts`,
       `catalogAndSettingsChangesDoNotRewriteIssuedContent`, `rejectionRecordsReasonAndActor`.
       Assert 2 meals → one issued contract and all required holds; no partial acceptance.
       Content version changes when preview content differs; TS05 and TS06 are distinct deadlines.
-- [ ] **Step 2 — Verify red.** Focused `ContractIssuanceIT`; expected 501 or missing atomic state.
-- [ ] **Step 3 — Implement.** Guarded transaction acquires protocol C4, validates pending state,
+- [x] **Step 2 — Verify red.** Focused `ContractIssuanceIT`; expected 501 or missing atomic state.
+- [x] **Step 3 — Implement.** Guarded transaction acquires protocol C4, validates pending state,
       surveys/plans/catalog, captures names/quantities/prices/tax/terms/compensation, persists
       immutable issued snapshot+version and 24h holds, then returns committed view.
       Unique order→contract and scoped idempotency constraints prevent duplicate issuance.
       Reject read-only preview side effects; reject IDs/surcharges outside the same order.
-- [ ] **Step 4 — Verify.** Focused IT and all gates, plus API-review to detect contract drift after D7.
-- [ ] **Step 5 — Review and commit.** `feat(backend): accept orders and issue contracts atomically`.
+- [x] **Step 4 — Verify.** Focused IT and all gates, plus API-review to detect contract drift after D7.
+- [x] **Step 5 — Review and commit.** `feat(backend): accept orders and issue contracts atomically`.
+
+**Acceptance checkpoint (2026-12-19):** 446 unit tests, 157 integration tests không skip
+(gồm real storage smoke), 14 API-review tests; tất cả parent gates, PMD và formatting pass.
+Sáu characterization ban đầu đã fail với 501 trước implementation; ca concurrent replay chạy
+trong `ContractIssuanceConcurrencyIT` bằng hai transaction độc lập và kiểm tra dữ liệu committed.
+Ca concurrency, HTTP adapters và validation bổ sung sau implementation không được ghi là initial RED.
+Preview không ghi dữ liệu; hai HTTP adapters giữ response projection riêng nhưng dùng chung
+atomic operation và actor/key replay. Snapshot envelope lưu cả policy và customer identity;
+phụ thu explicit phải khớp survey agreement. Self-review trực tiếp theo yêu cầu không dùng subagent.
+Người dùng yêu cầu hoàn thành C5 rồi dừng; chưa bắt đầu C6.
 
 ### Task C6: Confirmations, Manual Payments and Activation
 

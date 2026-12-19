@@ -62,7 +62,8 @@ public class ReviewBookingOperations implements BookingOperations {
 	}
 
 
-	public OrderView accept(UUID orderId, UUID idempotencyKey) {
+	public OrderView accept(UUID orderId, UUID idempotencyKey,
+			mastercookvn.mastercookvn.contracts.ContractDtos.IssueContractInput request) {
 		throw new NotImplementedException();
 	}
 

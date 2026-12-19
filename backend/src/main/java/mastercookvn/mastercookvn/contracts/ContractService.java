@@ -7,14 +7,23 @@ import mastercookvn.mastercookvn.application.NotImplementedException;
 import static mastercookvn.mastercookvn.contracts.ContractDtos.*;
 
 @Service
-public class ContractService {
+@org.springframework.context.annotation.Lazy
+@org.springframework.context.annotation.Profile("!api-review")
+public class ContractService implements ContractOperations {
+	private final ContractIssuance issuance;
+
+	public ContractService(@org.springframework.context.annotation.Lazy ContractIssuance issuance) {
+		this.issuance = issuance;
+	}
+
+
 	public ContractView preview(UUID orderId, IssueContractInput request) {
-		throw new NotImplementedException();
+		return issuance.preview(orderId, request);
 	}
 
 
 	public ContractView issue(UUID orderId, UUID idempotencyKey, IssueContractInput request) {
-		throw new NotImplementedException();
+		return issuance.acceptAndIssue(orderId, idempotencyKey, request);
 	}
 
 

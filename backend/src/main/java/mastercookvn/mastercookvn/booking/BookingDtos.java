@@ -45,7 +45,7 @@ public final class BookingDtos {
 			@Schema(description = "Confirms an existing profile when the phone matches but the name differs, avoiding a duplicate customer.") UUID confirmedCustomerId,
 			String contactAddress, String notes, @NotEmpty List<@NotNull @Valid MealInput> meals) {
 	}
-	@Builder
+	@Builder(toBuilder = true)
 	public record PriceBreakdown(BigDecimal dishAmount, BigDecimal serviceAmount, BigDecimal deliveryFee,
 			BigDecimal surcharge, String surchargeReason, BigDecimal taxRate, BigDecimal taxAmount,
 			BigDecimal roundingDifference, BigDecimal total) {

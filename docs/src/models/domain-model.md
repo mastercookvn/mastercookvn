@@ -203,6 +203,9 @@ classDiagram
         +money totalValue
         +datetime issuedAt
         +datetime depositDeadline
+        +datetime? quotationValidUntil
+        +money? requiredDeposit
+        +UUID? issuedById
         +ContractStatus status
         +issue()
         +checkValidity()

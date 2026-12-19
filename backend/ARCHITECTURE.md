@@ -27,7 +27,7 @@ Feature controllers use constructor-injected services with explicit, typed metho
 dispatchers. Phone/password login is implemented by `AccountLoginService` behind `AuthenticationController`
 and `DefaultAuthenticationOperations`;
 `TokenLifecycleService` implements token issuance, refresh rotation and logout.
-Acceptance/issuance, contract, payment, staff assignment/service progress and reporting remain stubs
+Contract confirmation/query, payment, staff assignment/service progress and reporting remain stubs
 and return **501**, without fabricated results, payment calls or workflow changes. Authentication and account administration share controllers
 and DTOs across profiles: `AuthenticationOperations` and `AccountOperations` select the real `api`
 implementations or explicit 501 review implementations. Controllers do not branch on the active profile.
@@ -73,8 +73,19 @@ and staff-capacity writers acquire the same guard before their row locks; accoun
 external network calls are excluded. `ResourceHoldExpiry` releases overdue unissued temporary holds and
 expires awaiting contracts during order/meal reads and capacity/preparation commands. These reads therefore
 own write-capable transactions. Actual damage/loss retains existing commitments and reports shortages;
-it is not refused merely to preserve an obsolete reservation-capacity invariant. Acceptance HTTP and
-contract issuance remain a separate, unresolved command boundary.
+it is not refused merely to preserve an obsolete reservation-capacity invariant.
+
+Acceptance HTTP and the contract-issuance compatibility route delegate to `ContractIssuance.acceptAndIssue`.
+One transaction acquires the capacity protocol, locks the order/contract/meals, checks a durable actor/key
+request fingerprint and captures the complete immutable content before reserving every resource.
+`ContractDrafts` and `ContractSnapshotMeals` validate pending state, surveys, serving selections and
+survey-agreed surcharges; `ContractContent` serializes the snapshot envelope and deterministic version.
+`ContractIssuanceRecords` owns complete contract insertion, price/compensation snapshots and request linkage.
+The issued document includes effective policy/customer identity as well as the public projection;
+generated document identifiers and deadlines do not affect its content version. Preview writes nothing.
+`BookingDecision` handles rejection and delegates acceptance without an independently committed phase.
+V19 adds durable issuance replay and attribution. `ContractOperations`/`ReviewContractOperations` retain
+shared controllers and explicit DB-free 501 review behavior. Confirmation, payment and activation remain later tasks.
 
 `StaffingController` uses `StaffingOperations`: the real service implements staff profile
 creation, updates, detail and filtered lists; `ReviewStaffingOperations` remains DB-free and returns 501.

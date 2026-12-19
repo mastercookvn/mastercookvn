@@ -13,11 +13,12 @@
 ## Execution Checkpoint
 
 - Thực hiện trực tiếp trên `main`, không subagent hoặc delegated review, theo yêu cầu người dùng.
-- A1–A5, B1–B3 và C1–C4 đã hoàn thành; checkpoint C4 ngày 2026-12-19.
-- C4 qua 446 unit tests, 148 integration tests không skip (gồm real object-storage smoke),
+- A1–A5, B1–B3 và C1–C5 đã hoàn thành; checkpoint C5 ngày 2026-12-19.
+- C5 qua 446 unit tests, 157 integration tests không skip (gồm real object-storage smoke),
   14 API-review tests, PMD và formatting.
 - AWS SDK S3 và Time4J đã được người dùng cho phép. Người dùng đã yêu cầu tiếp tục sau lần dừng C2;
-  tiếp theo là C5 với D7 đã được người dùng chốt; không tự quyết định các owner gate còn lại.
+  C5 với D7 đã được người dùng chốt đã hoàn thành. Theo yêu cầu mới nhất, dừng tại đây,
+  không bắt đầu C6; không tự quyết định các owner gate còn lại.
 
 ## Global Constraints
 

@@ -92,12 +92,17 @@ public class BookingService implements BookingOperations {
 	}
 
 
-	public OrderView accept(UUID orderId, UUID idempotencyKey) {
-		throw new NotImplementedException();
+	@Transactional
+	public OrderView accept(UUID orderId, UUID idempotencyKey,
+			mastercookvn.mastercookvn.contracts.ContractDtos.IssueContractInput request) {
+		preparation.accept(orderId, idempotencyKey, request);
+		return queries.order(orderId);
 	}
 
 
+	@Transactional
 	public OrderView reject(UUID orderId, RejectOrder request) {
-		throw new NotImplementedException();
+		preparation.reject(orderId, request);
+		return queries.order(orderId);
 	}
 }

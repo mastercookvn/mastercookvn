@@ -18,9 +18,9 @@ import static mastercookvn.mastercookvn.api.ApiTypes.Role.*;
 @RequestMapping("/api/v1")
 @Tag(name = "05. Contracts, addenda and cancellations")
 public class ContractController {
-	private final ContractService service;
+	private final ContractOperations service;
 
-	public ContractController(ContractService service) {
+	public ContractController(ContractOperations service) {
 		this.service = service;
 	}
 
@@ -35,7 +35,7 @@ public class ContractController {
 
 	@PostMapping("/orders/{orderId}/contract")
 	@ResponseStatus(HttpStatus.CREATED)
-	@Operation(summary = "Issue a contract", description = "One contract per order, with immutable snapshots. The deposit deadline is the existing temporary hold deadline, not 24 hours after issuance.")
+	@Operation(summary = "Accept an order and issue its contract", description = "Compatibility adapter for atomic acceptance. Creates one immutable contract and every temporary hold together. Signing and deposit share the hold deadline; quotation validity never extends it.")
 	@ApiAccess(value = CONSULTANT, rules = "UC-HD-01; BR01; BR04; BR07; BR08; TS05; TS06")
 	public ContractView issue(@PathVariable UUID orderId, @RequestHeader("Idempotency-Key") UUID idempotencyKey,
 			@Valid @RequestBody IssueContractInput request) {

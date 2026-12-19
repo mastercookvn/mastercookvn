@@ -24,6 +24,9 @@ order: 10
 2. Phụ thu thỏa thuận và phí vận chuyển đã nhập lúc khảo sát (UC-DT-03), trước khi nhận đơn.
 3. Hệ thống tính tổng từng bữa, tổng hợp đồng, cọc tối thiểu 50% (TS02), hạn cọc = hạn giữ tạm 24 giờ (TS06). Hiệu lực báo giá 7 ngày (TS05) không gia hạn giữ chỗ hoặc thời hạn ký/cọc TS06.
 4. Hệ thống phát hành tự động cùng lúc nhận đơn; không có bước phát hành riêng.
+   API `POST /orders/{orderId}/acceptance` nhận điều khoản và phụ thu thỏa thuận.
+   `POST /orders/{orderId}/contract` chỉ là compatibility adapter vào cùng giao dịch;
+   không route nào nhận đơn mà chưa phát hành hợp đồng. Mỗi route giữ response projection hiện có.
 5. Hệ thống lưu bản chốt (tên, lượng, đơn giá, thuế, phụ thu, giá bồi thường dụng cụ), không đổi theo danh mục sau này.
 6. Hợp đồng hiện trong hồ sơ khách (UC-DT-06); tư vấn báo khách qua Zalo/điện thoại.
 

@@ -28,6 +28,24 @@ public class ResourceCapacityRecords {
 	}
 
 
+	public void reject(UUID orderId, String reason, mastercookvn.mastercookvn.accounts.Account actor,
+			OffsetDateTime now) {
+		var meals = lockOrder(orderId);
+		var order = entities.find(Order.class, orderId);
+		if (order.getStatus() != OrderStatus.PENDING) {
+			throw new BookingConflictException("Chỉ từ chối đơn đang chờ.");
+		}
+		order.setStatus(OrderStatus.REJECTED);
+		order.setRejectionReason(reason);
+		jdbc.update("update orders set rejected_by_id = ?, rejected_at = ? where id = ?", actor.getId(), now, orderId);
+		for (var meal : meals) {
+			meal.setStatus(mastercookvn.mastercookvn.persistence.DomainTypes.MealStatus.CANCELLED);
+			meal.setStatusUpdatedBy(actor);
+			meal.setStatusUpdatedAt(now);
+		}
+	}
+
+
 	List<Meal> lockOrder(UUID order) {
 		entities.flush();
 		var states = jdbc.queryForList("select status from orders where id = ? for update", String.class, order);

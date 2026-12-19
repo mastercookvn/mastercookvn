@@ -37,7 +37,8 @@ public interface BookingOperations {
 	AvailabilityView availability(UUID orderId);
 
 
-	OrderView accept(UUID orderId, UUID idempotencyKey);
+	OrderView accept(UUID orderId, UUID idempotencyKey,
+			mastercookvn.mastercookvn.contracts.ContractDtos.IssueContractInput request);
 
 
 	OrderView reject(UUID orderId, RejectOrder request);
