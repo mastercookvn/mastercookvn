@@ -1,0 +1,22 @@
+erDiagram
+  business_settings ||--o{ deposit_refund_tiers : "tham chiếu"
+  staff_assignments {
+    uuid id PK
+    uuid meal_id FK
+    uuid staff_id FK
+    uuid assigned_by_id FK
+  }
+  reviews {
+    uuid id PK
+    uuid meal_id FK,UK
+    uuid customer_id FK
+    uuid entered_by_id FK
+  }
+  business_settings {
+    uuid id PK
+    uuid updated_by_id FK
+  }
+  deposit_refund_tiers {
+    uuid settings_id PK,FK
+    integer minimum_days PK
+  }

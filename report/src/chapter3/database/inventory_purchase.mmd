@@ -1,0 +1,12 @@
+erDiagram
+  ingredient_purchases ||--o{ ingredient_purchase_lines : "tham chiếu"
+  ingredient_purchases {
+    uuid id PK
+    text code UK
+    uuid entered_by_id FK
+  }
+  ingredient_purchase_lines {
+    uuid id PK
+    uuid receipt_id FK
+    uuid ingredient_id FK
+  }
