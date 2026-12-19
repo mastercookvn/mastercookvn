@@ -3,8 +3,8 @@
 = Phân tích
 
 MastercookVN hỗ trợ từ khi khách tìm hiểu dịch vụ, gửi đơn đặt tiệc đến khi
-quyết toán hợp đồng và đánh giá sau bữa. Chương này liệt kê 38 ca sử dụng theo
-sáu nhóm nghiệp vụ và đặc tả 16 ca chính, dựa trên tài liệu đặc tả của dự án
+quyết toán hợp đồng và đánh giá sau bữa. Chương này liệt kê 38 use case theo sáu
+nhóm nghiệp vụ và đặc tả 16 use case chính, dựa trên tài liệu đặc tả của dự án
 @mastercookvn-specification.
 
 #figure(
@@ -136,15 +136,15 @@ sáu nhóm nghiệp vụ và đặc tả 16 ca chính, dựa trên tài liệu �
       ucHd07 -.->|mở rộng| ucHd08
     ```.text,
     width: 100%,
-    alt: "Các tác nhân, ca sử dụng và quan hệ giữa các ca sử dụng của MastercookVN.",
+    alt: "Các tác nhân, use case và quan hệ giữa các use case của MastercookVN.",
   ),
   kind: image,
-  caption: [Sơ đồ ca sử dụng tổng quát],
+  caption: [Sơ đồ use case tổng quát],
 ) <chapter-two-overview>
 
-@chapter-two-overview thể hiện các ca sử dụng, tác nhân và quan hệ giữa các ca.
-Quản lý cơ sở kế thừa quyền của các vai trò nội bộ. Cột tác nhân chính ở mỗi
-bảng cho biết ai trực tiếp thực hiện từng ca.
+@chapter-two-overview thể hiện các use case, tác nhân và quan hệ giữa các use
+case. Quản lý cơ sở kế thừa quyền của các vai trò nội bộ. Cột tác nhân chính ở
+mỗi bảng cho biết ai trực tiếp thực hiện từng use case.
 
 #include "accounts-and-catalog.typ"
 #include "booking.typ"

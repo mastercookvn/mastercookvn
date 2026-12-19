@@ -228,7 +228,7 @@ bàn ghế bố trí đồng thời @mastercookvn-specification.
 ==== Danh sách yêu cầu phần mềm
 
 Bảng sau tổng hợp các nhóm yêu cầu để trình bày phạm vi, không thay thế danh mục
-ca sử dụng trong tài liệu đặc tả. Các mã BM và QĐ cũ chưa có biểu mẫu hoặc quy
+use case trong tài liệu đặc tả. Các mã BM và QĐ cũ chưa có biểu mẫu hoặc quy
 định được xác nhận trong báo cáo không được xem là biểu mẫu đã xây dựng.
 
 #figure(

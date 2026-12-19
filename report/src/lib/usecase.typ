@@ -16,8 +16,8 @@
   column-widths: (9em, 1fr),
 ) = {
   let fields = (
-    "Mã ca sử dụng": id,
-    "Tên ca sử dụng": name,
+    "Mã use case": id,
+    "Tên use case": name,
     "Mô tả": description,
     "Tác nhân": actors,
     "Mức ưu tiên": priority,

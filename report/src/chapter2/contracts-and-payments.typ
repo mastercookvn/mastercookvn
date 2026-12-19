@@ -5,7 +5,7 @@
 
 #table(
   columns: (auto, 1fr, auto),
-  table.header([*Mã*], [*Ca sử dụng*], [*Tác nhân chính*]),
+  table.header([*Mã*], [*Use case*], [*Tác nhân chính*]),
   [UC-HD-01], [Lập và phát hành hợp đồng], [Tư vấn],
 
   [UC-HD-02], [Xác nhận hợp đồng], [Khách hàng, tư vấn],
@@ -47,7 +47,7 @@
     business-rules: [@br-accounts, @br-reservation, @br-deposit,
       @ts-reservation, @ts-deposit; @contract-rules.],
   ),
-  caption: [Đặc tả ca sử dụng xác nhận hợp đồng],
+  caption: [Đặc tả use case xác nhận hợp đồng],
 )
 
 #usecase-figure(
@@ -74,7 +74,7 @@
     business-rules: [@br-multi-meal, @br-deposit, @br-payment, @br-allocation,
       @ts-deposit, @ts-deposit-max, @ts-qr; @payment-rules.],
   ),
-  caption: [Đặc tả ca sử dụng thanh toán trực tuyến],
+  caption: [Đặc tả use case thanh toán trực tuyến],
 )
 
 UC-HD-04 là cách thu độc lập với thanh toán trực tuyến, không đòi hỏi giao dịch
@@ -112,7 +112,7 @@ nhận sau hết hạn vẫn ghi và tạo khoản phải hoàn, không khôi ph
     business-rules: [@br-adjustment, @br-reservation, @ts-menu-deadline,
       @ts-table-deadline, @ts-table-reduction; @addendum-rules.],
   ),
-  caption: [Đặc tả ca sử dụng điều chỉnh bữa bằng phụ lục],
+  caption: [Đặc tả use case điều chỉnh bữa bằng phụ lục],
 )
 
 #usecase-figure(
@@ -141,7 +141,7 @@ nhận sau hết hạn vẫn ghi và tạo khoản phải hoàn, không khôi ph
       @br-settlement, @ts-deposit, @ts-refund, @ts-cleaning;
       @cancellation-rules.],
   ),
-  caption: [Đặc tả ca sử dụng hủy bữa hoặc hợp đồng],
+  caption: [Đặc tả use case hủy bữa hoặc hợp đồng],
 )
 
 #usecase-figure(
@@ -167,7 +167,7 @@ nhận sau hết hạn vẫn ghi và tạo khoản phải hoàn, không khôi ph
     business-rules: [@br-cancellation, @br-payment, @br-allocation,
       @br-settlement, @ts-refund; @payment-rules, @cancellation-rules.],
   ),
-  caption: [Đặc tả ca sử dụng ghi nhận hoàn tiền],
+  caption: [Đặc tả use case ghi nhận hoàn tiền],
 )
 
 #usecase-figure(
@@ -196,7 +196,7 @@ nhận sau hết hạn vẫn ghi và tạo khoản phải hoàn, không khôi ph
     business-rules: [@br-multi-meal, @br-settlement, @br-payment,
       @br-equipment-count; @settlement-rules, @equipment-count-rules.],
   ),
-  caption: [Đặc tả ca sử dụng quyết toán bữa và hoàn tất hợp đồng],
+  caption: [Đặc tả use case quyết toán bữa và hoàn tất hợp đồng],
 )
 
 #figure(

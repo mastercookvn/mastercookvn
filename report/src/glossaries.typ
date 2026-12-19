@@ -3,11 +3,9 @@
 #table(
   columns: (auto, 1fr),
   table.header([*Ký hiệu*], [*Ý nghĩa*]),
-  [CSDL], [Cơ sở dữ liệu],
-  [API], [Giao diện lập trình ứng dụng],
-  [DFD], [Sơ đồ luồng dữ liệu],
-  [UC], [Mã ca sử dụng],
-  [BM / QĐ], [Biểu mẫu / Quy định trong báo cáo],
-  [BR / TS], [Quy tắc nghiệp vụ / Tham số hệ thống trong đặc tả],
-  [PK / FK / UQ], [Khóa chính / Khóa ngoại / Ràng buộc duy nhất],
+  [SĐT], [Số điện thoại],
+  [VNĐ], [Việt Nam Đồng],
+  [Q&A], [Câu hỏi và trả lời khảo sát],
+  [QR], [Mã phản hồi nhanh dùng cho thanh toán],
+  [OTP], [Mật khẩu dùng một lần],
 )

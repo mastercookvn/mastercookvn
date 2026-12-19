@@ -5,7 +5,7 @@
 
 #table(
   columns: (auto, 1fr, auto),
-  table.header([*Mã*], [*Ca sử dụng*], [*Tác nhân chính*]),
+  table.header([*Mã*], [*Use case*], [*Tác nhân chính*]),
   [UC-DT-01], [Xem danh mục và tạm tính], [Khách hàng],
 
   [UC-DT-02], [Tạo đơn đặt tiệc], [Khách hàng, tư vấn],
@@ -48,7 +48,7 @@
       @ts-booking-min, @ts-booking-max, @ts-tables-min, @ts-menu-recommendation,
       @ts-rounding; @order-rules.],
   ),
-  caption: [Đặc tả ca sử dụng tạo đơn đặt tiệc],
+  caption: [Đặc tả use case tạo đơn đặt tiệc],
 ) <uc-dt-02>
 
 #usecase-figure(
@@ -73,7 +73,7 @@
     business-rules: [@br-multi-meal, @br-survey, @ts-free-distance,
       @ts-transport-rate, @ts-service-radius; @survey-rules.],
   ),
-  caption: [Đặc tả ca sử dụng khảo sát địa điểm],
+  caption: [Đặc tả use case khảo sát địa điểm],
 )
 
 #usecase-figure(
@@ -102,7 +102,7 @@
       @ts-transport-staff; @contract-rules, @staff-rules,
       @equipment-issue-rules.],
   ),
-  caption: [Đặc tả ca sử dụng kiểm tra khả năng phục vụ],
+  caption: [Đặc tả use case kiểm tra khả năng phục vụ],
 )
 
 #usecase-figure(
@@ -127,7 +127,7 @@
     business-rules: [@br-multi-meal, @br-survey, @br-reservation,
       @ts-reservation; @order-rules, @survey-rules, @contract-rules.],
   ),
-  caption: [Đặc tả ca sử dụng xác nhận nhận hoặc từ chối đơn],
+  caption: [Đặc tả use case xác nhận nhận hoặc từ chối đơn],
 )
 
 #figure(

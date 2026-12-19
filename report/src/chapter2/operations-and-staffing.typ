@@ -5,7 +5,7 @@
 
 #table(
   columns: (auto, 1fr, auto),
-  table.header([*Mã*], [*Ca sử dụng*], [*Tác nhân chính*]),
+  table.header([*Mã*], [*Use case*], [*Tác nhân chính*]),
   [UC-NS-01], [Quản lý hồ sơ nhân sự], [Quản lý nhân sự],
 
   [UC-NS-02], [Phân công nhân sự theo bữa], [Quản lý nhân sự],
@@ -37,7 +37,7 @@
     business-rules: [@br-staff, @ts-staff-lead, @ts-work-limit, @ts-rest,
       @ts-service-staff, @ts-kitchen-staff, @ts-transport-staff; @staff-rules.],
   ),
-  caption: [Đặc tả ca sử dụng phân công nhân sự theo bữa],
+  caption: [Đặc tả use case phân công nhân sự theo bữa],
 )
 
 #usecase-figure(
@@ -62,7 +62,7 @@
     business-rules: [@br-settlement, @br-equipment-count, @ts-staff-lead;
       @equipment-count-rules, @settlement-rules.],
   ),
-  caption: [Đặc tả ca sử dụng cập nhật tiến độ bữa],
+  caption: [Đặc tả use case cập nhật tiến độ bữa],
 )
 
 #figure(

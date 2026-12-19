@@ -4,9 +4,9 @@
   columns: (auto, 1fr),
   stroke: 0.5pt,
   table.header([*Sơ đồ*], [*Ký hiệu và quy tắc*]),
-  [Ca sử dụng],
-  [Tác nhân ở ngoài khung hệ thống; hình bầu dục biểu diễn ca sử dụng. Đường nối
-    cho biết tác nhân tham gia ca sử dụng.],
+  [Use case],
+  [Tác nhân ở ngoài khung hệ thống; hình bầu dục biểu diễn use case. Đường nối
+    cho biết tác nhân tham gia use case.],
 
   [Hoạt động],
   [Nút tròn đặc là điểm bắt đầu. Hình chữ nhật bo góc là hoạt động; hình thoi là
