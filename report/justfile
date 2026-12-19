@@ -24,13 +24,8 @@ mkdir:
 build-pdf: mkdir
     typst compile {{ src }} {{ out }}/mastercookvn.pdf
 
-[unix]
 build-html: mkdir
-    typst compile --features html {{ src }} {{ out }}/index.html 2>/dev/null
-
-[windows]
-build-html: mkdir
-    typst compile --features html {{ src }} {{ out }}/index.html 2>$null
+    typst compile --features html {{ src }} {{ out }}/index.html
 
 watch: mkdir
     typst watch {{ src }} {{ out }}/mastercookvn.pdf

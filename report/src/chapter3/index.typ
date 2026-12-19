@@ -73,11 +73,8 @@ không khẳng định mọi nghiệp vụ đã được tích hợp máy chủ.
 
 == Thiết kế lớp và đối tượng
 
-Sơ đồ lớp tổng quan được trình bày dưới đây.#footnote(
-  link(
-    "https://mastercookvn.github.io/mastercookvn/models/domain-model.html#class-diagram-overview",
-  ),
-)
+Sơ đồ lớp tổng quan được trình bày dưới đây, dựa trên mô hình miền của dự án
+@mastercookvn-specification.
 
 #figure(
   diagrams.diagram(

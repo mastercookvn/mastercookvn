@@ -79,9 +79,11 @@
   [Phiếu nhập và chi tiết.],
   [Tổng phiếu và cảnh báo lệch giá.],
   (
+    [Nếu gửi lại yêu cầu với cùng khóa chống trùng, trả phiếu đã lưu và không
+      tạo phiếu thứ hai.],
     [Kiểm tra dữ liệu và trạng thái kỳ theo @br-ingredient-purchase.],
     [Với lượng $q_i$ và đơn giá $p_i$ của dòng $i$, tính thành tiền $q_i p_i$ và
-      tổng phiếu $sum_i q_i p_i$; ghi phiếu và người nhập, không tạo trùng.],
+      tổng phiếu $sum_i q_i p_i$; ghi phiếu và người nhập.],
   ),
 )
 
@@ -130,8 +132,18 @@
       ],
       table.cell(colspan: 2)[
         *Kỳ đầu*
-        #field-table(columns: (1fr, 1fr), field[Lượng tồn ban đầu], field[Đơn
-          giá tồn ban đầu])
+        #set text(size: 9pt)
+        #table(
+          columns: (1fr, 1fr, 1fr),
+          fill: none,
+          stroke: 0.4pt,
+          inset: 3pt,
+          table.header(
+            [*Nguyên liệu*], [*Lượng tồn ban đầu*], [*Đơn giá tồn ban đầu*]
+          ),
+          blank, blank, blank,
+          blank, blank, blank,
+        )
       ],
     )
   },
@@ -251,9 +263,9 @@
   [Bản chốt kỳ.],
   [Chi phí và tỷ lệ thực tế.],
   (
-    [Kiểm tra kỳ chờ chốt, kỳ trước đã chốt và đối chiếu chênh lệch kiểm kê. Nếu
-      còn bữa trong tháng chưa phục vụ xong hoặc chưa có tiền món thì chưa chốt
-      theo @br-period.],
+    [Kiểm tra kỳ chờ chốt và đối chiếu chênh lệch kiểm kê. Kỳ đầu dùng tồn ban
+      đầu đã nhập; các kỳ sau phải có kỳ trước đã chốt. Nếu còn bữa trong tháng
+      chưa phục vụ xong hoặc chưa có tiền món thì chưa chốt theo @br-period.],
     [Với mỗi nguyên liệu $i$, gọi $q_0, q_n, q_c$ lần lượt là lượng đầu, lượng
       nhập và lượng kiểm kê cuối; $V_0, V_n$ là giá trị đầu và nhập. Nếu
       $q_0 + q_n > 0$ thì $p = (V_0 + V_n) / (q_0 + q_n)$; nếu bằng 0 thì
@@ -364,7 +376,10 @@ bù theo cùng mốc đầu tháng.
       Không có nhập thì không đưa nguyên liệu vào đợt và giữ giá hiện hành,
       không tạo giá 0 thay dữ liệu thiếu.],
     [Quản lý mở đợt đã được tạo tự động hoặc tạo bù.],
-    [Quản lý quyết định từng dòng; lưu quyết định và liệt kê món bị ảnh hưởng.],
+    [Quản lý quyết định từng dòng; hệ thống lưu quyết định cùng người xử lý và
+      thời điểm. Nếu chấp nhận hoặc chỉnh giá, cập nhật giá hiện hành của nguyên
+      liệu và hiển thị giá gợi ý mới cho các món bị ảnh hưởng. Nếu bỏ qua, giữ
+      giá nguyên liệu. Giá bán món chỉ đổi khi quản lý chọn giá bán.],
   ),
 )
 
@@ -376,6 +391,8 @@ không bổ sung biểu mẫu hay quy trình riêng @mastercookvn-specification.
 #[
   #set enum(numbering: "B1.")
 
+  + Nếu món chưa có định lượng nguyên liệu, không tính giá gợi ý; quản lý nhập
+    giá bán thủ công.
   + Với một bàn ăn chuẩn 10 suất, gọi $q_i$ là định lượng nguyên liệu $i$, $p_i$
     là giá hiện hành theo cùng đơn vị chuẩn; chi phí ước tính
     $C = sum_i q_i p_i$.

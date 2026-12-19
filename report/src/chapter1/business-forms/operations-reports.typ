@@ -172,8 +172,11 @@
           field[Doanh thu],
           field[Thu],
           field[Hoàn],
+          field[Tiền giữ lại do hủy],
           field[Tình hình đơn bữa],
           field[Chi phí nguyên liệu],
+          field[Tỷ lệ chi phí nguyên liệu],
+          field[Lãi theo nguyên liệu],
           field[Dụng cụ],
           field[Đánh giá],
         )
@@ -207,9 +210,13 @@
   [Báo cáo tổng hợp.],
   (
     [Kiểm tra quyền và chọn dữ liệu theo kỳ, nhóm báo cáo.],
-    [Với doanh thu món $R$ và chi phí tiêu thụ $C$ của tháng từ kỳ đã chốt, tính
-      lãi theo nguyên liệu $L = R - C$ theo @br-report; đây không phải lợi nhuận
-      ròng. Hiển thị kết quả, không sửa dữ liệu nguồn.],
+    [Tổng hợp tiền thu, tiền hoàn và tiền giữ lại do hủy thành ba khoản riêng;
+      không tính tiền giữ lại vào doanh thu món đã phục vụ.],
+    [Nếu tháng đã chốt kỳ nguyên liệu, lấy chi phí tiêu thụ $C$ và tỷ lệ chi phí
+      nguyên liệu từ kỳ đã chốt; với doanh thu món $R$, tính lãi theo nguyên
+      liệu $L = R - C$ theo @br-report. Nếu tháng chưa chốt, hiển thị “chưa xác
+      định” cho cả tỷ lệ và lãi theo nguyên liệu. Báo cáo không sửa dữ liệu
+      nguồn.],
   ),
   writes: false,
 )
