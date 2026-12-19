@@ -75,11 +75,7 @@ không khẳng định mọi nghiệp vụ đã được tích hợp máy chủ.
 
 == Thiết kế lớp và đối tượng
 
-Sơ đồ lớp tổng quan được trình bày dưới đây.#footnote(
-  link(
-    "https://mastercookvn.github.io/mastercookvn/models/domain-model.html#class-diagram-overview",
-  ),
-)
+Sơ đồ lớp tổng quan được trình bày dưới đây.#footnote(link("https://mastercookvn.github.io/mastercookvn/models/domain-model.html#class-diagram-overview"))
 
 #figure(
   diagrams.diagram(
@@ -110,7 +106,7 @@ mã là ký hiệu rút gọn cho UUID trong ví dụ.
       O -->|"gồm"| M2
       O -->|"phát hành"| C
     ```.text,
-    width: 100%,
+    width: 40%,
     alt: "Đơn DT01 liên kết với hai bữa B01, B02 và hợp đồng HD01.",
   ),
   caption: [Ví dụ đối tượng đơn tiệc, bữa tiệc và hợp đồng],

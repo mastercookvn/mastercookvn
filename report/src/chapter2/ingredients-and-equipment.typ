@@ -116,17 +116,59 @@
 #figure(
   diagram(
     ```mermaid
-    %%{init: {"flowchart": {"nodeSpacing": 22, "rankSpacing": 20}}}%%
-    flowchart TD
-      A[Bữa kết thúc hoặc hủy] --> B{Có phiếu xuất?}
-      B -- Không --> E[Kiểm tra nghĩa vụ quyết toán]
-      B -- Có --> C[Thu hồi và kiểm đếm]
-      C --> D[Ghi hư mất và bồi thường]
-      D --> E
-      E --> F{Số dư bằng không?}
-      F -- Không --> G[Thu thêm hoặc hoàn tiền]
-      G --> E
-      F -- Có --> H[Đóng quyết toán]
+    sequenceDiagram
+      participant storekeeper as Thủ kho
+      participant equipmentCounting as Dụng cụ và kiểm đếm
+      participant mealSettlement as Quyết toán bữa
+      participant accountant as Kế toán
+      participant paymentService as Thanh toán
+      participant contractService as Hợp đồng
+      note over storekeeper,equipmentCounting: Trước bữa
+      storekeeper->>equipmentCounting: Tạo phiếu xuất theo nhu cầu bữa
+      activate equipmentCounting
+      equipmentCounting->>equipmentCounting: Kiểm tra giữ chỗ và lượng sẵn sàng thực tế
+      equipmentCounting->>equipmentCounting: Chỉ ghi xuất một lần
+      equipmentCounting-->>storekeeper: Xác nhận xuất dụng cụ
+      deactivate equipmentCounting
+      note over storekeeper,equipmentCounting: Sau bữa
+      storekeeper->>equipmentCounting: Xem lượng xuất và giá bồi thường đã chốt
+      storekeeper->>equipmentCounting: Nhập lượng tốt, hư, mất và số khách chịu
+      activate equipmentCounting
+      equipmentCounting->>equipmentCounting: Kiểm tra cân bằng số lượng và giới hạn khách chịu
+      equipmentCounting->>equipmentCounting: Miễn trong ngưỡng, nếu vượt thì tính số khách chịu nhân giá đã chốt
+      equipmentCounting-->>storekeeper: Xác nhận kiểm đếm
+      deactivate equipmentCounting
+      storekeeper->>equipmentCounting: Cập nhật trạng thái dụng cụ
+      activate equipmentCounting
+      equipmentCounting->>equipmentCounting: Đồ tốt vào sẵn sàng, đồ hư vào kho hư, đồ mất giảm sở hữu
+      equipmentCounting->>equipmentCounting: Bảo đảm thời gian vệ sinh, không cập nhật kho hai lần
+      equipmentCounting-->>storekeeper: Xác nhận cập nhật kho
+      deactivate equipmentCounting
+      accountant->>mealSettlement: Tạo quyết toán bữa
+      activate mealSettlement
+      mealSettlement->>mealSettlement: Dùng giá hiện hành hoặc nghĩa vụ sau hủy, bồi thường và giao dịch thành công
+      mealSettlement-->>accountant: Trả số dư quyết toán
+      deactivate mealSettlement
+      alt Số dư dương
+        accountant->>paymentService: Thu phần còn thiếu
+        paymentService-->>mealSettlement: Cập nhật giao dịch thu
+      else Số dư âm
+        mealSettlement->>accountant: Ghi nghĩa vụ hoàn
+        accountant->>accountant: Thực hiện hoàn tiền
+        accountant->>paymentService: Ghi giao dịch hoàn và bằng chứng
+        paymentService-->>mealSettlement: Cập nhật giao dịch hoàn
+      else Số dư bằng không
+        note over mealSettlement: Bữa đủ điều kiện đóng
+      end
+      mealSettlement->>mealSettlement: Kiểm tra số dư bằng không rồi đóng quyết toán
+      mealSettlement->>contractService: Bữa đã phục vụ thành COMPLETED, bữa hủy vẫn CANCELLED
+      contractService->>contractService: Kiểm tra mọi bữa đã kết thúc hoặc hủy và đã thanh toán đủ
+      alt Mọi bữa đã xử lý
+        contractService->>contractService: Đóng hợp đồng
+        contractService-->>accountant: Báo hợp đồng đã đóng
+      else Còn bữa chưa xử lý
+        note over contractService: Hợp đồng chờ các bữa còn lại
+      end
     ```.text,
   ),
   kind: image,
@@ -141,25 +183,57 @@ hủy phải hoàn tất kiểm đếm và bảo đảm thời gian vệ sinh; s
 #figure(
   diagram(
     ```mermaid
-    %%{init: {"flowchart": {"nodeSpacing": 22, "rankSpacing": 20}}}%%
     flowchart TD
-      A[Phiếu nhập trong tháng] --> B[Kiểm kê tồn cuối]
-      B --> C{Đủ điều kiện chốt?}
-      C -- Không --> D[Trả nháp và bổ sung]
-      D --> B
-      C -- Có --> E[Tính giá tồn bình quân]
-      E --> F[Tính chi phí tiêu thụ]
-      F --> R{Doanh thu món bằng không?}
-      R -- Không --> G[Tính tỷ lệ trên doanh thu món]
-      R -- Có --> U[Tỷ lệ chưa xác định]
-      G --> H[Kế toán đối chiếu và chốt]
-      U --> H
-      H --> I[Tồn cuối thành tồn đầu kỳ sau]
+      subgraph Storekeeper["Thủ kho"]
+        Storekeeper1["Cuối tháng: lấy tồn đầu và phiếu nhập trong tháng"]
+        Storekeeper2["Kiểm kê tồn cuối thực tế"]
+      end
+      subgraph Accountant["Kế toán"]
+        Accountant1["Tính đơn giá tồn bình quân tháng\nChi phí tiêu thụ = giá trị đầu + nhập − cuối"]
+        Accountant2["Đối chiếu và chốt số liệu"]
+        Accountant3["Lấy doanh thu món của các bữa đã phục vụ trong tháng"]
+        Accountant4{"Doanh thu lớn hơn không?"}
+        Accountant5["Tính tỷ lệ chi phí nguyên liệu thực tế và lợi nhuận theo nguyên liệu"]
+        Accountant6["Ghi tỷ lệ chưa xác định"]
+      end
+      subgraph Server["Hệ thống"]
+        Server1{"Đầu tháng: đã có đợt đề xuất giá?"}
+        Server2["Dùng lại đợt đã có"]
+        Server3["Tạo đợt mới trong một giao dịch với khóa duy nhất"]
+        Server4["Dùng 30 ngày trước đầu tháng\nBa khoảng 10 ngày, trọng số 1,5 / 1,5 / 2"]
+        Server5["Tính giá nhập bình quân gia quyền theo số lượng\nLưu giá cũ và giá đề xuất"]
+        Server6["Giá bán gợi ý = chi phí định lượng / tỷ lệ chi phí nguyên liệu mục tiêu"]
+      end
+      subgraph BranchManager["Quản lý cơ sở"]
+        BranchManager1["Cân nhắc tỷ lệ chi phí nguyên liệu mục tiêu kỳ sau\n(mặc định 35%)"]
+        BranchManager2["Xử lý đề xuất chưa quyết định\nChấp nhận / điều chỉnh / bỏ qua"]
+        BranchManager3["Cập nhật giá nguyên liệu đã chọn\nLiệt kê món bị ảnh hưởng"]
+        BranchManager4["Quyết định giá bán món\n(không đổi hợp đồng đã chốt)"]
+      end
+      Storekeeper1 --> Storekeeper2
+      Storekeeper2 --> Accountant1
+      Accountant1 --> Accountant2
+      Accountant2 --> Accountant3
+      Accountant3 --> Accountant4
+      Accountant4 -- Có --> Accountant5
+      Accountant4 -- Không --> Accountant6
+      Accountant5 --> BranchManager1
+      Accountant6 --> BranchManager1
+      Server1 -- Đã có --> Server2
+      Server1 -- Chưa có --> Server3
+      Server3 --> Server4
+      Server2 --> BranchManager2
+      Server4 --> Server5
+      Server5 --> BranchManager2
+      BranchManager2 --> BranchManager3
+      BranchManager1 --> Server6
+      BranchManager3 --> Server6
+      Server6 --> BranchManager4
     ```.text,
   ),
   kind: image,
-  caption: [Chốt tồn và tính tỷ lệ chi phí nguyên liệu theo tháng],
-  alt: "Từ nhập và kiểm kê đến tính chi phí tiêu thụ, đối chiếu và chốt kỳ.",
+  caption: [Kiểm kê, chi phí nguyên liệu và đề xuất giá tháng],
+  alt: "Hai luồng độc lập về kiểm kê, chi phí nguyên liệu và đề xuất giá tháng.",
 )
 
 Doanh thu chỉ gồm tiền món của bữa đã phục vụ trong tháng; doanh thu bằng không
