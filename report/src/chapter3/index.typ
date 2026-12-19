@@ -129,6 +129,7 @@ hoàn chỉnh.
     flowchart TB
       B["Trình duyệt"] -->|"Yêu cầu giao diện"| N["Ứng dụng Next.js"]
       B -->|"Yêu cầu API"| C
+      N -->|"API xác thực"| C
       subgraph S[" "]
         C["Spring Boot: bộ điều khiển API"] --> A["Dịch vụ ứng dụng và nghiệp vụ"]
         A --> R["Kho truy cập dữ liệu và thực thể JPA"]
@@ -139,16 +140,17 @@ hoàn chỉnh.
     width: 100%,
     height: 11cm,
     fit: "contain",
-    alt: "Trình duyệt nhận giao diện Next.js và gọi API Spring Boot; bộ điều khiển gọi dịch vụ, dịch vụ dùng kho dữ liệu đến PostgreSQL và dự kiến lưu tệp vào dịch vụ tương thích S3.",
+    alt: "Trình duyệt nhận giao diện Next.js và gọi API Spring Boot; máy chủ Next.js cũng gọi API xác thực. Bộ điều khiển gọi dịch vụ, dịch vụ dùng kho dữ liệu đến PostgreSQL và dự kiến lưu tệp vào dịch vụ tương thích S3.",
   ),
   caption: [Kiến trúc hệ thống theo chức năng và các lớp],
 )
 
-Trình duyệt nhận giao diện từ Next.js và gọi trực tiếp API Spring qua HTTP. Bộ
-điều khiển tiếp nhận, kiểm tra hình dạng yêu cầu và chuyển cho dịch vụ; dịch vụ
-thực hiện nghiệp vụ, phối hợp giao dịch và sử dụng kho truy cập dữ liệu khi cần.
-Kho dữ liệu dùng Spring Data JPA và thực thể để làm việc với PostgreSQL. Các
-chức năng nằm trong cùng một ứng dụng máy chủ, không gọi nhau qua HTTP.
+Trình duyệt nhận giao diện từ Next.js và có thể gọi trực tiếp API Spring qua
+HTTP. Máy chủ Next.js cũng gọi API Spring cho các thao tác xác thực. Bộ điều
+khiển tiếp nhận, kiểm tra hình dạng yêu cầu và chuyển cho dịch vụ; dịch vụ thực
+hiện nghiệp vụ, phối hợp giao dịch và sử dụng kho truy cập dữ liệu khi cần. Kho
+dữ liệu dùng Spring Data JPA và thực thể để làm việc với PostgreSQL. Các chức
+năng nằm trong cùng một ứng dụng máy chủ, không gọi nhau qua HTTP.
 
 Đây là mô hình thiết kế, không khẳng định mọi luồng đã tích hợp: một số màn hình
 còn dùng dữ liệu thay thế và một số thao tác máy chủ chưa được triển khai. Việc

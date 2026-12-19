@@ -269,8 +269,9 @@
     ui.column([Doanh thu, food cost], [Thẻ], [Kế toán xem báo cáo doanh thu và
       chi phí.]),
 
-    ui.column([Dụng cụ], [Thẻ], [Thủ kho xem báo cáo và lọc loại dưới ngưỡng;
-      quản lý cơ sở có quyền cả hai thẻ.]),
+    ui.column([Dụng cụ], [Thẻ], [Thủ kho xem báo cáo; ô chọn loại dưới ngưỡng
+      chưa được kết nối với chức năng lọc nên bảng vẫn hiển thị tất cả dụng cụ.
+      Quản lý cơ sở có quyền cả hai thẻ.]),
   ),
   caption: [Đặc tả giao diện báo cáo],
 )
