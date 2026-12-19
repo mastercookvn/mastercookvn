@@ -91,7 +91,12 @@ Sơ đồ lớp tổng quan được trình bày dưới đây, dựa trên mô 
     fit: "contain",
     alt: "Sơ đồ lớp tổng quan của mô hình miền, gồm các lớp, thành viên và quan hệ.",
   ),
-  caption: [Sơ đồ lớp tổng quan],
+  caption: [
+    Sơ đồ lớp tổng quan#footnote[Do sơ đồ nhiều lớp nên khó đọc khi in; xem bản
+      trực tuyến tại
+      #link("https://mastercookvn.github.io/mastercookvn/models/domain-model.html")[Detailed Domain Model | Mastercookvn]
+      để đọc rõ hơn.]
+  ],
 )
 
 Sơ đồ đối tượng dưới đây minh họa đơn `DT01` gồm hai bữa `B01`, `B02` và hợp
