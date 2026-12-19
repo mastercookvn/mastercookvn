@@ -1,0 +1,757 @@
+direction: down
+
+account_administration_guard: account_administration_guard {
+  shape: sql_table
+  id: "integer" {constraint: "PK"}
+  manager_ever_assigned: "boolean"
+}
+
+account_roles: account_roles {
+  shape: sql_table
+  account_id: "uuid" {constraint: "PK/FK"}
+  role_id: "uuid" {constraint: "PK/FK"}
+}
+
+account_security_events: account_security_events {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  occurred_at: "timestamptz"
+  actor_id: "uuid" {constraint: "FK"}
+  subject_id: "uuid" {constraint: "FK"}
+  action: "text"
+}
+
+accounts: accounts {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  phone: "text" {constraint: "UQ"}
+  password_hash: "text"
+  display_name: "text"
+  status: "text"
+  customer_id: "uuid" {constraint: "FK/UQ"}
+  staff_id: "uuid" {constraint: "FK/UQ"}
+  failed_login_attempts: "integer"
+}
+
+addenda: addenda {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  contract_id: "uuid" {constraint: "FK"}
+  meal_id: "uuid" {constraint: "FK"}
+  number: "text" {constraint: "UQ"}
+  type: "text"
+  content_before: "text"
+  content_after: "text"
+  difference: "numeric(24,0)"
+  extra_deposit: "numeric(24,0)"
+  status: "text"
+  created_by_id: "uuid" {constraint: "FK"}
+  created_at: "timestamptz"
+}
+
+attachments: attachments {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  storage_key: "text" {constraint: "UQ"}
+  original_name: "text"
+  content_type: "text"
+  size: "bigint"
+  uploaded_by_id: "uuid" {constraint: "FK"}
+  uploaded_at: "timestamptz"
+}
+
+authentication_rate_buckets: authentication_rate_buckets {
+  shape: sql_table
+  key_hash: "varchar(64)" {constraint: "PK"}
+  window_start: "timestamptz" {constraint: "PK"}
+  request_count: "bigint"
+}
+
+business_settings: business_settings {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  target_food_cost: "numeric(18,8)"
+  tax_rate: "numeric(18,8)"
+  recommended_dish_count: "integer"
+  minimum_deposit_rate: "numeric(18,8)"
+  maximum_deposit_rate: "numeric(18,8)"
+  default_equipment_reserve_rate: "numeric(18,8)"
+  quotation_validity_days: "integer"
+  temporary_hold_hours: "integer"
+  qr_validity_minutes: "integer"
+  minimum_advance_booking_days: "integer"
+  maximum_advance_booking_days: "integer"
+  minimum_serving_tables: "integer"
+  dish_change_deadline_days: "integer"
+  table_change_deadline_days: "integer"
+  maximum_table_reduction_rate: "numeric(18,8)"
+  free_delivery_radius_km: "numeric(24,6)"
+  delivery_fee_per_km: "numeric(24,0)"
+  reference_radius_km: "numeric(24,6)"
+  staff_arrival_before_hours: "integer"
+  equipment_cleaning_buffer_hours: "integer"
+  maximum_working_hours_per_day: "integer"
+  minimum_rest_hours_between_shifts: "integer"
+  setup_tables_per_server: "integer"
+  serving_tables_per_cook: "integer"
+  minimum_cooks: "integer"
+  drivers_per_ten_tables: "integer"
+  compensation_exempt_loss_rate: "numeric(18,8)"
+  money_rounding_unit: "numeric(24,0)"
+  maximum_failed_login_attempts: "integer"
+  effective_at: "timestamptz"
+  updated_by_id: "uuid" {constraint: "FK"}
+}
+
+contracts: contracts {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  number: "text" {constraint: "UQ"}
+  order_id: "uuid" {constraint: "FK/UQ"}
+  content_snapshot: "text"
+  total_value: "numeric(24,0)"
+  issued_at: "timestamptz"
+  deposit_deadline: "timestamptz"
+  status: "text"
+}
+
+count_lines: count_lines {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  count_report_id: "uuid" {constraint: "FK"}
+  issue_line_id: "uuid" {constraint: "FK/UQ"}
+  returned_good: "integer"
+  damaged: "integer"
+  lost: "integer"
+  customer_liable_quantity: "integer"
+  compensation_unit_price_snapshot: "numeric(24,0)"
+  reason: "text"
+}
+
+count_reports: count_reports {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  issue_id: "uuid" {constraint: "FK/UQ"}
+  counted_by_id: "uuid" {constraint: "FK"}
+  counted_at: "timestamptz"
+  status: "text"
+  notes: "text"
+  idempotency_key: "uuid"
+}
+
+customers: customers {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  name: "text"
+  phone: "text" {constraint: "UQ"}
+  contact_address: "text"
+  notes: "text"
+}
+
+deposit_refund_tiers: deposit_refund_tiers {
+  shape: sql_table
+  settings_id: "uuid" {constraint: "PK/FK"}
+  minimum_days: "integer" {constraint: "PK"}
+  refund_rate: "numeric(18,8)"
+}
+
+dish_categories: dish_categories {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  name: "text"
+  sort_order: "integer"
+  active: "boolean"
+}
+
+dishes: dishes {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  category_id: "uuid" {constraint: "FK"}
+  name: "text"
+  description: "text"
+  image_id: "uuid" {constraint: "FK"}
+  standard_price: "numeric(24,0)"
+  available: "boolean"
+}
+
+document_confirmations: document_confirmations {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  contract_id: "uuid" {constraint: "FK/UQ"}
+  addendum_id: "uuid" {constraint: "FK/UQ"}
+  method: "text"
+  confirmed_by_id: "uuid" {constraint: "FK"}
+  signer_name: "text"
+  signed_at: "timestamptz"
+  recorded_by_id: "uuid" {constraint: "FK"}
+  signed_attachment_id: "uuid" {constraint: "FK"}
+}
+
+equipment_damage_handling: equipment_damage_handling {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  equipment_type_id: "uuid" {constraint: "FK"}
+  quantity: "integer"
+  type: "text"
+  reason: "text"
+  recorded_by_id: "uuid" {constraint: "FK"}
+  occurred_at: "timestamptz"
+  idempotency_key: "uuid" {constraint: "UQ"}
+}
+
+equipment_issue_lines: equipment_issue_lines {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  issue_id: "uuid" {constraint: "FK"}
+  equipment_type_id: "uuid" {constraint: "FK"}
+  quantity: "integer"
+  planned_quantity: "integer"
+  name_snapshot: "text"
+  unit_snapshot: "text"
+}
+
+equipment_issues: equipment_issues {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  code: "text" {constraint: "UQ"}
+  meal_id: "uuid" {constraint: "FK/UQ"}
+  issued_by_id: "uuid" {constraint: "FK"}
+  issued_at: "timestamptz"
+  status: "text"
+}
+
+equipment_purchase_lines: equipment_purchase_lines {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  receipt_id: "uuid" {constraint: "FK"}
+  equipment_type_id: "uuid" {constraint: "FK"}
+  quantity: "integer"
+  unit_price: "numeric(24,0)"
+  name_snapshot: "text"
+  unit_snapshot: "text"
+}
+
+equipment_purchases: equipment_purchases {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  code: "text" {constraint: "UQ"}
+  entered_at: "timestamptz"
+  supplier_name: "text"
+  supplier_phone: "text"
+  entered_by_id: "uuid" {constraint: "FK"}
+  notes: "text"
+  idempotency_key: "uuid" {constraint: "UQ"}
+}
+
+equipment_reservations: equipment_reservations {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  meal_id: "uuid" {constraint: "FK"}
+  equipment_type_id: "uuid" {constraint: "FK"}
+  quantity: "integer"
+  starts_at: "timestamptz"
+  ends_at: "timestamptz"
+  status: "text"
+  temporary_expires_at: "timestamptz"
+  issued: "boolean"
+}
+
+equipment_types: equipment_types {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  name: "text"
+  unit: "text"
+  basis: "text"
+  rate: "numeric(24,6)"
+  reserve: "numeric(18,8)"
+  minimum: "integer"
+  compensation: "numeric(24,0)"
+  owned: "integer"
+  ready: "integer"
+  in_use: "integer"
+  damaged: "integer"
+  active: "boolean"
+}
+
+ingredient_purchase_lines: ingredient_purchase_lines {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  receipt_id: "uuid" {constraint: "FK"}
+  ingredient_id: "uuid" {constraint: "FK"}
+  unit_snapshot: "text"
+  quantity: "numeric(24,6)"
+  unit_price: "numeric(24,0)"
+}
+
+ingredient_purchases: ingredient_purchases {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  code: "text" {constraint: "UQ"}
+  entered_at: "timestamptz"
+  supplier_name: "text"
+  supplier_phone: "text"
+  entered_by_id: "uuid" {constraint: "FK"}
+  notes: "text"
+  idempotency_key: "uuid" {constraint: "UQ"}
+  updated_by_id: "uuid" {constraint: "FK"}
+  updated_at: "timestamptz"
+}
+
+ingredients: ingredients {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  name: "text"
+  standard_unit: "text"
+  current_price: "numeric(24,0)"
+  active: "boolean"
+}
+
+inventory_lines: inventory_lines {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  period_id: "uuid" {constraint: "FK"}
+  ingredient_id: "uuid" {constraint: "FK"}
+  opening_quantity: "numeric(24,6)"
+  opening_value: "numeric(24,0)"
+  purchased_quantity: "numeric(24,6)"
+  purchased_value: "numeric(24,0)"
+  actual_closing_quantity: "numeric(24,6)"
+  average_unit_price: "numeric(24,6)"
+  closing_value: "numeric(24,0)"
+  consumption_cost: "numeric(24,0)"
+  notes: "text"
+}
+
+inventory_period_events: inventory_period_events {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  period_id: "uuid" {constraint: "FK"}
+  event_type: "text"
+  reason: "text"
+  actor_id: "uuid" {constraint: "FK"}
+  occurred_at: "timestamptz"
+  idempotency_key: "uuid" {constraint: "UQ"}
+}
+
+inventory_periods: inventory_periods {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  month: "date" {constraint: "UQ"}
+  status: "text"
+  dish_revenue: "numeric(24,0)"
+  consumption_cost: "numeric(24,0)"
+  actual_food_cost: "numeric(18,8)"
+  ingredient_profit: "numeric(24,0)"
+  counted_by_id: "uuid" {constraint: "FK"}
+  counted_at: "timestamptz"
+  closed_by_id: "uuid" {constraint: "FK"}
+  closed_at: "timestamptz"
+  close_idempotency_key: "uuid" {constraint: "UQ"}
+}
+
+meal_cancellations: meal_cancellations {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  meal_id: "uuid" {constraint: "FK/UQ"}
+  recorded_by_id: "uuid" {constraint: "FK"}
+  requested_at: "timestamptz"
+  reason: "text"
+  hours_remaining: "numeric(24,6)"
+  refund_basis_deposit: "numeric(24,0)"
+  excess_prepayment: "numeric(24,0)"
+  refund_rate: "numeric(18,8)"
+  processing_fee: "numeric(24,0)"
+  refund_amount: "numeric(24,0)"
+  retained_amount: "numeric(24,0)"
+  agreed_additional_charge: "numeric(24,0)"
+  agreement_notes: "text"
+}
+
+meal_compensation_prices: meal_compensation_prices {
+  shape: sql_table
+  meal_id: "uuid" {constraint: "PK/FK"}
+  equipment_type_id: "uuid" {constraint: "PK/FK"}
+  name_snapshot: "text"
+  unit_price_snapshot: "numeric(24,0)"
+}
+
+meal_dishes: meal_dishes {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  meal_id: "uuid" {constraint: "FK"}
+  dish_id: "uuid" {constraint: "FK"}
+  dish_name_snapshot: "text"
+  standard_unit_price_snapshot: "numeric(24,0)"
+  notes: "text"
+}
+
+meal_planned_staff: meal_planned_staff {
+  shape: sql_table
+  meal_id: "uuid" {constraint: "PK/FK"}
+  position: "text" {constraint: "PK"}
+  quantity: "integer"
+}
+
+meal_prices: meal_prices {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  meal_id: "uuid" {constraint: "FK/UQ"}
+  dish_amount: "numeric(24,0)"
+  service_amount: "numeric(24,0)"
+  delivery_fee: "numeric(24,0)"
+  surcharge: "numeric(24,0)"
+  surcharge_reason: "text"
+  tax_rate: "numeric(18,8)"
+  tax_amount: "numeric(24,0)"
+  rounding_difference: "numeric(24,0)"
+  total: "numeric(24,0)"
+}
+
+meal_services: meal_services {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  meal_id: "uuid" {constraint: "FK"}
+  service_id: "uuid" {constraint: "FK"}
+  name_snapshot: "text"
+  unit_snapshot: "text"
+  quantity: "numeric(24,6)"
+  unit_price_snapshot: "numeric(24,0)"
+}
+
+meal_settlements: meal_settlements {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  meal_id: "uuid" {constraint: "FK/UQ"}
+  current_value: "numeric(24,0)"
+  compensation: "numeric(24,0)"
+  post_cancellation_obligation: "numeric(24,0)"
+  total_payable: "numeric(24,0)"
+  status: "text"
+  closed_at: "timestamptz"
+  closed_by_id: "uuid" {constraint: "FK"}
+}
+
+meals: meals {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  order_id: "uuid" {constraint: "FK"}
+  event_type: "text"
+  address: "text"
+  starts_at: "timestamptz"
+  ends_at: "timestamptz"
+  equipment_starts_at: "timestamptz"
+  equipment_ends_at: "timestamptz"
+  original_serving_tables: "integer"
+  serving_tables: "integer"
+  setup_tables: "integer"
+  setup_chairs: "integer"
+  contact_name: "text"
+  contact_phone: "text"
+  status: "text"
+  status_updated_by_id: "uuid" {constraint: "FK"}
+  status_updated_at: "timestamptz"
+  notes: "text"
+}
+
+menu_set_dishes: menu_set_dishes {
+  shape: sql_table
+  menu_set_id: "uuid" {constraint: "PK/FK"}
+  dish_id: "uuid" {constraint: "PK/FK"}
+  sort_order: "integer"
+}
+
+menu_sets: menu_sets {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  name: "text"
+  description: "text"
+  available: "boolean"
+}
+
+orders: orders {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  code: "text" {constraint: "UQ"}
+  customer_id: "uuid" {constraint: "FK"}
+  created_by_id: "uuid" {constraint: "FK"}
+  channel: "text"
+  status: "text"
+  created_at: "timestamptz"
+  rejection_reason: "text"
+}
+
+payment_allocations: payment_allocations {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  transaction_id: "uuid" {constraint: "FK"}
+  meal_id: "uuid" {constraint: "FK"}
+  amount: "numeric(24,0)"
+  required_deposit_portion: "numeric(24,0)"
+  prepayment_portion: "numeric(24,0)"
+}
+
+payment_transactions: payment_transactions {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  contract_id: "uuid" {constraint: "FK"}
+  type: "text"
+  method: "text"
+  amount: "numeric(24,0)"
+  status: "text"
+  reference_code: "text" {constraint: "UQ"}
+  occurred_at: "timestamptz"
+  recorded_by_id: "uuid" {constraint: "FK"}
+  evidence_attachment_id: "uuid" {constraint: "FK"}
+}
+
+price_proposal_batches: price_proposal_batches {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  month: "date" {constraint: "UQ"}
+  calculation_at: "timestamptz"
+  from_date: "timestamptz"
+  to_date: "timestamptz"
+  created_at: "timestamptz"
+  source: "text"
+  status: "text"
+}
+
+price_proposal_lines: price_proposal_lines {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  batch_id: "uuid" {constraint: "FK"}
+  ingredient_id: "uuid" {constraint: "FK"}
+  previous_price: "numeric(24,0)"
+  proposed_price: "numeric(24,0)"
+  selected_price: "numeric(24,0)"
+  status: "text"
+  processed_by_id: "uuid" {constraint: "FK"}
+  processed_at: "timestamptz"
+  decision_idempotency_key: "uuid" {constraint: "UQ"}
+}
+
+recipe_lines: recipe_lines {
+  shape: sql_table
+  dish_id: "uuid" {constraint: "PK/FK"}
+  ingredient_id: "uuid" {constraint: "PK/FK"}
+  standard_quantity: "numeric(24,6)"
+}
+
+refresh_sessions: refresh_sessions {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  created_at: "timestamptz"
+  account_id: "uuid" {constraint: "FK"}
+  expires_at: "timestamptz"
+  revoked_at: "timestamptz"
+}
+
+refresh_tokens: refresh_tokens {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  created_at: "timestamptz"
+  session_id: "uuid" {constraint: "FK"}
+  token_hash: "varchar(64)" {constraint: "UQ"}
+  consumed_at: "timestamptz"
+}
+
+reviews: reviews {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  meal_id: "uuid" {constraint: "FK/UQ"}
+  customer_id: "uuid" {constraint: "FK"}
+  rating: "integer"
+  comment: "text"
+  entered_by_id: "uuid" {constraint: "FK"}
+  entered_at: "timestamptz"
+}
+
+roles: roles {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  code: "text" {constraint: "UQ"}
+  name: "text"
+}
+
+services: services {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  name: "text"
+  description: "text"
+  unit: "text"
+  unit_price: "numeric(24,0)"
+  active: "boolean"
+}
+
+site_surveys: site_surveys {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  meal_id: "uuid" {constraint: "FK/UQ"}
+  distance_km: "numeric(24,6)"
+  notes: "text"
+  recorded_by_id: "uuid" {constraint: "FK"}
+  recorded_at: "timestamptz"
+}
+
+staff: staff {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  name: "text"
+  phone: "text" {constraint: "UQ"}
+  type: "text"
+  position: "text"
+  status: "text"
+}
+
+staff_assignments: staff_assignments {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  meal_id: "uuid" {constraint: "FK"}
+  staff_id: "uuid" {constraint: "FK"}
+  position: "text"
+  task: "text"
+  starts_at: "timestamptz"
+  ends_at: "timestamptz"
+  status: "text"
+  assigned_by_id: "uuid" {constraint: "FK"}
+}
+
+survey_answers: survey_answers {
+  shape: sql_table
+  id: "uuid" {constraint: "PK"}
+  version: "bigint"
+  survey_id: "uuid" {constraint: "FK"}
+  sort_order: "integer"
+  question: "text"
+  answer: "text"
+}
+
+accounts -> account_roles: account_id
+roles -> account_roles: role_id
+accounts -> account_security_events: actor_id
+accounts -> account_security_events: subject_id
+customers -> accounts: customer_id
+staff -> accounts: staff_id
+contracts -> addenda: contract_id
+meals -> addenda: meal_id
+accounts -> addenda: created_by_id
+accounts -> attachments: uploaded_by_id
+accounts -> business_settings: updated_by_id
+orders -> contracts: order_id
+count_reports -> count_lines: count_report_id
+equipment_issue_lines -> count_lines: issue_line_id
+equipment_issues -> count_reports: issue_id
+accounts -> count_reports: counted_by_id
+business_settings -> deposit_refund_tiers: settings_id
+dish_categories -> dishes: category_id
+attachments -> dishes: image_id
+contracts -> document_confirmations: contract_id
+addenda -> document_confirmations: addendum_id
+accounts -> document_confirmations: confirmed_by_id
+accounts -> document_confirmations: recorded_by_id
+attachments -> document_confirmations: signed_attachment_id
+equipment_types -> equipment_damage_handling: equipment_type_id
+accounts -> equipment_damage_handling: recorded_by_id
+equipment_issues -> equipment_issue_lines: issue_id
+equipment_types -> equipment_issue_lines: equipment_type_id
+meals -> equipment_issues: meal_id
+accounts -> equipment_issues: issued_by_id
+equipment_purchases -> equipment_purchase_lines: receipt_id
+equipment_types -> equipment_purchase_lines: equipment_type_id
+accounts -> equipment_purchases: entered_by_id
+meals -> equipment_reservations: meal_id
+equipment_types -> equipment_reservations: equipment_type_id
+ingredient_purchases -> ingredient_purchase_lines: receipt_id
+ingredients -> ingredient_purchase_lines: ingredient_id
+accounts -> ingredient_purchases: entered_by_id
+accounts -> ingredient_purchases: updated_by_id
+inventory_periods -> inventory_lines: period_id
+ingredients -> inventory_lines: ingredient_id
+inventory_periods -> inventory_period_events: period_id
+accounts -> inventory_period_events: actor_id
+accounts -> inventory_periods: counted_by_id
+accounts -> inventory_periods: closed_by_id
+meals -> meal_cancellations: meal_id
+accounts -> meal_cancellations: recorded_by_id
+meals -> meal_compensation_prices: meal_id
+equipment_types -> meal_compensation_prices: equipment_type_id
+meals -> meal_dishes: meal_id
+dishes -> meal_dishes: dish_id
+meals -> meal_planned_staff: meal_id
+meals -> meal_prices: meal_id
+meals -> meal_services: meal_id
+services -> meal_services: service_id
+meals -> meal_settlements: meal_id
+accounts -> meal_settlements: closed_by_id
+orders -> meals: order_id
+accounts -> meals: status_updated_by_id
+menu_sets -> menu_set_dishes: menu_set_id
+dishes -> menu_set_dishes: dish_id
+customers -> orders: customer_id
+accounts -> orders: created_by_id
+payment_transactions -> payment_allocations: transaction_id
+meals -> payment_allocations: meal_id
+contracts -> payment_transactions: contract_id
+accounts -> payment_transactions: recorded_by_id
+attachments -> payment_transactions: evidence_attachment_id
+price_proposal_batches -> price_proposal_lines: batch_id
+ingredients -> price_proposal_lines: ingredient_id
+accounts -> price_proposal_lines: processed_by_id
+dishes -> recipe_lines: dish_id
+ingredients -> recipe_lines: ingredient_id
+accounts -> refresh_sessions: account_id
+refresh_sessions -> refresh_tokens: session_id
+meals -> reviews: meal_id
+customers -> reviews: customer_id
+accounts -> reviews: entered_by_id
+meals -> site_surveys: meal_id
+accounts -> site_surveys: recorded_by_id
+meals -> staff_assignments: meal_id
+staff -> staff_assignments: staff_id
+accounts -> staff_assignments: assigned_by_id
+site_surveys -> survey_answers: survey_id

@@ -1,0 +1,27 @@
+direction: down
+
+browser: "Trình duyệt"
+nextjs: "Ứng dụng Next.js"
+postgres: "PostgreSQL" {
+  shape: cylinder
+}
+storage: "Lưu trữ tương thích S3" {
+  shape: cylinder
+}
+
+backend: "Spring Boot" {
+  controller: "Bộ điều khiển API"
+  service: "Dịch vụ ứng dụng và nghiệp vụ"
+  repo: "Kho truy cập dữ liệu và thực thể JPA"
+
+  controller -> service
+  service -> repo
+}
+
+browser -> nextjs: "Yêu cầu giao diện"
+browser -> backend.controller: "Yêu cầu API"
+nextjs -> backend.controller: "API xác thực"
+backend.repo -> postgres: "Đọc, ghi dữ liệu"
+backend.service -> storage: "Lưu tệp dự kiến" {
+  style.stroke-dash: 3
+}
