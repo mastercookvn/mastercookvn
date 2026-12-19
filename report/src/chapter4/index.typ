@@ -54,7 +54,7 @@ qua API. Các công nghệ chính được lựa chọn theo vai trò trong hệ
 - #sicon(slug: "openapiinitiative") *springdoc-openapi:* tạo tài liệu OpenAPI
   cho các điểm truy cập API @springdoc.
 - *RustFS:* cung cấp kho lưu trữ tương thích S3 trong môi trường phát triển; môi
-  trường triển khai dự kiến dùng kho lưu trữ đối tượng tương thích S3 @rustfs.
+  trường triển khai dùng kho lưu trữ đối tượng tương thích S3 @rustfs.
 
 === Công cụ phát triển và kiểm thử
 
@@ -70,8 +70,7 @@ qua API. Các công nghệ chính được lựa chọn theo vai trò trong hệ
 
 === Hạ tầng triển khai
 
-- *Kubernetes:* nền tảng điều phối vùng chứa cho môi trường homelab dự kiến
-  @kubernetes.
+- *Kubernetes:* nền tảng điều phối vùng chứa cho môi trường homelab @kubernetes.
 - *FluxCD* và *Kustomize:* triển khai theo hướng GitOps; FluxCD đồng bộ tài
   nguyên từ kho Git còn Kustomize tổ chức các tệp kê khai @fluxcd @kustomize.
 - *Gateway API* và *cert-manager:* định tuyến HTTPS theo tên miền và cấp chứng
@@ -92,21 +91,21 @@ qua API. Các công nghệ chính được lựa chọn theo vai trò trong hệ
       B -->|"HTTP/REST: API nghiệp vụ"| S
       N -->|"HTTP/REST: API xác thực"| S
       S -->|"JDBC"| P
-      S -.->|"S3 API: lưu trữ tệp dự kiến"| O
+      S -.->|"S3 API: lưu trữ tệp"| O
     ```.text,
     width: 100%,
     height: 9cm,
     fit: "contain",
-    alt: "Trình duyệt nhận giao diện Next.js và gọi API nghiệp vụ Spring Boot; máy chủ Next.js gọi API xác thực Spring Boot. Spring Boot đọc ghi PostgreSQL qua JDBC và dự kiến dùng giao diện S3 cho kho lưu trữ đối tượng.",
+    alt: "Trình duyệt nhận giao diện Next.js và gọi API nghiệp vụ Spring Boot; máy chủ Next.js gọi API xác thực Spring Boot. Spring Boot đọc ghi PostgreSQL qua JDBC và dùng giao diện S3 cho kho lưu trữ đối tượng.",
   ),
   caption: [Sơ đồ thành phần các dịch vụ và giao diện],
 )
 
 Trình duyệt nhận giao diện từ Next.js và gọi trực tiếp API nghiệp vụ của Spring
 Boot. Máy chủ Next.js gọi API xác thực của Spring Boot khi cần. Spring Boot đọc
-và ghi PostgreSQL qua JDBC; kết nối tới kho lưu trữ đối tượng tương thích S3 mới
-ở mức dự kiến. Sơ đồ chỉ thể hiện các thành phần và giao diện giữa chúng, không
-lặp lại các lớp bộ điều khiển, dịch vụ và kho truy cập đã trình bày ở mục 3.4.
+và ghi PostgreSQL qua JDBC; kết nối tới kho lưu trữ đối tượng tương thích S3. Sơ
+đồ chỉ thể hiện các thành phần và giao diện giữa chúng, không lặp lại các lớp bộ
+điều khiển, dịch vụ và kho truy cập đã trình bày ở mục 3.4.
 
 Hiện giao diện đã nối API cho danh mục, tài khoản nội bộ, dụng cụ và nguyên
 liệu; các luồng đặt tiệc, hợp đồng, thanh toán và báo cáo còn dùng dữ liệu thay
@@ -123,13 +122,13 @@ quan hệ với kho lưu trữ được vẽ bằng nét đứt.
     flowchart TB
       U["Người dùng"]
       Git["Kho Git cấu hình triển khai"]
-      O[("Lưu trữ tương thích S3 (dự kiến, chưa xác định vị trí)")]
-      subgraph Cluster["Cụm Kubernetes homelab (dự kiến)"]
+      O[("Lưu trữ tương thích S3")]
+      subgraph Cluster["Cụm Kubernetes homelab"]
         Flux["FluxCD"]
         K["Flux Kustomization"]
         GW["Gateway API"]
         CM["cert-manager"]
-        subgraph NS["Không gian tên MastercookVN (dự kiến)"]
+        subgraph NS["Không gian tên MastercookVN"]
           W["Next.js"]
           A["Spring Boot"]
           P[("Pod PostgreSQL riêng (không dùng CNPG)")]
@@ -151,23 +150,22 @@ quan hệ với kho lưu trữ được vẽ bằng nét đứt.
     width: 100%,
     height: 14cm,
     fit: "contain",
-    alt: "Người dùng truy cập Gateway API qua HTTPS; Gateway định tuyến mastercook.kevinnitro.id.vn tới Next.js và mastercook-api.kevinnitro.id.vn tới Spring Boot. FluxCD đồng bộ Flux Kustomization từ kho Git cấu hình để áp dụng các tài nguyên trong không gian tên dự kiến, gồm Next.js, Spring Boot và pod PostgreSQL riêng không dùng CNPG. Spring Boot dự kiến kết nối tới kho lưu trữ tương thích S3 có vị trí chưa xác định.",
+    alt: "Người dùng truy cập Gateway API qua HTTPS; Gateway định tuyến mastercook.kevinnitro.id.vn tới Next.js và mastercook-api.kevinnitro.id.vn tới Spring Boot. FluxCD đồng bộ Flux Kustomization từ kho Git cấu hình để áp dụng các tài nguyên trong không gian tên MastercookVN, gồm Next.js, Spring Boot và pod PostgreSQL riêng không dùng CNPG. Spring Boot kết nối tới kho lưu trữ tương thích S3.",
   ),
-  caption: [Sơ đồ triển khai dự kiến trên cụm Kubernetes homelab],
+  caption: [Sơ đồ triển khai trên cụm Kubernetes homelab],
 )
 
-Phương án triển khai dự kiến đưa ứng dụng lên cụm Kubernetes của homelab. FluxCD
-theo dõi kho Git cấu hình và các Kustomization đồng bộ tài nguyên vào cụm;
-Kustomize tổ chức các tệp kê khai. Lưu lượng từ Internet đi qua Gateway API đến
-Next.js tại `mastercook.kevinnitro.id.vn` và Spring Boot tại
+Ứng dụng được triển khai trên cụm Kubernetes của homelab. FluxCD theo dõi kho
+Git cấu hình và các Kustomization đồng bộ tài nguyên vào cụm; Kustomize tổ chức
+các tệp kê khai. Lưu lượng từ Internet đi qua Gateway API đến Next.js tại
+`mastercook.kevinnitro.id.vn` và Spring Boot tại
 `mastercook-api.kevinnitro.id.vn`; cert-manager cấp chứng chỉ TLS cho cổng vào.
 Cơ sở dữ liệu là một pod PostgreSQL riêng, không triển khai qua CloudNativePG và
-không dùng chung cụm dữ liệu CNPG hiện có của homelab. Kho lưu trữ tương thích
-S3 vẫn ở trạng thái dự kiến và chưa xác định vị trí triển khai.
+không dùng chung cụm dữ liệu CNPG hiện có của homelab. Spring Boot kết nối tới
+kho lưu trữ tương thích S3 qua giao diện S3 API.
 
-Tại thời điểm viết, homelab chưa có cấu hình triển khai MastercookVN; sơ đồ và
-mô tả trên là phương án dự kiến. Các giá trị cụ thể như không gian tên, số bản
-sao, tài nguyên, lưu trữ và chứng chỉ chưa được chốt.
+Sơ đồ mô tả bố cục tổng thể của hệ thống; các giá trị cấu hình chi tiết như tên
+không gian tên, số bản sao và tài nguyên không thuộc phạm vi mô tả.
 
 == Bảng phân công công việc
 
