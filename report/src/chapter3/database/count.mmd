@@ -1,0 +1,26 @@
+erDiagram
+  equipment_issues ||--o{ equipment_issue_lines : "tham chiếu"
+  equipment_issues ||--o| count_reports : "tham chiếu"
+  count_reports ||--o{ count_lines : "tham chiếu"
+  equipment_issue_lines ||--o| count_lines : "tham chiếu"
+  equipment_issues {
+    uuid id PK
+    text code UK
+    uuid meal_id FK,UK
+    uuid issued_by_id FK
+  }
+  equipment_issue_lines {
+    uuid id PK
+    uuid issue_id FK
+    uuid equipment_type_id FK
+  }
+  count_reports {
+    uuid id PK
+    uuid issue_id FK,UK
+    uuid counted_by_id FK
+  }
+  count_lines {
+    uuid id PK
+    uuid count_report_id FK
+    uuid issue_line_id FK,UK
+  }

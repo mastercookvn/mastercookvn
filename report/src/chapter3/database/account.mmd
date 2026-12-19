@@ -1,0 +1,33 @@
+erDiagram
+  customers o|--o| accounts : "tham chiếu"
+  staff o|--o| accounts : "tham chiếu"
+  accounts ||--o{ account_roles : "tham chiếu"
+  roles ||--o{ account_roles : "tham chiếu"
+  accounts ||--o{ attachments : "tham chiếu"
+  customers {
+    uuid id PK
+    text phone UK
+  }
+  staff {
+    uuid id PK
+    text phone UK
+  }
+  accounts {
+    uuid id PK
+    text phone UK
+    uuid customer_id FK,UK
+    uuid staff_id FK,UK
+  }
+  roles {
+    uuid id PK
+    text code UK
+  }
+  account_roles {
+    uuid account_id PK,FK
+    uuid role_id PK,FK
+  }
+  attachments {
+    uuid id PK
+    text storage_key UK
+    uuid uploaded_by_id FK
+  }
