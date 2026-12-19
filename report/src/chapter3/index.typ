@@ -86,29 +86,78 @@ Bảng dưới trích các cột chính của bảng hợp đồng.
 
 == Thiết kế giao diện
 
-*Sơ đồ liên kết các giao diện:* … Thể hiện đường đi từ lập đơn đến xem hợp đồng
-trong hồ sơ khách; bổ sung nhánh tư vấn tiếp nhận đơn.
+Sơ đồ sau biểu diễn các liên kết giao diện chính, không đồng nhất việc gửi đơn
+với việc hợp đồng đã được phát hành.
+
+#figure(
+  diagrams.diagram(
+    ```mermaid
+    flowchart LR
+      B["Đặt tiệc"] --> S["Đã gửi đơn"]
+      S --> A["Hồ sơ khách"]
+      A -->|"Có hợp đồng"| C["Hợp đồng của khách"]
+      L["Danh sách đơn nội bộ"] --> D["Chi tiết đơn"]
+      L -->|"Tư vấn đặt hộ"| F["Tạo đơn đặt hộ"]
+      F --> L
+      D -->|"Có hợp đồng"| H["Hợp đồng nội bộ"]
+    ```.text,
+    width: 100%,
+    alt: "Liên kết từ đặt tiệc đến hồ sơ và hợp đồng khách, cùng nhánh danh sách và chi tiết đơn nội bộ.",
+  ),
+  caption: [Liên kết các giao diện đặt tiệc và hợp đồng],
+)
+
+Khách gửi đơn tại `/booking`, sau đó chọn xem đơn tại `/account`; khi đơn có hợp
+đồng, hồ sơ dẫn đến `/account/contracts/[number]`. Đơn chờ có thể được rút; nếu
+có khoản cần thanh toán, liên kết thanh toán thay cho liên kết xem hợp đồng.
+Danh sách `/admin/orders` dẫn đến `/admin/orders/[code]`; tư vấn có thể mở biểu
+mẫu đặt hộ ngay trong danh sách. Chi tiết đơn gồm các thẻ bữa, khảo sát và khả
+năng phục vụ; nút nhận hoặc từ chối chỉ hiện khi đơn đang chờ. Nút nhận bị khóa
+nếu chưa khảo sát đủ hoặc thiếu dụng cụ, nhân sự; khi đã có hợp đồng, trang cho
+phép mở hợp đồng nội bộ. Theo @br-survey và @br-reservation, tư vấn quyết định
+nhận toàn đơn sau khảo sát và kiểm tra tài nguyên.
+
+Các giao diện đặt tiệc và hợp đồng hiện sử dụng dữ liệu thay thế phía trình
+duyệt, chưa phản ánh tích hợp nghiệp vụ máy chủ hoàn chỉnh. Hình chụp giao diện
+sẽ được bổ sung sau khi có điều kiện ghi nhận từ ứng dụng.
 
 === Thiết kế giao diện tạo đơn đặt tiệc
 
-*Hình giao diện:* …
+Giao diện chia thành các bước thông tin tiệc, người đặt, chọn món, dịch vụ và
+xem lại. Một đơn gồm ít nhất một bữa, mỗi bữa có thông tin riêng @br-multi-meal.
 
 #figure(
   ui.ui-table(
     ui.column(
-      [Danh sách bữa],
+      [Bước và danh sách bữa],
       [Điều hướng],
-      [Chọn bữa cần nhập hoặc chỉnh sửa.],
+      [Chọn bước đã đủ điều kiện và chuyển giữa các bữa; khi dữ liệu không hợp
+        lệ, đưa người dùng về bữa đầu tiên có lỗi.],
     ),
     ui.column(
       [Thông tin bữa],
       [Nhóm trường],
-      [Nhập ngày giờ, địa điểm, số bàn, món và dịch vụ.],
+      [Nhập thời gian, địa điểm, số bàn cho từng bữa; chọn món và dịch vụ ở các
+        bước tương ứng. Điều kiện thời gian và số bàn theo @br-tables; giá tạm
+        tính và cảnh báo số món theo @br-pricing.],
+    ),
+    ui.column(
+      [Người đặt],
+      [Nhóm trường],
+      [Nhập thông tin liên hệ; với khách đã đăng nhập, tên và số điện thoại lấy
+        từ phiên đăng nhập.],
+    ),
+    ui.column(
+      [Xem lại và tổng tạm tính],
+      [Khối thông tin],
+      [Xem các bữa, thông tin liên hệ và tiền tạm tính; có thể quay lại sửa
+        trước khi gửi.],
     ),
     ui.column(
       [Gửi đơn],
       [Nút],
-      [Gửi các bữa sau khi khách đã xem lại tổng tiền tạm tính.],
+      [Gửi đơn khi dữ liệu hợp lệ; nếu chưa đăng nhập, chuyển đến đăng nhập và
+        giữ lựa chọn để quay lại bước xem lại.],
     ),
   ),
   caption: [Đặc tả giao diện tạo đơn đặt tiệc],
@@ -116,24 +165,37 @@ trong hồ sơ khách; bổ sung nhánh tư vấn tiếp nhận đơn.
 
 === Thiết kế giao diện xem và xác nhận hợp đồng
 
-*Hình giao diện:* …
+Trang hợp đồng hiển thị thông tin và thao tác tương ứng với trạng thái thực tế.
+Theo @br-deposit, hợp đồng có hiệu lực khi khách xác nhận và cọc đủ trong thời
+hạn; hai việc có thể thực hiện theo thứ tự bất kỳ.
 
 #figure(
   ui.ui-table(
     ui.column(
       [Nội dung hợp đồng],
       [Khối thông tin],
-      [Hiển thị bản chốt từng bữa, tổng giá trị và hạn cọc.],
+      [Hiển thị từng bữa, tổng giá trị, khoản đã trả, điều khoản và trạng thái;
+        có liên kết mở tài liệu hợp đồng. Khi chờ xác nhận và cọc, hiển thị thời
+        gian còn lại.],
     ),
     ui.column(
       [Xác nhận hợp đồng],
       [Nút],
-      [Ghi nhận sự đồng ý của khách khi hợp đồng còn hạn.],
+      [Khi hợp đồng đang chờ và khách chưa đồng ý, mở hộp thoại xác nhận; nếu đã
+        đồng ý thì hiển thị thời điểm xác nhận.],
     ),
     ui.column(
       [Trạng thái thanh toán],
       [Khối thông tin],
-      [Hiển thị mức cọc bắt buộc và số tiền đã ghi nhận.],
+      [Khi đang chờ, cho biết đã đủ cọc hay chưa; nếu chưa đủ, mở thẻ đặt cọc.
+        Mức cọc theo @ts-deposit và @ts-deposit-max; tiền được phân bổ theo giá
+        trị từng bữa @br-allocation.],
+    ),
+    ui.column(
+      [Các thẻ nghiệp vụ],
+      [Điều hướng],
+      [Thẻ đặt cọc, thanh toán, thay đổi, hủy bữa và đánh giá chỉ xuất hiện khi
+        trạng thái hợp đồng, bữa hoặc phụ lục tương ứng cho phép.],
     ),
   ),
   caption: [Đặc tả giao diện xem và xác nhận hợp đồng],
