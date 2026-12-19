@@ -91,14 +91,33 @@
 
 #figure(
   ui.ui-table(
-    ui.column([Tổng quan, ký], [Thẻ], [Tư vấn và kế toán xem nội dung, điều kiện
-      hiệu lực và thao tác ký.]),
+    ui.column([Tổng quan, ký], [Thẻ], [Tư vấn và kế toán xem các bữa, điều kiện
+      hiệu lực, giao dịch và các bữa đã hủy. Khi hợp đồng đang chờ và chưa xác
+      nhận, nhập người ký, ảnh trang đã ký rồi lưu bản ký giấy. Với bữa hoàn
+      tất, có thể ghi đánh giá hộ nếu chưa có đánh giá.]),
 
-    ui.column([Thu tiền và Quyết toán], [Thẻ], [Kế toán ghi nhận khoản thu và xử
-      lý quyết toán.]),
+    ui.column([Thu tiền], [Thẻ], [Kế toán chọn khoản cọc còn thiếu, cọc bổ sung
+      hoặc số dư cần thu; nhập số tiền, phương thức, thời điểm, mã và ảnh chứng
+      từ, điều chỉnh phân bổ từng bữa rồi ghi nhận. Nút bị khóa nếu số tiền
+      không dương hoặc tổng phân bổ không bằng số thu; không có khoản cần thu
+      thì hiện thông báo.]),
 
-    ui.column([Sửa hợp đồng (phụ lục) và Hủy bữa], [Thẻ], [Tư vấn lập thay đổi
-      hoặc chọn bữa hủy; quản lý cơ sở có quyền các thẻ.]),
+    ui.column([Sửa hợp đồng (phụ lục)], [Thẻ], [Tư vấn chọn bữa đã xác nhận của
+      hợp đồng có hiệu lực, sửa số bàn hoặc đổi món, xem trước và sau, chênh
+      lệch và cọc thêm; lập phụ lục khi bản xem trước không có lỗi. Phụ lục chờ
+      có thể hủy; khi chờ xác nhận có thể ghi nhận ký giấy, còn khi chờ cọc thêm
+      thì chuyển sang thu tiền hoặc khách trả qua QR.]),
+
+    ui.column([Hủy bữa], [Thẻ], [Tư vấn chọn từng bữa đủ điều kiện hoặc tất cả,
+      chọn khách yêu cầu hủy hay vắng mặt, nhập thời điểm yêu cầu và lý do; xem
+      tiền được hoàn, không hoàn rồi xác nhận hủy. Chưa có bản xem trước hợp lệ
+      thì nút hủy bị khóa.]),
+
+    ui.column([Quyết toán], [Thẻ], [Kế toán xem các khoản theo bữa; khi chưa
+      đóng, số dư dương dẫn tới ghi thu, số dư âm mở ghi hoàn. Bữa chờ quyết
+      toán có số dư bằng không có nút đóng; dụng cụ đã xuất mà chưa kiểm đếm
+      được cảnh báo chưa quyết toán được. Bữa đã hủy tự đóng khi số dư về không.
+      Quản lý cơ sở có quyền các thẻ trên.]),
   ),
   caption: [Đặc tả giao diện chi tiết hợp đồng nội bộ],
 )
@@ -116,14 +135,22 @@
     ui.column([Chọn bữa], [Điều hướng], [Chuyển sang bữa khác trong danh sách
       vận hành.]),
 
-    ui.column([Tiến độ], [Thẻ], [Tư vấn và thủ kho theo dõi, chuyển bước và xem
-      điều kiện trước khi chuyển.]),
+    ui.column([Tiến độ], [Thẻ], [Tư vấn và thủ kho xem điều kiện, chuyển bước
+      theo trạng thái bữa; nút chuyển bị khóa nếu hợp đồng chưa có hiệu lực.]),
 
-    ui.column([Phân công], [Thẻ], [Nhân sự phân công nhân viên, vị trí và thời
-      gian.]),
+    ui.column([Phân công], [Thẻ], [Nhân sự thêm, bỏ hoặc sửa dòng nhân viên, vị
+      trí, nhiệm vụ và thời gian rồi lưu; chỉ bật lưu khi có thay đổi.]),
 
-    ui.column([Xuất dụng cụ và Kiểm đếm], [Thẻ], [Thủ kho ghi số xuất, kiểm đếm
-      tốt, hư, mất và phần khách chịu. Quản lý cơ sở có quyền các thẻ.]),
+    ui.column([Xuất dụng cụ], [Thẻ], [Thủ kho nhập số thực xuất hoặc đặt lại
+      theo số giữ; chỉ xuất khi có ít nhất một dụng cụ và không dòng nào vượt số
+      sẵn sàng. Phiếu mở khi bữa đã xác nhận hoặc đang chuẩn bị; phiếu đã xuất
+      hoặc kiểm đếm được hiển thị để xem.]),
+
+    ui.column([Kiểm đếm], [Thẻ], [Khi bữa chờ kiểm đếm hoặc đã hủy và có phiếu
+      đã xuất, thủ kho nhập số tốt, hư, mất, phần khách chịu, người kiểm đếm,
+      ghi chú và ảnh rồi xác nhận. Nút bị khóa nếu dòng không hợp lệ hoặc thiếu
+      người kiểm đếm; biên bản đã xác nhận chỉ hiển thị kết quả. Quản lý cơ sở
+      có quyền các thẻ.]),
   ),
   caption: [Đặc tả giao diện vận hành bữa],
 )
@@ -156,13 +183,28 @@
 
 #figure(
   ui.ui-table(
-    ui.column([Phiếu nhập và Kiểm kê], [Thẻ], [Thủ kho chọn tháng, nhập phiếu và
-      kiểm kê.]),
+    ui.column([Phiếu nhập], [Thẻ], [Thủ kho chọn tháng, xem hoặc xuất danh sách,
+      tạo và sửa phiếu gồm nhà cung cấp, nguyên liệu, lượng và đơn giá. Nút tạo
+      bị khóa khi chưa có nguyên liệu đang dùng; tháng đã chốt không ghi hoặc
+      sửa phiếu được.]),
 
-    ui.column([Chốt kỳ], [Thẻ], [Kế toán xem và xử lý kỳ nguyên liệu.]),
+    ui.column([Kiểm kê], [Thẻ], [Thủ kho chọn tháng, nhập lượng thực tế và ghi
+      chú, lưu tạm hoặc gửi kế toán chốt; gửi yêu cầu đủ các dòng hợp lệ. Kỳ đầu
+      có thể nhập tồn đầu; kỳ đã chốt hoặc chưa có tồn đầu không sửa kiểm kê
+      được.]),
 
-    ui.column([Đề xuất giá và Danh mục], [Thẻ], [Quản lý cơ sở xem đề xuất, sửa
-      thông tin và trạng thái nguyên liệu.]),
+    ui.column([Chốt kỳ], [Thẻ], [Kế toán xem giá trị tồn và chi phí tiêu thụ; kỳ
+      chờ chốt có nút Chốt kỳ hoặc Trả về kiểm kê kèm lý do. Kỳ đã chốt có nút
+      Mở lại kỳ kèm lý do; chỉ kỳ đã chốt gần nhất được mở lại, các kỳ sau trở
+      về nháp. Sau khi chốt, quản lý cơ sở có thể xem gợi ý mục tiêu chi phí
+      nguyên liệu.]),
+
+    ui.column([Đề xuất giá], [Thẻ], [Quản lý cơ sở mở đợt tháng này, chọn đợt,
+      xem đề xuất và các món bị ảnh hưởng, quyết định từng đề xuất; giá bán món
+      không tự đổi.]),
+
+    ui.column([Danh mục], [Thẻ], [Quản lý cơ sở thêm nguyên liệu, sửa tên, đơn
+      vị, giá, ngừng dùng hoặc dùng lại; có thể xuất danh sách.]),
   ),
   caption: [Đặc tả giao diện nguyên liệu],
 )
@@ -179,10 +221,12 @@
   ui.ui-table(
     ui.column([Tồn kho], [Thẻ], [Xem số lượng và mức tồn dụng cụ.]),
 
-    ui.column([Nhập mua], [Thẻ], [Lập phiếu nhập với dụng cụ, số lượng và đơn
-      giá.]),
+    ui.column([Nhập mua], [Thẻ], [Tạo phiếu nhập hoặc lập từ danh sách thiếu;
+      nhập nhà cung cấp, dụng cụ, số lượng và đơn giá rồi lưu. Không có dụng cụ
+      trong danh sách thì nút tạo phiếu bị khóa.]),
 
-    ui.column([Đồ hư], [Thẻ], [Xử lý dụng cụ hư và xem lịch sử.]),
+    ui.column([Đồ hư], [Thẻ], [Chọn dụng cụ hư, cách xử lý, số lượng và lý do
+      rồi lưu; số lượng phải dương và không vượt lượng hư. Xem lịch sử xử lý.]),
 
     ui.column([Danh mục], [Thẻ], [Xem danh mục; quản lý cơ sở sửa và đổi trạng
       thái sử dụng.]),
@@ -203,9 +247,11 @@
     ui.column([Món, định lượng], [Thẻ], [Thêm, sửa món và định lượng; ngưng hoặc
       phục vụ lại, xóa theo lịch sử.]),
 
-    ui.column([Set thực đơn], [Thẻ], [Quản lý set và các món trong set.]),
+    ui.column([Set thực đơn], [Thẻ], [Thêm hoặc sửa set và các món trong set;
+      ngưng, phục vụ lại hoặc xóa theo lịch sử.]),
 
-    ui.column([Dịch vụ], [Thẻ], [Quản lý thông tin và trạng thái dịch vụ.]),
+    ui.column([Dịch vụ], [Thẻ], [Thêm, sửa, ngưng hoặc phục vụ lại dịch vụ; thao
+      tác xóa bị hạn chế khi đã có lịch sử.]),
   ),
   caption: [Đặc tả giao diện thực đơn và dịch vụ nội bộ],
 )
