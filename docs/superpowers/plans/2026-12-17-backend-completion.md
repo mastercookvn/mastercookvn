@@ -13,11 +13,11 @@
 ## Execution Checkpoint
 
 - Thực hiện trực tiếp trên `main`, không subagent hoặc delegated review, theo yêu cầu người dùng.
-- A1–A5, B1–B3 và C1–C3 đã hoàn thành; checkpoint C3 ngày 2026-12-19.
-- C3 qua 446 unit tests, 132 integration tests không skip (gồm real object-storage smoke),
+- A1–A5, B1–B3 và C1–C4 đã hoàn thành; checkpoint C4 ngày 2026-12-19.
+- C4 qua 446 unit tests, 148 integration tests không skip (gồm real object-storage smoke),
   14 API-review tests, PMD và formatting.
 - AWS SDK S3 và Time4J đã được người dùng cho phép. Người dùng đã yêu cầu tiếp tục sau lần dừng C2;
-  tiếp theo là C4, không tự quyết định các owner gate D1–D8.
+  tiếp theo là C5 với D7 đã được người dùng chốt; không tự quyết định các owner gate còn lại.
 
 ## Global Constraints
 
@@ -68,17 +68,17 @@ Mỗi task kết thúc bằng review gate; không chờ cuối roadmap mới rev
 
 ## Decision Register
 
-| Decision                                                    | Trạng thái              | Task bị chặn                         |
-| ----------------------------------------------------------- | ----------------------- | ------------------------------------ |
-| D1 no-deposit immediate vs confirmation                     | Chưa chốt               | D2                                   |
-| D2 cancellation preview lifetime/recalculation              | Chưa chốt               | D2                                   |
-| D3 partial withdrawal pending order                         | Chưa chốt               | D2                                   |
-| D4 actual food-cost target effective time/source reopen     | Chưa chốt               | E2                                   |
-| D5 replacement of cancelled equipment draft                 | Chưa chốt               | D5 replacement branch                |
-| D6 payment provider, sandbox and verified notification      | Chưa chốt               | C7 provider adapter                  |
-| D7 atomic acceptance/issuance HTTP contract and terms input | Chưa chốt               | C5                                   |
-| D8 terminal contract state after all meals cancelled        | Chưa chốt               | D6 terminal aggregation              |
-| D9 holiday policy                                           | Đã chốt theo delegation | B1/C1 triển khai policy trong design |
+| Decision                                                    | Trạng thái                                                                                          | Task bị chặn                         |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| D1 no-deposit immediate vs confirmation                     | Chưa chốt                                                                                           | D2                                   |
+| D2 cancellation preview lifetime/recalculation              | Chưa chốt                                                                                           | D2                                   |
+| D3 partial withdrawal pending order                         | Chưa chốt                                                                                           | D2                                   |
+| D4 actual food-cost target effective time/source reopen     | Chưa chốt                                                                                           | E2                                   |
+| D5 replacement of cancelled equipment draft                 | Chưa chốt                                                                                           | D5 replacement branch                |
+| D6 payment provider, sandbox and verified notification      | Chưa chốt                                                                                           | C7 provider adapter                  |
+| D7 atomic acceptance/issuance HTTP contract and terms input | Đã chốt 2026-12-19: acceptance nhận terms/surcharges; contract route là adapter cùng atomic command | C5                                   |
+| D8 terminal contract state after all meals cancelled        | Chưa chốt                                                                                           | D6 terminal aggregation              |
+| D9 holiday policy                                           | Đã chốt theo delegation                                                                             | B1/C1 triển khai policy trong design |
 
 Chấp thuận thiết kế không tự chốt D1–D8. Mỗi gated task mở đầu bằng việc nhận quyết định,
 cập nhật business docs và test contract. Nếu chưa có quyết định thì **STOP task đó**;

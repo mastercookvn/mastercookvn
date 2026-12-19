@@ -34,6 +34,7 @@ public class EquipmentCountService {
 
 
 	CountView count(UUID issueId, UUID idempotencyKey, CountInput request) {
+		actors.lockCapacity();
 		EquipmentIssue issue = issues.findByIdForUpdate(issueId).orElseThrow(EquipmentIssueNotFoundException::new);
 		Optional<CountReport> existing = details.find(issueId);
 		if (existing.isPresent() && existing.get().getStatus() == CountReportStatus.CONFIRMED) {

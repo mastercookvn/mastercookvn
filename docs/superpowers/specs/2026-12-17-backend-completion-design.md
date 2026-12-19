@@ -191,6 +191,9 @@ cho mapping hoặc điều kiện nhỏ. Các tên helper mới là quyết đ�
 - Mỗi lệnh nhiều bảng có transaction boundary rõ ràng; side effect không lặp khi retry.
 - Chọn và tài liệu hóa lock order chung cho order/contract, meal và resource.
   Kiểm tra capacity và ghi hold phải cùng transaction; test đồng thời trên kết nối độc lập.
+  Quyết định bổ sung của người dùng ngày 2026-12-19: hư/mất thực tế vẫn phải ghi nhận dù làm
+  cam kết cũ thiếu nguồn lực; giữ nguyên holds, hiển thị shortage và chặn giữ mới vượt năng lực,
+  không tự hủy cam kết hoặc từ chối số liệu kiểm kê đúng.
 - Với endpoint có `Idempotency-Key`: xác định actor/scope, payload equivalence, concurrent replay
   và lỗi key reuse; không chỉ kiểm tra key trước insert mà bỏ qua race.
 - Không giữ nguyên liệu theo từng bữa; equipment reservation không phải physical stock.
@@ -404,16 +407,16 @@ Approval tài liệu này chấp thuận thứ tự/phạm vi, **không** tự c
 Builder có thể lập kế hoạch cho phần không bị chặn; không implement nhánh phụ thuộc
 cho đến khi ghi quyết định vào business docs và đồng bộ DTO/OpenAPI/test.
 
-| ID  | Quyết định cần chốt                                                                  | Chặn                    | Đề xuất để thảo luận, chưa được duyệt                                                                      |
-| --- | ------------------------------------------------------------------------------------ | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
-| D1  | Hủy miễn phí/chưa cọc: request thực thi ngay hay thêm bước confirm?                  | P6 cancellation         | Một lệnh immediate để đúng “hủy ngay”; không thêm staff approval                                           |
-| D2  | Cancellation preview hết hạn/recalculate thế nào khi tiền, giá hoặc status đổi?      | P6 cancellation         | Có version/freshness check; giữ requestedAt làm căn cứ tier nhưng không freeze refund vô hạn               |
-| D3  | Có cho rút một phần đơn PENDING chưa contract không?                                 | P6 pending withdrawal   | Chỉ toàn đơn theo scope hiện có, từ chối partial cho tới khi đặc tả mở rộng                                |
-| D4  | Chấp nhận actual food cost hiệu lực ngay hay tháng sau; source reopen xử lý thế nào? | P8 target acceptance    | Không auto-apply; cần quyết định rõ hiệu lực và provenance/invalidation trước thêm command                 |
-| D5  | Draft equipment đã CANCELLED có được tạo thay thế dù tối đa một issue/bữa?           | P7 draft replacement    | Không tự reopen terminal hoặc tạo issue thứ hai khi chưa đổi đặc tả                                        |
-| D6  | Chọn payment provider/sandbox và cơ chế xác thực notification nào?                   | P5 online adapter       | Giữ provider-neutral orchestration; không coi DTO notification hiện tại là wire format thật                |
-| D7  | API nhận đơn/phát hành hòa giải thế nào, điều khoản được nhập ở đâu?                 | P4 HTTP boundary        | Một command nhận+issue có payload đã preview; endpoint riêng không tạo trạng thái nhận mà chưa contract    |
-| D8  | Contract đóng hoàn toàn vì hủy dùng terminal status nào so với hoàn tất phục vụ?     | P7 terminal aggregation | Đối chiếu state model và UC-HD-08; giữ nguyên `CANCELLED` ở meal, không tự coi mọi meal terminal là served |
+| ID  | Quyết định cần chốt                                                                          | Chặn                    | Đề xuất để thảo luận, chưa được duyệt                                                                       |
+| --- | -------------------------------------------------------------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------- |
+| D1  | Hủy miễn phí/chưa cọc: request thực thi ngay hay thêm bước confirm?                          | P6 cancellation         | Một lệnh immediate để đúng “hủy ngay”; không thêm staff approval                                            |
+| D2  | Cancellation preview hết hạn/recalculate thế nào khi tiền, giá hoặc status đổi?              | P6 cancellation         | Có version/freshness check; giữ requestedAt làm căn cứ tier nhưng không freeze refund vô hạn                |
+| D3  | Có cho rút một phần đơn PENDING chưa contract không?                                         | P6 pending withdrawal   | Chỉ toàn đơn theo scope hiện có, từ chối partial cho tới khi đặc tả mở rộng                                 |
+| D4  | Chấp nhận actual food cost hiệu lực ngay hay tháng sau; source reopen xử lý thế nào?         | P8 target acceptance    | Không auto-apply; cần quyết định rõ hiệu lực và provenance/invalidation trước thêm command                  |
+| D5  | Draft equipment đã CANCELLED có được tạo thay thế dù tối đa một issue/bữa?                   | P7 draft replacement    | Không tự reopen terminal hoặc tạo issue thứ hai khi chưa đổi đặc tả                                         |
+| D6  | Chọn payment provider/sandbox và cơ chế xác thực notification nào?                           | P5 online adapter       | Giữ provider-neutral orchestration; không coi DTO notification hiện tại là wire format thật                 |
+| D7  | Đã chốt 2026-12-19: acceptance nhận terms/surcharges; contract POST là compatibility adapter | P4 HTTP boundary        | Cùng atomic accept+issue, giữ response projection của từng route; không có trạng thái nhận mà chưa contract |
+| D8  | Contract đóng hoàn toàn vì hủy dùng terminal status nào so với hoàn tất phục vụ?             | P7 terminal aggregation | Đối chiếu state model và UC-HD-08; giữ nguyên `CANCELLED` ở meal, không tự coi mọi meal terminal là served  |
 
 ### Additional Gate from Builder Check
 

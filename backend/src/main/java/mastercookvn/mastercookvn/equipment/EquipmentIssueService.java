@@ -93,6 +93,7 @@ public class EquipmentIssueService {
 
 
 	IssueView issue(UUID issueId) {
+		actors.lockCapacity();
 		EquipmentIssue issue = records.lock(issueId);
 		if (issue.getStatus() == EquipmentIssueStatus.ISSUED || issue.getStatus() == EquipmentIssueStatus.COUNTED) {
 			return records.view(issue);

@@ -4,6 +4,7 @@ import java.util.UUID;
 import java.util.Set;
 import jakarta.validation.Validator;
 import mastercookvn.mastercookvn.accounts.AccountIdentityPolicy;
+import mastercookvn.mastercookvn.booking.ResourceCapacityGuard;
 import mastercookvn.mastercookvn.persistence.DomainTypes;
 import mastercookvn.mastercookvn.persistence.PageQueries;
 import mastercookvn.mastercookvn.persistence.SearchPatterns;
@@ -29,9 +30,12 @@ public class StaffingService implements StaffingOperations {
 
 	private final Validator validator;
 
-	public StaffingService(@Lazy StaffRepository profiles, Validator validator) {
+	private final ResourceCapacityGuard capacity;
+
+	public StaffingService(@Lazy StaffRepository profiles, Validator validator, @Lazy ResourceCapacityGuard capacity) {
 		this.profiles = profiles;
 		this.validator = validator;
+		this.capacity = capacity;
 	}
 
 
@@ -50,6 +54,7 @@ public class StaffingService implements StaffingOperations {
 	@Transactional
 	public StaffView createStaff(StaffInput request) {
 		requireHr();
+		capacity.lock();
 		var staff = new Staff();
 		apply(staff, request);
 		return view(save(staff));
@@ -66,6 +71,7 @@ public class StaffingService implements StaffingOperations {
 	@Transactional
 	public StaffView updateStaff(UUID staffId, StaffInput request) {
 		requireHr();
+		capacity.lock();
 		var staff = profiles.findForUpdate(staffId).orElseThrow(StaffNotFoundException::new);
 		apply(staff, request);
 		return view(save(staff));

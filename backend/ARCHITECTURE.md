@@ -27,7 +27,7 @@ Feature controllers use constructor-injected services with explicit, typed metho
 dispatchers. Phone/password login is implemented by `AccountLoginService` behind `AuthenticationController`
 and `DefaultAuthenticationOperations`;
 `TokenLifecycleService` implements token issuance, refresh rotation and logout.
-Capacity checks/acceptance, contract, payment, staff assignment/service progress and reporting remain stubs
+Acceptance/issuance, contract, payment, staff assignment/service progress and reporting remain stubs
 and return **501**, without fabricated results, payment calls or workflow changes. Authentication and account administration share controllers
 and DTOs across profiles: `AuthenticationOperations` and `AccountOperations` select the real `api`
 implementations or explicit 501 review implementations. Controllers do not branch on the active profile.
@@ -60,12 +60,28 @@ Manual equipment demand lives separately from reservations; saving a plan moves 
 no holds, assignments or contract. Migration V17 adds the survey agreement fields, answer uniqueness
 and FK-constrained manual demand. Shared review operations remain explicit 501.
 
+`BookingPreparation` acquires the shared capacity protocol before survey/resource-plan order locks.
+`ResourceAvailability` composes guarded expiry, canonical order/contract/meal locking and server-side
+evaluation; `ResourceCapacityRecords` writes equipment and unnamed staff holds in the caller transaction.
+`EquipmentCapacity` evaluates simultaneous demand against usable owned stock without double-depleting
+issued quantities. `StaffCapacity` and `StaffCapacitySchedule` account for named and unnamed demand,
+Vietnam-day working hours and rest. They evaluate prospective placement, not persisted assignments.
+Large identical staffing demands use bounded infeasibility witnesses while retaining the full shortage.
+
+Migration V18 supplies the singleton capacity guard and staff-capacity hold table. Existing equipment
+and staff-capacity writers acquire the same guard before their row locks; account security locks and
+external network calls are excluded. `ResourceHoldExpiry` releases overdue unissued temporary holds and
+expires awaiting contracts during order/meal reads and capacity/preparation commands. These reads therefore
+own write-capable transactions. Actual damage/loss retains existing commitments and reports shortages;
+it is not refused merely to preserve an obsolete reservation-capacity invariant. Acceptance HTTP and
+contract issuance remain a separate, unresolved command boundary.
+
 `StaffingController` uses `StaffingOperations`: the real service implements staff profile
 creation, updates, detail and filtered lists; `ReviewStaffingOperations` remains DB-free and returns 501.
 Profile writes enforce HR permissions (including manager inheritance), canonical unique staff phones
 and transactional row locking on updates. A profile does not create or modify an account, Customer,
-role or token family. Deactivation retains existing assignments; assignment reads/replacement and
-active-only booking capacity remain the later scheduling/booking workflow tasks.
+role or token family. Deactivation retains existing assignments and uses the capacity guard;
+new capacity uses active profiles only. Assignment reads/replacement remain later scheduling tasks.
 
 Exception: `CatalogService` implements UC-DM-01–04 (categories, dishes, menu sets, ingredients, recipes and
 services) with repositories, transactions and typed catalog errors. `CatalogController` uses

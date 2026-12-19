@@ -108,6 +108,8 @@ Xác nhận nhận tiệc giữ tài nguyên tạm 24 giờ chờ cọc; đủ B
 
 Tồn tối thiểu chỉ cảnh báo; thiếu tài nguyên thực tế thì không xác nhận nhận đến khi bổ sung/điều chỉnh. Không dùng trần số tiệc/ngày độc lập với tài nguyên.
 
+Khi kiểm kê ghi nhận hư/mất làm năng lực thực tế thấp hơn các giữ chỗ đã cam kết, vẫn ghi nhận đúng kho và giữ nguyên cam kết hiện có; hệ thống phải hiển thị thiếu hụt, không tự hủy giữ chỗ hoặc từ chối sự kiện vật lý để che thiếu hụt. Không nhận thêm nhu cầu làm vượt năng lực khả dụng; nhân viên xử lý bổ sung/điều chỉnh cam kết theo nghiệp vụ tương ứng.
+
 ### BR08 — Confirmation and deposit
 
 Tạm thời, ký online chỉ là khách dùng tài khoản để xác nhận đồng ý nội dung hợp đồng trên hệ thống; không triển khai OTP, chữ ký số hoặc quy trình xác minh chữ ký phức tạp.

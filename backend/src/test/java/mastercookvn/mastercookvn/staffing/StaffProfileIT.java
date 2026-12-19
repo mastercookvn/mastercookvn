@@ -157,11 +157,11 @@ class StaffProfileIT {
 
 	@Test
 	void invalidAndDuplicatePhonesAreRejected() {
+		assertThatThrownBy(() -> service.createStaff(input("B2 sai", "not-a-phone", true)))
+				.isInstanceOf(mastercookvn.mastercookvn.accounts.InvalidPhoneException.class);
 		service.createStaff(input("B2 trùng", "0909400011", true));
 		assertThatThrownBy(() -> service.createStaff(input("B2 trùng", "+84 909 400 011", true)))
 				.isInstanceOf(mastercookvn.mastercookvn.application.ApplicationException.class);
-		assertThatThrownBy(() -> service.createStaff(input("B2 sai", "not-a-phone", true)))
-				.isInstanceOf(mastercookvn.mastercookvn.accounts.InvalidPhoneException.class);
 	}
 
 

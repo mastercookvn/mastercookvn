@@ -20,10 +20,10 @@ public class BookingService implements BookingOperations {
 
 	private final BookingQueries queries;
 
-	private final MealPreparation preparation;
+	private final BookingPreparation preparation;
 
 	public BookingService(@Lazy BookingEstimates estimates, @Lazy BookingSubmission submission,
-			@Lazy BookingQueries queries, @Lazy MealPreparation preparation) {
+			@Lazy BookingQueries queries, @Lazy BookingPreparation preparation) {
 		this.estimates = estimates;
 		this.submission = submission;
 		this.queries = queries;
@@ -49,25 +49,25 @@ public class BookingService implements BookingOperations {
 	}
 
 
-	@Transactional(readOnly = true)
+	@Transactional
 	public PageResponse<OrderSummary> orders(OrderFilter filter, PageQuery page) {
 		return queries.orders(filter, page);
 	}
 
 
-	@Transactional(readOnly = true)
+	@Transactional
 	public OrderView order(UUID orderId) {
 		return queries.order(orderId);
 	}
 
 
-	@Transactional(readOnly = true)
+	@Transactional
 	public PageResponse<MealSummary> meals(LocalDate from, LocalDate to, MealStatus status, PageQuery page) {
 		return queries.meals(from, to, status, page);
 	}
 
 
-	@Transactional(readOnly = true)
+	@Transactional
 	public MealView meal(UUID mealId) {
 		return queries.meal(mealId);
 	}
@@ -86,8 +86,9 @@ public class BookingService implements BookingOperations {
 	}
 
 
+	@Transactional
 	public AvailabilityView availability(UUID orderId) {
-		throw new NotImplementedException();
+		return preparation.availability(orderId);
 	}
 
 

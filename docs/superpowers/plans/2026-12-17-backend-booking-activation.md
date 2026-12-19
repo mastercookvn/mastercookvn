@@ -169,28 +169,42 @@ ascending UUID → equipment type IDs ascending → Staff IDs ascending khi cầ
 Expiry/promotion/addendum và writers đổi usable stock/staff capacity dùng cùng guard;
 không gọi provider/storage network trong lock. Không mở account write locks từ workflow này.
 
-- [ ] **Step 1 — Write failing IT.** `ResourceAvailabilityIT`:
+- [x] **Step 1 — Write failing IT.** `ResourceAvailabilityIT`:
       `overlapWithinOneOrderCountsBothMeals`, `unnamedStaffDemandConsumesCapacity`,
       `nullReserveUsesTenPercentButZeroDoesNot`, `personBasisUsesServingTablesTimesTen`,
       `expiredHoldsDisappearWithoutScheduler`, `belowMinimumWarnsButShortageBlocks`,
       `issuedStockNotDeductedTwiceFromFutureCapacity`, `twoAcceptancesCannotOversell`,
       `namedAssignmentsDoNotDoubleConsumeTheirMealPlan`, `capacityDropAndAcceptanceSerialize`.
       Demand test: rate1 × tables10 ×1.10 →11; explicit reserve0 →10.
-- [ ] **Step 2 — Verify red.** Focused `ResourceAvailabilityIT` with deterministic
+- [x] **Step 2 — Verify red.** Focused `ResourceAvailabilityIT` with deterministic
       multi-connection barrier; expected missing holds/capacity behavior, not a timing-dependent test.
-- [ ] **Step 3 — Implement.** Add guard migration/repository, interval queries with shared
+- [x] **Step 3 — Implement.** Add guard migration/repository, interval queries with shared
       overlap semantics, whole-order demand aggregation and atomic expiry cleanup.
       Availability reads must exclude expired holds; transition/cleanup occurs under guarded command.
       Wire guard into existing stock/capacity writers without reversing A2 account protocol.
-- [ ] **Step 4 — Verify.** Focused IT, `EquipmentServiceIT`, `StaffProfileIT`,
-      all parent gates. Assert final committed holds never exceed usable capacity.
-- [ ] **Step 5 — Review and commit.** `feat(backend): enforce atomic resource capacity and hold expiry`.
+- [x] **Step 4 — Verify.** Focused IT, `EquipmentServiceIT`, `StaffProfileIT`,
+      all parent gates. New reservations cannot exceed usable capacity. Theo quyết định người dùng,
+      kiểm kê hư/mất vẫn commit sự kiện vật lý và giữ cam kết cũ; expose shortage, không tự hủy holds.
+- [x] **Step 5 — Review and commit.** `feat(backend): enforce atomic resource capacity and hold expiry`.
+
+**Acceptance checkpoint (2026-12-19):** 446 unit tests, 148 integration tests không skip
+(gồm real storage smoke), 14 API-review tests; PMD zero, 481 Java files formatting-clean.
+Chín ca capacity ban đầu được chạy RED trước implementation; race nằm trong
+`ResourceCapacityConcurrencyIT`, dùng primitive giữ trong transaction độc lập, không giả định
+HTTP acceptance đã triển khai. Các ca overnight, external unnamed hold và race bổ sung sau
+implementation không được ghi nhận test-first. Regression inactive/manual và catalog snapshot,
+cùng demand 10.000 người gây StackOverflow, đã được xem RED rồi GREEN trước chốt gates.
+Người dùng chọn ghi nhận mất/hư đúng thực tế, giữ cam kết và expose shortage; race kiểm tra cả
+stock conservation, giữ nguyên holds, shortage hiển thị và từ chối lần giữ mới. Self-review trực tiếp,
+không delegated reviewer.
 
 ### Task C5: Atomic Acceptance and Contract Issuance
 
-**Gate:** D7 must define HTTP command/payload and treatment of the existing acceptance route.
-Update business docs, `BookingController`/`ContractController`, DTOs/OpenAPI before implementation.
-Do not implement two separately committed “accept then issue” calls.
+**Gate resolved (D7, 2026-12-19):** Người dùng chọn acceptance command. `POST /orders/{orderId}/acceptance`
+nhận `IssueContractInput` (terms/surcharges); `POST /orders/{orderId}/contract` giữ làm compatibility adapter
+vào cùng atomic accept-and-issue operation. Giữ response projection hiện có của từng route;
+không route nào được accept mà chưa issue. Update business docs, controllers, DTOs/OpenAPI trước code.
+Không có hai lần commit “accept then issue”.
 
 **Interfaces:** preserve `ContractService.preview(UUID, IssueContractInput): ContractView`,
 `issue(UUID, UUID, IssueContractInput): ContractView`; new

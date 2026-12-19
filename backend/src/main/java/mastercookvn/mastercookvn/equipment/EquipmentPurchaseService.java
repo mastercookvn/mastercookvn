@@ -66,6 +66,7 @@ public class EquipmentPurchaseService {
 
 
 	EquipmentPurchaseView purchase(UUID key, EquipmentPurchaseInput request) {
+		actors.lockCapacity();
 		Set<UUID> typeIds = new TreeSet<>();
 		request.lines().forEach(line -> typeIds.add(line.equipmentTypeId()));
 		Map<UUID, EquipmentType> types = stock.lockTypes(typeIds);

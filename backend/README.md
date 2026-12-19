@@ -61,7 +61,8 @@ registration, phone/password login, current-account lookup, JWT token lifecycle,
 catalog maintenance, business settings, independent staff profiles, attachment uploads, non-binding booking estimates,
 atomic online/on-behalf order submission, scoped order/meal queries, per-meal surveys and resource plans,
 equipment stock workflows and monthly ingredient inventory workflows.
-Capacity checks/acceptance, contracts, payments, staff assignments/service progress and reports remain explicitly
+Whole-order capacity checks and guarded reservation primitives are implemented.
+Acceptance/issuance, contracts, payments, staff assignments/service progress and reports remain explicitly
 unimplemented (501). All review-profile operations, including implemented application features, return 501.
 Selective Spring Data repositories are prepared for persistence entry points, without blanket delete APIs
 or repositories for every child entity. They are not called or injected by the service stubs.
@@ -84,22 +85,23 @@ neither ownership enforcement nor database-backed business completion.
 
 Database acceptance coverage for the implemented use cases:
 
-| Scope                                                  | Decisive tests                                                                                                                                                                                                                                              |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Accounts (UC-TK-01–03)                                 | `AccountLoginIT`, `AccountServiceIT`, `AccountLifecycleIT`: durable failed-login locking, role changes and old-token revocation; `BusinessApiAuthorizationIT`: concurrent self-demotions leave one active manager.                                          |
-| Catalog (UC-DM-01–04)                                  | `CatalogServiceIT`, `CatalogConcurrencyIT`: real query/filter behavior and serialized recipe/menu replacements.                                                                                                                                             |
-| Equipment (UC-DM-05, UC-KHO-05–08)                     | `EquipmentServiceIT`: purchase replay, issue/count conservation, snapshot compensation and loss threshold; `EquipmentConcurrencyIT`: competing physical issues cannot oversell ready stock.                                                                 |
-| Ingredient inventory (UC-KHO-01–04)                    | `InventoryServiceIT`, `InventoryConcurrencyIT`: receipt edits invalidate submitted counts, month close/reopen, unique concurrent purchase codes and one shared scheduled/catch-up proposal batch.                                                           |
-| Business settings (UC-DM-07)                           | `SettingsServiceIT`: effective defaults, manager authorization, atomic validation, actor/time attribution and unchanged issued snapshots; `HolidaySettingsMigrationIT`: V13 rows retain all values and receive holiday defaults on V14.                     |
-| Staff profiles (UC-NS-01)                              | `StaffProfileIT`: independent IDs, canonical unique phones, HR/manager permissions, filtered pagination and deactivation without changing assignment history, linked accounts, Customers or refresh families.                                               |
-| Estimates (UC-DT-01)                                   | `MealPricingTest`, `HolidaySurchargePolicyTest`: server prices, exact totals, Vietnam dates and lunar rules; `BookingEstimateIT`: anonymous HTTP estimates with no booking or reservation writes.                                                           |
-| Orders (UC-DT-02, part of UC-DT-06)                    | `BookingServiceIT`, `BookingOwnershipIT`, `BookingConcurrencyIT`: atomic multi-meal writes, durable replay, profile linking, real bearer scope before pagination, exact stored prices and concurrent customer creation.                                     |
-| Surveys and plans (UC-DT-03, preparation for UC-DT-04) | `SurveyServiceIT`: per-meal updates, attribution, delivery beyond the reference radius, exact repricing, cleaning buffers, manual-demand persistence and no capacity reservation.                                                                           |
-| Business authorization                                 | `BusinessApiAuthorizationIT`: real bearer login and implemented catalog/inventory/equipment routes, denied mutations leave no row, manager role inheritance and unknown-sort rejection. Business-record ownership remains a later workflow acceptance gate. |
+| Scope                                                  | Decisive tests                                                                                                                                                                                                                                                                                                |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Accounts (UC-TK-01–03)                                 | `AccountLoginIT`, `AccountServiceIT`, `AccountLifecycleIT`: durable failed-login locking, role changes and old-token revocation; `BusinessApiAuthorizationIT`: concurrent self-demotions leave one active manager.                                                                                            |
+| Catalog (UC-DM-01–04)                                  | `CatalogServiceIT`, `CatalogConcurrencyIT`: real query/filter behavior and serialized recipe/menu replacements.                                                                                                                                                                                               |
+| Equipment (UC-DM-05, UC-KHO-05–08)                     | `EquipmentServiceIT`: purchase replay, issue/count conservation, snapshot compensation and loss threshold; `EquipmentConcurrencyIT`: competing physical issues cannot oversell ready stock.                                                                                                                   |
+| Ingredient inventory (UC-KHO-01–04)                    | `InventoryServiceIT`, `InventoryConcurrencyIT`: receipt edits invalidate submitted counts, month close/reopen, unique concurrent purchase codes and one shared scheduled/catch-up proposal batch.                                                                                                             |
+| Business settings (UC-DM-07)                           | `SettingsServiceIT`: effective defaults, manager authorization, atomic validation, actor/time attribution and unchanged issued snapshots; `HolidaySettingsMigrationIT`: V13 rows retain all values and receive holiday defaults on V14.                                                                       |
+| Staff profiles (UC-NS-01)                              | `StaffProfileIT`: independent IDs, canonical unique phones, HR/manager permissions, filtered pagination and deactivation without changing assignment history, linked accounts, Customers or refresh families.                                                                                                 |
+| Estimates (UC-DT-01)                                   | `MealPricingTest`, `HolidaySurchargePolicyTest`: server prices, exact totals, Vietnam dates and lunar rules; `BookingEstimateIT`: anonymous HTTP estimates with no booking or reservation writes.                                                                                                             |
+| Orders (UC-DT-02, part of UC-DT-06)                    | `BookingServiceIT`, `BookingOwnershipIT`, `BookingConcurrencyIT`: atomic multi-meal writes, durable replay, profile linking, real bearer scope before pagination, exact stored prices and concurrent customer creation.                                                                                       |
+| Surveys and plans (UC-DT-03, preparation for UC-DT-04) | `SurveyServiceIT`: per-meal updates, attribution, delivery beyond the reference radius, exact repricing, cleaning buffers, manual-demand persistence and no capacity reservation.                                                                                                                             |
+| Capacity (preparation for UC-DT-04)                    | `ResourceAvailabilityIT`, `ResourceCapacityConcurrencyIT`: intra-order demand, unnamed/named staff coverage, Vietnam-day hours/rest, expiry without a scheduler, issued-stock conservation and serialized holds versus physical loss. Reservation races exercise the internal primitive, not acceptance HTTP. |
+| Business authorization                                 | `BusinessApiAuthorizationIT`: real bearer login and implemented catalog/inventory/equipment routes, denied mutations leave no row, manager role inheritance and unknown-sort rejection. Business-record ownership remains a later workflow acceptance gate.                                                   |
 
 These tests do not make the remaining 501 workflows complete. Equipment contention uses committed
 fixture meals with separate future reservation windows, then competes for the same physical ready
-stock; it does not claim that booking acceptance or future-capacity allocation is implemented.
+stock; booking acceptance is still unimplemented. Separate capacity tests exercise guarded future allocation.
 
 ### Non-binding estimates
 
@@ -137,8 +139,8 @@ Draft price components retain exact decimal arithmetic; only the final meal tota
 
 `BookingServiceIT`, `BookingOwnershipIT` and `BookingConcurrencyIT` cover atomic writes, retry
 conflicts, profile confirmation, real bearer ownership, filtered counts, exact persisted components
-and independent-transaction customer/replay races. Capacity reservation and acceptance
-remain later tasks; these tests do not claim those workflows are implemented.
+and independent-transaction customer/replay races. These submission tests do not claim that
+acceptance is implemented; capacity primitives have separate coverage.
 
 ### Surveys and resource plans
 
@@ -154,8 +156,32 @@ Equipment windows are entered manually and must cover service through its end pl
 cleaning buffer. They do not infer a return route or travel time. Staff demand and manual equipment
 quantities are persisted, not reserved. Manual lines require distinct, active MANUAL equipment types;
 `MealView.manualEquipment` exposes the stored plan after reload. Operational readers still receive
-no survey answers or financial/contact fields. Derived staff windows and actual capacity checks
-belong to the subsequent availability workflow.
+no survey answers or financial/contact fields. Availability derives staff windows from service start
+minus arrival lead time through service end.
+
+### Resource capacity and hold expiry
+
+Consultants (including managers) can check all meals of an order together. Equipment demand uses
+the configured basis/rate and reserve percentage; null reserve uses the policy default, while zero
+remains zero. Overlapping meals and existing valid holds consume capacity, including issued equipment
+without subtracting the same physical stock twice. A minimum-stock warning is not itself a shortage.
+Accepted orders use their stored equipment commitments, not subsequently edited catalog rates.
+
+Staff checks include unnamed held demand, existing named assignments, inactive profiles, daily hours
+split at Vietnam midnight and minimum rest between shifts. A named assignment covering its meal's
+planned window is counted once. Suggestions remain advisory; checks do not assign people.
+
+One database guard serializes reservation checks/writes, expiry and stock/staff capacity changes,
+before order/contract/meal locks. The internal `ResourceAvailability.reserve` rechecks under that guard
+and writes all temporary equipment/staff holds in the caller's transaction. It requires a matching
+awaiting contract and deadline; it does not implement the acceptance/issuance endpoint.
+
+Order/meal reads and capacity/preparation commands expire overdue temporary holds without relying on
+a scheduler. Expired awaiting contracts/orders transition atomically; financial records remain intact.
+Actual damage/loss is always recorded: existing commitments are retained and any resulting shortage
+is exposed, rather than silently cancelling holds or rejecting physical facts. New reservations that
+would exceed usable capacity are rejected. No provider/storage calls or account-write locks occur
+inside the capacity protocol.
 
 ### Local attachment uploads
 

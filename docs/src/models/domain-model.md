@@ -1554,6 +1554,7 @@ priceProposalBatch9 *-- priceProposalLine10 : includes
 
 - **EquipmentType**: Bất biến sở hữu: $\text{Sở hữu} = \text{Sẵn sàng} + \text{Đang sử dụng} + \text{Hư}$. Tồn tối thiểu chỉ cảnh báo. Dự trù trống dùng TS04 (mặc định 10%); nhập 0 nếu không dự trù. Đồ nhập lượng theo bữa có thể để trống định mức. Loại ngưng sử dụng không được chọn cho bữa mới, vẫn giữ lịch sử.
 - **EquipmentReservation**: Giữ tạm theo TS06 (mặc định 24 giờ) hoặc giữ chính thức; phân biệt với xuất kho để tránh trừ hai lần. Khung giữ bao gồm vệ sinh TS19; đã kiểm đếm nhưng chưa hết khung thì vẫn giữ, khoảng đã kết thúc không chiếm năng lực khi tra cứu/kiểm tra. Hủy trước xuất thì nhả ngay; đã xuất phải thu hồi/kiểm đếm và bảo đảm khung vệ sinh trước lượt dùng tiếp theo.
+- Hư/mất thực tế không tự hủy cam kết đã giữ: vẫn ghi nhận kho, giữ nguyên các reservation còn hiệu lực và hiển thị thiếu hụt để xử lý. Giữ mới phải kiểm tra lại năng lực trong cùng transaction; không trừ đồng thời số đã xuất và reservation của chính số đó.
 - **MealCompensationPrice**: Đơn giá bồi thường được chốt trong hợp đồng trước khi diễn ra tiệc, không áp dụng đơn giá thị trường tại thời điểm kiểm đếm.
 - **EquipmentPurchase & EquipmentPurchaseLine**: Nhập mua bổ sung trực tiếp làm tăng sẵn sàng và tăng sở hữu.
 - **EquipmentIssue, CountReport & CountLine**: Một bữa tối đa một phiếu xuất và một biên bản kiểm đếm đầy đủ. Trước thu hồi, dòng xuất chưa có dòng kiểm đếm; khi xác nhận biên bản phải đủ mọi dòng xuất. Điều kiện cân bằng: $\text{Tốt} + \text{Hư} + \text{Mất} = \text{Xuất}$; $0 \le \text{Khách chịu} \le \text{Hư} + \text{Mất}$. Theo từng loại, nếu hư + mất không vượt TS25 (mặc định 1%) số xuất thì miễn bồi thường, khách chịu = 0; vượt ngưỡng thì tính số khách chịu × giá chốt, không khấu trừ thêm 1%. Bữa đã hủy vẫn giữ `CANCELLED` sau kiểm đếm và quyết toán.
@@ -1655,6 +1656,7 @@ countLine9 --> equipmentIssueLine7 : countsIssueLine
 ### Ràng buộc nghiệp vụ
 
 - **StaffAssignment**: Giờ phân công nhập thủ công, có mặt trước giờ tiệc ít nhất TS18, không trùng lịch, không vượt TS20 giờ/ngày và nghỉ ít nhất TS21 giờ giữa ca. Năng lực chung trước phân công lấy số lượng theo vị trí tại bữa và khung từ `startsAt` trừ TS18 đến `endsAt` của các bữa đang giữ, không cần lớp giữ nhân sự riêng.
+- Implementation lưu bản ghi kỹ thuật số lượng/khung giữ theo bữa, vị trí và hợp đồng để thao tác giữ/hết hạn nguyên tử; đây không phải phân công tên người. Phân công đã phủ đủ khung dự kiến chỉ được tính một lần, không cộng lại toàn bộ số người đó vào nhu cầu chưa phân công. TS20 tính theo từng ngày Việt Nam, kể cả ca qua nửa đêm.
 - **Review**: Mỗi bữa tiệc tối đa một đánh giá (điểm 1–5), chỉ mở khi bữa tiệc đã chuyển trạng thái `COMPLETED`. Người đánh giá phải là người đặt của đơn chứa bữa đó.
 
 ### Ví dụ sơ đồ đối tượng

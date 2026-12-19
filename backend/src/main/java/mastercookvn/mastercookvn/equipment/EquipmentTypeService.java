@@ -47,6 +47,7 @@ public class EquipmentTypeService {
 
 
 	EquipmentTypeView createType(EquipmentTypeInput request) {
+		actors.lockCapacity();
 		EquipmentType type = new EquipmentType();
 		apply(type, request);
 		return view(types.save(type));
@@ -54,6 +55,7 @@ public class EquipmentTypeService {
 
 
 	EquipmentTypeView updateType(UUID id, EquipmentTypeInput request) {
+		actors.lockCapacity();
 		EquipmentType type = types.findByIdForUpdate(id).orElseThrow(EquipmentTypeNotFoundException::new);
 		apply(type, request);
 		return view(types.save(type));
@@ -70,6 +72,7 @@ public class EquipmentTypeService {
 
 
 	DamageHandlingView handleDamage(UUID typeId, UUID key, DamageHandlingInput request) {
+		actors.lockCapacity();
 		EquipmentType type = types.findByIdForUpdate(typeId).orElseThrow(EquipmentTypeNotFoundException::new);
 		Optional<EquipmentDamageHandling> replay = damage.findByIdempotencyKey(key);
 		if (replay.isPresent()) {

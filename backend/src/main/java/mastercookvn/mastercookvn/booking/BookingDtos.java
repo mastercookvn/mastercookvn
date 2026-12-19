@@ -106,14 +106,18 @@ public final class BookingDtos {
 			@NotNull Map<@NotNull StaffPosition, @NotNull @PositiveOrZero Integer> plannedStaffByPosition,
 			@NotNull List<@NotNull @Valid EquipmentDemandInput> manualEquipment) {
 	}
+	@Builder
 	public record EquipmentAvailability(UUID equipmentTypeId, String name, int required, int usableOwned,
 			int overlappingReserved, int available, int shortage, boolean belowMinimum) {
 	}
+	@Builder
 	public record StaffAvailability(StaffPosition position, int suggested, int planned, int available, int shortage) {
 	}
+	@Builder
 	public record MealAvailability(UUID mealId, boolean sufficient, OffsetDateTime staffStartsAt,
 			OffsetDateTime staffEndsAt, List<EquipmentAvailability> equipment, List<StaffAvailability> staff) {
 	}
+	@Builder
 	public record AvailabilityView(UUID orderId, OffsetDateTime checkedAt, boolean sufficient,
 			List<MealAvailability> meals, List<BookingWarning> warnings) {
 	}

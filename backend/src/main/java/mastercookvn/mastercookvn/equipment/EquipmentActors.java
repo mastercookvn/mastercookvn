@@ -5,6 +5,7 @@ import java.time.OffsetDateTime;
 import jakarta.persistence.EntityManager;
 import mastercookvn.mastercookvn.accounts.Account;
 import mastercookvn.mastercookvn.accounts.CurrentAccount;
+import mastercookvn.mastercookvn.booking.ResourceCapacityGuard;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.context.annotation.Profile;
@@ -20,10 +21,19 @@ public class EquipmentActors {
 
 	private final ObjectProvider<Clock> clock;
 
-	public EquipmentActors(CurrentAccount currentAccount, EntityManager entityManager, ObjectProvider<Clock> clock) {
+	private final ResourceCapacityGuard capacity;
+
+	public EquipmentActors(CurrentAccount currentAccount, EntityManager entityManager, ObjectProvider<Clock> clock,
+			ResourceCapacityGuard capacity) {
 		this.currentAccount = currentAccount;
 		this.entityManager = entityManager;
 		this.clock = clock;
+		this.capacity = capacity;
+	}
+
+
+	void lockCapacity() {
+		capacity.lock();
 	}
 
 
