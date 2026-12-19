@@ -117,6 +117,7 @@
   diagram(
     ```mermaid
     sequenceDiagram
+      autonumber
       participant storekeeper as Thủ kho
       participant equipmentCounting as Dụng cụ và kiểm đếm
       participant mealSettlement as Quyết toán bữa
