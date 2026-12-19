@@ -134,6 +134,7 @@
   diagram(
     ```mermaid
     sequenceDiagram
+      autonumber
       participant customer as Khách hàng
       participant consultant as Tư vấn
       participant ui as Giao diện

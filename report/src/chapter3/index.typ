@@ -11,7 +11,11 @@ Sơ đồ thể hiện các bảng và quan hệ theo cấu trúc cơ sở dữ 
   diagrams.diagram(
     read("database/schema.mmd"),
     pipeline: "parity",
-    site-config: (htmlLabels: false),
+    site-config: (
+      htmlLabels: false,
+      look: "classic",
+      flowchart: (curve: "linear"),
+    ),
     width: 100%,
     fit: "contain",
     alt: "Sơ đồ quan hệ của 54 bảng cơ sở dữ liệu.",
@@ -75,13 +79,21 @@ không khẳng định mọi nghiệp vụ đã được tích hợp máy chủ.
 
 == Thiết kế lớp và đối tượng
 
-Sơ đồ lớp tổng quan được trình bày dưới đây.#footnote(link("https://mastercookvn.github.io/mastercookvn/models/domain-model.html#class-diagram-overview"))
+Sơ đồ lớp tổng quan được trình bày dưới đây.#footnote(
+  link(
+    "https://mastercookvn.github.io/mastercookvn/models/domain-model.html#class-diagram-overview",
+  ),
+)
 
 #figure(
   diagrams.diagram(
     read("class-overview.mmd"),
     pipeline: "parity",
-    site-config: (htmlLabels: false),
+    site-config: (
+      htmlLabels: false,
+      look: "classic",
+      flowchart: (curve: "linear"),
+    ),
     width: 100%,
     height: 18cm,
     fit: "contain",

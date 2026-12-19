@@ -203,6 +203,7 @@ nhận sau hết hạn vẫn ghi và tạo khoản phải hoàn, không khôi ph
   diagram(
     ```mermaid
     sequenceDiagram
+      autonumber
       participant customer as Khách hàng
       participant consultant as Tư vấn
       participant accountant as Kế toán
@@ -266,6 +267,7 @@ chỗ.
   diagram(
     ```mermaid
     sequenceDiagram
+      autonumber
       participant customer as Khách hàng
       participant consultant as Tư vấn
       participant ui as Giao diện
