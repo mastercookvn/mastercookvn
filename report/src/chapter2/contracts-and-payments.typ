@@ -203,23 +203,53 @@ nhận sau hết hạn vẫn ghi và tạo khoản phải hoàn, không khôi ph
   diagram(
     ```mermaid
     sequenceDiagram
-      participant K as Khách hoặc tư vấn
-      participant H as Hệ thống
-      participant T as Cổng thanh toán hoặc kế toán
-      loop Mỗi sự kiện khi hợp đồng còn chờ
-        alt Nhận xác nhận trước hạn
-          K->>H: Xác nhận hoặc nộp bản ký
-          H->>H: Lưu xác nhận
-        else Nhận khoản cọc hợp lệ trước hạn
-          T->>H: Báo kết quả hoặc ghi khoản đã thu
-          H->>H: Ghi và phân bổ một lần
-        end
-        opt Đã xác nhận và đủ cọc
-          H->>H: Chuyển hiệu lực, giữ chỗ chính thức
-        end
+      participant customer as Khách hàng
+      participant consultant as Tư vấn
+      participant accountant as Kế toán
+      participant ui as Giao diện
+      participant contractService as Hợp đồng
+      participant paymentService as Thanh toán
+      participant paymentProvider as Dịch vụ thanh toán
+      participant resourceReservation as Giữ chỗ
+      ui->>contractService: Đọc hợp đồng đã phát hành
+      contractService-->>ui: Trả hợp đồng, hạn cọc và trạng thái xác nhận
+      alt Xác nhận trực tuyến
+        customer->>ui: Xác nhận nội dung hợp đồng bằng tài khoản
+        ui->>contractService: Ghi xác nhận trực tuyến
+      else Xác nhận tại quầy
+        consultant->>ui: Ghi nhận chữ ký giấy và tải tệp
+        ui->>contractService: Lưu bản ký giấy
       end
-      opt Hết hạn khi chưa đủ cả hai
-        H->>H: Đánh dấu hết hạn, nhả giữ chỗ
+      contractService-->>ui: Xác nhận đã ghi chữ ký
+      alt Thanh toán trực tuyến
+        customer->>ui: Chọn số tiền đặt cọc
+        ui->>paymentService: Tạo yêu cầu thanh toán trực tuyến
+        paymentService->>paymentService: Tạo mã tham chiếu và phân bổ dự kiến theo bữa
+        paymentService-->>ui: Trả mã QR có thời hạn
+        customer->>paymentProvider: Thanh toán
+        paymentProvider-->>paymentService: Báo kết quả giao dịch
+        activate paymentService
+        paymentService->>paymentService: Kiểm tra nguồn thông báo và mã giao dịch
+        paymentService->>paymentService: Chỉ ghi thành công một lần
+        deactivate paymentService
+      else Tiền mặt hoặc chuyển khoản ngoài luồng
+        accountant->>ui: Ghi tiền đã nhận và phân bổ theo bữa
+        ui->>paymentService: Lưu giao dịch thu tiền
+      end
+      paymentService->>paymentService: Kiểm tra xác nhận và mức cọc
+      alt Đủ điều kiện
+        paymentService->>contractService: Chuyển hợp đồng có hiệu lực
+        paymentService->>resourceReservation: Chuyển giữ tạm thành giữ chính thức
+        resourceReservation-->>paymentService: Xác nhận giữ chỗ
+        contractService-->>ui: Hợp đồng có hiệu lực
+      else Chưa đủ điều kiện
+        note over paymentService,contractService: Tiếp tục chờ và nhả giữ chỗ khi hết hạn
+      end
+      opt Thanh toán phần còn lại
+        customer->>ui: Thanh toán số dư còn lại
+        ui->>paymentService: Xử lý khoản thanh toán bổ sung
+        paymentService->>paymentService: Phân bổ theo bữa và cập nhật số dư quyết toán
+        paymentService-->>ui: Xác nhận đã thanh toán đủ
       end
     ```.text,
   ),
@@ -235,20 +265,54 @@ chỗ.
 #figure(
   diagram(
     ```mermaid
-    %%{init: {"flowchart": {"nodeSpacing": 22, "rankSpacing": 20}}}%%
-    flowchart TD
-      A[Chọn bữa hủy] --> B[Lưu thời điểm yêu cầu]
-      B --> C[Tính hoàn và giữ lại từng bữa]
-      C --> D[Xác nhận hủy]
-      D --> E[Nhả giữ chưa xuất và hủy phân công]
-      E --> F{Đã xuất dụng cụ?}
-      F -- Có --> G[Thu hồi và kiểm đếm]
-      F -- Không --> H[Theo dõi nghĩa vụ tiền]
-      G --> H
-      H --> I{Có khoản phải hoàn?}
-      I -- Có --> J[Kế toán hoàn và ghi bằng chứng]
-      I -- Không --> K[Quyết toán khi đủ điều kiện]
-      J --> K
+    sequenceDiagram
+      participant customer as Khách hàng
+      participant consultant as Tư vấn
+      participant ui as Giao diện
+      participant cancellationService as Xử lý hủy
+      participant contractService as Hợp đồng
+      participant paymentAllocation as Phân bổ thanh toán
+      participant reservationsAndAssignments as Giữ chỗ và phân công
+      participant accountant as Kế toán
+      customer->>ui: Chọn một số hoặc tất cả bữa chưa phục vụ để hủy
+      ui->>cancellationService: Gửi yêu cầu hủy và ghi thời điểm yêu cầu
+      activate cancellationService
+      loop Mỗi bữa cần hủy
+        cancellationService->>paymentAllocation: Lấy căn cứ hoàn cọc, tiền trả trước vượt cọc và thời gian còn lại
+        paymentAllocation-->>cancellationService: Trả dữ liệu phân bổ của bữa
+        cancellationService->>cancellationService: Tính hoàn theo bậc
+        note over cancellationService: Từ 30 ngày 100%, từ 15 đến dưới 30 ngày 50%, dưới 15 ngày 0%
+        cancellationService->>cancellationService: Cộng tiền trả trước vượt cọc được hoàn
+      end
+      cancellationService->>cancellationService: Tổng hợp kết quả yêu cầu
+      cancellationService-->>ui: Trả kết quả tính hoàn
+      deactivate cancellationService
+      alt Khách xác nhận
+        customer->>ui: Xác nhận hủy
+      else Tư vấn xác nhận
+        consultant->>ui: Xác nhận hủy thay khách
+      end
+      ui->>contractService: Lưu kết quả hủy và tạo nghĩa vụ hoàn
+      ui->>reservationsAndAssignments: Nhả giữ chưa xuất và hủy phân công các bữa bị ảnh hưởng
+      reservationsAndAssignments-->>ui: Xác nhận nhả tài nguyên
+      note over contractService,reservationsAndAssignments: Dụng cụ đã xuất vẫn phải thu hồi, kiểm đếm và bảo đảm vệ sinh. Bữa hủy giữ trạng thái CANCELLED
+      opt Có khoản phải hoàn
+        accountant->>accountant: Hoàn tiền ngoài hệ thống
+        accountant->>ui: Ghi giao dịch hoàn, phân bổ và bằng chứng
+        ui->>paymentAllocation: Cập nhật giao dịch hoàn
+        paymentAllocation->>paymentAllocation: Tính lại số dư bữa hủy
+      end
+      alt Không còn khoản phải thu hoặc hoàn và đã kiểm đếm nếu có xuất
+        paymentAllocation->>contractService: Đóng quyết toán, bữa vẫn CANCELLED
+        contractService->>contractService: Kiểm tra mọi bữa đã xử lý
+        alt Mọi bữa đã xử lý
+          contractService->>contractService: Đóng hợp đồng
+        else Còn bữa chưa xử lý
+          note over contractService: Hợp đồng tiếp tục mở
+        end
+      else Còn nghĩa vụ thu hoặc hoàn
+        note over paymentAllocation: Chờ xử lý
+      end
     ```.text,
   ),
   kind: image,

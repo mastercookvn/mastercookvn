@@ -133,28 +133,135 @@
 #figure(
   diagram(
     ```mermaid
-    %%{init: {"flowchart": {"nodeSpacing": 22, "rankSpacing": 20}}}%%
-    flowchart TD
-      A[Nhập các bữa] --> B{Dữ liệu hợp lệ?}
-      B -- Không --> A
-      B -- Có --> C[Gửi đơn chờ xử lý]
-      C --> D[Khảo sát từng bữa]
-      D --> E[Kiểm tra nguồn lực toàn đơn]
-      E --> F{Đủ nguồn lực?}
-      F -- Không --> G[Điều chỉnh hoặc từ chối]
-      F -- Có --> H{Tư vấn quyết định}
-      H -- Trao đổi thêm --> D
-      H -- Từ chối --> I[Từ chối đơn]
-      H -- Nhận --> J{Kiểm tra lại đủ nguồn lực?}
-      J -- Có --> K[Giữ tạm toàn đơn và phát hành hợp đồng]
-      J -- Không --> L[Hủy thao tác nhận và báo thiếu]
+    sequenceDiagram
+      participant customer as Khách hàng
+      participant consultant as Tư vấn
+      participant ui as Giao diện
+      participant orderService as Đơn đặt tiệc
+      participant customerProfileService as Hồ sơ khách hàng
+      participant resourceService as Kiểm tra khả năng phục vụ
+      participant contractService as Hợp đồng
+      participant database as Lưu trữ
+      alt Khách tự đặt
+        customer->>ui: Đăng nhập và mở đơn đặt tiệc
+        ui->>customerProfileService: Lấy hồ sơ từ tài khoản
+        customerProfileService-->>ui: Trả hồ sơ khách hàng
+      else Tư vấn đặt hộ
+        consultant->>ui: Tìm hồ sơ theo tên và số điện thoại
+        ui->>customerProfileService: Tìm hồ sơ
+        alt Đã có hồ sơ
+          customerProfileService-->>ui: Trả hồ sơ hiện có
+        else Chưa có hồ sơ
+          consultant->>ui: Tạo hồ sơ không kèm tài khoản
+          ui->>customerProfileService: Lưu hồ sơ mới
+          customerProfileService-->>ui: Xác nhận tạo hồ sơ
+        end
+      end
+      alt Khách tự đặt
+        customer->>ui: Gửi các bữa gồm loại tiệc, thời gian, địa chỉ, quy mô, món và dịch vụ
+      else Tư vấn đặt hộ
+        consultant->>ui: Gửi các bữa thay khách
+      end
+      ui->>orderService: Tạo đơn đặt tiệc
+      activate orderService
+      orderService->>orderService: Tính tổng tiền các bữa
+      orderService->>database: Lưu đơn chờ xử lý
+      database-->>orderService: Xác nhận lưu
+      deactivate orderService
+      consultant->>ui: Nhập khảo sát và khoảng cách cho từng bữa
+      ui->>orderService: Lưu khảo sát và tính phí vận chuyển riêng
+      consultant->>ui: Nhập khung dụng cụ gồm thời gian vệ sinh và nhu cầu nhân sự theo vị trí
+      ui->>orderService: Suy ra khung nhân sự từ giờ bữa và thời gian chuẩn bị
+      consultant->>ui: Xác nhận nhận đơn
+      ui->>orderService: Yêu cầu xác nhận và giữ tạm
+      activate orderService
+      orderService->>resourceService: Kiểm tra mọi bữa trong đơn và các giữ chỗ còn hiệu lực
+      resourceService->>resourceService: Kiểm tra nhu cầu dụng cụ và nhân sự theo vị trí, khung giờ
+      alt Đủ tài nguyên
+        resourceService->>database: Kiểm tra lại và giữ tạm mọi bữa trong một giao dịch
+        database-->>resourceService: Xác nhận giữ và thời hạn
+        resourceService-->>orderService: Đủ tài nguyên
+        orderService->>contractService: Phát hành hợp đồng chung
+        activate contractService
+        contractService->>database: Lưu nội dung đã chốt, hạn cọc bằng hạn giữ tạm
+        database-->>contractService: Xác nhận lưu hợp đồng
+        deactivate contractService
+        orderService-->>ui: Đã phát hành hợp đồng
+      else Thiếu tài nguyên
+        resourceService-->>orderService: Trả lý do từ chối
+        orderService-->>ui: Báo lý do, không giữ một phần
+      end
+      deactivate orderService
+      opt Đã phát hành hợp đồng
+        alt Khách có tài khoản
+          ui->>customerProfileService: Gửi hợp đồng chờ xác nhận đến hồ sơ
+          customerProfileService-->>customer: Nhận hợp đồng qua tài khoản
+        else Khách chưa đăng ký
+          note over customer,consultant: Khách ký giấy tại quầy
+          consultant->>ui: Tải bản hợp đồng giấy đã ký
+          ui->>contractService: Lưu bản ký giấy
+          contractService-->>ui: Xác nhận lưu
+        end
+      end
     ```.text,
   ),
   kind: image,
-  caption: [Luồng đặt tiệc và đánh giá khả năng phục vụ],
-  alt: "Từ nhập bữa đến khảo sát, kiểm tra nguồn lực và quyết định nhận đơn.",
+  caption: [Đặt tiệc và đặt hộ],
+  alt: "Khách tự đặt hoặc tư vấn đặt hộ, khảo sát và nhận đơn.",
 )
 
-Sơ đồ phân biệt gửi đơn với giữ chỗ: chỉ khi tư vấn nhận toàn đơn và kiểm tra
-lại thành công mới giữ tạm. Trường hợp tài nguyên vừa bị chiếm làm giao dịch
-nhận thất bại, không phát hành hợp đồng.
+#figure(
+  diagram(
+    ```mermaid
+    flowchart TD
+      subgraph Consultant["Tư vấn"]
+        Consultant1["Nhận các bữa cần kiểm tra\n(bàn ăn, bàn bố trí và ghế, khung tài nguyên)"]
+        Consultant3{"Thời gian và khung tài nguyên hợp lệ?"}
+        Consultant4["Xác nhận nhận đơn / áp dụng phụ lục"]
+        Consultant5["Báo thiếu, không nhận"]
+      end
+      subgraph ResourceAvailabilityService["Kiểm tra khả năng phục vụ"]
+        ResourceCheck1["Tính nhu cầu dụng cụ\n(theo người, bàn bố trí, bữa)"]
+        ResourceCheck2["Loại giữ tạm đã hết hạn"]
+        ResourceCheck3["Cộng giữ chỗ chồng giờ và các bữa trong đơn"]
+        ResourceCheck4{"Đủ so với sở hữu khả dụng?"}
+        ResourceCheck5["Gợi ý nhân sự: làm tròn lên số bàn bố trí / 3"]
+        ResourceCheck6["Tổng hợp nhu cầu dự kiến theo vị trí\nKhung từ trước giờ bữa đến khi kết thúc"]
+        ResourceCheck7{"Đủ năng lực nhân sự?"}
+        ResourceCheck8["Dưới tồn tối thiểu: cảnh báo, không chặn"]
+        ResourceCheck9["Kiểm tra lại và ghi giữ chỗ trong một giao dịch"]
+        ResourceCheck10["Kiểm tra thêm lượng sẵn sàng thực tế khi xuất"]
+      end
+      subgraph Data["Dữ liệu giữ chỗ, phân công và kho"]
+        Data1[("Giữ chỗ tạm và chính thức")]
+        Data2[("Phân công nhân sự")]
+        Data3[("Tồn kho dụng cụ")]
+      end
+      Consultant1 --> Consultant3
+      Consultant3 -- Không hợp lệ --> Consultant5
+      Consultant3 -- Hợp lệ --> ResourceCheck1
+      ResourceCheck1 --> ResourceCheck2
+      ResourceCheck2 --> ResourceCheck3
+      ResourceCheck3 --> Data1
+      Data1 --> ResourceCheck4
+      ResourceCheck4 -- Thiếu thực tế --> Consultant5
+      ResourceCheck4 -- Đủ --> ResourceCheck8
+      ResourceCheck8 --> ResourceCheck5
+      ResourceCheck5 --> ResourceCheck6
+      ResourceCheck6 --> Data2
+      Data2 --> ResourceCheck7
+      ResourceCheck7 -- Không đủ --> Consultant5
+      ResourceCheck7 -- Đủ --> Consultant4
+      Consultant4 --> ResourceCheck9
+      ResourceCheck9 --> Data1
+      Consultant4 --> ResourceCheck10
+      ResourceCheck10 --> Data3
+    ```.text,
+  ),
+  kind: image,
+  caption: [Kiểm tra khả năng phục vụ],
+  alt: "Kiểm tra nhu cầu dụng cụ và nhân sự trước khi nhận đơn hoặc áp dụng phụ lục.",
+)
+
+Chỉ khi tư vấn nhận toàn đơn và kiểm tra lại thành công mới giữ tạm. Thiếu tài
+nguyên thì không nhận hoặc giữ một phần đơn.
