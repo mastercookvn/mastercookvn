@@ -20,10 +20,14 @@ public class BookingMealViews {
 
 	private final MealPriceRepository prices;
 
-	public BookingMealViews(MealDishRepository dishes, MealServiceRepository services, MealPriceRepository prices) {
+	private final SurveyViews surveys;
+
+	public BookingMealViews(MealDishRepository dishes, MealServiceRepository services, MealPriceRepository prices,
+			SurveyViews surveys) {
 		this.dishes = dishes;
 		this.services = services;
 		this.prices = prices;
+		this.surveys = surveys;
 	}
 
 
@@ -35,6 +39,7 @@ public class BookingMealViews {
 			return meals.stream().map(meal -> base(meal).build()).toList();
 		}
 		var ids = meals.stream().map(Meal::getId).toList();
+		var surveyViews = surveys.views(ids);
 		var dishLines = dishes.findByMealIdIn(ids).stream()
 				.collect(Collectors.groupingBy(line -> line.getMeal().getId()));
 		var serviceLines = services.findByMealIdIn(ids).stream()
@@ -53,7 +58,7 @@ public class BookingMealViews {
 								.map(line -> new MealServiceView(line.getService().getId(), line.getNameSnapshot(),
 										line.getUnitSnapshot(), line.getQuantity(), line.getUnitPriceSnapshot()))
 								.toList())
-						.price(price(mealPrices.get(meal.getId())));
+						.price(price(mealPrices.get(meal.getId()))).survey(surveyViews.get(meal.getId()));
 			}
 			return builder.build();
 		}).toList();
@@ -70,7 +75,10 @@ public class BookingMealViews {
 				.setupTables(meal.getSetupTables()).setupChairs(meal.getSetupChairs()).plannedStaffByPosition(positions)
 				.status(ApiTypes.MealStatus.valueOf(meal.getStatus().name()))
 				.statusUpdatedById(meal.getStatusUpdatedBy() == null ? null : meal.getStatusUpdatedBy().getId())
-				.statusUpdatedAt(meal.getStatusUpdatedAt()).dishes(List.of()).services(List.of());
+				.statusUpdatedAt(meal.getStatusUpdatedAt()).dishes(List.of()).services(List.of())
+				.manualEquipment(meal.getResourcePlan().getManualEquipment().entrySet().stream()
+						.sorted(Map.Entry.comparingByKey())
+						.map(entry -> new EquipmentDemandInput(entry.getKey(), entry.getValue())).toList());
 	}
 
 

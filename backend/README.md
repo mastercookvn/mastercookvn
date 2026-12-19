@@ -59,9 +59,9 @@ traceability and implementation sequence.
 Feature controllers delegate to constructor-injected services. The `api` profile implements customer
 registration, phone/password login, current-account lookup, JWT token lifecycle, account administration,
 catalog maintenance, business settings, independent staff profiles, attachment uploads, non-binding booking estimates,
-atomic online/on-behalf order submission and scoped order/meal queries,
+atomic online/on-behalf order submission, scoped order/meal queries, per-meal surveys and resource plans,
 equipment stock workflows and monthly ingredient inventory workflows.
-Surveys/acceptance, contracts, payments, staff assignments/service progress and reports remain explicitly
+Capacity checks/acceptance, contracts, payments, staff assignments/service progress and reports remain explicitly
 unimplemented (501). All review-profile operations, including implemented application features, return 501.
 Selective Spring Data repositories are prepared for persistence entry points, without blanket delete APIs
 or repositories for every child entity. They are not called or injected by the service stubs.
@@ -84,17 +84,18 @@ neither ownership enforcement nor database-backed business completion.
 
 Database acceptance coverage for the implemented use cases:
 
-| Scope                               | Decisive tests                                                                                                                                                                                                                                              |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Accounts (UC-TK-01–03)              | `AccountLoginIT`, `AccountServiceIT`, `AccountLifecycleIT`: durable failed-login locking, role changes and old-token revocation; `BusinessApiAuthorizationIT`: concurrent self-demotions leave one active manager.                                          |
-| Catalog (UC-DM-01–04)               | `CatalogServiceIT`, `CatalogConcurrencyIT`: real query/filter behavior and serialized recipe/menu replacements.                                                                                                                                             |
-| Equipment (UC-DM-05, UC-KHO-05–08)  | `EquipmentServiceIT`: purchase replay, issue/count conservation, snapshot compensation and loss threshold; `EquipmentConcurrencyIT`: competing physical issues cannot oversell ready stock.                                                                 |
-| Ingredient inventory (UC-KHO-01–04) | `InventoryServiceIT`, `InventoryConcurrencyIT`: receipt edits invalidate submitted counts, month close/reopen, unique concurrent purchase codes and one shared scheduled/catch-up proposal batch.                                                           |
-| Business settings (UC-DM-07)        | `SettingsServiceIT`: effective defaults, manager authorization, atomic validation, actor/time attribution and unchanged issued snapshots; `HolidaySettingsMigrationIT`: V13 rows retain all values and receive holiday defaults on V14.                     |
-| Staff profiles (UC-NS-01)           | `StaffProfileIT`: independent IDs, canonical unique phones, HR/manager permissions, filtered pagination and deactivation without changing assignment history, linked accounts, Customers or refresh families.                                               |
-| Estimates (UC-DT-01)                | `MealPricingTest`, `HolidaySurchargePolicyTest`: server prices, exact totals, Vietnam dates and lunar rules; `BookingEstimateIT`: anonymous HTTP estimates with no booking or reservation writes.                                                           |
-| Orders (UC-DT-02, part of UC-DT-06) | `BookingServiceIT`, `BookingOwnershipIT`, `BookingConcurrencyIT`: atomic multi-meal writes, durable replay, profile linking, real bearer scope before pagination, exact stored prices and concurrent customer creation.                                     |
-| Business authorization              | `BusinessApiAuthorizationIT`: real bearer login and implemented catalog/inventory/equipment routes, denied mutations leave no row, manager role inheritance and unknown-sort rejection. Business-record ownership remains a later workflow acceptance gate. |
+| Scope                                                  | Decisive tests                                                                                                                                                                                                                                              |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Accounts (UC-TK-01–03)                                 | `AccountLoginIT`, `AccountServiceIT`, `AccountLifecycleIT`: durable failed-login locking, role changes and old-token revocation; `BusinessApiAuthorizationIT`: concurrent self-demotions leave one active manager.                                          |
+| Catalog (UC-DM-01–04)                                  | `CatalogServiceIT`, `CatalogConcurrencyIT`: real query/filter behavior and serialized recipe/menu replacements.                                                                                                                                             |
+| Equipment (UC-DM-05, UC-KHO-05–08)                     | `EquipmentServiceIT`: purchase replay, issue/count conservation, snapshot compensation and loss threshold; `EquipmentConcurrencyIT`: competing physical issues cannot oversell ready stock.                                                                 |
+| Ingredient inventory (UC-KHO-01–04)                    | `InventoryServiceIT`, `InventoryConcurrencyIT`: receipt edits invalidate submitted counts, month close/reopen, unique concurrent purchase codes and one shared scheduled/catch-up proposal batch.                                                           |
+| Business settings (UC-DM-07)                           | `SettingsServiceIT`: effective defaults, manager authorization, atomic validation, actor/time attribution and unchanged issued snapshots; `HolidaySettingsMigrationIT`: V13 rows retain all values and receive holiday defaults on V14.                     |
+| Staff profiles (UC-NS-01)                              | `StaffProfileIT`: independent IDs, canonical unique phones, HR/manager permissions, filtered pagination and deactivation without changing assignment history, linked accounts, Customers or refresh families.                                               |
+| Estimates (UC-DT-01)                                   | `MealPricingTest`, `HolidaySurchargePolicyTest`: server prices, exact totals, Vietnam dates and lunar rules; `BookingEstimateIT`: anonymous HTTP estimates with no booking or reservation writes.                                                           |
+| Orders (UC-DT-02, part of UC-DT-06)                    | `BookingServiceIT`, `BookingOwnershipIT`, `BookingConcurrencyIT`: atomic multi-meal writes, durable replay, profile linking, real bearer scope before pagination, exact stored prices and concurrent customer creation.                                     |
+| Surveys and plans (UC-DT-03, preparation for UC-DT-04) | `SurveyServiceIT`: per-meal updates, attribution, delivery beyond the reference radius, exact repricing, cleaning buffers, manual-demand persistence and no capacity reservation.                                                                           |
+| Business authorization                                 | `BusinessApiAuthorizationIT`: real bearer login and implemented catalog/inventory/equipment routes, denied mutations leave no row, manager role inheritance and unknown-sort rejection. Business-record ownership remains a later workflow acceptance gate. |
 
 These tests do not make the remaining 501 workflows complete. Equipment contention uses committed
 fixture meals with separate future reservation windows, then competes for the same physical ready
@@ -106,8 +107,7 @@ stock; it does not claim that booking acceptance or future-capacity allocation i
 meals, resolves current serving dishes/menu sets and active services, and rounds only each final
 meal total. It never writes orders, meals, contracts or reservations; delivery remains pending
 until survey. Fewer self-selected dishes than recommended gives a warning, not a rejection.
-The internal calculator also prices surveyed distances and agreed surcharges; this does not
-implement survey persistence or booking acceptance.
+The same calculator prices persisted surveys and agreed surcharges. Booking acceptance remains unimplemented.
 
 Time4J `time4j-base:5.9.4` (LGPL-2.1-or-later) converts Vietnam lunar dates. D9 uses the Vietnam
 start date, only normal lunar months, and the highest matching rate on food only. It does not
@@ -137,8 +137,25 @@ Draft price components retain exact decimal arithmetic; only the final meal tota
 
 `BookingServiceIT`, `BookingOwnershipIT` and `BookingConcurrencyIT` cover atomic writes, retry
 conflicts, profile confirmation, real bearer ownership, filtered counts, exact persisted components
-and independent-transaction customer/replay races. Surveys, capacity reservation and acceptance
+and independent-transaction customer/replay races. Capacity reservation and acceptance
 remain later tasks; these tests do not claim those workflows are implemented.
+
+### Surveys and resource plans
+
+Consultants (including manager inheritance) may update only PLANNED meals belonging to PENDING orders.
+Both commands lock the order before its meal and reread their states. Survey answers, actor/time,
+agreed surcharge and working price change atomically; duplicate answer positions are rejected.
+Each survey belongs to one meal. Delivery is distance-based, with no reference-radius rejection.
+Repricing preserves the submitted dish/service amounts and applies one current policy snapshot to
+delivery, holiday/agreed surcharges, tax and the final rounding. Repeating a survey replaces its
+agreement rather than adding the previous surcharge again; issued documents are not modified.
+
+Equipment windows are entered manually and must cover service through its end plus the configured
+cleaning buffer. They do not infer a return route or travel time. Staff demand and manual equipment
+quantities are persisted, not reserved. Manual lines require distinct, active MANUAL equipment types;
+`MealView.manualEquipment` exposes the stored plan after reload. Operational readers still receive
+no survey answers or financial/contact fields. Derived staff windows and actual capacity checks
+belong to the subsequent availability workflow.
 
 ### Local attachment uploads
 

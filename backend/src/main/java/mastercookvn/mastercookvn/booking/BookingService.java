@@ -20,11 +20,14 @@ public class BookingService implements BookingOperations {
 
 	private final BookingQueries queries;
 
+	private final MealPreparation preparation;
+
 	public BookingService(@Lazy BookingEstimates estimates, @Lazy BookingSubmission submission,
-			@Lazy BookingQueries queries) {
+			@Lazy BookingQueries queries, @Lazy MealPreparation preparation) {
 		this.estimates = estimates;
 		this.submission = submission;
 		this.queries = queries;
+		this.preparation = preparation;
 	}
 
 
@@ -70,13 +73,16 @@ public class BookingService implements BookingOperations {
 	}
 
 
+	@Transactional
 	public SurveyView survey(UUID mealId, SurveyInput request) {
-		throw new NotImplementedException();
+		return preparation.survey(mealId, request);
 	}
 
 
+	@Transactional
 	public MealView resourcePlan(UUID mealId, ResourcePlanInput request) {
-		throw new NotImplementedException();
+		preparation.resourcePlan(mealId, request);
+		return queries.meal(mealId);
 	}
 
 

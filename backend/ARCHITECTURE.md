@@ -27,7 +27,7 @@ Feature controllers use constructor-injected services with explicit, typed metho
 dispatchers. Phone/password login is implemented by `AccountLoginService` behind `AuthenticationController`
 and `DefaultAuthenticationOperations`;
 `TokenLifecycleService` implements token issuance, refresh rotation and logout.
-Order submission/surveys/acceptance, contract, payment, staff assignment/service progress and reporting remain stubs
+Capacity checks/acceptance, contract, payment, staff assignment/service progress and reporting remain stubs
 and return **501**, without fabricated results, payment calls or workflow changes. Authentication and account administration share controllers
 and DTOs across profiles: `AuthenticationOperations` and `AccountOperations` select the real `api`
 implementations or explicit 501 review implementations. Controllers do not branch on the active profile.
@@ -50,6 +50,15 @@ predicates before aggregation, count and pagination, with allowlisted stable ord
 date bounds. Detail projections use stored price/name snapshots; operational readers do not receive
 financial, contact or note fields. Submission warnings have persisted meal IDs. Exact intermediate
 price columns prevent premature rounding while the payable total remains an integer.
+
+`MealPreparation` validates consultant-only survey and resource-plan commands; `MealPreparationRecords`
+locks order then meal and rejects accepted/terminal states before changing anything. Survey answers
+are replaced under that lock, with unique positions per survey. `SurveyViews` batches persisted
+survey projections for financial readers. Working repricing reuses `MealPricing` with submitted
+dish/service amounts, never cumulative previous surcharges. The facade transaction owns all writes.
+Manual equipment demand lives separately from reservations; saving a plan moves no stock and creates
+no holds, assignments or contract. Migration V17 adds the survey agreement fields, answer uniqueness
+and FK-constrained manual demand. Shared review operations remain explicit 501.
 
 `StaffingController` uses `StaffingOperations`: the real service implements staff profile
 creation, updates, detail and filtered lists; `ReviewStaffingOperations` remains DB-free and returns 501.

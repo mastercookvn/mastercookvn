@@ -6,6 +6,7 @@ import static mastercookvn.mastercookvn.settings.SettingsDtos.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.temporal.ChronoUnit;
+import java.time.LocalDate;
 import java.util.List;
 import jakarta.validation.Validator;
 import mastercookvn.mastercookvn.application.BusinessClock;
@@ -57,13 +58,21 @@ public class MealPricing {
 		var dishAmount = selection.dishes().stream().map(Dish::getStandardPrice)
 				.reduce(BigDecimal.ZERO, BigDecimal::add).multiply(BigDecimal.valueOf(request.servingTables()));
 		var serviceAmount = catalog.serviceAmount(request.services());
+		var date = request.startsAt().atZoneSameInstant(BusinessClock.ZONE).toLocalDate();
+		return quote(new PricingBase(dishAmount, serviceAmount, date), settings, distanceKm, agreedSurcharge);
+	}
+
+
+	PriceBreakdown quote(PricingBase base, BusinessSettingsInput settings, BigDecimal distanceKm,
+			BigDecimal agreedSurcharge) {
+		var dishAmount = base.dishAmount();
+		var serviceAmount = base.serviceAmount();
 		var delivery = distanceKm == null
 				? BigDecimal.ZERO
 				: distanceKm.subtract(settings.freeDeliveryRadiusKm()).max(BigDecimal.ZERO)
 						.multiply(settings.deliveryFeePerKm());
-		var date = request.startsAt().atZoneSameInstant(BusinessClock.ZONE).toLocalDate();
 		var holiday = dishAmount
-				.multiply(holidays.rate(date, settings.holidaySurchargeRate(), settings.tetSurchargeRate()));
+				.multiply(holidays.rate(base.date(), settings.holidaySurchargeRate(), settings.tetSurchargeRate()));
 		var surcharge = holiday.add(agreedSurcharge);
 		var subtotal = dishAmount.add(serviceAmount).add(delivery).add(surcharge);
 		var tax = subtotal.multiply(settings.taxRate());
@@ -99,5 +108,8 @@ public class MealPricing {
 	}
 
 	record Selection(MealInput meal, List<Dish> dishes) {
+	}
+
+	record PricingBase(BigDecimal dishAmount, BigDecimal serviceAmount, LocalDate date) {
 	}
 }

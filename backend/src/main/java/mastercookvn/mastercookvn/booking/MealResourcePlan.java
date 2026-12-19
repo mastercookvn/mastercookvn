@@ -3,6 +3,8 @@ package mastercookvn.mastercookvn.booking;
 import java.time.OffsetDateTime;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.UUID;
+import java.util.HashMap;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -43,4 +45,10 @@ public class MealResourcePlan {
 	@MapKeyEnumerated(EnumType.STRING)
 	@Column(name = "quantity")
 	private Map<StaffPosition, Integer> plannedStaffByPosition = new EnumMap<>(StaffPosition.class);
+
+	@ElementCollection
+	@CollectionTable(name = "meal_manual_equipment", joinColumns = @JoinColumn(name = "meal_id"))
+	@MapKeyColumn(name = "equipment_type_id")
+	@Column(name = "quantity")
+	private Map<UUID, Integer> manualEquipment = new HashMap<>();
 }

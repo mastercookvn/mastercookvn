@@ -73,7 +73,8 @@ public final class BookingDtos {
 			int originalServingTables, int servingTables, int setupTables, int setupChairs,
 			Map<StaffPosition, Integer> plannedStaffByPosition, String contactName, String contactPhone, String notes,
 			MealStatus status, UUID statusUpdatedById, OffsetDateTime statusUpdatedAt, List<MealDishView> dishes,
-			List<MealServiceView> services, PriceBreakdown price, SurveyView survey) {
+			List<MealServiceView> services, PriceBreakdown price, SurveyView survey,
+			List<EquipmentDemandInput> manualEquipment) {
 	}
 	public record OrderSummary(UUID id, String code, UUID customerId, String customerName, String customerPhone,
 			OrderChannel channel, OrderStatus status, OffsetDateTime createdAt, int mealCount,
@@ -88,11 +89,12 @@ public final class BookingDtos {
 	public record SurveyAnswerInput(@NotNull @PositiveOrZero Integer sortOrder, @NotBlank String question,
 			@NotBlank String answer) {
 	}
-	public record SurveyInput(@NotNull @PositiveOrZero BigDecimal distanceKm, String notes,
-			@NotEmpty List<@NotNull @Valid SurveyAnswerInput> answers,
+	public record SurveyInput(@NotNull @PositiveOrZero @Digits(integer = 18, fraction = 6) BigDecimal distanceKm,
+			String notes, @NotEmpty List<@NotNull @Valid SurveyAnswerInput> answers,
 			@NotNull @PositiveOrZero @Digits(integer = 15, fraction = 0) BigDecimal agreedSurcharge,
 			String surchargeReason) {
 	}
+	@Builder
 	public record SurveyView(UUID id, UUID mealId, BigDecimal distanceKm, String notes, List<SurveyAnswerInput> answers,
 			BigDecimal deliveryFee, UUID recordedById, OffsetDateTime recordedAt) {
 	}
@@ -101,7 +103,7 @@ public final class BookingDtos {
 	public record ResourcePlanInput(
 			@Schema(description = "The equipment window must cover service times and include the configured cleaning period after return.") @NotNull OffsetDateTime equipmentStartsAt,
 			@NotNull OffsetDateTime equipmentEndsAt,
-			@NotNull Map<StaffPosition, @NotNull @PositiveOrZero Integer> plannedStaffByPosition,
+			@NotNull Map<@NotNull StaffPosition, @NotNull @PositiveOrZero Integer> plannedStaffByPosition,
 			@NotNull List<@NotNull @Valid EquipmentDemandInput> manualEquipment) {
 	}
 	public record EquipmentAvailability(UUID equipmentTypeId, String name, int required, int usableOwned,

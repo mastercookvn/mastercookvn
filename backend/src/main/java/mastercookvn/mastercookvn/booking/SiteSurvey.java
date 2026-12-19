@@ -28,6 +28,11 @@ public class SiteSurvey extends BaseEntity {
 
 	private String notes;
 
+	@Column(precision = 24, scale = 0)
+	private BigDecimal agreedSurcharge;
+
+	private String surchargeReason;
+
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "recorded_by_id")
 	private Account recordedBy;

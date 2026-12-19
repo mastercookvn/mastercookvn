@@ -132,18 +132,28 @@ Self-review trực tiếp theo yêu cầu không subagent. Dừng sau C2; chưa 
 **Interfaces:** `BookingService.survey(UUID, SurveyInput): SurveyView`,
 `resourcePlan(UUID, ResourcePlanInput): MealView`; consumes MealPricing C1.
 
-- [ ] **Step 1 — Write failing IT.** `SurveyServiceIT.surveyIsPerMeal`,
+- [x] **Step 1 — Write failing IT.** `SurveyServiceIT.surveyIsPerMeal`,
       `surveyAfterAcceptanceRejected`, `distanceNeverBlockedByReferenceRadius`,
       `equipmentWindowIncludesCleaningBuffer`, `resourcePlanDoesNotReserveCapacity`.
       Assert survey 25km → delivery225000; other meal unchanged;
       staff window = startsAt−3h đến endsAt; equipment window manually supplied must cover
       service/return+12h theo policy, không tự tính travel route.
-- [ ] **Step 2 — Verify red.** Focused `SurveyServiceIT`; expected 501.
-- [ ] **Step 3 — Implement.** Save survey answers/surcharge actor/time atomically,
+- [x] **Step 2 — Verify red.** Focused `SurveyServiceIT`; expected 501.
+- [x] **Step 3 — Implement.** Save survey answers/surcharge actor/time atomically,
       recalculate working price once, persist plan and manual equipment additions.
       Reject duplicate equipment IDs or ambiguous plan lines rather than silently double-count.
-- [ ] **Step 4 — Verify.** Focused IT + parent gates.
-- [ ] **Step 5 — Review and commit.** `feat(backend): record meal surveys and resource plans`.
+- [x] **Step 4 — Verify.** Focused IT + parent gates.
+- [x] **Step 5 — Review and commit.** `feat(backend): record meal surveys and resource plans`.
+
+**Acceptance checkpoint (2026-12-19):** 446 unit tests, 132 integration tests không skip
+(gồm real storage smoke), 14 API-review tests; toàn bộ parent gates, PMD và formatting pass.
+Sáu ca IT đầu đã fail tại stub trước implementation; hai ca manual-demand/repricing bổ sung
+sau implementation không được ghi nhận test-first RED. Self-review trực tiếp theo yêu cầu
+không subagent. Survey giữ tiền món/dịch vụ đã gửi, chỉ tính lại delivery/phụ thu/thuế/làm tròn
+theo một policy snapshot hiện hành. Manual demand lưu riêng, không tạo giữ chỗ.
+Khung nhân sự dự kiến vẫn là giá trị suy ra, được expose/test tại C4 availability,
+không thêm khung lưu trữ riêng trong C3. Window dụng cụ tối thiểu đến cuối bữa + buffer;
+không tự suy diễn lộ trình hoặc thời điểm thu hồi khác từ dữ liệu không có.
 
 ### Task C4: Capacity, Holds and Expiry
 
