@@ -6,6 +6,7 @@ set shell := ["powershell.exe", "-NoLogo", "-Command"]
 
 alias b := build
 alias d := dev
+[unix]
 alias dz := dev-zathura
 alias f := format
 

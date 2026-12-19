@@ -46,7 +46,6 @@
     columns: column-widths,
     align: left,
     stroke: 0.5pt,
-    table.header([*Field*], [*Content*]),
     ..cells
   )
 }

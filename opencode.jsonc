@@ -3,7 +3,14 @@
   "plugins": ["superpowers@git+https://github.com/obra/superpowers.git"],
   "formatter": {
     "typstyle": {
-      "command": ["typstyle", "-i", "$FILE"],
+      "command": [
+        "typstyle",
+        "-i",
+        "--line-width=80",
+        "--indent-width=2",
+        "--wrap-text",
+        "$FILE",
+      ],
       "extensions": [".typ"],
     },
   },

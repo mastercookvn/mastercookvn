@@ -18,9 +18,10 @@
     chiều mũi tên; khung `alt` nhóm các nhánh theo điều kiện.],
 
   [Luồng dữ liệu],
-  [Hình chữ nhật là nguồn hoặc đích dữ liệu, hình bo tròn là tiến trình, hình
-    trụ là kho dữ liệu. Mũi tên chỉ chiều truyền; nhãn D1–D6 tra trong bảng mô
-    tả. Luồng không sử dụng không vẽ.],
+  [Hình chữ nhật là nguồn hoặc đích dữ liệu, hình bo tròn là tiến trình, hai
+    đường thẳng song song là kho dữ liệu. Mũi tên chỉ chiều truyền; nhãn D1–D6
+    tra trong bảng mô tả. Luồng không sử dụng được vẽ bằng mũi tên nét đứt màu
+    xám.],
 
   [Lớp và đối tượng],
   [Ô lớp chứa tên, thuộc tính và phương thức. Bội số `1`, `0..1`, `1..*` ghi ở

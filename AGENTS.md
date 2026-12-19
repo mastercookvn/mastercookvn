@@ -6,6 +6,7 @@ Vietnamese Catering service web app
 
 ```
 docs/                     # Vitepress Documentation (business spec, use cases, class, sequence, architecture diagrams, database, etc.)
+report/                   # Typst report
 web/                      # Frontend
 backend/                  # Backend
 pom.xml                   # Maven root pom.xml
@@ -22,6 +23,7 @@ compose.yaml              # postgres, rustfs (S3 compatible)
 - Use `docs/src/models/domain-model.md` for domain terminology and relationships. Keep implementation and docs aligned
 - Mocks and historical UI notes do not override the specification. Flag conflicts; ask before introducing new concepts or out-of-scope rules.
 - Do not commit generated SVG diagrams
+- When implementation need to change docs, delegate light subagent to sync with report
 
 ## Technologies
 
@@ -45,6 +47,10 @@ compose.yaml              # postgres, rustfs (S3 compatible)
 
 - Java 27, Spring Boot 4.1.2
 - Maven
+
+### Superpowers
+
+- Only when user say "use superpowers", then use skills like brainstorming, writing-plans, systematic-debugging,...
 
 ## Rules
 
