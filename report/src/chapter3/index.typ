@@ -1,4 +1,3 @@
-#import "../lib/database.typ" as db
 #import "../lib/diagrams.typ" as diagrams
 #import "../lib/ui.typ" as ui
 
@@ -6,290 +5,33 @@
 
 == Thiết kế cơ sở dữ liệu
 
-Các sơ đồ sau mô tả lược đồ vật lý theo các tệp di chuyển SQL của máy chủ, gồm
-54 bảng ứng dụng. Tên bảng, cột và khóa giữ nguyên như SQL; PK là khóa chính, FK
-là khóa ngoại, UK là ràng buộc duy nhất. Các khóa ngoại sang nhóm khác được liệt
-kê ngay bên dưới; riêng `meals` được lặp lại trong sơ đồ chi tiết bữa để dễ theo
-dõi. Ký hiệu đầu quan hệ thể hiện số dòng có thể liên kết, không khẳng định dữ
-liệu đã trải qua quy trình nghiệp vụ. Các trường không phải khóa được lược bớt
-để sơ đồ dễ đọc.
+Sơ đồ thể hiện các bảng và quan hệ theo cấu trúc cơ sở dữ liệu vật lý.
 
-*Tài khoản và phân quyền.*
-
-#figure(
+#let schema-figure = figure(
   diagrams.diagram(
-    read("database/account.mmd"),
-    width: 100%,
-    alt: "Sơ đồ quan hệ vật lý nhóm tài khoản và phân quyền.",
+    read("database/schema.mmd"),
+    pipeline: "parity",
+    site-config: (htmlLabels: false),
+    width: 296cm,
+    height: 37cm,
+    fit: "contain",
+    alt: "Sơ đồ quan hệ của 54 bảng cơ sở dữ liệu.",
   ),
-  caption: [Quan hệ dữ liệu tài khoản và phân quyền],
+  caption: [Lược đồ cơ sở dữ liệu vật lý],
 )
+#context if target() == "html" {
+  html.frame(schema-figure)
+} else {
+  page(
+    width: 300cm,
+    height: 42cm,
+    margin: 2cm,
+    header: none,
+    footer: none,
+  )[ #schema-figure ]
+}
 
-*Phiên đăng nhập.*
-
-#figure(
-  diagrams.diagram(
-    read("database/security.mmd"),
-    width: 60%,
-    alt: "Sơ đồ quan hệ vật lý nhóm phiên đăng nhập.",
-  ),
-  caption: [Quan hệ dữ liệu phiên đăng nhập],
-)
-
-Khóa ngoại sang nhóm khác: `refresh_sessions.account_id` → `accounts.id` (bắt
-buộc).
-
-*Nhật ký và bảng hỗ trợ bảo mật.*
-
-#figure(
-  diagrams.diagram(
-    read("database/security_support.mmd"),
-    width: 100%,
-    alt: "Sơ đồ quan hệ vật lý nhóm nhật ký và bảng hỗ trợ bảo mật.",
-  ),
-  caption: [Quan hệ dữ liệu nhật ký và bảng hỗ trợ bảo mật],
-)
-
-Khóa ngoại sang nhóm khác: `account_security_events.actor_id` → `accounts.id`
-(tùy chọn); `account_security_events.subject_id` → `accounts.id` (bắt buộc).
-
-`account_administration_guard` và `authentication_rate_buckets` là các bảng hỗ
-trợ độc lập, không có khóa ngoại; bảng thứ nhất giữ trạng thái bảo vệ quản trị,
-bảng thứ hai lưu bộ đếm giới hạn xác thực.
-
-*Danh mục món và công thức.*
-
-#figure(
-  diagrams.diagram(
-    read("database/catalog.mmd"),
-    width: 100%,
-    alt: "Sơ đồ quan hệ vật lý nhóm danh mục món và công thức.",
-  ),
-  caption: [Quan hệ dữ liệu danh mục món và công thức],
-)
-
-Khóa ngoại sang nhóm khác: `dishes.image_id` → `attachments.id` (tùy chọn).
-
-`services` không có khóa ngoại trong nhóm; các bảng khác tham chiếu dịch vụ được
-liệt kê tại nhóm đặt tiệc.
-
-*Đơn đặt và khảo sát.*
-
-#figure(
-  diagrams.diagram(
-    read("database/booking.mmd"),
-    width: 100%,
-    alt: "Sơ đồ quan hệ vật lý nhóm đơn đặt và khảo sát.",
-  ),
-  caption: [Quan hệ dữ liệu đơn đặt và khảo sát],
-)
-
-Khóa ngoại sang nhóm khác: `orders.customer_id` → `customers.id` (bắt buộc);
-`orders.created_by_id` → `accounts.id` (bắt buộc); `meals.status_updated_by_id`
-→ `accounts.id` (tùy chọn); `site_surveys.recorded_by_id` → `accounts.id` (bắt
-buộc).
-
-*Chi tiết bữa tiệc.*
-
-#figure(
-  diagrams.diagram(
-    read("database/booking_detail.mmd"),
-    width: 100%,
-    alt: "Sơ đồ quan hệ vật lý nhóm chi tiết bữa tiệc.",
-  ),
-  caption: [Quan hệ dữ liệu chi tiết bữa tiệc],
-)
-
-Khóa ngoại sang nhóm khác: `meal_planned_staff.meal_id` → `meals.id` (bắt buộc);
-`meal_dishes.meal_id` → `meals.id` (bắt buộc); `meal_dishes.dish_id` →
-`dishes.id` (bắt buộc); `meal_services.meal_id` → `meals.id` (bắt buộc);
-`meal_services.service_id` → `services.id` (bắt buộc); `meal_prices.meal_id` →
-`meals.id` (bắt buộc, duy nhất).
-
-*Hợp đồng và thanh toán.*
-
-#figure(
-  diagrams.diagram(
-    read("database/contract.mmd"),
-    width: 100%,
-    alt: "Sơ đồ quan hệ vật lý nhóm hợp đồng và thanh toán.",
-  ),
-  caption: [Quan hệ dữ liệu hợp đồng và thanh toán],
-)
-
-Khóa ngoại sang nhóm khác: `contracts.order_id` → `orders.id` (bắt buộc, duy
-nhất); `addenda.meal_id` → `meals.id` (bắt buộc); `addenda.created_by_id` →
-`accounts.id` (bắt buộc); `document_confirmations.confirmed_by_id` →
-`accounts.id` (tùy chọn); `document_confirmations.recorded_by_id` →
-`accounts.id` (bắt buộc); `document_confirmations.signed_attachment_id` →
-`attachments.id` (tùy chọn); `meal_cancellations.meal_id` → `meals.id` (bắt
-buộc, duy nhất); `meal_cancellations.recorded_by_id` → `accounts.id` (bắt buộc);
-`payment_transactions.recorded_by_id` → `accounts.id` (tùy chọn);
-`payment_transactions.evidence_attachment_id` → `attachments.id` (tùy chọn);
-`payment_allocations.meal_id` → `meals.id` (bắt buộc);
-`meal_settlements.meal_id` → `meals.id` (bắt buộc, duy nhất);
-`meal_settlements.closed_by_id` → `accounts.id` (tùy chọn).
-
-`payment_allocations` có khóa duy nhất ghép (`transaction_id`, `meal_id`). Xác
-nhận tài liệu tham chiếu đúng một trong hợp đồng hoặc phụ lục theo ràng buộc
-kiểm tra; chỉ số duy nhất có điều kiện giới hạn một phụ lục đang mở cho mỗi bữa.
-
-*Mua nguyên liệu.*
-
-#figure(
-  diagrams.diagram(
-    read("database/inventory_purchase.mmd"),
-    width: 60%,
-    alt: "Sơ đồ quan hệ vật lý nhóm mua nguyên liệu.",
-  ),
-  caption: [Quan hệ dữ liệu mua nguyên liệu],
-)
-
-Khóa ngoại sang nhóm khác: `ingredient_purchases.entered_by_id` → `accounts.id`
-(bắt buộc); `ingredient_purchase_lines.ingredient_id` → `ingredients.id` (bắt
-buộc); `ingredient_purchases.updated_by_id` → `accounts.id` (tùy chọn).
-
-*Kỳ kiểm kê nguyên liệu.*
-
-#figure(
-  diagrams.diagram(
-    read("database/inventory.mmd"),
-    width: 100%,
-    alt: "Sơ đồ quan hệ vật lý nhóm kỳ kiểm kê nguyên liệu.",
-  ),
-  caption: [Quan hệ dữ liệu kỳ kiểm kê nguyên liệu],
-)
-
-Khóa ngoại sang nhóm khác: `inventory_periods.counted_by_id` → `accounts.id`
-(tùy chọn); `inventory_periods.closed_by_id` → `accounts.id` (tùy chọn);
-`inventory_lines.ingredient_id` → `ingredients.id` (bắt buộc);
-`inventory_period_events.actor_id` → `accounts.id` (bắt buộc).
-
-Các cặp (`period_id`, `ingredient_id`) và (`batch_id`, `ingredient_id`) lần lượt
-duy nhất trong `inventory_lines` và `price_proposal_lines`.
-
-*Đề xuất giá nguyên liệu.*
-
-#figure(
-  diagrams.diagram(
-    read("database/price_proposal.mmd"),
-    width: 60%,
-    alt: "Sơ đồ quan hệ vật lý nhóm đề xuất giá nguyên liệu.",
-  ),
-  caption: [Quan hệ dữ liệu đề xuất giá nguyên liệu],
-)
-
-Khóa ngoại sang nhóm khác: `price_proposal_lines.ingredient_id` →
-`ingredients.id` (bắt buộc); `price_proposal_lines.processed_by_id` →
-`accounts.id` (tùy chọn).
-
-*Dụng cụ và đặt giữ.*
-
-#figure(
-  diagrams.diagram(
-    read("database/equipment.mmd"),
-    width: 100%,
-    alt: "Sơ đồ quan hệ vật lý nhóm dụng cụ và đặt giữ.",
-  ),
-  caption: [Quan hệ dữ liệu dụng cụ và đặt giữ],
-)
-
-Khóa ngoại sang nhóm khác: `equipment_reservations.meal_id` → `meals.id` (bắt
-buộc); `meal_compensation_prices.meal_id` → `meals.id` (bắt buộc);
-`equipment_damage_handling.recorded_by_id` → `accounts.id` (bắt buộc).
-
-*Mua dụng cụ.*
-
-#figure(
-  diagrams.diagram(
-    read("database/equipment_purchase.mmd"),
-    width: 60%,
-    alt: "Sơ đồ quan hệ vật lý nhóm mua dụng cụ.",
-  ),
-  caption: [Quan hệ dữ liệu mua dụng cụ],
-)
-
-Khóa ngoại sang nhóm khác: `equipment_purchases.entered_by_id` → `accounts.id`
-(bắt buộc); `equipment_purchase_lines.equipment_type_id` → `equipment_types.id`
-(bắt buộc).
-
-*Xuất và kiểm đếm dụng cụ.*
-
-#figure(
-  diagrams.diagram(
-    read("database/count.mmd"),
-    width: 100%,
-    alt: "Sơ đồ quan hệ vật lý nhóm xuất và kiểm đếm dụng cụ.",
-  ),
-  caption: [Quan hệ dữ liệu xuất và kiểm đếm dụng cụ],
-)
-
-Khóa ngoại sang nhóm khác: `equipment_issues.meal_id` → `meals.id` (bắt buộc,
-duy nhất); `equipment_issues.issued_by_id` → `accounts.id` (bắt buộc);
-`equipment_issue_lines.equipment_type_id` → `equipment_types.id` (bắt buộc);
-`count_reports.counted_by_id` → `accounts.id` (bắt buộc).
-
-Cặp (`issue_id`, `equipment_type_id`) duy nhất trong `equipment_issue_lines`.
-
-*Phân công, đánh giá và tham số.*
-
-#figure(
-  diagrams.diagram(
-    read("database/other.mmd"),
-    width: 100%,
-    alt: "Sơ đồ quan hệ vật lý nhóm phân công, đánh giá và tham số.",
-  ),
-  caption: [Quan hệ dữ liệu phân công, đánh giá và tham số],
-)
-
-Khóa ngoại sang nhóm khác: `business_settings.updated_by_id` → `accounts.id`
-(bắt buộc); `staff_assignments.meal_id` → `meals.id` (bắt buộc);
-`staff_assignments.staff_id` → `staff.id` (bắt buộc);
-`staff_assignments.assigned_by_id` → `accounts.id` (bắt buộc); `reviews.meal_id`
-→ `meals.id` (bắt buộc, duy nhất); `reviews.customer_id` → `customers.id` (bắt
-buộc); `reviews.entered_by_id` → `accounts.id` (bắt buộc).
-
-Các ràng buộc khóa và kiểm tra từng dòng không thay thế kiểm soát quy trình hoặc
-các bất biến liên bảng của ứng dụng.
-
-Mỗi bữa thuộc một đơn qua `meals.order_id`; mỗi hợp đồng thuộc một đơn qua
-`contracts.order_id`, khóa này duy nhất nên một đơn có tối đa một hợp đồng. Theo
-@br-multi-meal, đơn phải có ít nhất một bữa. Sơ đồ biểu diễn giới hạn của khóa
-ngoại trong cơ sở dữ liệu: riêng khóa ngoại không bảo đảm đơn đã có bữa. Mỗi bữa
-lưu thời gian và quy mô riêng. Hợp đồng chốt nội dung và giá của các bữa trong
-đơn @mastercookvn-specification.
-
-Mỗi giao dịch thuộc một hợp đồng; các dòng `payment_allocations` nối giao dịch
-với từng bữa qua `transaction_id` và `meal_id`. Cặp khóa này là duy nhất, nên
-một giao dịch không có hai dòng phân bổ cho cùng một bữa. Theo @br-allocation,
-tổng phân bổ phải bằng số tiền giao dịch; quy tắc này không được bảo đảm chỉ
-bằng các khóa ngoại và ràng buộc từng dòng. Giao dịch thu và hoàn có số tiền
-dương, phân biệt chiều bằng `type`; số dư tính từ các giao dịch thành công
-@mastercookvn-specification.
-
-Bảng dưới trích các cột chính của bảng hợp đồng.
-
-#figure(
-  db.db-table(
-    db.column("id", "uuid", [Định danh hợp đồng], key: [PK]),
-    db.column("number", "text", [Số hợp đồng duy nhất], key: [UQ]),
-    db.column("order_id", "uuid", [Đơn đặt tham chiếu], key: [FK, UQ]),
-    db.column(
-      "content_snapshot",
-      "text",
-      [Bản chốt nội dung và giá khi phát hành],
-    ),
-    db.column(
-      "total_value",
-      "numeric(24, 0)",
-      [Tổng giá trị hợp đồng, tính bằng VNĐ],
-    ),
-    db.column("deposit_deadline", "timestamptz", [Hạn ghi nhận cọc bắt buộc]),
-    db.column("issued_at", "timestamptz", [Thời điểm phát hành]),
-    db.column("status", "text", [Trạng thái hợp đồng]),
-  ),
-  caption: [Các cột chính của bảng hợp đồng],
-)
+#include "database/properties.typ"
 
 == Thiết kế giao diện
 

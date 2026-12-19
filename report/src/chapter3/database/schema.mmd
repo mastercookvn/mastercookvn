@@ -1,0 +1,254 @@
+erDiagram
+    account_administration_guard {
+        key id PK
+    }
+    account_roles {
+        key account_id PK
+        key role_id PK
+    }
+    account_security_events {
+        key id PK
+    }
+    accounts {
+        key id PK
+    }
+    addenda {
+        key id PK
+    }
+    attachments {
+        key id PK
+    }
+    authentication_rate_buckets {
+        key key_hash PK
+        key window_start PK
+    }
+    business_settings {
+        key id PK
+    }
+    contracts {
+        key id PK
+    }
+    count_lines {
+        key id PK
+    }
+    count_reports {
+        key id PK
+    }
+    customers {
+        key id PK
+    }
+    deposit_refund_tiers {
+        key settings_id PK
+        key minimum_days PK
+    }
+    dish_categories {
+        key id PK
+    }
+    dishes {
+        key id PK
+    }
+    document_confirmations {
+        key id PK
+    }
+    equipment_damage_handling {
+        key id PK
+    }
+    equipment_issue_lines {
+        key id PK
+    }
+    equipment_issues {
+        key id PK
+    }
+    equipment_purchase_lines {
+        key id PK
+    }
+    equipment_purchases {
+        key id PK
+    }
+    equipment_reservations {
+        key id PK
+    }
+    equipment_types {
+        key id PK
+    }
+    ingredient_purchase_lines {
+        key id PK
+    }
+    ingredient_purchases {
+        key id PK
+    }
+    ingredients {
+        key id PK
+    }
+    inventory_lines {
+        key id PK
+    }
+    inventory_period_events {
+        key id PK
+    }
+    inventory_periods {
+        key id PK
+    }
+    meal_cancellations {
+        key id PK
+    }
+    meal_compensation_prices {
+        key meal_id PK
+        key equipment_type_id PK
+    }
+    meal_dishes {
+        key id PK
+    }
+    meal_planned_staff {
+        key meal_id PK
+        key position PK
+    }
+    meal_prices {
+        key id PK
+    }
+    meal_services {
+        key id PK
+    }
+    meal_settlements {
+        key id PK
+    }
+    meals {
+        key id PK
+    }
+    menu_set_dishes {
+        key menu_set_id PK
+        key dish_id PK
+    }
+    menu_sets {
+        key id PK
+    }
+    orders {
+        key id PK
+    }
+    payment_allocations {
+        key id PK
+    }
+    payment_transactions {
+        key id PK
+    }
+    price_proposal_batches {
+        key id PK
+    }
+    price_proposal_lines {
+        key id PK
+    }
+    recipe_lines {
+        key dish_id PK
+        key ingredient_id PK
+    }
+    refresh_sessions {
+        key id PK
+    }
+    refresh_tokens {
+        key id PK
+    }
+    reviews {
+        key id PK
+    }
+    roles {
+        key id PK
+    }
+    services {
+        key id PK
+    }
+    site_surveys {
+        key id PK
+    }
+    staff {
+        key id PK
+    }
+    staff_assignments {
+        key id PK
+    }
+    survey_answers {
+        key id PK
+    }
+    accounts ||--o{ account_roles : account_id
+    roles ||--o{ account_roles : role_id
+    accounts o|--o{ account_security_events : actor_id
+    accounts ||--o{ account_security_events : subject_id
+    customers o|--o| accounts : customer_id
+    staff o|--o| accounts : staff_id
+    contracts ||--o{ addenda : contract_id
+    meals ||--o{ addenda : meal_id
+    accounts ||--o{ addenda : created_by_id
+    accounts ||--o{ attachments : uploaded_by_id
+    accounts ||--o{ business_settings : updated_by_id
+    orders ||--o| contracts : order_id
+    count_reports ||--o{ count_lines : count_report_id
+    equipment_issue_lines ||--o| count_lines : issue_line_id
+    equipment_issues ||--o| count_reports : issue_id
+    accounts ||--o{ count_reports : counted_by_id
+    business_settings ||--o{ deposit_refund_tiers : settings_id
+    dish_categories ||--o{ dishes : category_id
+    attachments o|--o{ dishes : image_id
+    contracts o|--o| document_confirmations : contract_id
+    addenda o|--o| document_confirmations : addendum_id
+    accounts o|--o{ document_confirmations : confirmed_by_id
+    accounts ||--o{ document_confirmations : recorded_by_id
+    attachments o|--o{ document_confirmations : signed_attachment_id
+    equipment_types ||--o{ equipment_damage_handling : equipment_type_id
+    accounts ||--o{ equipment_damage_handling : recorded_by_id
+    equipment_issues ||--o{ equipment_issue_lines : issue_id
+    equipment_types ||--o{ equipment_issue_lines : equipment_type_id
+    meals ||--o| equipment_issues : meal_id
+    accounts ||--o{ equipment_issues : issued_by_id
+    equipment_purchases ||--o{ equipment_purchase_lines : receipt_id
+    equipment_types ||--o{ equipment_purchase_lines : equipment_type_id
+    accounts ||--o{ equipment_purchases : entered_by_id
+    meals ||--o{ equipment_reservations : meal_id
+    equipment_types ||--o{ equipment_reservations : equipment_type_id
+    ingredient_purchases ||--o{ ingredient_purchase_lines : receipt_id
+    ingredients ||--o{ ingredient_purchase_lines : ingredient_id
+    accounts ||--o{ ingredient_purchases : entered_by_id
+    accounts o|--o{ ingredient_purchases : updated_by_id
+    inventory_periods ||--o{ inventory_lines : period_id
+    ingredients ||--o{ inventory_lines : ingredient_id
+    inventory_periods ||--o{ inventory_period_events : period_id
+    accounts ||--o{ inventory_period_events : actor_id
+    accounts o|--o{ inventory_periods : counted_by_id
+    accounts o|--o{ inventory_periods : closed_by_id
+    meals ||--o| meal_cancellations : meal_id
+    accounts ||--o{ meal_cancellations : recorded_by_id
+    meals ||--o{ meal_compensation_prices : meal_id
+    equipment_types ||--o{ meal_compensation_prices : equipment_type_id
+    meals ||--o{ meal_dishes : meal_id
+    dishes ||--o{ meal_dishes : dish_id
+    meals ||--o{ meal_planned_staff : meal_id
+    meals ||--o| meal_prices : meal_id
+    meals ||--o{ meal_services : meal_id
+    services ||--o{ meal_services : service_id
+    meals ||--o| meal_settlements : meal_id
+    accounts o|--o{ meal_settlements : closed_by_id
+    orders ||--o{ meals : order_id
+    accounts o|--o{ meals : status_updated_by_id
+    menu_sets ||--o{ menu_set_dishes : menu_set_id
+    dishes ||--o{ menu_set_dishes : dish_id
+    customers ||--o{ orders : customer_id
+    accounts ||--o{ orders : created_by_id
+    payment_transactions ||--o{ payment_allocations : transaction_id
+    meals ||--o{ payment_allocations : meal_id
+    contracts ||--o{ payment_transactions : contract_id
+    accounts o|--o{ payment_transactions : recorded_by_id
+    attachments o|--o{ payment_transactions : evidence_attachment_id
+    price_proposal_batches ||--o{ price_proposal_lines : batch_id
+    ingredients ||--o{ price_proposal_lines : ingredient_id
+    accounts o|--o{ price_proposal_lines : processed_by_id
+    dishes ||--o{ recipe_lines : dish_id
+    ingredients ||--o{ recipe_lines : ingredient_id
+    accounts ||--o{ refresh_sessions : account_id
+    refresh_sessions ||--o{ refresh_tokens : session_id
+    meals ||--o| reviews : meal_id
+    customers ||--o{ reviews : customer_id
+    accounts ||--o{ reviews : entered_by_id
+    meals ||--o| site_surveys : meal_id
+    accounts ||--o{ site_surveys : recorded_by_id
+    meals ||--o{ staff_assignments : meal_id
+    staff ||--o{ staff_assignments : staff_id
+    accounts ||--o{ staff_assignments : assigned_by_id
+    site_surveys ||--o{ survey_answers : survey_id
