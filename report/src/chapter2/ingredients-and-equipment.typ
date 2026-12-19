@@ -5,7 +5,7 @@
 
 #table(
   columns: (auto, 1fr, auto),
-  table.header([*Mã*], [*Ca sử dụng*], [*Tác nhân chính*]),
+  table.header([*Mã*], [*Use case*], [*Tác nhân chính*]),
   [UC-KHO-01], [Ghi nhận nhập nguyên liệu], [Thủ kho],
 
   [UC-KHO-02], [Kiểm kê nguyên liệu cuối tháng], [Thủ kho],
@@ -53,7 +53,7 @@
     business-rules: [@br-inventory, @br-period; @inventory-rules,
       @period-rules.],
   ),
-  caption: [Đặc tả ca sử dụng chốt kỳ và tính tỷ lệ chi phí nguyên liệu theo
+  caption: [Đặc tả use case chốt kỳ và tính tỷ lệ chi phí nguyên liệu theo
     tháng],
 )
 
@@ -81,7 +81,7 @@
     business-rules: [@br-reservation, @br-equipment-issue,
       @ts-equipment-reserve, @ts-cleaning; @equipment-issue-rules.],
   ),
-  caption: [Đặc tả ca sử dụng xuất dụng cụ cho bữa],
+  caption: [Đặc tả use case xuất dụng cụ cho bữa],
 )
 
 #usecase-figure(
@@ -110,7 +110,7 @@
     business-rules: [@br-settlement, @br-equipment-count, @ts-damage,
       @ts-cleaning; @equipment-count-rules, @settlement-rules.],
   ),
-  caption: [Đặc tả ca sử dụng thu hồi, kiểm đếm và bồi thường],
+  caption: [Đặc tả use case thu hồi, kiểm đếm và bồi thường],
 )
 
 #figure(

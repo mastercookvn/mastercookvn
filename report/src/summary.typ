@@ -21,7 +21,7 @@ Báo cáo được trình bày qua năm chương:
 
 - *Chương 1 -- Tổng quan đề tài:* trình bày hiện trạng, mục tiêu, phạm vi, biểu
   mẫu và quy định nghiệp vụ.
-- *Chương 2 -- Phân tích:* mô tả các nghiệp vụ và đặc tả những ca sử dụng chính.
+- *Chương 2 -- Phân tích:* mô tả các nghiệp vụ và đặc tả những use case chính.
 - *Chương 3 -- Thiết kế:* trình bày thiết kế dữ liệu, giao diện, lớp và kiến
   trúc hệ thống.
 - *Chương 4 -- Xây dựng và triển khai ứng dụng:* giới thiệu công nghệ, thành

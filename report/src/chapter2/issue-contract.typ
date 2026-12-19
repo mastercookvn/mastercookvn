@@ -28,5 +28,5 @@
       @contract-rules.
     ],
   ),
-  caption: [Đặc tả ca sử dụng lập và phát hành hợp đồng],
+  caption: [Đặc tả use case lập và phát hành hợp đồng],
 ) <uc-hd-01>

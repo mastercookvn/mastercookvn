@@ -7,7 +7,7 @@ trách nhiệm tương ứng.
 
 #table(
   columns: (auto, 1fr, auto),
-  table.header([*Mã*], [*Ca sử dụng*], [*Tác nhân chính*]),
+  table.header([*Mã*], [*Use case*], [*Tác nhân chính*]),
   [UC-CS-01], [Ghi nhận đánh giá sau bữa], [Khách hàng, nhân viên tư vấn],
 
   [UC-BC-01], [Xem bảng tổng quan và cảnh báo], [Nhân sự nội bộ],

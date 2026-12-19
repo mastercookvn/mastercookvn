@@ -3,12 +3,11 @@
 Khách có thể đăng ký tài khoản để tự đặt tiệc; khách chưa đăng nhập vẫn có thể
 xem danh mục và tạm tính giá. Quản lý cơ sở cấp quyền cho nhân sự và duy trì
 danh mục, tham số nghiệp vụ; thủ kho cùng quản lý danh mục dụng cụ. Loại tiệc
-được nhập ở từng bữa, nên không có ca sử dụng riêng để quản lý danh mục loại
-tiệc.
+được nhập ở từng bữa, nên không có use case riêng để quản lý danh mục loại tiệc.
 
 #table(
   columns: (auto, 1fr, auto),
-  table.header([*Mã*], [*Ca sử dụng*], [*Tác nhân chính*]),
+  table.header([*Mã*], [*Use case*], [*Tác nhân chính*]),
   [UC-TK-01], [Đăng ký tài khoản khách], [Khách hàng],
   [UC-TK-02],
   [Đăng nhập, đăng xuất, đổi mật khẩu],
