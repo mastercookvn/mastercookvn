@@ -115,7 +115,10 @@ mẫu đặt hộ ngay trong danh sách. Chi tiết đơn gồm các thẻ bữa
 năng phục vụ; nút nhận hoặc từ chối chỉ hiện khi đơn đang chờ. Nút nhận bị khóa
 nếu chưa khảo sát đủ hoặc thiếu dụng cụ, nhân sự; khi đã có hợp đồng, trang cho
 phép mở hợp đồng nội bộ. Theo @br-survey và @br-reservation, tư vấn quyết định
-nhận toàn đơn sau khảo sát và kiểm tra tài nguyên.
+nhận toàn đơn sau khảo sát và kiểm tra tài nguyên. Tuy nhiên, giao diện hiện cho
+phép cả tư vấn và kế toán truy cập chi tiết đơn; các nút quyết định chỉ kiểm tra
+trạng thái và điều kiện tài nguyên, chưa kiểm tra riêng vai trò tư vấn. Đây là
+khác biệt giữa quy tắc nghiệp vụ và giao diện hiện tại.
 
 Các giao diện đặt tiệc và hợp đồng hiện sử dụng dữ liệu thay thế phía trình
 duyệt, chưa phản ánh tích hợp nghiệp vụ máy chủ hoàn chỉnh. Hình chụp giao diện
@@ -131,8 +134,9 @@ xem lại. Một đơn gồm ít nhất một bữa, mỗi bữa có thông tin 
     ui.column(
       [Bước và danh sách bữa],
       [Điều hướng],
-      [Chọn bước đã đủ điều kiện và chuyển giữa các bữa; khi dữ liệu không hợp
-        lệ, đưa người dùng về bữa đầu tiên có lỗi.],
+      [Chọn bước đã đủ điều kiện và chuyển giữa các bữa; tại bước thông tin tiệc
+        hoặc chọn món, nếu dữ liệu không hợp lệ thì đưa người dùng về bữa đầu
+        tiên có lỗi.],
     ),
     ui.column(
       [Thông tin bữa],
@@ -182,7 +186,7 @@ hạn; hai việc có thể thực hiện theo thứ tự bất kỳ.
       [Xác nhận hợp đồng],
       [Nút],
       [Khi hợp đồng đang chờ và khách chưa đồng ý, mở hộp thoại xác nhận; nếu đã
-        đồng ý thì hiển thị thời điểm xác nhận.],
+        đồng ý nhưng hợp đồng vẫn đang chờ thì hiển thị thời điểm xác nhận.],
     ),
     ui.column(
       [Trạng thái thanh toán],
@@ -194,8 +198,12 @@ hạn; hai việc có thể thực hiện theo thứ tự bất kỳ.
     ui.column(
       [Các thẻ nghiệp vụ],
       [Điều hướng],
-      [Thẻ đặt cọc, thanh toán, thay đổi, hủy bữa và đánh giá chỉ xuất hiện khi
-        trạng thái hợp đồng, bữa hoặc phụ lục tương ứng cho phép.],
+      [Thẻ đặt cọc hiện khi hợp đồng đang chờ, kể cả khi đã đủ cọc. Thẻ thanh
+        toán hiện khi có quyết toán chưa đóng của bữa chờ quyết toán hoặc có số
+        dư âm. Thẻ thay đổi hiện khi có phụ lục chờ xác nhận hoặc chờ cọc bổ
+        sung. Thẻ hủy bữa hiện khi hợp đồng đang chờ hoặc có hiệu lực và có bữa
+        đang dự kiến, đã xác nhận hoặc đang chuẩn bị. Thẻ đánh giá hiện khi có
+        bữa hoàn tất.],
     ),
   ),
   caption: [Đặc tả giao diện xem và xác nhận hợp đồng],
