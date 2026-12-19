@@ -1,66 +1,51 @@
-#import "../lib/usecase.typ": usecase, usecase-figure
+#import "../lib/diagrams.typ": diagram
 
 = Phân tích
 
-*Sơ đồ ca sử dụng tổng quát:* … Bổ sung sơ đồ theo các nhóm nghiệp vụ lớn: đặt
-tiệc; hợp đồng và thanh toán; tổ chức phục vụ và phân công; quản lý nguyên liệu,
-dụng cụ; đánh giá và báo cáo.
-
-== Mô tả nghiệp vụ đặt tiệc
-
-Khách gửi yêu cầu cho một hoặc nhiều bữa. Nhân viên tư vấn khảo sát từng bữa
-trước khi quyết định nhận đơn. Đơn mới gửi chưa giữ dụng cụ hoặc nhân sự.
-
-*Sơ đồ ca sử dụng chi tiết:* … Thể hiện các ca tạo đơn, khảo sát địa điểm, kiểm
-tra nguồn lực và nhận hoặc từ chối đơn.
-
-#usecase-figure(
-  usecase(
-    id: "UC-DT-02",
-    name: [Tạo đơn đặt tiệc],
-    actors: [Khách hàng, nhân viên tư vấn],
-    pre-conditions: [Tác nhân đã đăng nhập; đơn có ít nhất một bữa.],
-    post-conditions: [Lưu đơn chờ xử lý và các bữa dự kiến; chưa giữ nguồn
-      lực.],
-    basic-flow: [
-      + Nhập thời gian, địa điểm, số bàn ăn, số bàn bố trí, thực đơn và dịch vụ
-        của từng bữa.
-      + Hệ thống kiểm tra dữ liệu và tính tiền tạm tính.
-      + Khách xem lại thông tin và gửi đơn.
-    ],
-    alternate-flow: [Tư vấn đặt hộ: tìm hồ sơ khách theo số điện thoại hoặc tạo
-      hồ sơ nếu chưa có.],
-    exception-flow: [Nếu một bữa có dữ liệu không hợp lệ, chỉ rõ bữa cần sửa và
-      không gửi đơn.],
-    business-rules: [@br-multi-meal, @br-accounts, @br-tables, @br-pricing;
-      @ts-booking-min, @ts-booking-max, @ts-tables-min. Số bàn bố trí không vượt
-      số bàn ăn.],
-  ),
-  caption: [Đặc tả ca sử dụng tạo đơn đặt tiệc],
-) <uc-dt-02>
-
-#block(sticky: true)[*Sơ đồ hoạt động tạo đơn đặt tiệc:* …]
-
-*Đặc tả:* Sau khi nhập các bữa, hệ thống kiểm tra từng bữa. Dữ liệu sai thì quay
-lại bữa cần sửa. Nếu hợp lệ, hệ thống hiển thị bản tạm tính; khi khách xác nhận
-gửi, hệ thống ghi nhận đơn chờ tư vấn xử lý.
-
-== Mô tả nghiệp vụ hợp đồng và thanh toán
-
-Khi tư vấn nhận đơn và giữ chỗ tạm thành công, hệ thống phát hành một hợp đồng
-cho toàn bộ các bữa. Xác nhận của khách và thu cọc được ghi riêng. Chỉ khi cả
-hai điều kiện đều đạt trong thời hạn giữ chỗ thì hợp đồng mới có hiệu lực
+MastercookVN hỗ trợ từ khi khách tìm hiểu dịch vụ, gửi đơn đặt tiệc đến khi
+quyết toán hợp đồng và đánh giá sau bữa. Chương này liệt kê 38 ca sử dụng theo
+sáu nhóm nghiệp vụ và đặc tả 16 ca chính, dựa trên tài liệu đặc tả của dự án
 @mastercookvn-specification.
 
-*Sơ đồ ca sử dụng chi tiết:* … Thể hiện các ca lập hợp đồng, xác nhận hợp đồng
-và ghi nhận tiền cọc qua các phương thức thanh toán.
+#figure(
+  diagram(
+    ```mermaid
+    %%{init: {"flowchart": {"nodeSpacing": 18, "rankSpacing": 28}}}%%
+    flowchart LR
+      customer["Khách hàng"]
+      staff["Nhân sự nội bộ"]
+      subgraph system["MastercookVN"]
+        accounts(["Tài khoản và danh mục"])
+        booking(["Đặt tiệc"])
+        contracts(["Hợp đồng và thanh toán"])
+        operations(["Tổ chức phục vụ và phân công"])
+        inventory(["Nguyên liệu và dụng cụ"])
+        reports(["Đánh giá và báo cáo"])
+      end
+      customer --- accounts
+      customer --- booking
+      customer --- contracts
+      customer --- reports
+      staff --- system
+      contracts --- payment["Cổng thanh toán"]
+    ```.text,
+    width: 88%,
+    alt: "Khách hàng, nhân sự nội bộ và cổng thanh toán tương tác với sáu nhóm nghiệp vụ của MastercookVN.",
+  ),
+  kind: image,
+  caption: [Sơ đồ ca sử dụng tổng quát],
+) <chapter-two-overview>
 
-#include "issue-contract.typ"
+@chapter-two-overview gom các chức năng thành sáu nhóm. Khách hàng tham gia nhóm
+đánh giá và báo cáo qua chức năng đánh giá sau bữa. Cổng thanh toán chỉ tham gia
+thanh toán trực tuyến. Đường nối từ nhân sự nội bộ đến ranh giới hệ thống đại
+diện cho các vai trò tư vấn, kế toán, thủ kho và quản lý nhân sự tham gia theo
+quyền trên cả sáu nhóm. Quản lý cơ sở kế thừa quyền của các vai trò nội bộ. Cột
+tác nhân chính ở mỗi bảng cho biết ai trực tiếp thực hiện từng ca.
 
-#block(sticky: true)[*Sơ đồ tuần tự xác nhận hợp đồng và ghi nhận cọc:* …]
-
-*Đặc tả:* Khách xác nhận trên hệ thống hoặc nhân viên tư vấn ghi nhận bản ký
-giấy. Dịch vụ thanh toán thông báo kết quả thanh toán trực tuyến; kế toán ghi
-nhận khoản tiền đã thu ngoài luồng. Sau mỗi lần ghi nhận, hệ thống đối chiếu xác
-nhận và mức cọc: đủ cả hai thì chuyển sang giữ chỗ chính thức; hết hạn mà chưa
-đủ thì giải phóng nguồn lực.
+#include "accounts-and-catalog.typ"
+#include "booking.typ"
+#include "contracts-and-payments.typ"
+#include "operations-and-staffing.typ"
+#include "ingredients-and-equipment.typ"
+#include "reviews-and-reports.typ"

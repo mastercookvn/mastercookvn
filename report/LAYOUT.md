@@ -30,7 +30,7 @@ Sơ đồ use case tổng quát (chỉ thể hiện các nghiệp vụ lớn)
 
 Use case chi tiết nghiệp vụ (1)
 
-các sơ đồ activity/ sequence đặc tả chi tiết nghiệp vụ và đặc tả cho từng sơ đồ activity/ sequence
+các sơ đồ activity/sequence/state... đặc tả chi tiết nghiệp vụ và đặc tả cho từng sơ đồ
 
 Theo ./src/lib/usecase.typ, cần reference Business Rules từng cái
 
