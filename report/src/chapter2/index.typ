@@ -142,9 +142,7 @@ của dự án @mastercookvn-specification.
   caption: [
     Sơ đồ use case tổng quát#footnote[Do sơ đồ rộng nên khó đọc khi in; xem bản
       trực tuyến tại
-      #link(
-        "https://mastercookvn.github.io/mastercookvn/business/use-case-overview.html",
-      )[Use Case Overview | Mastercookvn]
+      #link("https://mastercookvn.github.io/mastercookvn/business/use-case-overview.html")[Use Case Overview | Mastercookvn]
       để đọc rõ hơn.]
   ],
 ) <chapter-two-overview>
