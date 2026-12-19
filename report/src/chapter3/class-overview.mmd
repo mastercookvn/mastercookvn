@@ -1,0 +1,757 @@
+---
+config:
+  layout: elk
+---
+classDiagram
+    direction TB
+
+    %% ==========================================
+    %% 1. DOMAIN MODEL
+    %% ==========================================
+    class Customer {
+        +UUID id
+        +string name
+        +string phone
+        +string? contactAddress
+        +text? notes
+        +update()
+        +findByPhone()
+    }
+
+    class Account {
+        +UUID id
+        +string phone
+        +string passwordHash
+        +string displayName
+        +string status
+        +UUID? customerId
+        +UUID? staffId
+        +register()
+        +login()
+        +lock()
+        +linkCustomer()
+    }
+
+    class Role {
+        +UUID id
+        +string code
+        +string name
+        +permissionsByFunction()
+    }
+
+    class AccountRole {
+        +UUID accountId
+        +UUID roleId
+        +assign()
+        +remove()
+    }
+
+    class Staff {
+        +UUID id
+        +string name
+        +string phone
+        +StaffType type
+        +StaffPosition position
+        +string status
+        +update()
+        +canAssign(timeRange, position)
+    }
+
+    %% ==========================================
+    %% 2. DOMAIN MODEL
+    %% ==========================================
+    class Order {
+        +UUID id
+        +string code
+        +UUID customerId
+        +UUID createdById
+        +OrderChannel channel
+        +OrderStatus status
+        +datetime createdAt
+        +text? rejectionReason
+        +addMeal()
+        +submit()
+        +accept()
+        +reject()
+        +cancel()
+    }
+
+    class Meal {
+        +UUID id
+        +UUID orderId
+        +string eventType
+        +text address
+        +datetime startsAt
+        +datetime endsAt
+        +datetime? equipmentStartsAt
+        +datetime? equipmentEndsAt
+        +int originalServingTables
+        +int servingTables
+        +int setupTables
+        +int setupChairs
+        +map plannedStaffByPosition
+        +string? contactName
+        +string? contactPhone
+        +MealStatus status
+        +UUID? statusUpdatedById
+        +datetime? statusUpdatedAt
+        +text? notes
+        +calculateDishAmount()
+        +equipmentDemand()
+        +suggestStaff()
+        +canEdit()
+        +cancel()
+        +complete()
+    }
+
+    class SiteSurvey {
+        +UUID id
+        +UUID mealId
+        +decimal distanceKm
+        +text? notes
+        +UUID recordedById
+        +datetime recordedAt
+        +update()
+    }
+
+    class SurveyAnswer {
+        +UUID id
+        +UUID surveyId
+        +int sortOrder
+        +string question
+        +text answer
+        +update()
+    }
+
+    class MealDish {
+        +UUID id
+        +UUID mealId
+        +UUID dishId
+        +string dishNameSnapshot
+        +money standardUnitPriceSnapshot
+        +text? notes
+        +calculateAmount(servingTables)
+    }
+
+    class MealService {
+        +UUID id
+        +UUID mealId
+        +UUID serviceId
+        +string nameSnapshot
+        +string unitSnapshot
+        +decimal quantity
+        +money unitPriceSnapshot
+        +calculateAmount()
+    }
+
+    class MealPrice {
+        +UUID id
+        +UUID mealId
+        +money dishAmount
+        +money serviceAmount
+        +money deliveryFee
+        +money surcharge
+        +text? surchargeReason
+        +decimal taxRate
+        +money taxAmount
+        +money roundingDifference
+        +money total
+        +calculateTotal()
+    }
+
+    %% ==========================================
+    %% 3. DOMAIN MODEL
+    %% ==========================================
+    class Contract {
+        +UUID id
+        +string number
+        +UUID orderId
+        +document contentSnapshot
+        +money totalValue
+        +datetime issuedAt
+        +datetime depositDeadline
+        +ContractStatus status
+        +issue()
+        +checkValidity()
+        +balance()
+        +checkClosure()
+    }
+
+    class DocumentConfirmation {
+        +UUID id
+        +UUID? contractId
+        +UUID? addendumId
+        +ConfirmationMethod method
+        +UUID? confirmedById
+        +string signerName
+        +datetime signedAt
+        +UUID recordedById
+        +UUID? signedAttachmentId
+        +recordOnline()
+        +recordPaperSignature()
+    }
+
+    class Addendum {
+        +UUID id
+        +UUID contractId
+        +UUID mealId
+        +string number
+        +string type
+        +document contentBefore
+        +document contentAfter
+        +money difference
+        +money extraDeposit
+        +AddendumStatus status
+        +UUID createdById
+        +datetime createdAt
+        +calculateDifference()
+        +confirm()
+        +apply()
+        +cancel()
+    }
+
+    class MealCancellation {
+        +UUID id
+        +UUID mealId
+        +UUID recordedById
+        +datetime requestedAt
+        +text reason
+        +decimal hoursRemaining
+        +money refundBasisDeposit
+        +money excessPrepayment
+        +decimal refundRate
+        +money processingFee
+        +money refundAmount
+        +money retainedAmount
+        +money agreedAdditionalCharge
+        +text? agreementNotes
+        +calculateRefund()
+        +confirmCancellation()
+    }
+
+    class PaymentTransaction {
+        +UUID id
+        +UUID contractId
+        +PaymentTransactionKind type
+        +PaymentMethod method
+        +money amount
+        +PaymentStatus status
+        +string? referenceCode
+        +datetime occurredAt
+        +UUID? recordedById
+        +UUID? evidenceAttachmentId
+        +confirmOnline()
+        +recordManually()
+        +allocate()
+    }
+
+    class PaymentAllocation {
+        +UUID id
+        +UUID transactionId
+        +UUID mealId
+        +money amount
+        +money requiredDepositPortion
+        +money prepaymentPortion
+        +checkAllocationTotal()
+    }
+
+    class MealSettlement {
+        +UUID id
+        +UUID mealId
+        +money currentValue
+        +money compensation
+        +money? postCancellationObligation
+        +money totalPayable
+        +MealSettlementStatus status
+        +datetime? closedAt
+        +UUID? closedById
+        +totalPayments()
+        +totalRefunds()
+        +balance()
+        +close()
+    }
+
+    class Attachment {
+        +UUID id
+        +string storageKey
+        +string originalName
+        +string contentType
+        +int size
+        +UUID uploadedById
+        +datetime uploadedAt
+        +getWithPermission()
+    }
+
+    %% ==========================================
+    %% 4. DOMAIN MODEL
+    %% ==========================================
+    class DishCategory {
+        +UUID id
+        +string name
+        +int sortOrder
+        +bool active
+        +update()
+        +deactivate()
+    }
+
+    class Dish {
+        +UUID id
+        +UUID categoryId
+        +string name
+        +text? description
+        +UUID? imageId
+        +money standardPrice
+        +bool available
+        +estimatedCost()
+        +suggestedPrice(targetFoodCost)
+        +updatePrice()
+        +deactivate()
+    }
+
+    class MenuSet {
+        +UUID id
+        +string name
+        +text? description
+        +bool available
+        +calculatePrice()
+        +updateDishes()
+        +deactivate()
+    }
+
+    class MenuSetDish {
+        +UUID menuSetId
+        +UUID dishId
+        +int sortOrder
+        +sort()
+    }
+
+    class Ingredient {
+        +UUID id
+        +string name
+        +string standardUnit
+        +money currentPrice
+        +bool active
+        +updatePrice()
+        +affectedDishes()
+    }
+
+    class RecipeLine {
+        +UUID dishId
+        +UUID ingredientId
+        +decimal standardQuantity
+        +calculateCost()
+    }
+
+    class Service {
+        +UUID id
+        +string name
+        +text? description
+        +string unit
+        +money unitPrice
+        +bool active
+        +update()
+        +deactivate()
+    }
+
+    class BusinessSettings {
+        +UUID id
+        +decimal targetFoodCost
+        +decimal taxRate
+        +int recommendedDishCount
+        +decimal minimumDepositRate
+        +decimal maximumDepositRate
+        +decimal defaultEquipmentReserveRate
+        +int quotationValidityDays
+        +int temporaryHoldHours
+        +int qrValidityMinutes
+        +int minimumAdvanceBookingDays
+        +int maximumAdvanceBookingDays
+        +int minimumServingTables
+        +int dishChangeDeadlineDays
+        +int tableChangeDeadlineDays
+        +decimal maximumTableReductionRate
+        +map depositRefundTiers
+        +decimal freeDeliveryRadiusKm
+        +money deliveryFeePerKm
+        +decimal referenceRadiusKm
+        +int staffArrivalBeforeHours
+        +int equipmentCleaningBufferHours
+        +int maximumWorkingHoursPerDay
+        +int minimumRestHoursBetweenShifts
+        +int setupTablesPerServer
+        +int servingTablesPerCook
+        +int minimumCooks
+        +int driversPerTenTables
+        +decimal compensationExemptLossRate
+        +money moneyRoundingUnit
+        +int maximumFailedLoginAttempts
+        +datetime effectiveAt
+        +UUID updatedById
+        +applyToNewData()
+    }
+
+    %% ==========================================
+    %% 5. DOMAIN MODEL
+    %% ==========================================
+    class IngredientPurchase {
+        +UUID id
+        +string code
+        +datetime enteredAt
+        +string supplierName
+        +string? supplierPhone
+        +UUID enteredById
+        +text? notes
+        +totalAmount()
+        +record()
+    }
+
+    class IngredientPurchaseLine {
+        +UUID id
+        +UUID receiptId
+        +UUID ingredientId
+        +string unitSnapshot
+        +decimal quantity
+        +money unitPrice
+        +calculateAmount()
+    }
+
+    class InventoryPeriod {
+        +UUID id
+        +YearMonth month
+        +InventoryPeriodStatus status
+        +money dishRevenue
+        +money consumptionCost
+        +decimal? actualFoodCost
+        +money ingredientProfit
+        +UUID? countedById
+        +datetime? countedAt
+        +UUID? closedById
+        +datetime? closedAt
+        +UUID? closeIdempotencyKey
+        +summarize()
+        +calculateFoodCost()
+        +close()
+        +reopen()
+    }
+
+    class InventoryPeriodEvent {
+        +UUID id
+        +UUID periodId
+        +InventoryPeriodEventType eventType
+        +text reason
+        +UUID actorId
+        +datetime occurredAt
+        +UUID? idempotencyKey
+    }
+
+    class InventoryLine {
+        +UUID id
+        +UUID periodId
+        +UUID ingredientId
+        +decimal openingQuantity
+        +money openingValue
+        +decimal purchasedQuantity
+        +money purchasedValue
+        +decimal actualClosingQuantity
+        +decimal_money averageUnitPrice
+        +money closingValue
+        +money consumptionCost
+        +text? notes
+        +calculateInventoryValue()
+        +calculateConsumption()
+    }
+
+    class PriceProposalBatch {
+        +UUID id
+        +YearMonth month
+        +datetime calculationAt
+        +datetime fromDate
+        +datetime toDate
+        +datetime createdAt
+        +PriceProposalSource source
+        +PriceProposalBatchStatus status
+        +createIfAbsent()
+        +summarizeStatus()
+    }
+
+    class PriceProposalLine {
+        +UUID id
+        +UUID batchId
+        +UUID ingredientId
+        +money previousPrice
+        +money proposedPrice
+        +money? selectedPrice
+        +string status
+        +UUID? processedById
+        +datetime? processedAt
+        +UUID? decisionIdempotencyKey
+        +calculateWeightedPrice()
+        +accept()
+        +adjustment()
+        +skip()
+    }
+
+    %% ==========================================
+    %% 6. DOMAIN MODEL
+    %% ==========================================
+    class EquipmentType {
+        +UUID id
+        +string name
+        +string unit
+        +EquipmentBasis basis
+        +decimal? rate
+        +decimal? reserve
+        +int minimum
+        +money compensation
+        +int owned
+        +int ready
+        +int inUse
+        +int damaged
+        +bool active
+        +calculateDemand()
+        +warnShortage()
+        +restore()
+        +dispose()
+        +deactivate()
+    }
+
+    class EquipmentReservation {
+        +UUID id
+        +UUID mealId
+        +UUID equipmentTypeId
+        +int quantity
+        +datetime startsAt
+        +datetime endsAt
+        +EquipmentReservationStatus status
+        +datetime? temporaryExpiresAt
+        +bool issued
+        +checkAvailability()
+        +confirmReservation()
+        +release()
+    }
+
+    class MealCompensationPrice {
+        +UUID mealId
+        +UUID equipmentTypeId
+        +string nameSnapshot
+        +money unitPriceSnapshot
+        +getSnapshotPrice()
+    }
+
+    class EquipmentPurchase {
+        +UUID id
+        +string code
+        +datetime enteredAt
+        +string supplierName
+        +string? supplierPhone
+        +UUID enteredById
+        +totalAmount()
+        +record()
+    }
+
+    class EquipmentPurchaseLine {
+        +UUID id
+        +UUID receiptId
+        +UUID equipmentTypeId
+        +int quantity
+        +money unitPrice
+        +calculateAmount()
+    }
+
+    class EquipmentIssue {
+        +UUID id
+        +string code
+        +UUID mealId
+        +UUID issuedById
+        +datetime? issuedAt
+        +EquipmentIssueStatus status
+        +checkStock()
+        +issue()
+        +completeCount()
+    }
+
+    class EquipmentIssueLine {
+        +UUID id
+        +UUID issueId
+        +UUID equipmentTypeId
+        +int quantity
+        +checkQuantity()
+    }
+
+    class CountReport {
+        +UUID id
+        +UUID issueId
+        +UUID countedById
+        +datetime countedAt
+        +string status
+        +text? notes
+        +checkBalance()
+        +calculateCompensation()
+        +confirm()
+    }
+
+    class CountLine {
+        +UUID id
+        +UUID countReportId
+        +UUID issueLineId
+        +int returnedGood
+        +int damaged
+        +int lost
+        +int customerLiableQuantity
+        +money compensationUnitPriceSnapshot
+        +text? reason
+        +calculateCompensation()
+    }
+
+    class EquipmentDamageHandling {
+        +UUID id
+        +UUID equipmentTypeId
+        +int quantity
+        +EquipmentDamageAction type
+        +text reason
+        +UUID recordedById
+        +datetime occurredAt
+        +apply()
+    }
+
+    %% ==========================================
+    %% 7. DOMAIN MODEL
+    %% ==========================================
+    class StaffAssignment {
+        +UUID id
+        +UUID mealId
+        +UUID staffId
+        +StaffPosition position
+        +text? task
+        +datetime startsAt
+        +datetime endsAt
+        +string status
+        +UUID assignedById
+        +checkScheduleConflict()
+        +replaceStaff()
+        +cancel()
+    }
+
+    class Review {
+        +UUID id
+        +UUID mealId
+        +UUID customerId
+        +int rating
+        +text? comment
+        +UUID enteredById
+        +datetime enteredAt
+        +record()
+    }
+
+    %% ==========================================
+    %% 8. DOMAIN MODEL
+    %% ==========================================
+    class ResourceAvailabilityService {
+        <<service>>
+        +check(meal, timeRange)
+        +holdTemporarily(order)
+        +confirmReservation(contract)
+        +release(meal)
+    }
+
+    class PricingService {
+        <<service>>
+        +calculateMeal()
+        +calculateSuggestedDishPrice()
+        +calculateAddendumDifference()
+        +roundMoney()
+    }
+
+    class PaymentService {
+        <<service>>
+        +createRequest()
+        +recordManually()
+        +receiveResult()
+        +allocate()
+        +recordRefund()
+    }
+
+    class MonthlyInventoryClosingService {
+        <<service>>
+        +summarizePurchases()
+        +getOpeningStock()
+        +valueClosingStock()
+        +calculateFoodCost()
+        +closePeriod()
+    }
+
+    class MonthlyPriceProposalService {
+        <<service>>
+        +createIfAbsent(month)
+        +calculateWeights()
+        +processLine()
+        +getAffectedDishes()
+    }
+
+    class ReportingService {
+        <<service>>
+        +revenueByMeal()
+        +foodCostByPeriod()
+        +ingredientProfit()
+        +paymentsAndRefunds()
+        +loss()
+        +dashboard()
+    }
+
+    %% ==========================================
+    %% CLASS RELATIONSHIPS
+    %% ==========================================
+    Customer "0..1" --> "0..1" Account : linkedAccount
+    Staff "0..1" --> "0..1" Account : linkedAccount
+    Account "1" --> "0..*" AccountRole : has
+    Role "1" --> "0..*" AccountRole : assigned
+    Customer "1" --> "0..*" Order : placesOrder
+    Order "1" *-- "1..*" Meal : contains
+    Meal "1" *-- "0..1" SiteSurvey : has
+    SiteSurvey "1" *-- "0..*" SurveyAnswer : includes
+    Meal "1" *-- "1..*" MealDish : includes
+    Meal "1" *-- "0..*" MealService : includes
+    Meal "1" *-- "1" MealPrice : calculatePrice
+    Order "1" --> "0..1" Contract : issue
+    Contract "1" --> "0..*" Addendum : has
+    Addendum "0..*" --> "1" Meal : apply
+    Contract "0..1" --> "0..1" DocumentConfirmation : confirm
+    Addendum "0..1" --> "0..1" DocumentConfirmation : confirm
+    Contract "1" --> "0..*" PaymentTransaction : generates
+    PaymentTransaction "1" *-- "1..*" PaymentAllocation : allocate
+    PaymentAllocation "0..*" --> "1" Meal : forMeal
+    DocumentConfirmation "0..*" --> "0..1" Attachment : signedPaper
+    PaymentTransaction "0..*" --> "0..1" Attachment : evidence
+    Meal "1" --> "0..1" MealSettlement : settlement
+    Meal "1" --> "0..1" MealCancellation : cancel
+    DishCategory "1" --> "0..*" Dish : classifies
+    Dish "0..*" --> "0..1" Attachment : image
+    MenuSet "1" *-- "0..*" MenuSetDish : includes
+    Dish "1" <-- "0..*" MenuSetDish : contains
+    Dish "1" *-- "0..*" RecipeLine : recipe
+    Ingredient "1" <-- "0..*" RecipeLine : ingredient
+    MealDish "0..*" --> "1" Dish : selectedDish
+    MealService "0..*" --> "1" Service : selectedService
+    IngredientPurchase "1" *-- "1..*" IngredientPurchaseLine : includes
+    IngredientPurchaseLine "0..*" --> "1" Ingredient : purchase
+    InventoryPeriod "1" *-- "1..*" InventoryLine : includes
+    InventoryPeriod "1" *-- "0..*" InventoryPeriodEvent : history
+    InventoryLine "0..*" --> "1" Ingredient : inventory
+    PriceProposalBatch "1" *-- "0..*" PriceProposalLine : includes
+    PriceProposalLine "0..*" --> "1" Ingredient : proposal
+    Meal "1" --> "0..*" EquipmentReservation : reservation
+    EquipmentReservation "0..*" --> "1" EquipmentType : type
+    Meal "1" --> "0..*" MealCompensationPrice : snapshotCompensationPrice
+    MealCompensationPrice "0..*" --> "1" EquipmentType : apply
+    EquipmentPurchase "1" *-- "1..*" EquipmentPurchaseLine : includes
+    EquipmentPurchaseLine "0..*" --> "1" EquipmentType : purchase
+    Meal "1" --> "0..1" EquipmentIssue : issue
+    EquipmentIssue "1" *-- "1..*" EquipmentIssueLine : includes
+    EquipmentIssueLine "0..*" --> "1" EquipmentType : issue
+    EquipmentIssue "1" --> "0..1" CountReport : createReport
+    CountReport "1" *-- "1..*" CountLine : includes
+    EquipmentIssueLine "1" <-- "0..1" CountLine : countsIssueLine
+    EquipmentDamageHandling "0..*" --> "1" EquipmentType : handling
+    Meal "1" --> "0..*" StaffAssignment : assignment
+    StaffAssignment "0..*" --> "1" Staff : assignedTo
+    Meal "1" --> "0..1" Review : receivesReview
