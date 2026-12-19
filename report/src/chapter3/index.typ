@@ -66,97 +66,25 @@ nếu chưa khảo sát đủ hoặc thiếu dụng cụ, nhân sự; khi đã c
 phép mở hợp đồng nội bộ. Theo @br-survey và @br-reservation, tư vấn quyết định
 nhận toàn đơn sau khảo sát và kiểm tra tài nguyên. Tuy nhiên, giao diện hiện cho
 phép cả tư vấn và kế toán truy cập chi tiết đơn; các nút quyết định chỉ kiểm tra
-trạng thái và điều kiện tài nguyên, chưa kiểm tra riêng vai trò tư vấn. Đây là
-khác biệt giữa quy tắc nghiệp vụ và giao diện hiện tại.
+trạng thái; riêng nút nhận còn kiểm tra điều kiện khảo sát và tài nguyên. Cả hai
+nút chưa kiểm tra riêng vai trò tư vấn. Đây là khác biệt giữa quy tắc nghiệp vụ
+và giao diện hiện tại.
 
 Các giao diện đặt tiệc và hợp đồng hiện sử dụng dữ liệu thay thế phía trình
 duyệt, chưa phản ánh tích hợp nghiệp vụ máy chủ hoàn chỉnh. Hình chụp giao diện
 sẽ được bổ sung sau khi có điều kiện ghi nhận từ ứng dụng.
 
-=== Thiết kế giao diện tạo đơn đặt tiệc
+Các tuyến dưới đây được đối chiếu với mã giao diện hiện tại. Riêng
+`/admin/meals` chuyển tới `/admin/meals/[id]` của bữa đầu tiên chưa hoàn tất
+(hoặc bữa đầu tiên nếu tất cả đã hoàn tất); khi chưa có bữa, trang chỉ báo chưa
+có bữa cần vận hành. Tuyến này không tạo thêm một màn hình đặc tả độc lập. Các
+thẻ trong khu vực nội bộ được lọc theo vai trò; quản lý cơ sở được phép xem các
+thẻ, kể cả thẻ chỉ dành cho quản lý. Các chức năng dưới đây mô tả giao diện,
+không khẳng định mọi nghiệp vụ đã được tích hợp máy chủ.
 
-Giao diện chia thành các bước thông tin tiệc, người đặt, chọn món, dịch vụ và
-xem lại. Một đơn gồm ít nhất một bữa, mỗi bữa có thông tin riêng @br-multi-meal.
-
-#figure(
-  ui.ui-table(
-    ui.column(
-      [Bước và danh sách bữa],
-      [Điều hướng],
-      [Chọn bước đã đủ điều kiện và chuyển giữa các bữa; tại bước thông tin tiệc
-        hoặc chọn món, nếu dữ liệu không hợp lệ thì đưa người dùng về bữa đầu
-        tiên có lỗi.],
-    ),
-    ui.column(
-      [Thông tin bữa],
-      [Nhóm trường],
-      [Nhập thời gian, địa điểm, số bàn cho từng bữa; chọn món và dịch vụ ở các
-        bước tương ứng. Điều kiện thời gian và số bàn theo @br-tables; giá tạm
-        tính và cảnh báo số món theo @br-pricing.],
-    ),
-    ui.column(
-      [Người đặt],
-      [Nhóm trường],
-      [Nhập thông tin liên hệ; với khách đã đăng nhập, tên và số điện thoại lấy
-        từ phiên đăng nhập.],
-    ),
-    ui.column(
-      [Xem lại và tổng tạm tính],
-      [Khối thông tin],
-      [Xem các bữa, thông tin liên hệ và tiền tạm tính; có thể quay lại sửa
-        trước khi gửi.],
-    ),
-    ui.column(
-      [Gửi đơn],
-      [Nút],
-      [Gửi đơn khi dữ liệu hợp lệ; nếu chưa đăng nhập, chuyển đến đăng nhập và
-        giữ lựa chọn để quay lại bước xem lại.],
-    ),
-  ),
-  caption: [Đặc tả giao diện tạo đơn đặt tiệc],
-)
-
-=== Thiết kế giao diện xem và xác nhận hợp đồng
-
-Trang hợp đồng hiển thị thông tin và thao tác tương ứng với trạng thái thực tế.
-Theo @br-deposit, hợp đồng có hiệu lực khi khách xác nhận và cọc đủ trong thời
-hạn; hai việc có thể thực hiện theo thứ tự bất kỳ.
-
-#figure(
-  ui.ui-table(
-    ui.column(
-      [Nội dung hợp đồng],
-      [Khối thông tin],
-      [Hiển thị từng bữa, tổng giá trị, khoản đã trả, điều khoản và trạng thái;
-        có liên kết mở tài liệu hợp đồng. Khi chờ xác nhận và cọc, hiển thị thời
-        gian còn lại.],
-    ),
-    ui.column(
-      [Xác nhận hợp đồng],
-      [Nút],
-      [Khi hợp đồng đang chờ và khách chưa đồng ý, mở hộp thoại xác nhận; nếu đã
-        đồng ý nhưng hợp đồng vẫn đang chờ thì hiển thị thời điểm xác nhận.],
-    ),
-    ui.column(
-      [Trạng thái thanh toán],
-      [Khối thông tin],
-      [Khi đang chờ, cho biết đã đủ cọc hay chưa; nếu chưa đủ, mở thẻ đặt cọc.
-        Mức cọc theo @ts-deposit và @ts-deposit-max; tiền được phân bổ theo giá
-        trị từng bữa @br-allocation.],
-    ),
-    ui.column(
-      [Các thẻ nghiệp vụ],
-      [Điều hướng],
-      [Thẻ đặt cọc hiện khi hợp đồng đang chờ, kể cả khi đã đủ cọc. Thẻ thanh
-        toán hiện khi có quyết toán chưa đóng của bữa chờ quyết toán hoặc có số
-        dư âm. Thẻ thay đổi hiện khi có phụ lục chờ xác nhận hoặc chờ cọc bổ
-        sung. Thẻ hủy bữa hiện khi hợp đồng đang chờ hoặc có hiệu lực và có bữa
-        đang dự kiến, đã xác nhận hoặc đang chuẩn bị. Thẻ đánh giá hiện khi có
-        bữa hoàn tất.],
-    ),
-  ),
-  caption: [Đặc tả giao diện xem và xác nhận hợp đồng],
-)
+#include "interface/storefront.typ"
+#include "interface/customer.typ"
+#include "interface/staff.typ"
 
 == Thiết kế lớp và đối tượng
 
