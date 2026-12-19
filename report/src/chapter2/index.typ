@@ -61,7 +61,12 @@ nhóm nghiệp vụ và đặc tả 16 use case chính, dựa trên tài liệu 
     alt: "Các tác nhân và sáu nhóm nghiệp vụ chính của MastercookVN.",
   ),
   kind: image,
-  caption: [Sơ đồ use case tổng quát],
+  caption: [
+    Sơ đồ use case tổng quát#footnote[Do sơ đồ rộng nên khó đọc khi in; xem bản
+      trực tuyến tại
+      #link("https://mastercookvn.github.io/mastercookvn/business/use-case-overview.html")[Use Case Overview | Mastercookvn]
+      để đọc rõ hơn.]
+  ],
 ) <chapter-two-overview>
 
 @chapter-two-overview thể hiện các nhóm nghiệp vụ chính và tác nhân tham gia.
