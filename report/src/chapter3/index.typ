@@ -8,14 +8,8 @@
 Sơ đồ thể hiện các bảng và quan hệ theo cấu trúc cơ sở dữ liệu vật lý.
 
 #figure(
-  diagrams.diagram(
-    read("database/schema.mmd"),
-    pipeline: "parity",
-    site-config: (
-      htmlLabels: false,
-      look: "classic",
-      flowchart: (curve: "linear"),
-    ),
+  diagrams.d2(
+    read("database/schema.d2"),
     width: 100%,
     fit: "contain",
     alt: "Sơ đồ quan hệ của 54 bảng cơ sở dữ liệu.",
@@ -90,6 +84,7 @@ Sơ đồ lớp tổng quan được trình bày dưới đây.#footnote(
     read("class-overview.mmd"),
     pipeline: "parity",
     site-config: (
+      layout: "shoal",
       htmlLabels: false,
       look: "classic",
       flowchart: (curve: "linear"),
@@ -132,19 +127,8 @@ cầu; mũi tên nét đứt là kết nối lưu trữ tệp dự kiến, chưa
 hoàn chỉnh.
 
 #figure(
-  diagrams.diagram(
-    ```mermaid
-    flowchart TB
-      B["Trình duyệt"] -->|"Yêu cầu giao diện"| N["Ứng dụng Next.js"]
-      B -->|"Yêu cầu API"| C
-      N -->|"API xác thực"| C
-      subgraph S[" "]
-        C["Spring Boot: bộ điều khiển API"] --> A["Dịch vụ ứng dụng và nghiệp vụ"]
-        A --> R["Kho truy cập dữ liệu và thực thể JPA"]
-      end
-      R -->|"Đọc, ghi dữ liệu"| P[("PostgreSQL")]
-      A -.->|"Lưu tệp dự kiến"| O[("Lưu trữ tương thích S3")]
-    ```.text,
+  diagrams.d2(
+    read("architecture.d2"),
     width: 100%,
     height: 11cm,
     fit: "contain",

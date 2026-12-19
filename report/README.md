@@ -27,3 +27,10 @@ Nhập `diagram` từ `src/lib/diagrams.typ` và đặt mã Mermaid trong `figur
 với `kind: image`, chú thích và văn bản thay thế. Xem sơ đồ luồng dữ liệu
 mẫu tại `src/chapter1/index.typ`. Gói Merman được chốt phiên bản
 trong thư viện sơ đồ và `requirements.typ` để CI tải vào bộ nhớ đệm.
+
+## Sơ đồ D2
+
+Nhập `d2` từ `src/lib/diagrams.typ` và đặt mã D2 trong tệp `.d2` riêng, đọc
+bằng `read()` trong `figure` với chú thích và văn bản thay thế. Bố cục dùng
+bộ máy ELK. Gói tiago được chốt phiên bản trong thư viện sơ đồ và
+`requirements.typ` để CI tải vào bộ nhớ đệm.

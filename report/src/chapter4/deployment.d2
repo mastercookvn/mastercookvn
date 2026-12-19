@@ -1,0 +1,39 @@
+direction: down
+
+users: "Người dùng"
+git: "Kho Git cấu hình triển khai"
+storage: "Lưu trữ tương thích S3" {
+  shape: cylinder
+}
+
+cluster: "Cụm Kubernetes homelab" {
+  flux: "FluxCD"
+  kustomization: "Flux Kustomization"
+  gateway: "Gateway API"
+  certmanager: "cert-manager"
+
+  ns: "Không gian tên MastercookVN" {
+    nextjs: "Next.js"
+    backend: "Spring Boot"
+    postgres: "Pod PostgreSQL riêng (không dùng CNPG)" {
+      shape: cylinder
+    }
+  }
+}
+
+users -> cluster.gateway: "HTTPS"
+cluster.gateway -> cluster.ns.nextjs: "mastercook.kevinnitro.id.vn"
+cluster.gateway -> cluster.ns.backend: "mastercook-api.kevinnitro.id.vn"
+cluster.certmanager -> cluster.gateway: "Cấp chứng chỉ TLS" {
+  style.stroke-dash: 3
+}
+cluster.flux -> cluster.kustomization: "Đồng bộ"
+git -> cluster.kustomization: "Tệp kê khai Kustomize"
+cluster.kustomization -> cluster.ns.nextjs: "Áp dụng"
+cluster.kustomization -> cluster.ns.backend: "Áp dụng"
+cluster.kustomization -> cluster.ns.postgres: "Áp dụng"
+cluster.ns.nextjs -> cluster.ns.backend: "API xác thực"
+cluster.ns.backend -> cluster.ns.postgres: "Truy vấn"
+cluster.ns.backend -> storage: "S3 API" {
+  style.stroke-dash: 3
+}

@@ -9,6 +9,8 @@
 - Justfile for task running (build)
 - Mermaid using typst merman
   - Docs: <https://raw.githubusercontent.com/Latias94/merman/refs/heads/main/docs/README.md>
+- D2 using typst tiago
+  - Docs: <https://typst.app/universe/package/tiago/>
 - No codegraph support
 
 ## Rules

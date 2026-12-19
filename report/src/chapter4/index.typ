@@ -79,20 +79,8 @@ qua API. Các công nghệ chính được lựa chọn theo vai trò trong hệ
 == Sơ đồ thành phần
 
 #figure(
-  diagrams.diagram(
-    ```mermaid
-    flowchart LR
-      B["Trình duyệt"]
-      N["Next.js"]
-      S["Spring Boot"]
-      P[("PostgreSQL")]
-      O[("Lưu trữ đối tượng tương thích S3")]
-      B -->|"HTTP: giao diện"| N
-      B -->|"HTTP/REST: API nghiệp vụ"| S
-      N -->|"HTTP/REST: API xác thực"| S
-      S -->|"JDBC"| P
-      S -.->|"S3 API: lưu trữ tệp"| O
-    ```.text,
+  diagrams.d2(
+    read("component.d2"),
     width: 100%,
     height: 9cm,
     fit: "contain",
@@ -117,36 +105,8 @@ quan hệ với kho lưu trữ được vẽ bằng nét đứt.
 == Sơ đồ triển khai
 
 #figure(
-  diagrams.diagram(
-    ```mermaid
-    flowchart TB
-      U["Người dùng"]
-      Git["Kho Git cấu hình triển khai"]
-      O[("Lưu trữ tương thích S3")]
-      subgraph Cluster["Cụm Kubernetes homelab"]
-        Flux["FluxCD"]
-        K["Flux Kustomization"]
-        GW["Gateway API"]
-        CM["cert-manager"]
-        subgraph NS["Không gian tên MastercookVN"]
-          W["Next.js"]
-          A["Spring Boot"]
-          P[("Pod PostgreSQL riêng (không dùng CNPG)")]
-        end
-      end
-      U -->|"HTTPS"| GW
-      GW -->|"mastercook.kevinnitro.id.vn"| W
-      GW -->|"mastercook-api.kevinnitro.id.vn"| A
-      CM -.->|"Cấp chứng chỉ TLS"| GW
-      Flux -->|"Đồng bộ"| K
-      Git -->|"Tệp kê khai Kustomize"| K
-      K -->|"Áp dụng"| W
-      K -->|"Áp dụng"| A
-      K -->|"Áp dụng"| P
-      W -->|"API xác thực"| A
-      A -->|"Truy vấn"| P
-      A -.->|"S3 API"| O
-    ```.text,
+  diagrams.d2(
+    read("deployment.d2"),
     width: 100%,
     height: 14cm,
     fit: "contain",
