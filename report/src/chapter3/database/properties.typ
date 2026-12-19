@@ -2,6 +2,7 @@
 
 #let sql-name(name) = name.replace("_", "_\u{200b}")
 #set text(size: 11pt)
+#show figure: set block(breakable: true)
 
 #figure(
   db.db-table(
