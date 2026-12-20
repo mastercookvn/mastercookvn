@@ -186,8 +186,9 @@ không tự đặt thêm điều kiện giờ kết thúc phải bao trọn bữ
 
 ### Task D5: Service Progress and Physical Equipment Workflow
 
-**Gate:** D5 owner decision before changing replacement behavior of cancelled drafts.
-Existing allowed issue/count/progress branch can proceed without inventing replacement.
+**Gate resolved:** Người dùng chọn sửa cùng phiếu: mỗi bữa vẫn chỉ có một issue identity,
+phiếu nháp bị hủy được thay bằng revision nháp mới, lưu nguyên lịch sử nội dung/actor/thời điểm
+của revision đã hủy. Không tạo phiếu xuất vật lý thứ hai hoặc xóa lịch sử hủy.
 
 **Interfaces:** `StaffingService.progress(UUID, UUID, ProgressInput): MealProgressView`;
 existing equipment `draft(UUID, IssueInput): IssueView`, `issue(UUID, UUID): IssueView`,
@@ -195,26 +196,37 @@ existing equipment `draft(UUID, IssueInput): IssueView`, `issue(UUID, UUID): Iss
 `handleDamage(UUID, UUID, DamageHandlingInput): DamageHandlingView`.
 Keep A3 facade/collaborator mapping, same HTTP contract.
 
-- [ ] **Step 1 — Write failing integration workflow tests.** `MealProgressIT`:
+- [x] **Step 1 — Write failing integration workflow tests.** `MealProgressIT`:
       confirmed→PREPARING→SERVING; finish with issue→AWAITING_COUNT, without issue→AWAITING_SETTLEMENT;
       cannot skip/backtrack or start service before contract active; every change stores actor/time.
       `EquipmentWorkflowIT`: reservation from real C5 order, issue decrement once, good returns ready,
       damaged stays damaged, missing reduces owned, cleaning hold persists after count.
-- [ ] **Step 2 — Pin financial/stock boundaries.** Exactly1 lost/damaged out of100 issued:
+- [x] **Step 2 — Pin financial/stock boundaries.** Exactly1 lost/damaged out of100 issued:
       customer compensation0. Two lost/damaged out of100: selected customer quantities may be
       charged in full at snapshot price, no extra one-unit deduction. Reject selected quantity
       above lost/damaged. Assert issued = good+damaged+missing and owned conservation.
       Add `concurrentCountsApplyOnce`, `failureAfterCountWriteRollsBackStockAndCompensation`,
       `cancelledMealWithIssuedEquipmentStillNeedsCount`.
-- [ ] **Step 3 — Verify red.** Focused `MealProgressIT,EquipmentWorkflowIT`.
+- [x] **Step 3 — Verify red.** Focused `MealProgressIT,EquipmentWorkflowIT`.
       Existing equipment unit/IT may already pass; failure must come from missing real workflow
       or proven invariant defect, not artificial rewrite.
-- [ ] **Step 4 — Implement.** Add progress transitions and wire existing issue/count to
+- [x] **Step 4 — Implement.** Add progress transitions and wire existing issue/count to
       guarded real reservations. Recheck ready stock on issue; preserve at-most-one issue/count
       constraints, terminal history, compensation snapshot and explicit restore/dispose actions.
       Implement draft replacement only according to recorded gate, with matching schema if needed.
-- [ ] **Step 5 — Verify.** Focused workflow/race tests + three gates.
-- [ ] **Step 6 — Review and commit.** `feat(backend): connect service progress to equipment issue and recovery`.
+- [x] **Step 5 — Verify.** Focused workflow/race tests + three gates.
+- [x] **Step 6 — Review and commit.** `feat(backend): connect service progress to equipment issue and recovery`.
+
+**Acceptance checkpoint (2026-12-20):** 451 unit tests, 248 integration tests không skip
+(gồm real storage smoke), 14 API-review tests; cả ba parent gates pass, PMD zero,
+594 Java files sạch formatting. Bốn ca workflow ban đầu được quan sát RED trước implementation.
+Các ca compensation, replay, race và rollback bổ sung sau đó không được ghi nhận là initial RED.
+`EquipmentCountConcurrencyIT` dùng các transaction độc lập cho concurrent count; failure injection
+xác nhận rollback cả count và stock. Ca guard-order được quan sát RED rồi GREEN sau khi draft/cancel
+lấy capacity guard trước meal/issue lock. `CancellationServiceIT` hiện có chứng minh bữa hủy đã xuất
+vẫn count, giữ cleaning và không chuyển thành COMPLETED. Revision mới cùng issue identity giữ nguyên
+nội dung/actor của bản CANCELLED, không tạo physical issue thứ hai. Self-review trực tiếp theo yêu cầu
+không dùng agent. Dừng sau D5 theo yêu cầu người dùng, không bắt đầu D6; C7 actual Test mode còn pending.
 
 ### Task D6: Settlement, Reopen and Terminal Aggregation
 

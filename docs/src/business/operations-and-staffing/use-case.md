@@ -86,7 +86,7 @@ order: 10
 2. Hệ thống hiển thị trạng thái hiện tại và bước tiếp theo hợp lệ.
 3. Người dùng chọn bước tiếp: bắt đầu chuẩn bị / bắt đầu phục vụ / kết thúc phục vụ.
 4. Hệ thống lưu thời điểm, người cập nhật, chuyển trạng thái.
-5. Kết thúc phục vụ: bữa có phiếu xuất thì AWAITING_COUNT, không thì AWAITING_SETTLEMENT.
+5. Kết thúc phục vụ: bữa có phiếu đã xuất dụng cụ vật lý thì AWAITING_COUNT, không thì AWAITING_SETTLEMENT. Phiếu nháp hoặc nháp đã hủy không tạo nghĩa vụ kiểm đếm.
 
 **Luồng thay thế**
 

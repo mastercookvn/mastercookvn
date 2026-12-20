@@ -19,7 +19,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 import mastercookvn.mastercookvn.api.ApiTypes.*;
-import mastercookvn.mastercookvn.application.NotImplementedException;
 import static mastercookvn.mastercookvn.staffing.StaffingDtos.*;
 
 @Service
@@ -32,10 +31,10 @@ public class StaffingService implements StaffingOperations {
 
 	private final ResourceCapacityGuard capacity;
 
-	private final AssignmentService assignments;
+	private final StaffingWorkflows assignments;
 
 	public StaffingService(@Lazy StaffRepository profiles, Validator validator, @Lazy ResourceCapacityGuard capacity,
-			@Lazy AssignmentService assignments) {
+			@Lazy StaffingWorkflows assignments) {
 		this.profiles = profiles;
 		this.validator = validator;
 		this.capacity = capacity;
@@ -149,7 +148,8 @@ public class StaffingService implements StaffingOperations {
 	}
 
 
+	@Transactional
 	public MealProgressView progress(UUID mealId, UUID idempotencyKey, ProgressInput request) {
-		throw new NotImplementedException();
+		return assignments.progress(mealId, idempotencyKey, request);
 	}
 }

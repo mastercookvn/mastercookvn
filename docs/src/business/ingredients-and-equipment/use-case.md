@@ -194,6 +194,7 @@ order: 10
 **Luồng thay thế**
 
 - 3a. Hủy phiếu nháp: không đổi kho.
+- 3b. Cần lập lại sau khi hủy nháp: giữ cùng mã và identity phiếu của bữa, tạo revision nháp mới; lưu nguyên nội dung, người và thời điểm của revision đã hủy. Mỗi bữa vẫn chỉ có một phiếu xuất vật lý.
 
 **Ngoại lệ**
 

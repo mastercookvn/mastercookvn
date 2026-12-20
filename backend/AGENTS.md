@@ -22,7 +22,7 @@ Keep owner decisions aligned with the specification/use cases; unresolved questi
 
 - **Cancellation (owner resolved):** Selected meals without remaining paid funds cancel immediately in one command, with no staff approval. Paid previews retain their request-time tier for 15 minutes only; changed money, obligations or service state require a fresh preview rather than silently changing its result. A PENDING order without a contract permits whole-order withdrawal only.
 - **Target food cost timing:** BR06 and UC-DM-07 suggest adopting a closed month's actual food cost for the next month, but the current settings contract applies changes immediately. Confirm whether acceptance updates the current global target or schedules a future value, and how a reopened source period affects an unapplied suggestion. A suggestion is not automatic acceptance; undefined actual food cost must not become a zero target.
-- **Cancelled equipment drafts (owner resolved, implementation pending D5):** Keep one issue identity per meal; create an audited new draft revision preserving the cancelled revision. Do not silently create a second physical issue or overwrite terminal history.
+- **Cancelled equipment drafts (owner resolved):** Keep one issue identity per meal; create an audited new draft revision preserving the cancelled revision. Do not silently create a second physical issue or overwrite terminal history.
 
 ## Java and Spring
 

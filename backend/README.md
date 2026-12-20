@@ -66,7 +66,7 @@ Contract confirmation/query, manual receipts and deposit activation are implemen
 Versioned meal addenda, online/paper consent, supplemental deposits and atomic application are implemented.
 Cancellation, bounded paid-cancellation previews, whole pending-order withdrawal and no-show recording are implemented.
 SePay bank-transfer QR has a local adapter; actual SePay Test mode acceptance is still pending.
-Evidenced refunds, current refund-due queries and audited staff assignments are implemented. Service progress and reports remain explicitly
+Evidenced refunds, current refund-due queries, audited staff assignments and sequential service progress are implemented. Settlement and reports remain explicitly
 unimplemented (501). All review-profile operations, including implemented application features, return 501.
 Selective Spring Data repositories are prepared for persistence entry points, without blanket delete APIs
 or repositories for every child entity. They are not called or injected by the service stubs.
@@ -431,7 +431,26 @@ V27 stores actor/key create replay, edit/cancellation attribution and immutable 
 events. Removal marks CANCELLED instead of deleting history; identical creates do not add another
 assignment or event. `StaffAssignmentIT` and `StaffAssignmentConcurrencyIT` cover boundaries, both
 rest directions, unnamed commitments, replay, authorization, audit and competing real transactions.
-Service-progress transitions remain the separate D5 workflow.
+Service-progress transitions use the separate guarded command described below.
+
+### Service progress and equipment draft revisions
+
+Consultants/storekeepers advance an active-contract meal from `CONFIRMED` to `PREPARING`,
+then `SERVING`. Finishing enters `AWAITING_COUNT` only when equipment was physically issued;
+otherwise it enters `AWAITING_SETTLEMENT`. Skipping or reversing steps is rejected.
+Actor/time and an immutable transition event are recorded atomically. An actor/key replay returns
+the original result even after later progress; changing its meal/action is a conflict.
+
+A cancelled equipment draft can be revised under the same issue ID/code. The new draft does not
+create a second physical issue. V28 preserves every draft/cancellation/issue snapshot with ordered
+revision, actor and time; prior cancelled contents remain auditable when working lines are replaced.
+Issue/count replays do not move stock twice. Counting retains the cleaning window, preserves a
+cancelled meal's status and uses signed compensation prices, not mutable catalog prices.
+
+`MealProgressIT`, `EquipmentWorkflowIT` and `EquipmentCountConcurrencyIT` exercise real booking,
+confirmation, deposit, progress, issue and return commands. They cover the loss exemption, exact
+stock conservation, concurrent count replay and full rollback after an injected physical-return failure.
+Settlement closure remains a later workflow; actual SePay Test mode acceptance remains pending.
 
 ### Effective business settings
 

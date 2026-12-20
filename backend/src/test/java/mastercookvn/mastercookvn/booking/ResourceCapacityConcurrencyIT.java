@@ -84,6 +84,7 @@ class ResourceCapacityConcurrencyIT {
 							issue);
 					jdbc.update("delete from count_reports where issue_id = ?", issue);
 					jdbc.update("delete from equipment_issue_lines where issue_id = ?", issue);
+					jdbc.update("delete from equipment_issue_revisions where issue_id = ?", issue);
 					jdbc.update("delete from equipment_issues where id = ?", issue);
 				}
 				jdbc.update("delete from equipment_reservations where meal_id = ?", meal);

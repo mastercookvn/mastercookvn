@@ -90,6 +90,9 @@ class EquipmentConcurrencyIT {
 			jdbc.update(
 					"delete from equipment_issue_lines where issue_id in (select id from equipment_issues where meal_id = ?)",
 					meal);
+			jdbc.update(
+					"delete from equipment_issue_revisions where issue_id in (select id from equipment_issues where meal_id = ?)",
+					meal);
 			jdbc.update("delete from equipment_issues where meal_id = ?", meal);
 			jdbc.update("delete from equipment_reservations where meal_id = ?", meal);
 			jdbc.update("delete from meals where id = ?", meal);

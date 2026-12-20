@@ -38,7 +38,10 @@
   Đóng/mở lại quyết toán vẫn thuộc D6, chưa được triển khai.
 - D4 hoàn thành ngày 2026-12-20: 451 unit tests, 239 integration tests không skip (gồm real
   storage smoke), 14 API-review tests; cả ba gates pass, PMD zero, 586 Java files sạch formatting.
-  Tiếp theo D5: tiến độ phục vụ và workflow dụng cụ, rồi dừng trước các nhóm sau.
+  Sau đó thực hiện D5: tiến độ phục vụ và workflow dụng cụ.
+- D5 hoàn thành ngày 2026-12-20: 451 unit tests, 248 integration tests không skip (gồm real
+  storage smoke), 14 API-review tests; cả ba gates pass, PMD zero, 594 Java files sạch formatting.
+  Theo yêu cầu mới nhất, dừng sau D5, không bắt đầu D6. C7 actual provider acceptance vẫn pending.
 
 ## Global Constraints
 

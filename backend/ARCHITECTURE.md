@@ -27,7 +27,7 @@ Feature controllers use constructor-injected services with explicit, typed metho
 dispatchers. Phone/password login is implemented by `AccountLoginService` behind `AuthenticationController`
 and `DefaultAuthenticationOperations`;
 `TokenLifecycleService` implements token issuance, refresh rotation and logout.
-Service progress, settlement and reporting remain stubs
+Settlement and reporting remain stubs
 and return **501**, without fabricated results, payment calls or workflow changes. Authentication and account administration share controllers
 and DTOs across profiles: `AuthenticationOperations` and `AccountOperations` select the real `api`
 implementations or explicit 501 review implementations. Controllers do not branch on the active profile.
@@ -164,7 +164,18 @@ Vietnam-day duration and rest on both sides of the proposed shift. `StaffCommitm
 capacity solver after a staged write to preserve unnamed commitments; conflicts roll back the caller's
 transaction. `AssignmentRecords` owns durable create replay and V27 edit/cancellation/event audit.
 Cancellation retains the assignment row. Filtered lists count before paging, and suggested headcounts
-do not become hard minimums. Meal progress remains unimplemented until D5.
+do not become hard minimums.
+
+`StaffingWorkflows` combines the assignment facade and `MealProgressCommands` without changing
+profile APIs. Progress acquires the capacity guard before canonical order/contract/meal locks;
+`MealProgressRecords` validates the active contract and exact next state, then writes managed meal
+status, actor/time, immutable event and durable replay result in one transaction. Physical issuance,
+not the existence of a draft, determines whether finishing requires counting.
+
+`EquipmentIssueDrafts` owns editable draft revisions and cancellation. It retains the existing
+one-issue-per-meal identity, while `EquipmentDraftAudit` records full ordered snapshots in V28.
+`EquipmentIssueService` keeps physical issuance/replay separate from draft history. Counts still
+use the existing atomic stock/compensation workflow; confirming a count does not release cleaning early.
 
 Exception: `CatalogService` implements UC-DM-01–04 (categories, dishes, menu sets, ingredients, recipes and
 services) with repositories, transactions and typed catalog errors. `CatalogController` uses
