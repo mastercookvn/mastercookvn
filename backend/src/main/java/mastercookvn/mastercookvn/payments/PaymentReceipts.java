@@ -14,9 +14,13 @@ public class PaymentReceipts {
 
 	private final Refunds refunds;
 
-	public PaymentReceipts(ManualPayments manual, Refunds refunds) {
+	private final mastercookvn.mastercookvn.contracts.SettlementReconciliation settlements;
+
+	public PaymentReceipts(ManualPayments manual, Refunds refunds,
+			mastercookvn.mastercookvn.contracts.SettlementReconciliation settlements) {
 		this.manual = manual;
 		this.refunds = refunds;
+		this.settlements = settlements;
 	}
 
 
@@ -26,7 +30,9 @@ public class PaymentReceipts {
 
 
 	public PaymentDtos.PaymentView refund(UUID contract, UUID key, PaymentDtos.RefundInput input) {
-		return refunds.record(contract, key, input);
+		var result = refunds.record(contract, key, input);
+		settlements.contract(contract);
+		return result;
 	}
 
 

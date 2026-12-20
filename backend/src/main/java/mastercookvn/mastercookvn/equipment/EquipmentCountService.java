@@ -20,15 +20,15 @@ public class EquipmentCountService {
 
 	private final EquipmentCountDetails details;
 
-	private final EquipmentStock stock;
+	private final EquipmentCountCompletion completion;
 
 	private final EquipmentActors actors;
 
-	public EquipmentCountService(EquipmentIssueRepository issues, EquipmentCountDetails details, EquipmentStock stock,
-			EquipmentActors actors) {
+	public EquipmentCountService(EquipmentIssueRepository issues, EquipmentCountDetails details,
+			EquipmentCountCompletion completion, EquipmentActors actors) {
 		this.issues = issues;
 		this.details = details;
-		this.stock = stock;
+		this.completion = completion;
 		this.actors = actors;
 	}
 
@@ -53,7 +53,7 @@ public class EquipmentCountService {
 		report.setIdempotencyKey(idempotencyKey);
 		details.save(report, existing.isPresent(), assessment);
 		if (request.confirm()) {
-			confirm(issue, assessment);
+			completion.confirm(issue, assessment);
 		}
 		return details.view(report);
 	}
@@ -75,16 +75,4 @@ public class EquipmentCountService {
 	}
 
 
-	private void confirm(EquipmentIssue issue, CountAssessment assessment) {
-		stock.receive(assessment);
-		issue.setStatus(EquipmentIssueStatus.COUNTED);
-		Meal meal = issue.getMeal();
-		if (meal.getStatus() == MealStatus.AWAITING_COUNT) {
-			meal.setStatus(MealStatus.AWAITING_SETTLEMENT);
-			meal.setStatusUpdatedBy(actors.current());
-			meal.setStatusUpdatedAt(actors.now());
-		}
-		// Ready returns still consume their reservation's cleaning window.
-		stock.markIssued(meal.getId(), false);
-	}
 }

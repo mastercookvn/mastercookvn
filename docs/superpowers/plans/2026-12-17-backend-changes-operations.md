@@ -230,14 +230,14 @@ không dùng agent. Dừng sau D5 theo yêu cầu người dùng, không bắt �
 
 ### Task D6: Settlement, Reopen and Terminal Aggregation
 
-**Gate:** D8 before terminal ContractStatus aggregation. Settlement calculation/meal history
-can be tested first; do not silently map every terminal contract to COMPLETED.
+**Gate resolved:** Người dùng chọn D8: hợp đồng hủy toàn bộ giữ CANCELLED sau khi cân bằng;
+hợp đồng có bữa phục vụ chỉ COMPLETED khi mọi bữa terminal và mọi quyết toán đóng.
 
 **Interfaces:** `ContractService.settlement(UUID): SettlementView`,
 `close(UUID, UUID): SettlementView`; payment receipt/refund calls reconciliation within
 their transaction after successful ledger changes. Keep orchestration outside generic entity callbacks.
 
-- [ ] **Step 1 — Write failing IT.** `SettlementServiceIT`:
+- [x] **Step 1 — Write failing IT.** `SettlementServiceIT`:
       `servedBalanceIncludesCompensationAndRefunds`, `cancelledUsesRetainedNotServiceValue`,
       `cannotCloseWithBalanceOrUncountedIssue`, `cancelledZeroBalanceAutoClosesButRemainsCancelled`,
       `lateFundsReopenClosedSettlement`, `contractClosesOnlyWhenEveryMealTerminalAndBalanced`,
@@ -253,11 +253,22 @@ their transaction after successful ledger changes. Keep orchestration outside ge
 
   Negative balance is outstanding refund, not permission to close with unresolved money.
 
-- [ ] **Step 2 — Verify red.** Focused `SettlementServiceIT`, commit observations after errors.
-- [ ] **Step 3 — Implement.** Derive from successful money ledger/current agreed obligation;
+- [x] **Step 2 — Verify red.** Focused `SettlementServiceIT`, commit observations after errors.
+- [x] **Step 3 — Implement.** Derive from successful money ledger/current agreed obligation;
       use compensation from count, no deferred-debt path. Record close/reopen actor/time/cause.
       Re-evaluate on late receipts/refunds/count completion; preserve cancelled meal status.
       Apply D8 terminal contract semantics only when all meals terminal and balanced.
-- [ ] **Step 4 — Verify.** Full served and cancellation-after-issue HTTP workflows,
+- [x] **Step 4 — Verify.** Full served and cancellation-after-issue HTTP workflows,
       focused concurrency/replay tests and all gates.
-- [ ] **Step 5 — Review and commit.** `feat(backend): reconcile settlements and terminal contract states`.
+- [x] **Step 5 — Review and commit.** `feat(backend): reconcile settlements and terminal contract states`.
+
+**Verification checkpoint:** Sáu `SettlementServiceIT` ban đầu được quan sát RED 501 trước
+implementation; lần lỗi kết nối PostgreSQL trước đó không được tính là behavior RED.
+Ca served compensation/refund đặt trong `SettlementWorkflowIT` qua controller thật và các
+command thật; auth dùng actor/security fixture, không ghi nhận là bằng chứng bearer mới.
+Các ca workflow, ownership và hai race committed transactions được thêm sau implementation,
+không được ghi nhận là initial test-first RED. Regression expired-unserved tính nhầm giá trị
+phục vụ được quan sát RED rồi sửa GREEN. Full integration hiện qua 451 unit tests và 260 IT
+không skip (gồm real storage smoke), PMD zero và 605 Java files sạch formatting;
+14 API-review tests và backend-check đều pass. Self-review trực tiếp theo yêu cầu không dùng
+agent; không còn Critical/Important findings. Actual SePay Test mode vẫn pending.

@@ -147,6 +147,8 @@ preview hợp lệ, không đóng băng vô hạn.
 
 ### BR11 — Settlement and reporting
 
+Khi mọi bữa đã kết thúc và quyết toán đủ: hợp đồng có bữa đã phục vụ chuyển `COMPLETED`; hợp đồng mà mọi bữa đều hủy giữ `CANCELLED`. Tiền về muộn mở lại nghĩa vụ quyết toán, không khôi phục bữa hay giữ tài nguyên.
+
 Tổng quyết toán bữa = giá trị hiện hành + bồi thường ghi nhận. Số dư = tổng quyết toán − thu thành công phân bổ + hoàn đã thực hiện. Dương: cần thu trước khi đóng, không công nợ trả chậm; âm: cần hoàn. Thu/hoàn là giao dịch riêng, không sửa cọc, không trừ cọc hai lần. Bữa hủy dùng nghĩa vụ sau hủy thay giá trị phục vụ để tính số dư; sau thu hồi và quyết toán vẫn giữ `CANCELLED`, chỉ chốt `MealSettlement`, không chuyển thành `COMPLETED` phục vụ.
 
 Báo cáo: doanh thu bữa thực hiện theo kỳ; chi phí tiêu thụ, food cost và lãi theo nguyên liệu theo tháng; tình hình đơn/bữa; thu/hoàn, tiền giữ lại do hủy; hao hụt/bồi thường; đánh giá. Lãi theo nguyên liệu = doanh thu món − chi phí tiêu thụ, chưa phải lợi nhuận ròng. Dashboard có tiệc sắp tới, chờ ký/cọc/quyết toán và cảnh báo nhân sự/dụng cụ. Chưa xuất PDF/Excel báo cáo.

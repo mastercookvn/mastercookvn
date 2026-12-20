@@ -14,13 +14,13 @@ public class ContractService implements ContractOperations {
 
 	private final ContractQueries queries;
 
-	private final CancellationService cancellations;
+	private final ContractLifecycle cancellations;
 
 	private final AddendumService addenda;
 
 	public ContractService(@org.springframework.context.annotation.Lazy ContractDocuments documents,
 			@org.springframework.context.annotation.Lazy ContractQueries queries,
-			@org.springframework.context.annotation.Lazy CancellationService cancellations,
+			@org.springframework.context.annotation.Lazy ContractLifecycle cancellations,
 			@org.springframework.context.annotation.Lazy AddendumService addenda) {
 		this.documents = documents;
 		this.queries = queries;
@@ -129,12 +129,14 @@ public class ContractService implements ContractOperations {
 	}
 
 
+	@org.springframework.transaction.annotation.Transactional
 	public SettlementView settlement(UUID mealId) {
-		throw new NotImplementedException();
+		return cancellations.settlement(mealId);
 	}
 
 
+	@org.springframework.transaction.annotation.Transactional
 	public SettlementView close(UUID mealId, UUID idempotencyKey) {
-		throw new NotImplementedException();
+		return cancellations.close(mealId, idempotencyKey);
 	}
 }

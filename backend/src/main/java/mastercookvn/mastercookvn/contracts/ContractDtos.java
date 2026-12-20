@@ -82,6 +82,7 @@ public final class ContractDtos {
 			@Schema(description = "Charge agreed outside the system. Must not duplicate food charges already included in the retained obligation.") @NotNull @PositiveOrZero @Digits(integer = 15, fraction = 0) BigDecimal agreedAdditionalCharge,
 			String agreementNotes) {
 	}
+	@Builder(toBuilder = true)
 	public record SettlementView(UUID mealId, BigDecimal currentValue, BigDecimal compensation,
 			BigDecimal postCancellationObligation, BigDecimal totalPayable, BigDecimal payments, BigDecimal refunds,
 			BigDecimal balance, boolean equipmentCountComplete, boolean closed, UUID closedById,

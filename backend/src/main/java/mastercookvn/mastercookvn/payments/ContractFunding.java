@@ -17,9 +17,13 @@ public class ContractFunding {
 
 	private final AddendumApplication addenda;
 
-	public ContractFunding(ContractActivation activation, AddendumApplication addenda) {
+	private final mastercookvn.mastercookvn.contracts.SettlementReconciliation settlements;
+
+	public ContractFunding(ContractActivation activation, AddendumApplication addenda,
+			mastercookvn.mastercookvn.contracts.SettlementReconciliation settlements) {
 		this.activation = activation;
 		this.addenda = addenda;
+		this.settlements = settlements;
 	}
 
 
@@ -27,5 +31,6 @@ public class ContractFunding {
 	public void activateIfEligible(UUID contract) {
 		activation.activateIfEligible(contract);
 		addenda.applyFunded(contract);
+		settlements.contract(contract);
 	}
 }

@@ -27,7 +27,7 @@ Feature controllers use constructor-injected services with explicit, typed metho
 dispatchers. Phone/password login is implemented by `AccountLoginService` behind `AuthenticationController`
 and `DefaultAuthenticationOperations`;
 `TokenLifecycleService` implements token issuance, refresh rotation and logout.
-Settlement and reporting remain stubs
+Reporting remains a stub
 and return **501**, without fabricated results, payment calls or workflow changes. Authentication and account administration share controllers
 and DTOs across profiles: `AuthenticationOperations` and `AccountOperations` select the real `api`
 implementations or explicit 501 review implementations. Controllers do not branch on the active profile.
@@ -99,7 +99,7 @@ completed refund evidence, timestamps and guarded contract locks. `RefundRecords
 against `RefundBalances` before appending a successful refund and linking durable V26 replay.
 `RefundDue` counts and paginates only positive recomputed balances. Independent lateral money/compensation
 aggregates prevent joined child rows from multiplying financial amounts. Cancellation retained obligations
-replace service value; late receipts remain ledger facts. Settlement lifecycle orchestration is still separate.
+replace service value; late receipts remain ledger facts. Settlement reconciliation uses the same guarded transaction.
 `ManualPayments` coordinates validation, authorized contract locking, durable receipt replay and activation.
 `PaymentAllocationPolicy` checks exact sums, same-contract meals, deposit bounds and per-meal obligations;
 whole-dong proportional thresholds use largest remainders with UUID ties. `ManualPaymentRecords` writes
@@ -147,8 +147,20 @@ previews and preserves the saved request-time tier within the 15-minute window.
 
 `CancellationEffects` applies one cancellation snapshot per meal, releases only unissued equipment holds,
 cancels staff holds/assignments and open addenda, and preserves physical issues and cleaning windows.
-No-show is consultant-only and uses the same policy with separately agreed charges. Refund transactions,
-settlement and closing remain separate workflows; no payment record is deleted or manufactured here.
+No-show is consultant-only and uses the same policy with separately agreed charges. Settlement
+reconciliation follows receipts/refunds in the same transaction; no payment record is deleted or manufactured here.
+
+`ContractLifecycle` groups cancellation and settlement operations without growing the contract facade's
+dependency list. `SettlementContext` enforces accountant closure and owner-scoped reads before calculation.
+`SettlementBalances` aggregates each financial/count source independently; cancelled obligations replace
+service value, and expired unserved contracts have zero service obligation.
+`SettlementReconciliation` flushes managed writes, refreshes persisted amounts and appends close/reopen
+events through `SettlementRecords`. It is invoked explicitly from receipt/refund, cancellation and
+`EquipmentCountCompletion` orchestration inside the existing guarded transaction, not an entity callback.
+Only balanced, counted cancelled meals auto-close; served meals need accountant closure.
+`ContractTerminalState` keeps all-cancelled contracts `CANCELLED`, completes served contracts only after
+all meals/settlements are terminal/closed, and reopens a completed contract's financial lifecycle when needed.
+V29 stores immutable transition evidence and actor/key closure replay.
 
 `StaffingController` uses `StaffingOperations`: the real service implements staff profile and assignment
 creation, updates, detail and filtered lists; `ReviewStaffingOperations` remains DB-free and returns 501.
@@ -260,8 +272,9 @@ the menu sets that contain it in the same transaction.
 Controllers and advice are enabled by either `api-review` or `api`. Both bind to localhost by default.
 `api-review` remains a DB-free, permissive contract surface. `api` uses the normal datasource and enables
 role authorization, phone/password login and JWT bearer access with rotating refresh tokens, plus the
-catalog, equipment and inventory operations above. The complete booking-to-settlement workflow remains
-unimplemented. Both tokens are returned in JSON, not authentication cookies.
+implemented business workflows above. Local booking-to-settlement integration tests cover served and
+cancelled equipment workflows; actual SePay Test mode acceptance remains pending.
+Both tokens are returned in JSON, not authentication cookies.
 Combining these two profiles fails startup. Without either profile, the feature controllers are absent.
 
 Repository injection into services is deliberately deferred until an operation actually uses it:

@@ -41,7 +41,11 @@
   Sau đó thực hiện D5: tiến độ phục vụ và workflow dụng cụ.
 - D5 hoàn thành ngày 2026-12-20: 451 unit tests, 248 integration tests không skip (gồm real
   storage smoke), 14 API-review tests; cả ba gates pass, PMD zero, 594 Java files sạch formatting.
-  Theo yêu cầu mới nhất, dừng sau D5, không bắt đầu D6. C7 actual provider acceptance vẫn pending.
+  Đã dừng sau D5; sau đó người dùng yêu cầu tiếp tục D6. C7 actual provider acceptance vẫn pending.
+- D6 hoàn thành ngày 2026-12-20: 451 unit tests, 260 integration tests không skip (gồm real
+  storage smoke), 14 API-review tests; cả ba gates pass, PMD zero, 605 Java files sạch formatting.
+  Quyết toán dùng nghĩa vụ hiện hành, giữ audit đóng/mở và trạng thái CANCELLED theo D8 đã duyệt.
+  Các phần E1–E5 và actual SePay Test mode chưa được ghi nhận hoàn thành.
 
 ## Global Constraints
 
@@ -101,7 +105,7 @@ Mỗi task kết thúc bằng review gate; không chờ cuối roadmap mới rev
 | D5 replacement of cancelled equipment draft                 | Đã chốt 2026-12-20: cùng issue identity, lưu cancelled revision và audit draft revision mới             | D5 cập nhật business contract        |
 | D6 payment provider, sandbox and verified notification      | SePay bank-transfer QR đã chọn 2026-12-20; adapter local có contract, còn actual Test-mode verification | C7 provider acceptance               |
 | D7 atomic acceptance/issuance HTTP contract and terms input | Đã chốt 2026-12-19: acceptance nhận terms/surcharges; contract route là adapter cùng atomic command     | C5                                   |
-| D8 terminal contract state after all meals cancelled        | Chưa chốt                                                                                               | D6 terminal aggregation              |
+| D8 terminal contract state after all meals cancelled        | Owner: giữ CANCELLED nếu mọi bữa hủy; có bữa phục vụ thì COMPLETED khi chốt đủ                          | D6 terminal aggregation              |
 | D9 holiday policy                                           | Đã chốt theo delegation                                                                                 | B1/C1 triển khai policy trong design |
 
 Chấp thuận thiết kế không tự chốt D1–D8. Mỗi gated task mở đầu bằng việc nhận quyết định,

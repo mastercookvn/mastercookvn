@@ -83,7 +83,7 @@ public abstract class ContractWorkflowFixture {
 		equipment.setBasis(EquipmentBasis.MANUAL);
 		equipment.setRate(BigDecimal.ONE);
 		equipment.setReserve(BigDecimal.ZERO);
-		equipment.setCompensation(new BigDecimal("15000"));
+		equipment.setCompensation(compensationPrice());
 		equipment.setOwned(2);
 		equipment.setReady(2);
 		equipment.setActive(true);
@@ -114,6 +114,11 @@ public abstract class ContractWorkflowFixture {
 
 	protected BigDecimal dishPrice() {
 		return new BigDecimal("100000");
+	}
+
+
+	protected BigDecimal compensationPrice() {
+		return new BigDecimal("15000");
 	}
 
 

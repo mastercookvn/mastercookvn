@@ -255,17 +255,17 @@ Xác nhận và thu tiền có thể đến theo thứ tự bất kỳ nhưng ph
 
 ## UC-HD-08: Settle meal and complete contract {#uc-hd-08}
 
-| Field          | Content                                                                                                                        |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Name           | Settle meal and complete contract                                                                                              |
-| Tên tiếng Việt | Quyết toán bữa và hoàn tất hợp đồng                                                                                            |
-| Actor          | Accountant                                                                                                                     |
-| Goal           | Đối trừ tiền đúng một lần, đóng bữa và hợp đồng khi hết nghĩa vụ.                                                              |
-| Trigger        | Bữa AWAITING_SETTLEMENT, hoặc bữa CANCELLED còn nghĩa vụ tiền.                                                                 |
-| Preconditions  | Đã kiểm đếm dụng cụ (nếu có xuất).                                                                                             |
-| Postconditions | Số dư bữa = 0, quyết toán CLOSED; bữa đã phục vụ chuyển COMPLETED, bữa hủy giữ CANCELLED; mọi bữa xong thì hợp đồng COMPLETED. |
-| Relationships  | Số dư dương: UC-HD-03/UC-HD-04. Âm: UC-HD-07.                                                                                  |
-| Rules          | BR01, BR11, BR13                                                                                                               |
+| Field          | Content                                                                                                                                                                                                  |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name           | Settle meal and complete contract                                                                                                                                                                        |
+| Tên tiếng Việt | Quyết toán bữa và hoàn tất hợp đồng                                                                                                                                                                      |
+| Actor          | Accountant                                                                                                                                                                                               |
+| Goal           | Đối trừ tiền đúng một lần, đóng bữa và hợp đồng khi hết nghĩa vụ.                                                                                                                                        |
+| Trigger        | Bữa AWAITING_SETTLEMENT, hoặc bữa CANCELLED còn nghĩa vụ tiền.                                                                                                                                           |
+| Preconditions  | Đã kiểm đếm dụng cụ (nếu có xuất).                                                                                                                                                                       |
+| Postconditions | Số dư bữa = 0, quyết toán CLOSED; bữa đã phục vụ chuyển COMPLETED, bữa hủy giữ CANCELLED. Hợp đồng hủy toàn bộ giữ CANCELLED; hợp đồng có phục vụ chỉ COMPLETED khi mọi bữa đã xử lý và quyết toán đóng. |
+| Relationships  | Số dư dương: UC-HD-03/UC-HD-04. Âm: UC-HD-07.                                                                                                                                                            |
+| Rules          | BR01, BR11, BR13                                                                                                                                                                                         |
 
 **Luồng chính**
 
@@ -273,7 +273,7 @@ Xác nhận và thu tiền có thể đến theo thứ tự bất kỳ nhưng ph
 2. Hệ thống tổng hợp: giá trị bữa hiện hành (gồm phụ lục), bồi thường dụng cụ, tiền đã thu và đã hoàn phân bổ cho bữa.
 3. Hệ thống tính số dư = tổng quyết toán − thu + hoàn; lập phiếu quyết toán.
 4. Số dư = 0: kế toán xác nhận, quyết toán CLOSED; bữa đã phục vụ chuyển COMPLETED, bữa đã hủy giữ CANCELLED.
-5. Hệ thống kiểm tra mọi bữa của hợp đồng đã COMPLETED/CANCELLED và số dư 0: hợp đồng COMPLETED.
+5. Hệ thống kiểm tra mọi bữa đã COMPLETED/CANCELLED, kiểm đếm đủ và quyết toán CLOSED với số dư 0: hợp đồng COMPLETED nếu có bữa đã phục vụ; nếu tất cả bữa đều hủy thì hợp đồng giữ CANCELLED.
 
 **Luồng thay thế**
 

@@ -66,8 +66,9 @@ Contract confirmation/query, manual receipts and deposit activation are implemen
 Versioned meal addenda, online/paper consent, supplemental deposits and atomic application are implemented.
 Cancellation, bounded paid-cancellation previews, whole pending-order withdrawal and no-show recording are implemented.
 SePay bank-transfer QR has a local adapter; actual SePay Test mode acceptance is still pending.
-Evidenced refunds, current refund-due queries, audited staff assignments and sequential service progress are implemented. Settlement and reports remain explicitly
-unimplemented (501). All review-profile operations, including implemented application features, return 501.
+Evidenced refunds, current refund-due queries, audited staff assignments, sequential service progress
+and settlement closing/reopening are implemented. Reports remain explicitly unimplemented (501).
+All review-profile operations, including implemented application features, return 501.
 Selective Spring Data repositories are prepared for persistence entry points, without blanket delete APIs
 or repositories for every child entity. They are not called or injected by the service stubs.
 The database-free review profile remains isolated from the normal database-backed application.
@@ -300,7 +301,7 @@ to avoid multiplying allocation rows. The optional contract filter and sort allo
 
 Late money for cancelled meals or terminal contracts remains recorded and increases the amount still
 to reconcile; it never revives a meal or hold. Refund entries reduce current due without changing
-`CANCELLED` status. Settlement closing/reopening remains the later settlement task.
+`CANCELLED` status. Settlement reconciliation runs in the same guarded transaction as receipts and refunds.
 
 `RefundServiceIT` uses a real paid contract, confirmed price amendment and cancellation: paid 3,000,000 VND
 with retained obligation 1,000,000 VND yields 2,000,000 VND due; refunding 500,000 leaves 1,500,000.
@@ -450,7 +451,33 @@ cancelled meal's status and uses signed compensation prices, not mutable catalog
 `MealProgressIT`, `EquipmentWorkflowIT` and `EquipmentCountConcurrencyIT` exercise real booking,
 confirmation, deposit, progress, issue and return commands. They cover the loss exemption, exact
 stock conservation, concurrent count replay and full rollback after an injected physical-return failure.
-Settlement closure remains a later workflow; actual SePay Test mode acceptance remains pending.
+Settlement closure is implemented; actual SePay Test mode acceptance remains pending.
+
+### Settlement, reopening and terminal contracts
+
+Settlement reads retain the original service value for reference but use retained cancellation
+obligations plus separately agreed charges for cancelled meals. Expired, unserved contracts owe
+no service charge. Confirmed equipment compensation is added once; successful payment and refund
+allocations are aggregated separately. Balance is obligation plus compensation minus payments plus refunds.
+
+The accountant can close a ready meal only with zero balance and a complete physical equipment count.
+Negative balance requires an evidenced refund, not forced closure. Cancelled meals close automatically
+when balanced and counted, while remaining `CANCELLED`. A served meal becomes `COMPLETED` on closure.
+All-cancelled contracts remain `CANCELLED`; contracts containing served meals become `COMPLETED`
+only when every meal is terminal and every settlement is closed.
+
+Receipt, refund, cancellation and confirmed-count commands reconcile within their existing guarded
+transaction. Late money reopens a closed settlement without reviving service or resource holds.
+A completed served contract returns to `ACTIVE` while financial closure is outstanding.
+V29 retains immutable close/reopen reason, actor, time and calculation snapshots. Automatic events use
+the current actor, or a persisted originating actor when a provider callback has no customer session.
+Closure replay returns the original response for the same actor/key; a new closure after reopening
+requires a new key. Original close events are never overwritten.
+
+`SettlementServiceIT`, `SettlementWorkflowIT` and `SettlementConcurrencyIT` cover retained versus service
+value, expired obligations, positive/negative balances, real issue/count/refund/closure flows, ownership,
+automatic cancelled closure, late funds and competing closure/receipt commands. The workflow HTTP
+checks use real services with fixture identities; they are not a separate real-bearer authentication claim.
 
 ### Effective business settings
 

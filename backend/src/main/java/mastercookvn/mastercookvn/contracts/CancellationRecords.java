@@ -25,10 +25,14 @@ public class CancellationRecords {
 
 	private final JdbcTemplate jdbc;
 
-	public CancellationRecords(CancellationRequestRepository requests, CancellationEffects effects, JdbcTemplate jdbc) {
+	private final SettlementReconciliation settlements;
+
+	public CancellationRecords(CancellationRequestRepository requests, CancellationEffects effects, JdbcTemplate jdbc,
+			SettlementReconciliation settlements) {
 		this.requests = requests;
 		this.effects = effects;
 		this.jdbc = jdbc;
+		this.settlements = settlements;
 	}
 
 
@@ -76,6 +80,8 @@ public class CancellationRecords {
 
 	public CancellationView apply(CancellationView value, UUID actor) {
 		effects.apply(value, actor);
+		jdbc.queryForList("select id from contracts where order_id = ?", UUID.class, value.orderId())
+				.forEach(settlements::contract);
 		return read(value.id());
 	}
 

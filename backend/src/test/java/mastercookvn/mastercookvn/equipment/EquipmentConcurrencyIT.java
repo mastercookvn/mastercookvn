@@ -95,6 +95,9 @@ class EquipmentConcurrencyIT {
 					meal);
 			jdbc.update("delete from equipment_issues where meal_id = ?", meal);
 			jdbc.update("delete from equipment_reservations where meal_id = ?", meal);
+			for (var table : List.of("settlement_commands", "settlement_events", "meal_settlements")) {
+				jdbc.update("delete from " + table + " where meal_id = ?", meal);
+			}
 			jdbc.update("delete from meals where id = ?", meal);
 		}
 		jdbc.update("delete from contracts where order_id = ?", order);
