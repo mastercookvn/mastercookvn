@@ -66,7 +66,7 @@ Contract confirmation/query, manual receipts and deposit activation are implemen
 Versioned meal addenda, online/paper consent, supplemental deposits and atomic application are implemented.
 Cancellation, bounded paid-cancellation previews, whole pending-order withdrawal and no-show recording are implemented.
 SePay bank-transfer QR has a local adapter; actual SePay Test mode acceptance is still pending.
-Refunds, staff assignments/service progress and reports remain explicitly
+Evidenced refunds and current refund-due queries are implemented. Staff assignments/service progress and reports remain explicitly
 unimplemented (501). All review-profile operations, including implemented application features, return 501.
 Selective Spring Data repositories are prepared for persistence entry points, without blanket delete APIs
 or repositories for every child entity. They are not called or injected by the service stubs.
@@ -224,7 +224,7 @@ confirmation plus sufficient total **and per-meal** deposits before the deadline
 confirms meals and promotes holds. Either order of arrival works; concurrent requests cannot double
 collect or activate twice. Issued content stays immutable while returned status and balances are current.
 Expired receipts remain recorded and create refund obligations without restoring holds; expiry also
-classifies earlier receipts as refund due. Refund execution remains a later task.
+classifies earlier receipts as refund due. Accountant-entered refunds are separate successful ledger records.
 
 V20 introduces confirmation versions, durable receipt requests and refund obligations; V21 validates both
 the old and new transaction when allocations move, as well as transaction/meal contract consistency.
@@ -262,7 +262,7 @@ Provider event IDs and bank references are unique; concurrent delivery cannot du
 Expired-contract funds and amounts exceeding remaining obligations create refund obligations
 without reviving capacity. Unknown references or mismatched amounts are rejected, not treated as
 successful payments; inspect SePay delivery logs and reconcile real unmatched funds through the
-accountant's evidenced manual-payment workflow. Refund execution is a later feature.
+accountant's evidenced manual-payment workflow. Refunds use the current retained obligation and successful allocations.
 
 Local database, concurrency and real HTTP tests are **not** SePay Test mode acceptance. To complete it:
 
@@ -280,6 +280,31 @@ Local database, concurrency and real HTTP tests are **not** SePay Test mode acce
 Do not mark C7 or UC-HD-03 complete until this provider-originated evidence is recorded.
 Addendum-specific QR requests use the validated same-contract meal and outstanding supplemental deposit.
 They cannot redirect funds to another contract or meal.
+
+### Refund Ledger and Current Refund Due
+
+Accountants record completed cash/bank refunds with a completed `REFUND_EVIDENCE` attachment.
+The server rejects future timestamps, duplicate references, duplicate/foreign meal allocations,
+incorrect allocation totals and amounts above the current per-meal refund due. The capacity guard and
+canonical contract/meal locks serialize refund checks with receipts, cancellations and other refunds.
+V26 stores durable actor/key/payload replay; repeating a request returns its original ledger record.
+No original receipt is edited or removed.
+
+Refund due is recomputed from successful payments minus successful refunds and the applicable obligation.
+Cancelled meals use their retained cancellation amount plus agreed additional charges, not the old food
+value; confirmed equipment compensation is also included. Expired contracts have no service obligation.
+Unapplied table reductions do not create an automatic early refund: normal service surplus is exposed
+at settlement, while cancellation, expiry and explicitly recorded refund obligations are eligible earlier.
+Only positive amounts are counted and paginated, using independently aggregated money and compensation
+to avoid multiplying allocation rows. The optional contract filter and sort allowlist remain unchanged.
+
+Late money for cancelled meals or terminal contracts remains recorded and increases the amount still
+to reconcile; it never revives a meal or hold. Refund entries reduce current due without changing
+`CANCELLED` status. Settlement closing/reopening remains the later settlement task.
+
+`RefundServiceIT` uses a real paid contract, confirmed price amendment and cancellation: paid 3,000,000 VND
+with retained obligation 1,000,000 VND yields 2,000,000 VND due; refunding 500,000 leaves 1,500,000.
+`RefundConcurrencyIT` races independent committed refunds and verifies one typed loser rather than over-refunding.
 
 ### Cancellation and No-show
 

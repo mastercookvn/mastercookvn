@@ -130,20 +130,28 @@ giữ bữa CANCELLED và cleaning window. Self-review trực tiếp theo yêu c
 `refundDue(UUID, PageQuery): PageResponse<RefundDueView>`.
 Consumes D2 retained obligations, C6 allocations and B3 completed refund-evidence attachments.
 
-- [ ] **Step 1 — Write failing IT.** `RefundServiceIT`:
+- [x] **Step 1 — Write failing IT.** `RefundServiceIT`:
       `refundAllocationsMustSumAndStayInContract`, `refundCannotExceedCurrentDue`,
       `refundRequiresCorrectPurposeEvidence`, `sameKeyDoesNotRefundTwice`,
       `sameKeyDifferentAmountConflicts`, `concurrentRefundsCannotOverRefund`,
       `latePaymentIncreasesRefundDueForCancelledMeal`.
       Paid3.000.000đ, retained1.000.000đ → due2.000.000đ;
       after refund500.000đ → due1.500.000đ. Stranger cannot list due or read evidence metadata.
-- [ ] **Step 2 — Verify red.** Run focused `RefundServiceIT`; expected 501.
-- [ ] **Step 3 — Implement.** Lock current contract/meal money state, reread successful
+- [x] **Step 2 — Verify red.** Run focused `RefundServiceIT`; expected 501.
+- [x] **Step 3 — Implement.** Lock current contract/meal money state, reread successful
       allocations/refunds, validate evidence and immutable recorded actor/reference/time.
       Persist refund and allocations atomically, re-evaluate settlement obligations without
       altering original receipt or deleting historical transaction.
-- [ ] **Step 4 — Verify.** Focused IT with independent transactions and all gates.
-- [ ] **Step 5 — Review and commit.** `feat(backend): record idempotent refunds against current obligations`.
+- [x] **Step 4 — Verify.** Focused IT with independent transactions and all gates.
+- [x] **Step 5 — Review and commit.** `feat(backend): record idempotent refunds against current obligations`.
+
+**Acceptance checkpoint (2026-12-20):** 451 unit tests, 226 integration tests không skip
+(gồm real storage smoke), 14 API-review tests; cả ba gates pass, PMD zero, 576 Java files sạch.
+Bảy refund IT được chạy RED trước implementation; race hoàn vượt dùng hai transaction đã commit
+trong `RefundConcurrencyIT`, bổ sung sau implementation, không ghi nhận là initial RED.
+Số phải hoàn tính lại từ ledger và nghĩa vụ hiện hành; giảm giá trị bữa chưa quyết toán không
+tự mở quyền hoàn, trừ hủy/hết hạn hoặc khoản phải hoàn đã ghi. D6 vẫn sở hữu đóng/mở lại quyết toán.
+Self-review trực tiếp theo yêu cầu không subagent; không còn Critical/Important finding.
 
 ### Task D4: Named Staff Assignments and Rest Constraints
 

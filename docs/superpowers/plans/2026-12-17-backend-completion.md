@@ -32,7 +32,10 @@
   đã hoàn tất D1 và dừng trước D2; sau đó người dùng yêu cầu tiếp tục.
 - D2 hoàn thành ngày 2026-12-20: 451 unit tests, 218 integration tests không skip (gồm real
   storage smoke), 14 API-review tests; cả ba gates pass, PMD zero, 567 Java files sạch formatting.
-  Tiếp theo D3: refund ledger và refund due. C7 actual provider acceptance vẫn pending.
+  C7 actual provider acceptance vẫn pending.
+- D3 hoàn thành ngày 2026-12-20: 451 unit tests, 226 integration tests không skip (gồm real
+  storage smoke), 14 API-review tests; cả ba gates pass, PMD zero, 576 Java files sạch formatting.
+  Tiếp theo D4: phân công nhân viên. Đóng/mở lại quyết toán vẫn thuộc D6, chưa được triển khai.
 
 ## Global Constraints
 

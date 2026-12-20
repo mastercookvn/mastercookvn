@@ -241,10 +241,13 @@ Xác nhận và thu tiền có thể đến theo thứ tự bất kỳ nhưng ph
 2. Kế toán trả tiền cho khách ngoài hệ thống (tiền mặt/chuyển khoản).
 3. Kế toán nhập số tiền, phương thức, ngày, đính kèm biên nhận (file Word ký/ảnh chuyển khoản).
 4. Hệ thống ghi giao dịch hoàn mới, phân bổ bữa, tính lại số dư.
+5. Trước khi ghi, hệ thống khóa nghĩa vụ hiện tại và kiểm tra từng phân bổ không vượt số còn phải hoàn của chính bữa đó. Bữa đã hủy dùng nghĩa vụ giữ lại sau hủy cộng khoản thu thêm đã thỏa thuận và bồi thường dụng cụ đã xác nhận, không dùng lại giá trị phục vụ cũ.
 
 **Luồng thay thế**
 
 - 3a. Hoàn nhiều lần: mỗi lần một giao dịch; khoản đóng khi đủ.
+- 3b. Gửi lại cùng khóa và cùng nội dung: trả giao dịch đã ghi, không hoàn lần hai. Cùng khóa khác nội dung hoặc mã chứng từ đã dùng: từ chối.
+- 4a. Tiền thực tế về muộn cho bữa hủy hoặc hợp đồng đã kết thúc: vẫn ghi nhận tiền và tính lại khoản phải hoàn, không khôi phục bữa hay giữ tài nguyên. Hoàn tiền không tự chuyển bữa CANCELLED thành COMPLETED.
 
 **Ngoại lệ**
 

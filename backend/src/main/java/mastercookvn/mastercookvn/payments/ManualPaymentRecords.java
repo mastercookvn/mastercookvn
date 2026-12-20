@@ -43,9 +43,6 @@ public class ManualPaymentRecords {
 		if (exists != 0) {
 			throw new PaymentConflictException("Mã chứng từ đã được ghi nhận.");
 		}
-		if (contract.getStatus() == ContractStatus.CANCELLED || contract.getStatus() == ContractStatus.COMPLETED) {
-			throw new PaymentConflictException("Hợp đồng không còn khoản thu theo luồng này.");
-		}
 		var allocations = policy.classify(contract, input);
 		var id = UUID.randomUUID();
 		jdbc.update("""
@@ -63,10 +60,10 @@ public class ManualPaymentRecords {
 							""",
 					allocationId, id, allocation.mealId(), allocation.amount(), allocation.requiredDepositPortion(),
 					allocation.prepaymentPortion());
-			if (contract.getStatus() == ContractStatus.EXPIRED) {
+			if (policy.late(contract, allocation.mealId())) {
 				jdbc.update("""
 						insert into payment_refund_obligations(allocation_id,amount,reason)
-						values (?,?,'Hợp đồng hết hạn; không khôi phục giữ chỗ')
+						values (?,?,'Tiền về sau hết hạn hoặc kết thúc; không khôi phục giữ chỗ')
 						""", allocationId, allocation.amount());
 			}
 		}

@@ -61,13 +61,20 @@ public class PaymentAllocationPolicy {
 			BigDecimal required) {
 		var received = received(allocation.mealId());
 		var price = obligations.receivable(allocation.mealId());
-		if (contract.getStatus() != ContractStatus.EXPIRED && received.add(allocation.amount()).compareTo(price) > 0) {
+		if (!late(contract, allocation.mealId()) && received.add(allocation.amount()).compareTo(price) > 0) {
 			throw new PaymentValidationException("Số thu vượt nghĩa vụ của bữa.");
 		}
 		var deposit = obligations.required(allocation.mealId(), required).subtract(received).max(BigDecimal.ZERO)
 				.min(allocation.amount());
 		return new AllocationView(allocation.mealId(), allocation.amount(), deposit,
 				allocation.amount().subtract(deposit));
+	}
+
+
+	public boolean late(Contract contract, UUID meal) {
+		return contract.getStatus() == ContractStatus.EXPIRED || contract.getStatus() == ContractStatus.CANCELLED
+				|| contract.getStatus() == ContractStatus.COMPLETED
+				|| "CANCELLED".equals(jdbc.queryForObject("select status from meals where id = ?", String.class, meal));
 	}
 
 

@@ -3,14 +3,13 @@ package mastercookvn.mastercookvn.payments;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import mastercookvn.mastercookvn.api.ApiTypes.*;
-import mastercookvn.mastercookvn.application.NotImplementedException;
 import static mastercookvn.mastercookvn.payments.PaymentDtos.*;
 
 @Service
 @org.springframework.context.annotation.Lazy
 @org.springframework.context.annotation.Profile("!api-review")
 public class PaymentService implements PaymentOperations {
-	private final ManualPayments manualPayments;
+	private final PaymentReceipts receipts;
 
 	private final PaymentQueries queries;
 
@@ -18,11 +17,11 @@ public class PaymentService implements PaymentOperations {
 
 	private final PaymentNotifications notifications;
 
-	public PaymentService(@org.springframework.context.annotation.Lazy ManualPayments manualPayments,
+	public PaymentService(@org.springframework.context.annotation.Lazy PaymentReceipts receipts,
 			@org.springframework.context.annotation.Lazy PaymentQueries queries,
 			@org.springframework.context.annotation.Lazy OnlinePayments onlinePayments,
 			@org.springframework.context.annotation.Lazy PaymentNotifications notifications) {
-		this.manualPayments = manualPayments;
+		this.receipts = receipts;
 		this.queries = queries;
 		this.onlinePayments = onlinePayments;
 		this.notifications = notifications;
@@ -55,16 +54,18 @@ public class PaymentService implements PaymentOperations {
 
 	@org.springframework.transaction.annotation.Transactional
 	public PaymentView manual(UUID contractId, UUID idempotencyKey, ManualPaymentInput request) {
-		return manualPayments.record(contractId, idempotencyKey, request);
+		return receipts.payment(contractId, idempotencyKey, request);
 	}
 
 
+	@org.springframework.transaction.annotation.Transactional
 	public PaymentView refund(UUID contractId, UUID idempotencyKey, RefundInput request) {
-		throw new NotImplementedException();
+		return receipts.refund(contractId, idempotencyKey, request);
 	}
 
 
+	@org.springframework.transaction.annotation.Transactional
 	public PageResponse<RefundDueView> refundDue(UUID contractId, PageQuery page) {
-		throw new NotImplementedException();
+		return receipts.due(contractId, page);
 	}
 }

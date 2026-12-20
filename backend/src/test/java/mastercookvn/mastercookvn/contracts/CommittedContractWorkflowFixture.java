@@ -35,7 +35,7 @@ public abstract class CommittedContractWorkflowFixture extends ContractWorkflowF
 	}
 
 
-	protected static List<UUID> race(Callable<UUID> first, Callable<UUID> second) throws Exception {
+	protected static <T> List<T> race(Callable<T> first, Callable<T> second) throws Exception {
 		var ready = new CountDownLatch(2);
 		var start = new CountDownLatch(1);
 		try (var executor = Executors.newFixedThreadPool(2)) {
@@ -76,11 +76,13 @@ public abstract class CommittedContractWorkflowFixture extends ContractWorkflowF
 				where t.contract_id = ?)
 				""", issued.id());
 		jdbc.update("delete from manual_payment_requests where contract_id = ?", issued.id());
+		jdbc.update("delete from refund_requests where contract_id = ?", issued.id());
 		jdbc.update("""
 				delete from payment_allocations where transaction_id in
 				(select id from payment_transactions where contract_id = ?)
 				""", issued.id());
 		jdbc.update("delete from payment_transactions where contract_id = ?", issued.id());
+		removeEvidence();
 		jdbc.update("""
 				delete from cancellation_commands where cancellation_request_id in
 				(select id from cancellation_requests where order_id = ?)
@@ -120,5 +122,9 @@ public abstract class CommittedContractWorkflowFixture extends ContractWorkflowF
 		jdbc.update("delete from equipment_types where id = ?", equipment);
 		TestTransaction.flagForCommit();
 		TestTransaction.end();
+	}
+
+
+	protected void removeEvidence() {
 	}
 }

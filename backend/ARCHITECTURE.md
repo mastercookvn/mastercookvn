@@ -93,6 +93,13 @@ shared controllers and explicit DB-free 501 review behavior.
 counting or pagination; `ContractBalances` combines immutable issued content with live status and ledger.
 
 `PaymentOperations` selects real `PaymentService` or DB-free `ReviewPaymentOperations`.
+`PaymentReceipts` groups recorded manual receipts and refunds without expanding the public service's
+constructor or changing its transaction boundaries. `Refunds`/`RefundContext` enforce accountant access,
+completed refund evidence, timestamps and guarded contract locks. `RefundRecords` validates each allocation
+against `RefundBalances` before appending a successful refund and linking durable V26 replay.
+`RefundDue` counts and paginates only positive recomputed balances. Independent lateral money/compensation
+aggregates prevent joined child rows from multiplying financial amounts. Cancellation retained obligations
+replace service value; late receipts remain ledger facts. Settlement lifecycle orchestration is still separate.
 `ManualPayments` coordinates validation, authorized contract locking, durable receipt replay and activation.
 `PaymentAllocationPolicy` checks exact sums, same-contract meals, deposit bounds and per-meal obligations;
 whole-dong proportional thresholds use largest remainders with UUID ties. `ManualPaymentRecords` writes
