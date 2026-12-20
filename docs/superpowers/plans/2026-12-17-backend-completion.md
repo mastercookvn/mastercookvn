@@ -13,12 +13,14 @@
 ## Execution Checkpoint
 
 - Thực hiện trực tiếp trên `main`, không subagent hoặc delegated review, theo yêu cầu người dùng.
-- A1–A5, B1–B3 và C1–C5 đã hoàn thành; checkpoint C5 ngày 2026-12-19.
-- C5 qua 446 unit tests, 157 integration tests không skip (gồm real object-storage smoke),
+- A1–A5, B1–B3 và C1–C6 đã hoàn thành; checkpoint C6 ngày 2026-12-20.
+- C6 qua 446 unit tests, 176 integration tests không skip (gồm real object-storage smoke),
   14 API-review tests, PMD và formatting.
-- AWS SDK S3 và Time4J đã được người dùng cho phép. Người dùng đã yêu cầu tiếp tục sau lần dừng C2;
-  C5 với D7 đã được người dùng chốt đã hoàn thành. Theo yêu cầu mới nhất, dừng tại đây,
-  không bắt đầu C6; không tự quyết định các owner gate còn lại.
+- AWS SDK S3 và Time4J đã được người dùng cho phép. Ngày 2026-12-20 người dùng yêu cầu tiếp tục
+  ba nhóm việc chính: payments/activation (C6–C7), changes/cancellation/refunds (D1–D3),
+  staffing/service operations (D4–D5); dừng trước các nhóm sau. Tiếp theo là C7.
+- Người dùng chọn SePay bank-transfer QR cho C7. Cần chốt adapter theo tài liệu chính thức và
+  chứng minh Test mode trước khi ghi nhận hoàn thành; không tự quyết định các owner gate còn lại.
 
 ## Global Constraints
 
@@ -76,7 +78,7 @@ Mỗi task kết thúc bằng review gate; không chờ cuối roadmap mới rev
 | D3 partial withdrawal pending order                         | Chưa chốt                                                                                           | D2                                   |
 | D4 actual food-cost target effective time/source reopen     | Chưa chốt                                                                                           | E2                                   |
 | D5 replacement of cancelled equipment draft                 | Chưa chốt                                                                                           | D5 replacement branch                |
-| D6 payment provider, sandbox and verified notification      | Chưa chốt                                                                                           | C7 provider adapter                  |
+| D6 payment provider, sandbox and verified notification      | SePay bank-transfer QR đã chọn 2026-12-20; còn adapter contract và Test-mode verification           | C7 provider acceptance               |
 | D7 atomic acceptance/issuance HTTP contract and terms input | Đã chốt 2026-12-19: acceptance nhận terms/surcharges; contract route là adapter cùng atomic command | C5                                   |
 | D8 terminal contract state after all meals cancelled        | Chưa chốt                                                                                           | D6 terminal aggregation              |
 | D9 holiday policy                                           | Đã chốt theo delegation                                                                             | B1/C1 triển khai policy trong design |

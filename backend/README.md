@@ -62,7 +62,8 @@ catalog maintenance, business settings, independent staff profiles, attachment u
 atomic online/on-behalf order submission, scoped order/meal queries, per-meal surveys and resource plans,
 equipment stock workflows and monthly ingredient inventory workflows.
 Whole-order capacity checks, atomic acceptance/contract issuance and rejection are implemented.
-Contract confirmation/query, payments, staff assignments/service progress and reports remain explicitly
+Contract confirmation/query, manual receipts and deposit activation are implemented.
+Online payments, refunds, staff assignments/service progress and reports remain explicitly
 unimplemented (501). All review-profile operations, including implemented application features, return 501.
 Selective Spring Data repositories are prepared for persistence entry points, without blanket delete APIs
 or repositories for every child entity. They are not called or injected by the service stubs.
@@ -201,7 +202,32 @@ envelopes are immutable through these operations; replay returns the original do
 or policy edits. Rejection records its actor/time/reason and cancels every meal without issuing a contract.
 `ContractIssuanceIT` covers atomicity, preview, validation, both HTTP adapters and replay; the independent
 transactions in `ContractIssuanceConcurrencyIT` establish one committed snapshot and hold set under replay.
-Confirmation, payment and activation remain unimplemented; issuance does not claim those workflows work.
+
+### Confirmations, manual receipts and activation
+
+Customer confirmation checks the issued content version and authenticated customer. Consultant-recorded
+paper confirmation requires a completed `SIGNED_CONTRACT` attachment. A confirmation never extends the
+deposit deadline. Contract details and paginated lists apply customer ownership before counts; transaction
+queries use the contract's ownership and inclusive Vietnam dates.
+
+Accountants record successful cash/bank-transfer receipts with an actor-scoped idempotency key and globally
+unique reference. Allocations must sum exactly to the receipt and belong to the same contract. The server
+classifies required-deposit and prepayment portions and checks issued deposit bounds and meal obligations.
+Required deposit is distributed proportionally in whole dong, with largest remainders and UUID ties,
+so the meal thresholds sum exactly to the issued contract threshold.
+
+Confirmation and receipt recording both invoke guarded activation in their transaction. Only current
+confirmation plus sufficient total **and per-meal** deposits before the deadline activates the contract,
+confirms meals and promotes holds. Either order of arrival works; concurrent requests cannot double
+collect or activate twice. Issued content stays immutable while returned status and balances are current.
+Expired receipts remain recorded and create refund obligations without restoring holds; expiry also
+classifies earlier receipts as refund due. Refund execution remains a later task.
+
+V20 introduces confirmation versions, durable receipt requests and refund obligations; V21 validates both
+the old and new transaction when allocations move, as well as transaction/meal contract consistency.
+Deferred database constraints validate successful transaction totals at commit.
+`ContractActivationIT`, `ManualPaymentIT`, `ContractFinancialQueriesIT` and committed-transaction
+`ContractActivationConcurrencyIT` cover these boundaries. These are not online-provider acceptance tests.
 
 ### Local attachment uploads
 
@@ -328,8 +354,9 @@ Actual SQL execution, multi-worker blocking and durable rollback remain unverifi
 It requires the normal PostgreSQL datasource and binds to localhost by default. It cannot be combined
 with `api-review`. Login verifies database credentials and returns access and refresh tokens in JSON.
 Bearer requests reload current account status/roles and check the token family. Allowed business requests
-still return 501 except implemented features. Order/meal ownership is enforced; contract, payment
-and other unfinished workflow ownership remains outside that acceptance claim. This is not production-ready.
+still return 501 except implemented features. Order/meal ownership and implemented contract/transaction
+read ownership are enforced; unfinished workflow permissions remain outside that acceptance claim.
+This is not production-ready.
 
 ### Operator-only manager provisioning and recovery
 

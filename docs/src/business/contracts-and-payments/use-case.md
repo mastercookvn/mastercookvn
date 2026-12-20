@@ -58,7 +58,12 @@ order: 10
 2. Hệ thống hiển thị bản chốt, hạn cọc, mức cọc tối thiểu.
 3. Khách chọn đồng ý.
 4. Hệ thống lưu phương thức online, tài khoản, thời điểm, phiên bản nội dung.
-5. Hệ thống kiểm tra cọc: đủ thì chuyển ACTIVE, bữa CONFIRMED, giữ chính thức.
+5. Hệ thống kiểm tra cọc: đủ tổng cọc và mức cọc phân bổ bắt buộc của từng bữa thì chuyển ACTIVE, bữa CONFIRMED, giữ chính thức.
+
+Mức cọc bắt buộc của hợp đồng được phân bổ theo giá trị từng bữa bằng VNĐ nguyên:
+lấy phần nguyên trước, phân phối phần còn lại theo phần lẻ giảm dần, hòa thì UUID bữa tăng dần.
+Tổng ngưỡng từng bữa luôn bằng ngưỡng hợp đồng; thu dồn vào một bữa không thay thế cọc của bữa khác.
+Xác nhận và thu tiền có thể đến theo thứ tự bất kỳ nhưng phải đủ điều kiện trước hạn giữ tạm.
 
 **Luồng thay thế**
 

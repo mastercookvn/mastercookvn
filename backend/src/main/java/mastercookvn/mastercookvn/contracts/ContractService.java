@@ -12,8 +12,16 @@ import static mastercookvn.mastercookvn.contracts.ContractDtos.*;
 public class ContractService implements ContractOperations {
 	private final ContractIssuance issuance;
 
-	public ContractService(@org.springframework.context.annotation.Lazy ContractIssuance issuance) {
+	private final ContractQueries queries;
+
+	private final ContractConfirmations confirmations;
+
+	public ContractService(@org.springframework.context.annotation.Lazy ContractIssuance issuance,
+			@org.springframework.context.annotation.Lazy ContractQueries queries,
+			@org.springframework.context.annotation.Lazy ContractConfirmations confirmations) {
 		this.issuance = issuance;
+		this.queries = queries;
+		this.confirmations = confirmations;
 	}
 
 
@@ -27,23 +35,27 @@ public class ContractService implements ContractOperations {
 	}
 
 
+	@org.springframework.transaction.annotation.Transactional
 	public PageResponse<ContractSummary> contracts(ContractStatus status, UUID orderId, String q, PageQuery page) {
-		throw new NotImplementedException();
+		return queries.contracts(status, orderId, q, page);
 	}
 
 
+	@org.springframework.transaction.annotation.Transactional
 	public ContractView contract(UUID contractId) {
-		throw new NotImplementedException();
+		return queries.contract(contractId);
 	}
 
 
+	@org.springframework.transaction.annotation.Transactional
 	public ContractView confirm(UUID contractId, OnlineConfirmation request) {
-		throw new NotImplementedException();
+		return confirmations.online(contractId, request);
 	}
 
 
+	@org.springframework.transaction.annotation.Transactional
 	public ContractView paper(UUID contractId, PaperConfirmation request) {
-		throw new NotImplementedException();
+		return confirmations.paper(contractId, request);
 	}
 
 

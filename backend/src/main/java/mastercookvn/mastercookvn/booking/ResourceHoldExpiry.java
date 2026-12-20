@@ -66,6 +66,14 @@ public class ResourceHoldExpiry {
 				""", order, now);
 		jdbc.update("update orders set status = 'EXPIRED' where id = ? and status = 'ACCEPTED'", order);
 		jdbc.update("""
+				insert into payment_refund_obligations(allocation_id,amount,reason)
+				select a.id,a.amount,'Hợp đồng hết hạn; không khôi phục giữ chỗ'
+				from payment_allocations a join payment_transactions t on t.id = a.transaction_id
+				join contracts c on c.id = t.contract_id
+				where c.order_id = ? and c.status = 'EXPIRED' and t.type = 'PAYMENT' and t.status = 'SUCCEEDED'
+				on conflict (allocation_id) do nothing
+				""", order);
+		jdbc.update("""
 				update equipment_reservations set status = 'RELEASED'
 				where meal_id in (select id from meals where order_id = ?) and not issued and status <> 'RELEASED'
 				""", order);

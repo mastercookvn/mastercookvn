@@ -55,6 +55,11 @@ public class ContractContent {
 	}
 
 
+	public Payload payload(String content) {
+		return json.readValue(content, Snapshot.class).payload();
+	}
+
+
 	public String fingerprint(UUID order, IssueContractInput input) {
 		return digest(order + ":" + json.writeValueAsString(input));
 	}

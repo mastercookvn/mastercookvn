@@ -247,21 +247,30 @@ Người dùng yêu cầu hoàn thành C5 rồi dừng; chưa bắt đầu C6.
 new `ContractActivation.activateIfEligible(UUID contractId): void`.
 Activation called in the guarded transaction and checks current DB state, not supplied flags.
 
-- [ ] **Step 1 — Write failing IT.** `ContractActivationIT`:
+- [x] **Step 1 — Write failing IT.** `ContractActivationIT`:
       `confirmThenPayEqualsPayThenConfirm`, `staleContentVersionConflicts`,
       `wrongCustomerCannotConfirm`, `paperNeedsCompletedCorrectPurposeAttachment`,
       `expiryAtBoundaryCannotPromoteHolds`, `concurrentConfirmAndPaymentActivateOnce`.
       `ManualPaymentIT`: `allocationsMustEqualAmountAndBelongToContract`,
       `duplicateKeyDoesNotDoubleCollect`, `classifiesDepositAndExcessOnce`,
       `lateManualFundsCreateRefundDueWithoutReactivation`.
-- [ ] **Step 2 — Verify red.** Focused two IT classes, independent-connection commit checks.
-- [ ] **Step 3 — Implement.** Version-checked confirmation/audit, immutable successful
+- [x] **Step 2 — Verify red.** Focused two IT classes, independent-connection commit checks.
+- [x] **Step 3 — Implement.** Version-checked confirmation/audit, immutable successful
       payments and allocations, same-contract constraints, allowed deposit bounds.
       Activation under C4 locks requires confirmation+enough deposit before deadline,
       promotes every hold once. Successful late receipt remains recorded and excluded from
       capacity resurrection. Owner-scoped transaction/contract queries share C2 authorization.
-- [ ] **Step 4 — Verify.** Focused IT, authorization tests, three gates.
-- [ ] **Step 5 — Review and commit.** `feat(backend): confirm contracts and activate deposits safely`.
+- [x] **Step 4 — Verify.** Focused IT, authorization tests, three gates.
+- [x] **Step 5 — Review and commit.** `feat(backend): confirm contracts and activate deposits safely`.
+
+**Acceptance checkpoint (2026-12-20):** 446 unit tests, 176 integration tests không skip
+(gồm real storage smoke), 14 API-review tests; cả ba parent gates, PMD và formatting pass.
+Mười ca activation/manual receipt ban đầu đã fail với 501 trước implementation. Concurrency
+được kiểm tra trong `ContractActivationConcurrencyIT` bằng transaction độc lập và dữ liệu committed;
+các ca concurrency, query và constraint bổ sung sau implementation không được ghi là initial RED.
+Regression chuyển allocation đã fail trước bản sửa V21; không sửa migration V20 đã áp dụng.
+Ngưỡng cọc từng bữa phân bổ VNĐ nguyên theo largest remainder, tie theo UUID, tổng đúng cọc hợp đồng.
+Self-review trực tiếp theo yêu cầu không dùng subagent; C7/provider acceptance chưa hoàn thành.
 
 ### Task C7: Verified Online Payment Boundary
 

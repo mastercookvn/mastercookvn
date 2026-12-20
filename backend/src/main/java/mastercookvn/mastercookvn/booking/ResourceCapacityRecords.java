@@ -46,7 +46,7 @@ public class ResourceCapacityRecords {
 	}
 
 
-	List<Meal> lockOrder(UUID order) {
+	public List<Meal> lockOrder(UUID order) {
 		entities.flush();
 		var states = jdbc.queryForList("select status from orders where id = ? for update", String.class, order);
 		if (states.isEmpty()) {

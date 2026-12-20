@@ -27,7 +27,7 @@ Feature controllers use constructor-injected services with explicit, typed metho
 dispatchers. Phone/password login is implemented by `AccountLoginService` behind `AuthenticationController`
 and `DefaultAuthenticationOperations`;
 `TokenLifecycleService` implements token issuance, refresh rotation and logout.
-Contract confirmation/query, payment, staff assignment/service progress and reporting remain stubs
+Online payment/refunds, staff assignment/service progress and reporting remain stubs
 and return **501**, without fabricated results, payment calls or workflow changes. Authentication and account administration share controllers
 and DTOs across profiles: `AuthenticationOperations` and `AccountOperations` select the real `api`
 implementations or explicit 501 review implementations. Controllers do not branch on the active profile.
@@ -85,7 +85,22 @@ The issued document includes effective policy/customer identity as well as the p
 generated document identifiers and deadlines do not affect its content version. Preview writes nothing.
 `BookingDecision` handles rejection and delegates acceptance without an independently committed phase.
 V19 adds durable issuance replay and attribution. `ContractOperations`/`ReviewContractOperations` retain
-shared controllers and explicit DB-free 501 review behavior. Confirmation, payment and activation remain later tasks.
+shared controllers and explicit DB-free 501 review behavior.
+
+`ContractWorkflowRecords` applies the capacity guard, expiry and canonical order/contract/meal locks.
+`ContractConfirmations` enforces version, customer ownership and signed-attachment purpose before
+`ContractConfirmationStore` records evidence. `ContractQueries`/`ContractQueryPages` scope lists before
+counting or pagination; `ContractBalances` combines immutable issued content with live status and ledger.
+
+`PaymentOperations` selects real `PaymentService` or DB-free `ReviewPaymentOperations`.
+`ManualPayments` coordinates validation, authorized contract locking, durable receipt replay and activation.
+`PaymentAllocationPolicy` checks exact sums, same-contract meals, deposit bounds and per-meal obligations;
+whole-dong proportional thresholds use largest remainders with UUID ties. `ManualPaymentRecords` writes
+the successful receipt and allocations atomically; `PaymentQueries` scopes transaction reads to the contract.
+V20/V21 enforce cross-contract and deferred total constraints, including both sides of moved allocations.
+`ContractActivation` runs inside the caller's guarded transaction: confirmation and sufficient per-meal
+deposits must both exist before expiry. It promotes holds and confirms meals once. Late money is retained
+in the ledger with refund obligations, never restored capacity. No external provider call occurs in this flow.
 
 `StaffingController` uses `StaffingOperations`: the real service implements staff profile
 creation, updates, detail and filtered lists; `ReviewStaffingOperations` remains DB-free and returns 501.

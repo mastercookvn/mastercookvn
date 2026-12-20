@@ -18,9 +18,9 @@ import static mastercookvn.mastercookvn.api.ApiTypes.Role.*;
 @RequestMapping("/api/v1")
 @Tag(name = "06. Payments")
 public class PaymentController {
-	private final PaymentService service;
+	private final PaymentOperations service;
 
-	public PaymentController(PaymentService service) {
+	public PaymentController(PaymentOperations service) {
 		this.service = service;
 	}
 

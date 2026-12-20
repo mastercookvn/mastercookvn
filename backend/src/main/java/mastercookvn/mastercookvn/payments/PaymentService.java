@@ -7,9 +7,23 @@ import mastercookvn.mastercookvn.application.NotImplementedException;
 import static mastercookvn.mastercookvn.payments.PaymentDtos.*;
 
 @Service
-public class PaymentService {
+@org.springframework.context.annotation.Lazy
+@org.springframework.context.annotation.Profile("!api-review")
+public class PaymentService implements PaymentOperations {
+	private final ManualPayments manualPayments;
+
+	private final PaymentQueries queries;
+
+	public PaymentService(@org.springframework.context.annotation.Lazy ManualPayments manualPayments,
+			@org.springframework.context.annotation.Lazy PaymentQueries queries) {
+		this.manualPayments = manualPayments;
+		this.queries = queries;
+	}
+
+
+	@org.springframework.transaction.annotation.Transactional
 	public PageResponse<PaymentView> transactions(PaymentFilter filter, PageQuery page) {
-		throw new NotImplementedException();
+		return queries.transactions(filter, page);
 	}
 
 
@@ -28,8 +42,9 @@ public class PaymentService {
 	}
 
 
+	@org.springframework.transaction.annotation.Transactional
 	public PaymentView manual(UUID contractId, UUID idempotencyKey, ManualPaymentInput request) {
-		throw new NotImplementedException();
+		return manualPayments.record(contractId, idempotencyKey, request);
 	}
 
 
