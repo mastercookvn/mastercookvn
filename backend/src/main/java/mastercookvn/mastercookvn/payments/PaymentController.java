@@ -54,12 +54,11 @@ public class PaymentController {
 
 
 	@PostMapping("/payment-notifications")
-	@ResponseStatus(HttpStatus.NO_CONTENT)
-	@Operation(summary = "Receive a payment provider callback (DRAFT)", description = "No provider has been selected. The payload and signature header are proposals, not an implemented integration. Requires raw-body signature, source, reference, and amount verification plus replay protection; does not use a customer session. Provider transaction IDs must be unique; duplicate notifications return 204 without double counting. Late payments are recorded with a refund obligation and do not restore expired holds.")
+	@Operation(summary = "Receive a SePay bank-transfer webhook", description = "Authenticates the native SePay payload using Authorization: Apikey followed by the configured key, without a customer session. Account, incoming direction, request reference, amount and provider event ID are checked. Successful and duplicate notifications return HTTP 200 with success=true without double counting. Late funds are recorded without restoring expired holds. Local adapter tests do not replace real SePay Test mode acceptance.")
 	@ApiAccess(rules = "UC-HD-03; BR08")
-	public void notification(@RequestHeader("X-Payment-Signature") String signature,
+	public PaymentAcknowledgement notification(@RequestHeader("Authorization") String signature,
 			@Valid @RequestBody PaymentNotification request) {
-		service.notification(signature, request);
+		return service.notification(signature, request);
 	}
 
 

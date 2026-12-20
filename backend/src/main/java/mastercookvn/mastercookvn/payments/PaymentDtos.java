@@ -50,10 +50,13 @@ public final class PaymentDtos {
 	public record OnlinePaymentView(UUID requestId, UUID transactionId, UUID contractId, BigDecimal amount,
 			PaymentStatus status, String providerReference, String qrPayload, OffsetDateTime expiresAt) {
 	}
-	@Schema(description = "Provider-neutral draft, not a provider's wire format. The adapter and signature mechanism must be agreed before implementation.")
-	public record PaymentNotification(@NotBlank String providerTransactionId, @NotNull UUID paymentRequestId,
-			@NotNull @Positive @Digits(integer = 15, fraction = 0) BigDecimal amount, @NotNull Boolean succeeded,
-			@NotNull OffsetDateTime occurredAt) {
+	@Schema(description = "Native SePay bank-transfer webhook. Authentication uses the configured API key, never a customer-supplied success flag.")
+	public record PaymentNotification(@NotNull @Positive Long id, String gateway, @NotBlank String transactionDate,
+			@NotBlank String accountNumber, String code, String content, @NotBlank String transferType,
+			@NotNull @Positive @Digits(integer = 15, fraction = 0) BigDecimal transferAmount, String referenceCode,
+			BigDecimal accumulated, String subAccount, String description) {
+	}
+	public record PaymentAcknowledgement(boolean success) {
 	}
 	public record RefundDueView(UUID contractId, UUID mealId, String customerName, String customerPhone,
 			BigDecimal outstandingRefund, String reason) {

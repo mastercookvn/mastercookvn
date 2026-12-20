@@ -289,7 +289,12 @@ class ApiReviewContractIT {
 		assertThat(schemas.path("MealInput").path("properties").path("eventType").has("enum")).isFalse();
 		assertThat(schemas.path("ContractStatus").path("enum").toString())
 				.contains("AWAITING_CONFIRMATION_AND_DEPOSIT");
-		assertThat(api.at("/paths/~1api~1v1~1payment-notifications/post/summary").asString()).contains("DRAFT");
+		var webhook = api.at("/paths/~1api~1v1~1payment-notifications/post");
+		assertThat(webhook.path("summary").asString()).contains("SePay");
+		assertThat(webhook.path("description").asString()).contains("Apikey", "Test mode");
+		assertThat(webhook.path("responses").has("200")).isTrue();
+		assertThat(schemas.path("PaymentNotification").path("properties").has("succeeded")).isFalse();
+		assertThat(schemas.path("PaymentNotification").path("properties").has("transferAmount")).isTrue();
 		assertThat(api.at("/paths/~1api~1v1~1attachments/post/description").asString()).contains("public bucket");
 		assertThat(api.at("/paths/~1api~1v1~1orders/post/x-owner-scope").asBoolean()).isTrue();
 		assertThat(api.at("/paths/~1api~1v1~1orders~1on-behalf/post/x-roles").toString()).contains("BRANCH_MANAGER",

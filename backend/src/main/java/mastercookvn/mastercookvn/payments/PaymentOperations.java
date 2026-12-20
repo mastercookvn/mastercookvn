@@ -14,7 +14,7 @@ public interface PaymentOperations {
 	OnlinePaymentView onlineStatus(UUID transactionId);
 
 
-	void notification(String signature, PaymentNotification request);
+	PaymentAcknowledgement notification(String signature, PaymentNotification request);
 
 
 	PaymentView manual(UUID contractId, UUID key, ManualPaymentInput request);

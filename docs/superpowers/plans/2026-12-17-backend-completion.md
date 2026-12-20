@@ -21,6 +21,11 @@
   staffing/service operations (D4–D5); dừng trước các nhóm sau. Tiếp theo là C7.
 - Người dùng chọn SePay bank-transfer QR cho C7. Cần chốt adapter theo tài liệu chính thức và
   chứng minh Test mode trước khi ghi nhận hoàn thành; không tự quyết định các owner gate còn lại.
+- Người dùng cho phép thực hiện local trước khi có cấu hình Test mode; adapter local không
+  được tính là hoàn thành C7 hoặc UC-HD-03. Không tự mở tunnel hay công bố callback ra ngoài.
+- Local checkpoint C7 ngày 2026-12-20 qua 449 unit tests, 190 integration tests không skip
+  (gồm real storage smoke), 14 API-review tests, PMD zero và formatting; actual SePay Test mode
+  còn pending. Có thể tiếp tục phần D1 không phụ thuộc provider acceptance theo phạm vi đã duyệt.
 
 ## Global Constraints
 
@@ -71,17 +76,17 @@ Mỗi task kết thúc bằng review gate; không chờ cuối roadmap mới rev
 
 ## Decision Register
 
-| Decision                                                    | Trạng thái                                                                                          | Task bị chặn                         |
-| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| D1 no-deposit immediate vs confirmation                     | Chưa chốt                                                                                           | D2                                   |
-| D2 cancellation preview lifetime/recalculation              | Chưa chốt                                                                                           | D2                                   |
-| D3 partial withdrawal pending order                         | Chưa chốt                                                                                           | D2                                   |
-| D4 actual food-cost target effective time/source reopen     | Chưa chốt                                                                                           | E2                                   |
-| D5 replacement of cancelled equipment draft                 | Chưa chốt                                                                                           | D5 replacement branch                |
-| D6 payment provider, sandbox and verified notification      | SePay bank-transfer QR đã chọn 2026-12-20; còn adapter contract và Test-mode verification           | C7 provider acceptance               |
-| D7 atomic acceptance/issuance HTTP contract and terms input | Đã chốt 2026-12-19: acceptance nhận terms/surcharges; contract route là adapter cùng atomic command | C5                                   |
-| D8 terminal contract state after all meals cancelled        | Chưa chốt                                                                                           | D6 terminal aggregation              |
-| D9 holiday policy                                           | Đã chốt theo delegation                                                                             | B1/C1 triển khai policy trong design |
+| Decision                                                    | Trạng thái                                                                                              | Task bị chặn                         |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| D1 no-deposit immediate vs confirmation                     | Đã chốt 2026-12-20: một lệnh hủy ngay, không staff approval                                             | D2 cập nhật business contract        |
+| D2 cancellation preview lifetime/recalculation              | Đã chốt 2026-12-20: 15 phút; tài chính đổi cần preview/version mới; hết hạn tạo request/time mới        | D2 cập nhật business contract        |
+| D3 partial withdrawal pending order                         | Đã chốt 2026-12-20: chỉ rút toàn đơn PENDING chưa contract                                              | D2 cập nhật business contract        |
+| D4 actual food-cost target effective time/source reopen     | Chưa chốt                                                                                               | E2                                   |
+| D5 replacement of cancelled equipment draft                 | Đã chốt 2026-12-20: cùng issue identity, lưu cancelled revision và audit draft revision mới             | D5 cập nhật business contract        |
+| D6 payment provider, sandbox and verified notification      | SePay bank-transfer QR đã chọn 2026-12-20; adapter local có contract, còn actual Test-mode verification | C7 provider acceptance               |
+| D7 atomic acceptance/issuance HTTP contract and terms input | Đã chốt 2026-12-19: acceptance nhận terms/surcharges; contract route là adapter cùng atomic command     | C5                                   |
+| D8 terminal contract state after all meals cancelled        | Chưa chốt                                                                                               | D6 terminal aggregation              |
+| D9 holiday policy                                           | Đã chốt theo delegation                                                                                 | B1/C1 triển khai policy trong design |
 
 Chấp thuận thiết kế không tự chốt D1–D8. Mỗi gated task mở đầu bằng việc nhận quyết định,
 cập nhật business docs và test contract. Nếu chưa có quyết định thì **STOP task đó**;

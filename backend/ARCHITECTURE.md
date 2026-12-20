@@ -102,6 +102,17 @@ V20/V21 enforce cross-contract and deferred total constraints, including both si
 deposits must both exist before expiry. It promotes holds and confirms meals once. Late money is retained
 in the ledger with refund obligations, never restored capacity. No external provider call occurs in this flow.
 
+`OnlinePayments` stores QR request identity, owner, fixed reference and proposed allocations in V22.
+`SePayPaymentProvider` creates the documented QR URL locally and authenticates native webhooks with
+the configured API key; it does not call a remote creation API. `PaymentNotifications` verifies before
+entering `VerifiedPaymentRecorder`'s guarded transaction. `OnlinePaymentLedger` checks amount and
+event replay, records actual money/allocations, retains terminal or excess funds as refund obligations,
+and invokes the existing activation policy. No customer-provided success state is accepted.
+Provider event and bank-reference uniqueness back the replay checks. Status reads reload after
+the contract lock so a concurrent committed success cannot be projected as pending.
+The adapter's deterministic tests do not establish actual SePay Test mode interoperability;
+C7 remains incomplete until that separately authorized provider setup is exercised.
+
 `StaffingController` uses `StaffingOperations`: the real service implements staff profile
 creation, updates, detail and filtered lists; `ReviewStaffingOperations` remains DB-free and returns 501.
 Profile writes enforce HR permissions (including manager inheritance), canonical unique staff phones

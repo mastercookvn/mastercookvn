@@ -14,10 +14,18 @@ public class PaymentService implements PaymentOperations {
 
 	private final PaymentQueries queries;
 
+	private final OnlinePayments onlinePayments;
+
+	private final PaymentNotifications notifications;
+
 	public PaymentService(@org.springframework.context.annotation.Lazy ManualPayments manualPayments,
-			@org.springframework.context.annotation.Lazy PaymentQueries queries) {
+			@org.springframework.context.annotation.Lazy PaymentQueries queries,
+			@org.springframework.context.annotation.Lazy OnlinePayments onlinePayments,
+			@org.springframework.context.annotation.Lazy PaymentNotifications notifications) {
 		this.manualPayments = manualPayments;
 		this.queries = queries;
+		this.onlinePayments = onlinePayments;
+		this.notifications = notifications;
 	}
 
 
@@ -27,18 +35,21 @@ public class PaymentService implements PaymentOperations {
 	}
 
 
+	@org.springframework.transaction.annotation.Transactional
 	public OnlinePaymentView online(UUID contractId, UUID idempotencyKey, OnlinePaymentInput request) {
-		throw new NotImplementedException();
+		return onlinePayments.create(contractId, idempotencyKey, request);
 	}
 
 
+	@org.springframework.transaction.annotation.Transactional
 	public OnlinePaymentView onlineStatus(UUID transactionId) {
-		throw new NotImplementedException();
+		return onlinePayments.status(transactionId);
 	}
 
 
-	public void notification(String signature, PaymentNotification request) {
-		throw new NotImplementedException();
+	public PaymentAcknowledgement notification(String signature, PaymentNotification request) {
+		notifications.notification(signature, request);
+		return new PaymentAcknowledgement(true);
 	}
 
 

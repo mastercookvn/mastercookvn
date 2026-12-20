@@ -418,6 +418,15 @@ cho đến khi ghi quyết định vào business docs và đồng bộ DTO/OpenA
 | D7  | Đã chốt 2026-12-19: acceptance nhận terms/surcharges; contract POST là compatibility adapter | P4 HTTP boundary        | Cùng atomic accept+issue, giữ response projection của từng route; không có trạng thái nhận mà chưa contract |
 | D8  | Contract đóng hoàn toàn vì hủy dùng terminal status nào so với hoàn tất phục vụ?             | P7 terminal aggregation | Đối chiếu state model và UC-HD-08; giữ nguyên `CANCELLED` ở meal, không tự coi mọi meal terminal là served  |
 
+**Owner decisions — 2026-12-20:** D1 đã được người dùng chọn hủy ngay bằng một lệnh khi chưa cọc,
+không staff approval. D2 dùng preview 15 phút: trong thời hạn này, thay đổi tiền/nghĩa vụ
+buộc tính lại và xác nhận version mới; hết hạn phải tạo request mới với requestedAt mới.
+D3 chỉ cho rút toàn đơn PENDING chưa contract. D5 cho phép draft revision mới trên cùng issue
+identity của bữa, giữ cancelled revision và audit; không tạo hai physical issues.
+D6 chọn SePay bank-transfer QR, cho phép adapter local trước nhưng actual Test mode còn pending.
+Các quyết định này thay thế trạng thái chưa duyệt tương ứng trong bảng; business docs/test
+phải được đồng bộ trước implementation nhánh phụ thuộc.
+
 ### Additional Gate from Builder Check
 
 **D9 — Holiday surcharge policy: đã chốt ngày 2026-12-17 theo quyền quyết định người dùng giao.**

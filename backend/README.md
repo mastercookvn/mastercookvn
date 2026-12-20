@@ -63,7 +63,8 @@ atomic online/on-behalf order submission, scoped order/meal queries, per-meal su
 equipment stock workflows and monthly ingredient inventory workflows.
 Whole-order capacity checks, atomic acceptance/contract issuance and rejection are implemented.
 Contract confirmation/query, manual receipts and deposit activation are implemented.
-Online payments, refunds, staff assignments/service progress and reports remain explicitly
+SePay bank-transfer QR has a local adapter; actual SePay Test mode acceptance is still pending.
+Refunds, staff assignments/service progress and reports remain explicitly
 unimplemented (501). All review-profile operations, including implemented application features, return 501.
 Selective Spring Data repositories are prepared for persistence entry points, without blanket delete APIs
 or repositories for every child entity. They are not called or injected by the service stubs.
@@ -228,6 +229,54 @@ the old and new transaction when allocations move, as well as transaction/meal c
 Deferred database constraints validate successful transaction totals at commit.
 `ContractActivationIT`, `ManualPaymentIT`, `ContractFinancialQueriesIT` and committed-transaction
 `ContractActivationConcurrencyIT` cover these boundaries. These are not online-provider acceptance tests.
+
+### SePay Bank-transfer QR — Local Adapter
+
+Set `SEPAY_ACCOUNT_NUMBER`, `SEPAY_BANK` (the bank identifier accepted by `vietqr.app`) and
+`SEPAY_WEBHOOK_API_KEY` in the local environment. Never commit the key or paste it into chat.
+Missing configuration fails closed when this feature is used; DB-free review mode needs no key.
+
+An owning customer creates a request with the existing idempotency header. V22 persists its stable
+reference, amount, proposed allocations and QR URL. The reference has prefix `MC` and exactly
+25 uppercase alphanumeric base36 UUID characters. The QR lifetime uses the issued policy
+(15 minutes by default), without extending the contract's hold deadline. Request expiry is exposed
+as `FAILED`; a verified actual transfer remains receivable afterward. Successful status never
+returns to pending. Request status is not evidence that the bank received any money.
+
+While awaiting activation, a request must cover the unpaid minimum deposit of its selected
+meal or all selected meals. Proposed allocations fund each unpaid minimum first; any extra is
+distributed over the remaining obligations in whole dong. Earlier manual receipts reduce those
+minimums. Reaching the aggregate minimum must not leave an individual meal underfunded.
+
+The QR URL is composed locally using SePay's documented `https://vietqr.app/img` format. There is
+no outbound provider request, uncertain remote creation response or provider network call inside a
+database transaction. A pending request is not a successful accounting entry.
+
+`POST /api/v1/payment-notifications` receives native SePay fields and requires
+`Authorization: Apikey <configured-key>`, not a customer bearer token or draft `succeeded` flag.
+Authentication and account/direction/reference checks precede guarded ledger recording.
+Successful and identical repeated delivery returns HTTP 200 `{"success":true}` after recording.
+Provider event IDs and bank references are unique; concurrent delivery cannot duplicate money.
+Expired-contract funds and amounts exceeding remaining obligations create refund obligations
+without reviving capacity. Unknown references or mismatched amounts are rejected, not treated as
+successful payments; inspect SePay delivery logs and reconcile real unmatched funds through the
+accountant's evidenced manual-payment workflow. Refund execution is a later feature.
+
+Local database, concurrency and real HTTP tests are **not** SePay Test mode acceptance. To complete it:
+
+1. Configure a SePay **Test mode** bank account and payment-code template: `MC`, alphanumeric
+   suffix, minimum and maximum length both 25.
+2. Supply the local environment variables above and configure a reachable callback URL ending in
+   `/api/v1/payment-notifications`, using API-key authentication with the same local secret.
+   This task does not open a tunnel or expose the backend automatically.
+3. Create a request through the owning customer's API, then use SePay's actual Test mode
+   transaction simulation with that exact reference and amount.
+4. Verify SePay's delivery log, committed ledger/allocations, request status and contract activation.
+   Repeat delivery must retain one receipt; a forged key must be rejected. Check expired-hold funds
+   separately, without expecting restored reservations.
+
+Do not mark C7 or UC-HD-03 complete until this provider-originated evidence is recorded.
+Addendum-specific requests remain blocked until the addendum workflow supplies its validated obligations.
 
 ### Local attachment uploads
 

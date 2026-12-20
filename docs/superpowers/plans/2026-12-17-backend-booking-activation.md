@@ -277,25 +277,38 @@ Self-review trực tiếp theo yêu cầu không dùng subagent; C7/provider acc
 **Gate:** D6 selects provider, sandbox credentials and official signature/replay contract.
 Internal orchestration can be tested first; UC-HD-03 remains incomplete until real adapter passes.
 
+**D6 adapter contract (2026-12-20):** Người dùng chọn SePay bank-transfer QR và cho phép
+implementation/test local trước; Test mode thực tế vẫn là acceptance riêng, chưa hoàn thành.
+`PaymentProvider.create(UUID, BigDecimal): ProviderRequest` tạo mã chuyển khoản và URL
+`https://vietqr.app/img` theo tài liệu chính thức, không gọi mạng trong transaction.
+`verify(String authorization, PaymentNotification): VerifiedPayment` kiểm tra API key
+`Authorization: Apikey ...` trước business locks, đúng tài khoản, chiều `in`, số tiền VNĐ nguyên,
+native event `id`, reference và thời gian Việt Nam. Native JSON thay draft `succeeded`.
+Callback thành công trả HTTP 200 `{"success":true}`; retry cùng event không ghi hai lần.
+Mã request dùng prefix `MC`, suffix 25 ký tự base36 từ UUID (không cắt bớt định danh);
+Test mode phải cấu hình template tương ứng. QR 15 phút không kéo dài hold 24 giờ.
+Tài liệu: SePay `sepay-webhooks/tich-hop-webhook`, `tao-qr-va-form-thanh-toan`,
+`sepay-webhooks/test-mode/bat-dau-nhanh`. Không tự mở tunnel hoặc ghi secret vào repository.
+
 **Interfaces:** existing `PaymentService.online(UUID, UUID, OnlinePaymentInput): OnlinePaymentView`,
 `onlineStatus(UUID): OnlinePaymentView`, `notification(String, PaymentNotification): void`
 is a draft boundary, not a promise to preserve a wrong wire format.
 New `PaymentProvider` owns request/verified-notification mapping; exact methods and input bytes/headers
 must be recorded from D6 provider docs before writing adapter, not guessed here.
 
-- [ ] **Step 1 — Resolve and record D6.** Fetch current provider docs/SDK version and define
+- [x] **Step 1 — Resolve and record D6.** Fetch current provider docs/SDK version and define
       exact request, raw-body/header authentication, event identifiers, expiry/status behavior,
       amount/currency/reference checks and expected retry responses. Update DTO/controller/OpenAPI
       if raw payload is needed; public callback cannot trust a `succeeded` Boolean.
-- [ ] **Step 2 — Write failing tests.** `OnlinePaymentIT`:
+- [x] **Step 2 — Write failing tests.** `OnlinePaymentIT`:
       `requestExpiresAfterFifteenMinutes`, `rejectsForeignMealOrAddendum`,
       `notificationRequiresValidSignature`, `amountOrReferenceMismatchDoesNotCollect`,
       `replayedAndConcurrentNotificationsRecordOnce`, `pendingStatusCannotUndoSuccess`,
       `lateSuccessRecordsMoneyAndRefundDue`, `providerFailureLeavesRetryableRequest`.
       Assert unknown/forged events cannot create successful transaction or activate holds.
-- [ ] **Step 3 — Verify red.** Focused `OnlinePaymentIT` with deterministic adapter;
+- [x] **Step 3 — Verify red.** Focused `OnlinePaymentIT` with deterministic adapter;
       expected 501/missing persistence. Do not use sandbox as the only deterministic test.
-- [ ] **Step 4 — Implement.** Persist stable request/idempotency before external call,
+- [x] **Step 4 — Implement.** Persist stable request/idempotency before external call,
       reconcile uncertain provider responses, unique successful external reference.
       Verify notification outside business locks, then guarded transactional ledger/activation.
       Never hold database transaction during provider network call or log secret/full payload.
@@ -303,3 +316,16 @@ must be recorded from D6 provider docs before writing adapter, not guessed here.
       signed success, rejected forged notification, repeat delivery and status reconciliation.
       Run all gates; skipped sandbox does not satisfy C7.
 - [ ] **Step 6 — Review and commit.** `feat(backend): integrate verified online payment notifications`.
+
+**Local checkpoint, không phải completion C7:** Bốn request cases đã RED với 501 trước code;
+native authentication cũng RED trước wiring. Status reread và hai minimum-allocation regressions
+đã được chạy RED rồi GREEN. HTTP/native replay, committed concurrency và các ca allocation bổ sung
+sau implementation không được ghi nhận là initial test-first RED. QR bank-transfer không gọi remote
+create API nên không giả lập uncertain remote creation; stable request được persist cùng transaction.
+Khi còn awaiting activation, request phải đủ minimum còn thiếu của các bữa đã chọn; allocation cấp
+đủ minimum từng bữa trước khi chia phần prepayment dư, có trừ manual receipts trước đó.
+Actual provider Test mode vẫn chưa chạy và Step 5 không được đánh dấu hoàn thành bằng test local.
+
+Local parent gates ngày 2026-12-20: 449 unit tests, 190 IT không skip (gồm real object-storage
+smoke), 14 API-review tests, PMD zero và 534 Java files clean. Local review/commit là checkpoint
+được người dùng cho phép, không thay thế Step 5 hoặc ghi nhận toàn task C7 hoàn thành.

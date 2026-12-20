@@ -25,7 +25,7 @@ public class ReviewPaymentOperations implements PaymentOperations {
 	}
 
 
-	public void notification(String signature, PaymentNotification request) {
+	public PaymentAcknowledgement notification(String signature, PaymentNotification request) {
 		throw new NotImplementedException();
 	}
 
