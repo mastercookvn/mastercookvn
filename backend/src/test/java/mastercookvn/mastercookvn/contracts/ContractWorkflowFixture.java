@@ -74,7 +74,7 @@ public abstract class ContractWorkflowFixture {
 		var dish = new Dish();
 		dish.setCategory(category);
 		dish.setName("Món");
-		dish.setStandardPrice(new BigDecimal("100000"));
+		dish.setStandardPrice(dishPrice());
 		dish.setAvailable(true);
 		entities.persist(dish);
 		var equipment = new EquipmentType();
@@ -92,8 +92,9 @@ public abstract class ContractWorkflowFixture {
 		role("CUSTOMER");
 		var meal = MealInput.builder().eventType("Tiệc").address("Địa điểm")
 				.startsAt(OffsetDateTime.parse("2027-01-12T11:00:00+07:00"))
-				.endsAt(OffsetDateTime.parse("2027-01-12T14:00:00+07:00")).servingTables(1).setupTables(1)
-				.setupChairs(10).dishIds(List.of(dish.getId())).services(List.of()).build();
+				.endsAt(OffsetDateTime.parse("2027-01-12T14:00:00+07:00")).servingTables(servingTables())
+				.setupTables(servingTables()).setupChairs(10).dishIds(List.of(dish.getId())).services(List.of())
+				.build();
 		var order = bookings.createOrder(UUID.randomUUID(), new CustomerOrderInput(null, List.of(meal, meal)));
 		role("CONSULTANT");
 		for (var item : order.meals()) {
@@ -103,6 +104,16 @@ public abstract class ContractWorkflowFixture {
 					Map.of(), List.of(new EquipmentDemandInput(equipment.getId(), 1))));
 		}
 		issued = contracts.issue(order.id(), UUID.randomUUID(), new IssueContractInput("Điều khoản", List.of()));
+	}
+
+
+	protected int servingTables() {
+		return 1;
+	}
+
+
+	protected BigDecimal dishPrice() {
+		return new BigDecimal("100000");
 	}
 
 

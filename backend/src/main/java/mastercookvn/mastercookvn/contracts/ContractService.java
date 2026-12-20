@@ -16,12 +16,16 @@ public class ContractService implements ContractOperations {
 
 	private final ContractConfirmations confirmations;
 
+	private final AddendumService addenda;
+
 	public ContractService(@org.springframework.context.annotation.Lazy ContractIssuance issuance,
 			@org.springframework.context.annotation.Lazy ContractQueries queries,
-			@org.springframework.context.annotation.Lazy ContractConfirmations confirmations) {
+			@org.springframework.context.annotation.Lazy ContractConfirmations confirmations,
+			@org.springframework.context.annotation.Lazy AddendumService addenda) {
 		this.issuance = issuance;
 		this.queries = queries;
 		this.confirmations = confirmations;
+		this.addenda = addenda;
 	}
 
 
@@ -59,38 +63,45 @@ public class ContractService implements ContractOperations {
 	}
 
 
+	@org.springframework.transaction.annotation.Transactional
 	public AddendumView previewAddendum(UUID mealId, AddendumInput request) {
-		throw new NotImplementedException();
+		return addenda.preview(mealId, request);
 	}
 
 
+	@org.springframework.transaction.annotation.Transactional
 	public AddendumView createAddendum(UUID mealId, UUID idempotencyKey, AddendumInput request) {
-		throw new NotImplementedException();
+		return addenda.create(mealId, idempotencyKey, request);
 	}
 
 
+	@org.springframework.transaction.annotation.Transactional
 	public PageResponse<AddendumView> addenda(UUID contractId, UUID mealId, AddendumStatus status, PageQuery page) {
-		throw new NotImplementedException();
+		return addenda.list(contractId, mealId, status, page);
 	}
 
 
+	@org.springframework.transaction.annotation.Transactional
 	public AddendumView addendum(UUID addendumId) {
-		throw new NotImplementedException();
+		return addenda.read(addendumId);
 	}
 
 
+	@org.springframework.transaction.annotation.Transactional
 	public AddendumView confirmAddendum(UUID addendumId, OnlineConfirmation request) {
-		throw new NotImplementedException();
+		return addenda.online(addendumId, request);
 	}
 
 
+	@org.springframework.transaction.annotation.Transactional
 	public AddendumView paperAddendum(UUID addendumId, PaperConfirmation request) {
-		throw new NotImplementedException();
+		return addenda.paper(addendumId, request);
 	}
 
 
+	@org.springframework.transaction.annotation.Transactional
 	public AddendumView cancelAddendum(UUID addendumId) {
-		throw new NotImplementedException();
+		return addenda.cancel(addendumId);
 	}
 
 

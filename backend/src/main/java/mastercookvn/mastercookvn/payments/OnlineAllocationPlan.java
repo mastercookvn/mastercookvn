@@ -22,13 +22,20 @@ public class OnlineAllocationPlan {
 
 	private final PaymentAllocationPolicy policy;
 
-	public OnlineAllocationPlan(ContractContent content, PaymentAllocationPolicy policy) {
+	private final OnlineAddendumAllocation addenda;
+
+	public OnlineAllocationPlan(ContractContent content, PaymentAllocationPolicy policy,
+			OnlineAddendumAllocation addenda) {
 		this.content = content;
 		this.policy = policy;
+		this.addenda = addenda;
 	}
 
 
 	public List<AllocationInput> allocate(Contract contract, OnlinePaymentInput input) {
+		if (input.addendumId() != null) {
+			return addenda.allocate(contract, input);
+		}
 		var balances = balances(contract, input.mealId());
 		var minimum = balances.values().stream().map(Balance::minimum).reduce(BigDecimal.ZERO, BigDecimal::add);
 		if (input.amount().compareTo(minimum) < 0) {
@@ -64,7 +71,8 @@ public class OnlineAllocationPlan {
 				continue;
 			}
 			var received = policy.received(meal.mealId());
-			var remaining = meal.price().total().subtract(received).max(BigDecimal.ZERO);
+			var position = policy.position(meal.mealId(), required.get(meal.mealId()));
+			var remaining = position.receivable().subtract(received).max(BigDecimal.ZERO);
 			var minimum = contract.getStatus() == ContractStatus.AWAITING_CONFIRMATION_AND_DEPOSIT
 					? required.get(meal.mealId()).subtract(received).max(BigDecimal.ZERO)
 					: BigDecimal.ZERO;

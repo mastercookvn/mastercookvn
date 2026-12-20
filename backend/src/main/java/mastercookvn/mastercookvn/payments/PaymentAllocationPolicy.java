@@ -28,9 +28,12 @@ public class PaymentAllocationPolicy {
 
 	private final ContractContent content;
 
-	public PaymentAllocationPolicy(JdbcTemplate jdbc, ContractContent content) {
+	private final MealObligations obligations;
+
+	public PaymentAllocationPolicy(JdbcTemplate jdbc, ContractContent content, MealObligations obligations) {
 		this.jdbc = jdbc;
 		this.content = content;
+		this.obligations = obligations;
 	}
 
 
@@ -57,12 +60,12 @@ public class PaymentAllocationPolicy {
 	private AllocationView classifyMeal(Contract contract, ContractView snapshot, AllocationInput allocation,
 			BigDecimal required) {
 		var received = received(allocation.mealId());
-		var price = snapshot.issuedMeals().stream().filter(meal -> meal.mealId().equals(allocation.mealId()))
-				.findFirst().orElseThrow().price().total();
+		var price = obligations.receivable(allocation.mealId());
 		if (contract.getStatus() != ContractStatus.EXPIRED && received.add(allocation.amount()).compareTo(price) > 0) {
 			throw new PaymentValidationException("Số thu vượt nghĩa vụ của bữa.");
 		}
-		var deposit = required.subtract(received).max(BigDecimal.ZERO).min(allocation.amount());
+		var deposit = obligations.required(allocation.mealId(), required).subtract(received).max(BigDecimal.ZERO)
+				.min(allocation.amount());
 		return new AllocationView(allocation.mealId(), allocation.amount(), deposit,
 				allocation.amount().subtract(deposit));
 	}
@@ -122,5 +125,13 @@ public class PaymentAllocationPolicy {
 				from payment_allocations a join payment_transactions t on t.id = a.transaction_id
 				where a.meal_id = ? and t.status = 'SUCCEEDED'
 				""", BigDecimal.class, meal);
+	}
+
+
+	public FundingPosition position(UUID meal, BigDecimal originalRequired) {
+		return new FundingPosition(obligations.required(meal, originalRequired), obligations.receivable(meal));
+	}
+
+	public record FundingPosition(BigDecimal required, BigDecimal receivable) {
 	}
 }

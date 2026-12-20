@@ -43,9 +43,6 @@ public class OnlineRequestPolicy {
 				&& contract.getStatus() != ContractStatus.ACTIVE) {
 			throw new PaymentConflictException("Hợp đồng không còn nhận yêu cầu thanh toán mới.");
 		}
-		if (input.addendumId() != null) {
-			throw new PaymentValidationException("Phụ lục chưa được hỗ trợ trong luồng thanh toán này.");
-		}
 	}
 
 

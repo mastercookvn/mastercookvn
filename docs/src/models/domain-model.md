@@ -1174,6 +1174,10 @@ meal3 *-- mealPrice16 : calculatePrice
 - **Contract**: Một hợp đồng bao phủ tất cả các bữa tiệc của đơn. Nội dung lưu đủ danh sách bữa, đơn giá và điều khoản chốt; không phụ thuộc thay đổi danh mục sau này.
 - **DocumentConfirmation**: Gắn với đúng một Hợp đồng hoặc Phụ lục; phương thức ký giấy bắt buộc đính kèm tệp văn bản ký scan. Ký online lưu tài khoản khách hàng, không dùng OTP.
 - **Addendum**: Một phụ lục cho đúng một bữa tiệc; không cho phép dời ngày tiệc. Mỗi bữa chỉ có tối đa một phụ lục chưa xử lý để tránh xung đột dữ liệu.
+  Nội dung trước/sau và phiên bản không sửa đè sau khi lập. Metadata kỹ thuật lưu lý do, mốc thu ròng
+  cần đạt cho cọc bổ sung, người/thời điểm hủy và thời điểm áp dụng. Nếu đã nhận tiền nhưng không còn
+  đủ điều kiện áp dụng, giữ giao dịch và công bố `applicationIssue`; không xóa khoản thu thực tế.
+  Khi áp dụng chỉ đổi bữa, giữ chưa xuất và nghĩa vụ hiện hành; bản hợp đồng gốc giữ nguyên.
 - **MealCancellation**: Lưu kết quả và căn cứ hoàn tiền độc lập cho từng bữa tiệc; hủy toàn hợp đồng tạo kết quả cho từng bữa tương ứng.
 - **PaymentTransaction & PaymentAllocation**: Mọi số tiền giao dịch là số dương (loại `REFUND` quyết định chiều chi). Tổng tiền phân bổ cho các bữa phải bằng chính xác số tiền giao dịch.
 - **Attachment**: Nội dung tệp lưu trong bucket public trên S3 hoặc dịch vụ lưu trữ object tương thích; `storageKey` là object key, không phải URL. Cơ sở dữ liệu lưu key và metadata; tên bucket cấu hình riêng cho từng môi trường triển khai. Ảnh món tải lên, bản ký giấy và chứng từ dùng chung mô hình này. URL truy cập được tạo từ cấu hình lưu trữ và key, không lưu thay key. Riêng ảnh món có thể dùng URL bên ngoài qua `Dish.externalImageUrl` mà không tạo `Attachment`; bản ký giấy và chứng từ không có ngoại lệ này. Vì bucket public, bất kỳ ai biết URL đều có thể truy cập trực tiếp, kể cả bản ký và chứng từ.

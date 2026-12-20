@@ -18,10 +18,10 @@ public class VerifiedPaymentRecorder {
 
 	private final OnlinePaymentLedger ledger;
 
-	private final ContractActivation activation;
+	private final ContractFunding activation;
 
 	public VerifiedPaymentRecorder(ContractWorkflowRecords contracts, OnlinePaymentRequestRepository requests,
-			OnlinePaymentLedger ledger, ContractActivation activation) {
+			OnlinePaymentLedger ledger, ContractFunding activation) {
 		this.contracts = contracts;
 		this.requests = requests;
 		this.ledger = ledger;

@@ -81,8 +81,8 @@ public class OnlinePaymentLedger {
 				|| contract.getStatus() == ContractStatus.CANCELLED || contract.getStatus() == ContractStatus.COMPLETED;
 		for (var allocation : requests.allocations(request.id())) {
 			var received = policy.received(allocation.mealId());
-			var deposit = required.get(allocation.mealId()).subtract(received).max(BigDecimal.ZERO)
-					.min(allocation.amount());
+			var position = policy.position(allocation.mealId(), required.get(allocation.mealId()));
+			var deposit = position.required().subtract(received).max(BigDecimal.ZERO).min(allocation.amount());
 			var id = UUID.randomUUID();
 			jdbc.update(
 					"""
@@ -91,8 +91,7 @@ public class OnlinePaymentLedger {
 							""",
 					id, transaction, allocation.mealId(), allocation.amount(), deposit,
 					allocation.amount().subtract(deposit));
-			var price = snapshot.issuedMeals().stream().filter(meal -> meal.mealId().equals(allocation.mealId()))
-					.findFirst().orElseThrow().price().total();
+			var price = position.receivable();
 			var refund = terminal
 					? allocation.amount()
 					: received.add(allocation.amount()).subtract(price).max(BigDecimal.ZERO).min(allocation.amount());

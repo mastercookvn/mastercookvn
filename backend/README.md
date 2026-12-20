@@ -63,6 +63,7 @@ atomic online/on-behalf order submission, scoped order/meal queries, per-meal su
 equipment stock workflows and monthly ingredient inventory workflows.
 Whole-order capacity checks, atomic acceptance/contract issuance and rejection are implemented.
 Contract confirmation/query, manual receipts and deposit activation are implemented.
+Versioned meal addenda, online/paper consent, supplemental deposits and atomic application are implemented.
 SePay bank-transfer QR has a local adapter; actual SePay Test mode acceptance is still pending.
 Refunds, staff assignments/service progress and reports remain explicitly
 unimplemented (501). All review-profile operations, including implemented application features, return 501.
@@ -276,7 +277,34 @@ Local database, concurrency and real HTTP tests are **not** SePay Test mode acce
    separately, without expecting restored reservations.
 
 Do not mark C7 or UC-HD-03 complete until this provider-originated evidence is recorded.
-Addendum-specific requests remain blocked until the addendum workflow supplies its validated obligations.
+Addendum-specific QR requests use the validated same-contract meal and outstanding supplemental deposit.
+They cannot redirect funds to another contract or meal.
+
+### Confirmed and Funded Meal Addenda
+
+Consultants can preview/create table or dish replacements for an active contract's confirmed meal.
+Dish changes require at least five days; table changes require three. Reductions are cumulative against
+the original signed table count, not the previous addendum. An increase above three tables requires
+an additional half of the positive value increase. Existing dish prices and the original document
+remain immutable; replacement prices are explicitly agreed by the consultant.
+
+One open addendum is allowed per meal. Creation/replay uses an actor/key fingerprint. Consent binds
+the content version, and paper evidence must be a completed `SIGNED_ADDENDUM` attachment.
+Supplemental funding is incremental from the net amount already received when the proposal was created;
+both manual receipts and SePay QR allocations support it. Confirmation and funding may arrive in either
+order. The guarded transaction rechecks eligibility, content and capacity before changing the working
+meal, its unissued equipment holds and live obligations exactly once.
+
+Actual receipts remain in the ledger even if a later capacity loss, elapsed deadline or changed meal
+blocks application. Such an addendum exposes `applicationIssue` and remains unapplied for consultant
+resolution; retrying confirmation after resolution can apply it. Cancelling an unapplied addendum never
+releases the original contract's holds or removes payment/confirmation history.
+
+V23 stores replay/version, reason, funding floor and application/cancellation metadata; V24 adds
+application diagnostics. `AddendumServiceIT` covers boundaries, ownership, evidence, replay and original
+snapshot preservation. `AddendumConcurrencyIT` uses independent committed transactions for replay,
+duplicate consent and consent-versus-deposit races. These local SePay tests are not actual provider
+Test mode acceptance.
 
 ### Local attachment uploads
 

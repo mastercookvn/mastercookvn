@@ -18,7 +18,7 @@
   14 API-review tests, PMD và formatting.
 - AWS SDK S3 và Time4J đã được người dùng cho phép. Ngày 2026-12-20 người dùng yêu cầu tiếp tục
   ba nhóm việc chính: payments/activation (C6–C7), changes/cancellation/refunds (D1–D3),
-  staffing/service operations (D4–D5); dừng trước các nhóm sau. Tiếp theo là C7.
+  staffing/service operations (D4–D5); dừng trước các nhóm sau.
 - Người dùng chọn SePay bank-transfer QR cho C7. Cần chốt adapter theo tài liệu chính thức và
   chứng minh Test mode trước khi ghi nhận hoàn thành; không tự quyết định các owner gate còn lại.
 - Người dùng cho phép thực hiện local trước khi có cấu hình Test mode; adapter local không
@@ -26,6 +26,10 @@
 - Local checkpoint C7 ngày 2026-12-20 qua 449 unit tests, 190 integration tests không skip
   (gồm real storage smoke), 14 API-review tests, PMD zero và formatting; actual SePay Test mode
   còn pending. Có thể tiếp tục phần D1 không phụ thuộc provider acceptance theo phạm vi đã duyệt.
+- D1 hoàn thành ngày 2026-12-20: 449 unit tests, 209 integration tests không skip (gồm real
+  storage smoke), 14 API-review tests; PMD zero, 552 Java files sạch formatting.
+  Sau khi người dùng tạm dừng vì giới hạn usage rồi yêu cầu hoàn tất thay đổi hiện tại,
+  đã hoàn tất D1 và dừng trước D2. C7 actual provider acceptance vẫn pending.
 
 ## Global Constraints
 

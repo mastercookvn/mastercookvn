@@ -161,23 +161,25 @@ Xác nhận và thu tiền có thể đến theo thứ tự bất kỳ nhưng ph
 2. Tư vấn nhập thay đổi: thay món (không tăng số món) và/hoặc số bàn ăn.
 3. Hệ thống kiểm tra hạn: đổi món còn ≥ 5 ngày (TS11), đổi bàn còn ≥ 3 ngày (TS12); giảm ≤ 15% số bàn ký ban đầu (TS13, làm tròn xuống).
 4. Tăng bàn: hệ thống chạy UC-DT-04.
-5. Hệ thống tính chênh lệch (món mới giá hiện hành, món không đổi giữ giá), cọc bổ sung = 50% phần tăng nếu tăng > 3 bàn.
+5. Hệ thống tính chênh lệch: món thay dùng giá mới đã thỏa thuận do tư vấn nhập; món không đổi giữ giá đang áp dụng. Chính sách thuế/phụ thu lấy từ bản hợp đồng đã phát hành. Cọc bổ sung = 50% phần tăng nếu tăng > 3 bàn.
 6. Hệ thống lập phụ lục trước/sau, chênh lệch, cọc bổ sung; trạng thái PENDING.
 7. Khách xác nhận online (hoặc tư vấn upload phụ lục ký giấy).
-8. Không cần cọc bổ sung: hệ thống kiểm tra lại tài nguyên, cập nhật bữa và giữ trong một giao dịch, phụ lục APPLIED.
+8. Không cần cọc bổ sung: hệ thống kiểm tra lại trạng thái bữa, hạn thay đổi, phiên bản nội dung và tài nguyên; cập nhật bữa, nghĩa vụ và giữ trong một giao dịch, phụ lục APPLIED. Khi giảm bàn ăn, số bàn bày được giảm về mức không vượt số bàn ăn mới; không tăng số bàn bày tự động.
 
 **Luồng thay thế**
 
 - 5a. Giảm bàn làm dư tiền: không hoàn ngay, đối trừ ở UC-HD-08.
 - 7a. Khách không đồng ý: tư vấn hủy phụ lục (CANCELLED), bữa giữ nguyên.
 - 8a. Cần cọc bổ sung: phụ lục AWAITING_EXTRA_DEPOSIT; thu qua UC-HD-03/UC-HD-04 rồi tiếp bước 8.
+- 8b. Cọc bổ sung là phần thu ròng tăng thêm sau lúc lập phụ lục: mốc đủ tiền bằng tiền thu ròng của bữa tại thời điểm lập cộng cọc bổ sung. Tiền đã trả trước đó không tự thay thế khoản bổ sung. Có thể thu trước hoặc sau xác nhận; chỉ áp dụng một lần khi cả hai điều kiện đủ.
+- 8c. Hủy phụ lục chưa áp dụng không giải phóng giữ của hợp đồng gốc và không xóa lịch sử xác nhận, thu tiền.
 
 **Ngoại lệ**
 
 - 2e. Dời ngày, thêm món mới, đổi dịch vụ ngoài hợp đồng: không hỗ trợ.
 - 3e. Quá hạn hoặc giảm vượt 15%: từ chối thay đổi đó.
 - 4e. Không đủ tài nguyên khi tăng: từ chối phần tăng.
-- 8e. Tài nguyên bị chiếm trước khi áp dụng: không áp dụng, báo tư vấn.
+- 8e. Không còn đủ tài nguyên, quá hạn hoặc bữa thay đổi trước khi áp dụng: không áp dụng, báo tư vấn. Nếu đã nhận tiền thực tế thì vẫn ghi nhận giao dịch; phụ lục trả lý do chặn áp dụng để tư vấn xử lý, không rollback xóa khoản tiền đã nhận.
 
 ## UC-HD-06: Cancel meal or contract {#uc-hd-06}
 

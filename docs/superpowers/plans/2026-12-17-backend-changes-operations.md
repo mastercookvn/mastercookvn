@@ -49,7 +49,7 @@ Assignment ≤12h/ngày và nghỉ ≥8h; cleaning12h, miễn compensation khi l
 `paperAddendum(UUID, PaperConfirmation): AddendumView`, `cancelAddendum(UUID): AddendumView`.
 Consumes MealPricing, ResourceCapacityGuard/Availability và payment allocations C6.
 
-- [ ] **Step 1 — Write failing IT.** `AddendumServiceIT`:
+- [x] **Step 1 — Write failing IT.** `AddendumServiceIT`:
       `dishReplacementAtFiveDaysAllowedButLaterRejected`,
       `tableChangeAtThreeDaysAllowedButLaterRejected`,
       `cumulativeReductionUsesOriginalSignedTables`,
@@ -59,16 +59,27 @@ Consumes MealPricing, ResourceCapacityGuard/Availability và payment allocations
       `originalDocumentAndUnchangedDishPricesRemainImmutable`.
       Original20 tables → maximum cumulative reduction3; after reducing2, only1 further.
       Increase3 → no threshold-triggered extra cọc; increase4/value4.000.000đ → extra2.000.000đ.
-- [ ] **Step 2 — Verify red.** Run focused `AddendumServiceIT`; expected 501/missing persistence.
-- [ ] **Step 3 — Implement.** Store before/after content+version, baseline original tables,
+- [x] **Step 2 — Verify red.** Run focused `AddendumServiceIT`; expected 501/missing persistence.
+- [x] **Step 3 — Implement.** Store before/after content+version, baseline original tables,
       one-open constraint, reasons/actors and immutable confirmations. Agreed new dish price
       accepted only from permitted consultant command; unchanged prices come from current agreement.
       At apply, recheck version/confirmation/deposit/capacity under C4 locks and atomically
       change working meal, holds and obligations. Cancel pending addendum releases only its
       temporary effects, never original contract holds or confirmed history.
-- [ ] **Step 4 — Verify.** DB concurrency tests use two independent confirmations/
+- [x] **Step 4 — Verify.** DB concurrency tests use two independent confirmations/
       deposits; assert one applied effect and unchanged original snapshot. All gates parent.
-- [ ] **Step 5 — Review and commit.** `feat(backend): apply confirmed and funded contract addenda atomically`.
+- [x] **Step 5 — Review and commit.** `feat(backend): apply confirmed and funded contract addenda atomically`.
+
+**Acceptance checkpoint (2026-12-20):** D1 qua 449 unit tests, 209 integration tests không skip
+(gồm real storage smoke), 14 API-review tests; PMD zero, 552 Java files sạch formatting.
+Chín ca ban đầu được chạy RED 501 trước implementation. Các ca bổ sung kiểm tra giấy ký,
+ownership, tiền thực nhận và concurrency không được ghi nhận là initial test-first RED.
+Các regression capacity trước lập, trạng thái trước xác nhận, replay đã áp dụng, thu tiền sau mất
+capacity và phân bổ SePay được quan sát RED rồi GREEN. Ba ca `AddendumConcurrencyIT` dùng
+transaction độc lập đã commit, bắt được lỗi so sánh decimal scale sau reload và xác minh sửa lỗi.
+V23/V24 lưu version/replay, mốc thu ròng bổ sung và lý do chưa áp dụng; không sửa migration đã chạy.
+Author self-review theo yêu cầu không subagent. C7 vẫn thiếu actual SePay Test mode acceptance.
+Hoàn tất thay đổi D1 hiện tại rồi dừng; chưa bắt đầu D2.
 
 ### Task D2: Cancellation and No-show With Explicit Preview Semantics
 

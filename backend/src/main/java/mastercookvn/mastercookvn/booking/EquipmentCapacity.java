@@ -31,6 +31,13 @@ public class EquipmentCapacity {
 
 	Map<UUID, List<BookingDtos.EquipmentAvailability>> evaluate(List<Meal> meals, BusinessSettingsInput policy,
 			OffsetDateTime now) {
+		return evaluate(new Evaluation(meals, Map.of()), policy, now);
+	}
+
+
+	Map<UUID, List<BookingDtos.EquipmentAvailability>> evaluate(Evaluation evaluation, BusinessSettingsInput policy,
+			OffsetDateTime now) {
+		var meals = evaluation.meals();
 		var catalog = entities.createQuery("select t from EquipmentType t order by t.id", EquipmentType.class)
 				.getResultList();
 		catalog.forEach(entities::refresh);
@@ -44,8 +51,10 @@ public class EquipmentCapacity {
 						new Window(row.getObject("starts_at", OffsetDateTime.class),
 								row.getObject("ends_at", OffsetDateTime.class))),
 				now);
-		var held = occupied.stream().filter(demand -> ids.contains(demand.meal())).collect(
-				Collectors.groupingBy(Demand::meal, Collectors.toMap(Demand::type, Demand::quantity, Math::addExact)));
+		var held = occupied.stream()
+				.filter(demand -> ids.contains(demand.meal()) && !evaluation.proposed().containsKey(demand.meal()))
+				.collect(Collectors.groupingBy(Demand::meal,
+						Collectors.toMap(Demand::type, Demand::quantity, Math::addExact)));
 		var heldTypes = occupied.stream().filter(demand -> ids.contains(demand.meal())).map(Demand::type)
 				.collect(Collectors.toSet());
 		var types = catalog.stream().filter(type -> type.isActive() || heldTypes.contains(type.getId())).toList();
@@ -55,12 +64,13 @@ public class EquipmentCapacity {
 			requireWindow(meal, policy);
 			requireManualTypes(meal, catalog);
 			for (EquipmentType type : types) {
-				competing.add(new Demand(meal.getId(), type.getId(), required(type, meal, policy, held),
+				competing.add(new Demand(meal.getId(), type.getId(),
+						required(type, meal, policy, new Holdings(held, evaluation.proposed())),
 						new Window(meal.getEquipmentStartsAt(), meal.getEquipmentEndsAt())));
 			}
 		}
 		return meals.stream().collect(Collectors.toMap(Meal::getId, meal -> types.stream().map(type -> {
-			int required = required(type, meal, policy, held);
+			int required = required(type, meal, policy, new Holdings(held, evaluation.proposed()));
 			int reserved = peakOthers(competing, meal, type.getId());
 			int usable = type.getOwned() - type.getDamaged();
 			return BookingDtos.EquipmentAvailability.builder().equipmentTypeId(type.getId()).name(type.getName())
@@ -85,12 +95,14 @@ public class EquipmentCapacity {
 	}
 
 
-	private static int required(EquipmentType type, Meal meal, BusinessSettingsInput policy,
-			Map<UUID, Map<UUID, Integer>> held) {
-		if (meal.getOrder().getStatus() == mastercookvn.mastercookvn.persistence.DomainTypes.OrderStatus.ACCEPTED) {
-			return held.getOrDefault(meal.getId(), Map.of()).getOrDefault(type.getId(), 0);
+	private static int required(EquipmentType type, Meal meal, BusinessSettingsInput policy, Holdings held) {
+		if (meal.getOrder().getStatus() == mastercookvn.mastercookvn.persistence.DomainTypes.OrderStatus.ACCEPTED
+				&& !held.proposed().containsKey(meal.getId())) {
+			return held.quantities().getOrDefault(meal.getId(), Map.of()).getOrDefault(type.getId(), 0);
 		}
-		return type.isActive() ? quantity(type, meal, policy) : 0;
+		var proposed = held.proposed().getOrDefault(meal.getId(),
+				new ResourceCapacityEvaluation.Proposed(meal.getServingTables(), meal.getSetupTables()));
+		return type.isActive() ? quantity(type, meal, policy, proposed) : 0;
 	}
 
 
@@ -103,13 +115,14 @@ public class EquipmentCapacity {
 	}
 
 
-	private static int quantity(EquipmentType type, Meal meal, BusinessSettingsInput policy) {
+	private static int quantity(EquipmentType type, Meal meal, BusinessSettingsInput policy,
+			ResourceCapacityEvaluation.Proposed proposed) {
 		if (type.getBasis() == mastercookvn.mastercookvn.persistence.DomainTypes.EquipmentBasis.MANUAL) {
 			return meal.getResourcePlan().getManualEquipment().getOrDefault(type.getId(), 0);
 		}
 		int basis = switch (type.getBasis()) {
-			case PERSON -> Math.multiplyExact(meal.getServingTables(), 10);
-			case SETUP_TABLE -> meal.getSetupTables();
+			case PERSON -> Math.multiplyExact(proposed.servingTables(), 10);
+			case SETUP_TABLE -> proposed.setupTables();
 			case MEAL -> 1;
 			case MANUAL -> throw new IllegalStateException("Manual demand is resolved separately");
 		};
@@ -139,5 +152,12 @@ public class EquipmentCapacity {
 	}
 
 	private record Demand(UUID meal, UUID type, int quantity, Window window) {
+	}
+
+	record Evaluation(List<Meal> meals, Map<UUID, ResourceCapacityEvaluation.Proposed> proposed) {
+	}
+
+	private record Holdings(Map<UUID, Map<UUID, Integer>> quantities,
+			Map<UUID, ResourceCapacityEvaluation.Proposed> proposed) {
 	}
 }

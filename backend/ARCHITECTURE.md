@@ -113,6 +113,23 @@ the contract lock so a concurrent committed success cannot be projected as pendi
 The adapter's deterministic tests do not establish actual SePay Test mode interoperability;
 C7 remains incomplete until that separately authorized provider setup is exercised.
 
+`AddendumProposals` captures immutable before/after content and durable actor/key replay;
+`AddendumDrafts`/`AddendumPricing` enforce original-table reduction limits, change deadlines,
+consultant-agreed replacement prices and the issued policy. Increasing tables checks proposed capacity
+without changing the working meal or its existing holds. `AddendumQueries` scopes the contract before
+counting/pagination; `AddendumCommands` checks ownership, content version and signed-document purpose.
+V23/V24 retain reason, funding floor, application/cancellation attribution and blocking diagnostics.
+
+`ContractFunding` coordinates contract activation and `AddendumApplication` in the same guarded receipt
+transaction. An addendum applies once only after consent, incremental funding, eligibility, unchanged
+working content and capacity are checked again. `AddendumChanges` updates the working meal and live
+contract obligations, while `AddendumCapacity` replaces only unissued target-meal holds. Neither rewrites
+the original document. Numeric snapshot comparisons ignore decimal scale differences after database reload.
+If actual money arrives after capacity/eligibility was lost, the receipt remains recorded and the addendum
+exposes `applicationIssue`; the system does not erase received funds to pretend application succeeded.
+`MealObligations` and `OnlineAddendumAllocation` share current and pending addendum funding bounds with
+manual receipts and verified SePay events. Cancelling an unapplied addendum preserves original holds.
+
 `StaffingController` uses `StaffingOperations`: the real service implements staff profile
 creation, updates, detail and filtered lists; `ReviewStaffingOperations` remains DB-free and returns 501.
 Profile writes enforce HR permissions (including manager inheritance), canonical unique staff phones

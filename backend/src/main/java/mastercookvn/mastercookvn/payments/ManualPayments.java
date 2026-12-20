@@ -15,11 +15,11 @@ public class ManualPayments {
 
 	private final ManualPaymentRecords records;
 
-	private final ContractActivation activation;
+	private final ContractFunding activation;
 
 	private final Validator validator;
 
-	public ManualPayments(ManualPaymentContext context, ManualPaymentRecords records, ContractActivation activation,
+	public ManualPayments(ManualPaymentContext context, ManualPaymentRecords records, ContractFunding activation,
 			Validator validator) {
 		this.context = context;
 		this.records = records;

@@ -31,12 +31,17 @@ public class ResourceCapacityEvaluation {
 
 
 	BookingDtos.AvailabilityView evaluate(UUID order, List<Meal> meals) {
+		return evaluate(order, meals, java.util.Map.of());
+	}
+
+
+	public BookingDtos.AvailabilityView evaluate(UUID order, List<Meal> meals, java.util.Map<UUID, Proposed> proposed) {
 		if (meals.isEmpty()) {
 			throw new InvalidBookingException("Đơn phải có ít nhất một bữa tiệc.");
 		}
 		var policy = settings.currentSnapshot().values();
 		var now = clock.now();
-		var equipmentViews = equipment.evaluate(meals, policy, now);
+		var equipmentViews = equipment.evaluate(new EquipmentCapacity.Evaluation(meals, proposed), policy, now);
 		var staffViews = staff.evaluate(meals, policy, now);
 		var warnings = new ArrayList<BookingDtos.BookingWarning>();
 		var views = new ArrayList<BookingDtos.MealAvailability>();
@@ -58,5 +63,8 @@ public class ResourceCapacityEvaluation {
 		return BookingDtos.AvailabilityView.builder().orderId(order).checkedAt(now)
 				.sufficient(views.stream().allMatch(BookingDtos.MealAvailability::sufficient)).meals(List.copyOf(views))
 				.warnings(List.copyOf(warnings)).build();
+	}
+
+	public record Proposed(int servingTables, int setupTables) {
 	}
 }

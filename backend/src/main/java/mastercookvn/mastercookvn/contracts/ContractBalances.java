@@ -37,6 +37,7 @@ public class ContractBalances {
 				row.getObject("recorded_by_id", UUID.class), row.getObject("signed_attachment_id", UUID.class)),
 				contract.getId()).stream().findFirst().orElse(null);
 		return original.toBuilder().status(ContractStatus.valueOf(contract.getStatus().name()))
+				.currentTotalValue(contract.getTotalValue()).requiredDeposit(contract.getRequiredDeposit())
 				.confirmation(confirmation).paid(paid).refunded(refunded)
 				.balance(contract.getTotalValue().subtract(paid).add(refunded)).build();
 	}

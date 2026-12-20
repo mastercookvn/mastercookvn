@@ -58,9 +58,11 @@ public final class ContractDtos {
 	public record AddendumMealContent(int servingTables,
 			List<mastercookvn.mastercookvn.booking.BookingDtos.MealDishView> dishes, PriceBreakdown price) {
 	}
+	@Builder(toBuilder = true)
 	public record AddendumView(UUID id, UUID contractId, UUID mealId, String number, String contentVersion,
 			AddendumStatus status, AddendumMealContent before, AddendumMealContent after, BigDecimal difference,
-			BigDecimal extraDeposit, UUID createdById, OffsetDateTime createdAt, ConfirmationView confirmation) {
+			BigDecimal extraDeposit, UUID createdById, OffsetDateTime createdAt, ConfirmationView confirmation,
+			String applicationIssue) {
 	}
 	public record CancellationInput(
 			@Schema(description = "Unserved meals belonging to the same order. Select all meals to withdraw an entire pending order, even without a contract. For a contracted order, select individual meals or all remaining unserved meals. Service must not have begun.") @NotEmpty List<@NotNull UUID> mealIds,
