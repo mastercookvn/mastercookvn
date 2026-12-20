@@ -27,7 +27,7 @@ Feature controllers use constructor-injected services with explicit, typed metho
 dispatchers. Phone/password login is implemented by `AccountLoginService` behind `AuthenticationController`
 and `DefaultAuthenticationOperations`;
 `TokenLifecycleService` implements token issuance, refresh rotation and logout.
-Online payment/refunds, staff assignment/service progress and reporting remain stubs
+Service progress, settlement and reporting remain stubs
 and return **501**, without fabricated results, payment calls or workflow changes. Authentication and account administration share controllers
 and DTOs across profiles: `AuthenticationOperations` and `AccountOperations` select the real `api`
 implementations or explicit 501 review implementations. Controllers do not branch on the active profile.
@@ -150,12 +150,21 @@ cancels staff holds/assignments and open addenda, and preserves physical issues 
 No-show is consultant-only and uses the same policy with separately agreed charges. Refund transactions,
 settlement and closing remain separate workflows; no payment record is deleted or manufactured here.
 
-`StaffingController` uses `StaffingOperations`: the real service implements staff profile
+`StaffingController` uses `StaffingOperations`: the real service implements staff profile and assignment
 creation, updates, detail and filtered lists; `ReviewStaffingOperations` remains DB-free and returns 501.
 Profile writes enforce HR permissions (including manager inheritance), canonical unique staff phones
 and transactional row locking on updates. A profile does not create or modify an account, Customer,
 role or token family. Deactivation retains existing assignments and uses the capacity guard;
-new capacity uses active profiles only. Assignment reads/replacement remain later scheduling tasks.
+new capacity uses active profiles only.
+
+`AssignmentService` separates `StaffAssignments` commands and `AssignmentQueries` reads.
+`AssignmentContext` enforces HR access and the shared capacity protocol before order/meal/staff locks;
+`AssignmentValidation` and pure `StaffShiftPolicy` enforce active position, arrival, overlap,
+Vietnam-day duration and rest on both sides of the proposed shift. `StaffCommitments` reuses the
+capacity solver after a staged write to preserve unnamed commitments; conflicts roll back the caller's
+transaction. `AssignmentRecords` owns durable create replay and V27 edit/cancellation/event audit.
+Cancellation retains the assignment row. Filtered lists count before paging, and suggested headcounts
+do not become hard minimums. Meal progress remains unimplemented until D5.
 
 Exception: `CatalogService` implements UC-DM-01–04 (categories, dishes, menu sets, ingredients, recipes and
 services) with repositories, transactions and typed catalog errors. `CatalogController` uses

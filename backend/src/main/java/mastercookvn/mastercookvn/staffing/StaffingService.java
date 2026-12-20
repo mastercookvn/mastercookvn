@@ -32,10 +32,14 @@ public class StaffingService implements StaffingOperations {
 
 	private final ResourceCapacityGuard capacity;
 
-	public StaffingService(@Lazy StaffRepository profiles, Validator validator, @Lazy ResourceCapacityGuard capacity) {
+	private final AssignmentService assignments;
+
+	public StaffingService(@Lazy StaffRepository profiles, Validator validator, @Lazy ResourceCapacityGuard capacity,
+			@Lazy AssignmentService assignments) {
 		this.profiles = profiles;
 		this.validator = validator;
 		this.capacity = capacity;
+		this.assignments = assignments;
 	}
 
 
@@ -121,23 +125,27 @@ public class StaffingService implements StaffingOperations {
 	}
 
 
+	@Transactional
 	public PageResponse<AssignmentView> assignments(AssignmentFilter filter, PageQuery page) {
-		throw new NotImplementedException();
+		return assignments.assignments(filter, page);
 	}
 
 
+	@Transactional
 	public AssignmentView assign(UUID mealId, UUID idempotencyKey, AssignmentInput request) {
-		throw new NotImplementedException();
+		return assignments.assign(mealId, idempotencyKey, request);
 	}
 
 
+	@Transactional
 	public AssignmentView updateAssignment(UUID assignmentId, AssignmentInput request) {
-		throw new NotImplementedException();
+		return assignments.update(assignmentId, request);
 	}
 
 
+	@Transactional
 	public void removeAssignment(UUID assignmentId) {
-		throw new NotImplementedException();
+		assignments.remove(assignmentId);
 	}
 
 

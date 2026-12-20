@@ -66,7 +66,7 @@ Contract confirmation/query, manual receipts and deposit activation are implemen
 Versioned meal addenda, online/paper consent, supplemental deposits and atomic application are implemented.
 Cancellation, bounded paid-cancellation previews, whole pending-order withdrawal and no-show recording are implemented.
 SePay bank-transfer QR has a local adapter; actual SePay Test mode acceptance is still pending.
-Evidenced refunds and current refund-due queries are implemented. Staff assignments/service progress and reports remain explicitly
+Evidenced refunds, current refund-due queries and audited staff assignments are implemented. Service progress and reports remain explicitly
 unimplemented (501). All review-profile operations, including implemented application features, return 501.
 Selective Spring Data repositories are prepared for persistence entry points, without blanket delete APIs
 or repositories for every child entity. They are not called or injected by the service stubs.
@@ -412,6 +412,26 @@ STORAGE_SMOKE=true ./mvnw -B -ntp -pl backend -am -Pintegration-test \
 `ObjectStorageSmokeIT` uploads through the SDK, checks exact bytes and content type through
 the anonymous public URL, and deletes only its own random `backend-smoke/` object.
 Without `STORAGE_SMOKE=true` it is skipped; a skipped smoke is not storage acceptance.
+
+### Staff assignments
+
+HR managers (including branch-manager inheritance) create, update, cancel and query assignments.
+Commands acquire the capacity guard before the order/contract/meal and canonical staff locks.
+Only active profiles in the selected position can receive a new assignment for a CONFIRMED meal.
+Arrival is at least TS18 hours before service; exact working durations are split at Vietnam midnight
+for TS20, and TS21 rest is checked against both preceding and following shifts. Updates exclude
+the assignment being edited. Suggested headcounts are not enforced as minimums.
+
+Named assignments cannot consume capacity already promised as unnamed staff holds to another meal.
+The post-write check uses the same staff-capacity solver under the guard; a conflict rolls back the
+entire command. Each command uses one effective policy snapshot. List date filters use the assignment's
+Vietnam start date, with staff/meal/cancelled predicates applied before counting and pagination.
+
+V27 stores actor/key create replay, edit/cancellation attribution and immutable CREATE/UPDATE/CANCEL
+events. Removal marks CANCELLED instead of deleting history; identical creates do not add another
+assignment or event. `StaffAssignmentIT` and `StaffAssignmentConcurrencyIT` cover boundaries, both
+rest directions, unnamed commitments, replay, authorization, audit and competing real transactions.
+Service-progress transitions remain the separate D5 workflow.
 
 ### Effective business settings
 

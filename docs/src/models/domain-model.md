@@ -1668,6 +1668,7 @@ countLine9 --> equipmentIssueLine7 : countsIssueLine
 
 - **StaffAssignment**: Giờ phân công nhập thủ công, có mặt trước giờ tiệc ít nhất TS18, không trùng lịch, không vượt TS20 giờ/ngày và nghỉ ít nhất TS21 giờ giữa ca. Năng lực chung trước phân công lấy số lượng theo vị trí tại bữa và khung từ `startsAt` trừ TS18 đến `endsAt` của các bữa đang giữ, không cần lớp giữ nhân sự riêng.
 - Implementation lưu bản ghi kỹ thuật số lượng/khung giữ theo bữa, vị trí và hợp đồng để thao tác giữ/hết hạn nguyên tử; đây không phải phân công tên người. Phân công đã phủ đủ khung dự kiến chỉ được tính một lần, không cộng lại toàn bộ số người đó vào nhu cầu chưa phân công. TS20 tính theo từng ngày Việt Nam, kể cả ca qua nửa đêm.
+- Implementation lưu khóa tạo phân công theo actor, audit lần sửa/bỏ gần nhất và sự kiện CREATE/UPDATE/CANCEL chứa nội dung tại thời điểm thao tác. Bỏ phân công dùng trạng thái CANCELLED, không xóa dòng. Sửa phân công loại chính dòng đang sửa khỏi kiểm tra trùng lịch; phân công mới phải giữ khả năng đáp ứng phần nhân sự đã cam kết cho bữa khác.
 - **Review**: Mỗi bữa tiệc tối đa một đánh giá (điểm 1–5), chỉ mở khi bữa tiệc đã chuyển trạng thái `COMPLETED`. Người đánh giá phải là người đặt của đơn chứa bữa đó.
 
 ### Ví dụ sơ đồ đối tượng

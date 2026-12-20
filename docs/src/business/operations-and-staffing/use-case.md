@@ -52,15 +52,15 @@ order: 10
 1. Quản lý nhân sự chọn bữa từ dashboard/lịch tiệc.
 2. Hệ thống hiển thị bàn bố trí, gợi ý định mức nhân sự: phục vụ = ceil(bàn bố trí / 3) (TS22), bếp = max(2, ceil(bàn ăn / 5)) (TS23), bốc vác = 2 người / 10 bàn có rạp (TS24); hiển thị nhu cầu dự kiến theo vị trí, khung dự kiến từ giờ bắt đầu bữa trừ TS18 đến giờ kết thúc bữa và số đã phân công.
 3. Quản lý nhân sự chọn người, vị trí, nhiệm vụ, giờ bắt đầu/kết thúc (giờ bắt đầu trước giờ tiệc ít nhất 3 giờ chuẩn bị theo TS18).
-4. Hệ thống kiểm tra người đang làm, không trùng khung giờ, đảm bảo giờ làm việc ≤ 12h/ngày (TS20) và nghỉ giữa 2 ca liên tiếp ≥ 8h (TS21).
-5. Hệ thống lưu phân công.
+4. Hệ thống kiểm tra người đang làm và đúng vị trí, không trùng khung giờ, đảm bảo giờ làm việc ≤ 12h/ngày theo ngày Việt Nam (TS20) và nghỉ giữa ca trước lẫn ca sau ≥ 8h (TS21). Không dùng phân công mới để chiếm phần nhân sự đã giữ cho bữa khác.
+5. Hệ thống lưu phân công cùng người/thời điểm thao tác và lịch sử thay đổi. Gửi lại cùng khóa và cùng nội dung không tạo phân công thứ hai; cùng khóa khác nội dung bị từ chối.
 6. Quản lý nhân sự báo nhân viên qua Zalo/điện thoại.
 
 **Luồng thay thế**
 
 - 3a. Lặp bước 3–5 tới khi đủ; số người được lệch gợi ý, không chặn.
 - 3b. Đổi người: sửa phân công, kiểm tra lại bước 4.
-- 3c. Bỏ phân công: xóa dòng, lượng thiếu hiện lại trên dashboard.
+- 3c. Bỏ phân công: đánh dấu CANCELLED, lưu người/thời điểm bỏ; không xóa lịch sử. Lượng thiếu hiện lại trên dashboard.
 
 **Ngoại lệ**
 

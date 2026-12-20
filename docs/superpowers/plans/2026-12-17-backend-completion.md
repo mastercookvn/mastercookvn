@@ -35,7 +35,10 @@
   C7 actual provider acceptance vẫn pending.
 - D3 hoàn thành ngày 2026-12-20: 451 unit tests, 226 integration tests không skip (gồm real
   storage smoke), 14 API-review tests; cả ba gates pass, PMD zero, 576 Java files sạch formatting.
-  Tiếp theo D4: phân công nhân viên. Đóng/mở lại quyết toán vẫn thuộc D6, chưa được triển khai.
+  Đóng/mở lại quyết toán vẫn thuộc D6, chưa được triển khai.
+- D4 hoàn thành ngày 2026-12-20: 451 unit tests, 239 integration tests không skip (gồm real
+  storage smoke), 14 API-review tests; cả ba gates pass, PMD zero, 586 Java files sạch formatting.
+  Tiếp theo D5: tiến độ phục vụ và workflow dụng cụ, rồi dừng trước các nhóm sau.
 
 ## Global Constraints
 

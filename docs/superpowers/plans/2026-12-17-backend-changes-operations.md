@@ -160,7 +160,7 @@ Self-review trực tiếp theo yêu cầu không subagent; không còn Critical/
 `updateAssignment(UUID, AssignmentInput): AssignmentView`, `removeAssignment(UUID): void`.
 Consumes B2 profiles, C4 capacity/lock protocol; removal means audited cancellation, not history deletion.
 
-- [ ] **Step 1 — Write failing IT.** `StaffAssignmentIT`:
+- [x] **Step 1 — Write failing IT.** `StaffAssignmentIT`:
       `inactiveStaffCannotBeAssigned`, `simultaneousAssignmentsDoNotOverlap`,
       `arrivalIsAtLeastThreeHoursBeforeService`, `twelveHoursPerDayAllowedButMoreRejected`,
       `eightHoursRestAllowedButLessRejected`, `overnightShiftSplitsAtVietnamMidnight`,
@@ -168,13 +168,21 @@ Consumes B2 profiles, C4 capacity/lock protocol; removal means audited cancellat
       `suggestedHeadcountIsNotHardMinimum`.
       Two competing meal assignments for one person must yield one success; 7h59m gap rejects,
       exactly8h accepts. Task must check previous **and next** shift when inserting in the middle.
-- [ ] **Step 2 — Verify red.** Focused `StaffAssignmentIT`; expected 501.
-- [ ] **Step 3 — Implement.** Active/position/time validation, planned vs named distinction,
+- [x] **Step 2 — Verify red.** Focused `StaffAssignmentIT`; expected 501.
+- [x] **Step 3 — Implement.** Active/position/time validation, planned vs named distinction,
       per-day actual overlap duration and rest using VN boundaries. Serialize same-person changes,
       acquire Staff locks per C4 protocol, keep assignments cancelled after meal cancellation.
       Do not turn staffing suggestions into payroll/attendance or mandatory minimum.
-- [ ] **Step 4 — Verify.** Focused IT, `ResourceAvailabilityIT`, all gates.
-- [ ] **Step 5 — Review and commit.** `feat(backend): enforce staffing assignment and rest constraints`.
+- [x] **Step 4 — Verify.** Focused IT, `ResourceAvailabilityIT`, all gates.
+- [x] **Step 5 — Review and commit.** `feat(backend): enforce staffing assignment and rest constraints`.
+
+**Acceptance checkpoint (2026-12-20):** 451 unit tests, 239 integration tests không skip
+(gồm real storage smoke), 14 API-review tests; cả ba gates pass, PMD zero, 586 Java files sạch.
+Chín IT ban đầu đã RED 501 trước implementation. Kiểm tra giữ nhân sự chưa định danh đã
+RED trước khi thêm post-write validation; các ca replay, quyền, rest phía sau và committed
+assignment race bổ sung sau implementation không được ghi nhận là RED ban đầu.
+Self-review trực tiếp theo yêu cầu không dùng subagent. Xóa phân công giữ CANCELLED/audit;
+không tự đặt thêm điều kiện giờ kết thúc phải bao trọn bữa ngoài contract hiện có.
 
 ### Task D5: Service Progress and Physical Equipment Workflow
 
