@@ -35,4 +35,6 @@ public class InventoryPeriodEvent extends BaseEntity {
 	private OffsetDateTime occurredAt;
 
 	private UUID idempotencyKey;
+
+	private String closingSnapshot;
 }

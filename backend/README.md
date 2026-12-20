@@ -479,6 +479,22 @@ value, expired obligations, positive/negative balances, real issue/count/refund/
 automatic cancelled closure, late funds and competing closure/receipt commands. The workflow HTTP
 checks use real services with fixture identities; they are not a separate real-bearer authentication claim.
 
+### Inventory closing and served revenue
+
+Monthly closing reads served dish revenue by the meal's Vietnam start month, not payment date.
+Awaiting-count, awaiting-settlement and completed meals contribute; cancelled service value, cash,
+services, tax and compensation do not. Unfinished meals or missing served prices block closure.
+Zero revenue leaves the food-cost ratio undefined rather than zero.
+
+Closing/reopening take the shared source guard before ascending month locks; receipt edits/counts
+share month locks, and editing a submitted month's receipts invalidates its count. Only the latest
+closed month can reopen. V30 preserves the prior closing totals and ingredient valuations in
+`inventory_period_events.closing_snapshot` before clearing working values and dependent draft counts.
+`InventoryWorkflowIT` uses actual booking, activation, service progress and issue transitions;
+`InventoryConcurrencyIT` checks close/edit serialization and guarded source access.
+Price proposals retain their shared scheduled/catch-up month anchor and independent ingredient decisions.
+Accepting an actual food-cost suggestion as settings remains a separate owner-decision gate.
+
 ### Effective business settings
 
 `GET /api/v1/booking-policy` exposes only customer-facing parameters. Manager-only

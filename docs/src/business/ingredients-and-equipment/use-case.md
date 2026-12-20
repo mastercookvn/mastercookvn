@@ -95,7 +95,7 @@ order: 10
 
 - 3a. Doanh thu món = 0: food cost "chưa xác định".
 - 4a. Số liệu sai: kế toán trả kỳ về nháp kèm lý do (lưu người, thời điểm), thủ kho sửa ở UC-KHO-01/UC-KHO-02 rồi nộp lại.
-- 5b. Cần sửa sau chốt: kế toán mở lại kỳ đã chốt gần nhất kèm lý do; kỳ về nháp, các kỳ sau chưa chốt cũng về nháp vì tồn đầu phụ thuộc kỳ này; chốt lại theo thứ tự tháng.
+- 5b. Cần sửa sau chốt: kế toán mở lại kỳ đã chốt gần nhất kèm lý do; lưu nguyên bản tổng hợp và giá trị từng dòng của lần chốt trước cùng người/thời điểm mở lại. Kỳ về nháp, các kỳ sau chưa chốt cũng về nháp vì tồn đầu phụ thuộc kỳ này; chốt lại theo thứ tự tháng.
 - 5a. Hệ thống gợi ý quản lý dùng food cost thực tế làm mục tiêu tháng sau (UC-DM-07).
 
 **Ngoại lệ**

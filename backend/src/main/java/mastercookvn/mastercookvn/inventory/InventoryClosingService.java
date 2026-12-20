@@ -59,6 +59,7 @@ public class InventoryClosingService {
 
 	@Transactional
 	public InventoryPeriodView close(String month, UUID idempotencyKey) {
+		audit.lockSources();
 		YearMonth target = YearMonth.parse(month);
 		if (!ledger.isFirstPeriod(target)) {
 			periodRepository.findByMonthForUpdate(target.minusMonths(1));
@@ -104,6 +105,7 @@ public class InventoryClosingService {
 
 	@Transactional
 	public PeriodReopenView reopen(String month, UUID idempotencyKey, PeriodReopenInput request) {
+		audit.lockSources();
 		YearMonth target = YearMonth.parse(month);
 		var replay = audit.findByIdempotencyKey(idempotencyKey);
 		if (replay.isPresent()) {
@@ -126,8 +128,8 @@ public class InventoryClosingService {
 			later.setStatus(null);
 			return later.getMonth();
 		}).toList();
-		clearClosing(period);
 		audit.record(period, InventoryPeriodEventType.REOPENED, request.reason(), idempotencyKey);
+		clearClosing(period);
 		return new PeriodReopenView(target, invalidated);
 	}
 

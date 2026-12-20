@@ -1,5 +1,12 @@
 package mastercookvn.mastercookvn.inventory;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.ExecutionException;
+
 import static mastercookvn.mastercookvn.inventory.InventoryDtos.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -80,6 +87,10 @@ class InventoryConcurrencyIT {
 					(select id from ingredient_purchases where supplier_name = ?)
 				""", SUPPLIER);
 		jdbc.update("delete from ingredient_purchases where supplier_name = ?", SUPPLIER);
+		jdbc.update("""
+				delete from inventory_lines where period_id in
+				(select id from inventory_periods where month = date '2091-02-01' and counted_by_id = ?)
+				""", account);
 		jdbc.update("delete from inventory_periods where month = date '2091-02-01'");
 		jdbc.update("delete from ingredients where id = ?", ingredient);
 		jdbc.update("delete from accounts where id = ?", account);
@@ -139,6 +150,81 @@ class InventoryConcurrencyIT {
 	private IngredientPurchaseInput purchase(String at) {
 		return new IngredientPurchaseInput(OffsetDateTime.parse(at), SUPPLIER, null, null, List
 				.of(new IngredientPurchaseLineInput(ingredient, "kg", new BigDecimal("5"), new BigDecimal("21000"))));
+	}
+
+	@Autowired
+	private InventoryClosingService closing;
+
+	@Autowired
+	private InventoryPeriodService periods;
+
+	@Autowired
+	private PlatformTransactionManager transactions;
+
+	@Test
+	void closingWaitsForSourceGuardBeforeInspectingPeriods() throws Exception {
+		signIn();
+		var started = new CountDownLatch(1);
+		var pending = new java.util.concurrent.atomic.AtomicReference<Future<?>>();
+		new TransactionTemplate(transactions).executeWithoutResult(status -> {
+			jdbc.queryForObject("select id from resource_capacity_guard where id = 1 for update", Integer.class);
+			pending.set(executor.submit(() -> {
+				started.countDown();
+				closing.close("2091-02", UUID.randomUUID());
+			}));
+			try {
+				assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
+				assertThatThrownBy(() -> pending.get().get(2, TimeUnit.SECONDS)).isInstanceOf(TimeoutException.class);
+			} catch (InterruptedException interrupted) {
+				Thread.currentThread().interrupt();
+				throw new IllegalStateException(interrupted);
+			}
+		});
+		assertThatThrownBy(() -> pending.get().get(10, TimeUnit.SECONDS)).isInstanceOf(ExecutionException.class)
+				.hasCauseInstanceOf(InventoryPeriodNotFoundException.class);
+	}
+
+
+	@Test
+	void receiptEditAndClosingSerializeWithoutClosingStaleCounts() throws Exception {
+		signIn();
+		var receipt = purchases.createPurchase(UUID.randomUUID(), purchase("2091-02-10T09:00:00+07:00"));
+		periods.opening("2091-02", new OpeningInventoryInput(
+				List.of(new OpeningInventoryLine(ingredient, new BigDecimal("5"), new BigDecimal("10000")))));
+		var counts = jdbc.queryForList("select id from ingredients where active = true", UUID.class).stream().map(
+				id -> new InventoryCountLine(id, id.equals(ingredient) ? new BigDecimal("5") : BigDecimal.ZERO, null))
+				.toList();
+		periods.count("2091-02", new InventoryCountInput(true, counts));
+		var edited = new IngredientPurchaseInput(receipt.enteredAt(), SUPPLIER, null, null, List
+				.of(new IngredientPurchaseLineInput(ingredient, "kg", new BigDecimal("5"), new BigDecimal("22000"))));
+
+		var results = runTogether(() -> {
+			try {
+				closing.close("2091-02", UUID.randomUUID());
+				return "CLOSED";
+			} catch (InventoryPeriodNotAwaitingCloseException expected) {
+				return "COUNT_INVALIDATED";
+			}
+		}, () -> {
+			try {
+				purchases.updatePurchase(receipt.id(), edited);
+				return "EDITED";
+			} catch (InventoryPeriodClosedException expected) {
+				return "PERIOD_CLOSED";
+			}
+		});
+
+		var state = periods.period("2091-02");
+		if (results.contains("CLOSED")) {
+			assertThat(results).containsExactlyInAnyOrder("CLOSED", "PERIOD_CLOSED");
+			assertThat(state.consumptionCost()).isEqualByComparingTo("77500");
+			assertThat(purchases.purchase(receipt.id()).lines().getFirst().unitPrice()).isEqualByComparingTo("21000");
+		} else {
+			assertThat(results).containsExactlyInAnyOrder("EDITED", "COUNT_INVALIDATED");
+			assertThat(state.status()).isNull();
+			assertThat(state.consumptionCost()).isNull();
+			assertThat(purchases.purchase(receipt.id()).lines().getFirst().unitPrice()).isEqualByComparingTo("22000");
+		}
 	}
 
 

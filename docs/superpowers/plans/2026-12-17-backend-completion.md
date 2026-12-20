@@ -45,7 +45,11 @@
 - D6 hoàn thành ngày 2026-12-20: 451 unit tests, 260 integration tests không skip (gồm real
   storage smoke), 14 API-review tests; cả ba gates pass, PMD zero, 605 Java files sạch formatting.
   Quyết toán dùng nghĩa vụ hiện hành, giữ audit đóng/mở và trạng thái CANCELLED theo D8 đã duyệt.
-  Các phần E1–E5 và actual SePay Test mode chưa được ghi nhận hoàn thành.
+  Sau đó người dùng yêu cầu thực hiện task tiếp theo.
+- E1 hoàn thành ngày 2026-12-20: 451 unit tests, 269 integration tests không skip (gồm real
+  storage smoke), 14 API-review tests; cả ba gates pass, PMD zero, 607 Java files sạch formatting.
+  Chốt/mở lại kỳ bảo vệ nguồn doanh thu và lưu bản chốt trước trong audit. E2–E5 và actual
+  SePay Test mode chưa hoàn thành; E2 cần owner decision D4 trước implementation.
 
 ## Global Constraints
 

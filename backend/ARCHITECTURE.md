@@ -245,6 +245,11 @@ returns with reason and actor. Price proposal batches are unique per month: the 
 at 00:05 on the 1st (Vietnam time) and `POST /price-proposal-batches/current` shares the same operation.
 Dish revenue for closing sums `meal_prices.dish_amount` of meals starting in the month that have been served
 (awaiting count, awaiting settlement or completed); closing is refused while a meal of the month is unfinished.
+Closing and reopening acquire the shared source/capacity guard before ascending inventory-period locks.
+This serializes the revenue read against meal progress and pricing changes; period locks separately
+serialize receipt edits/counts. `InventoryClosingEvidence` captures the closed period and ordered ingredient
+valuation lines before reopening clears working totals. V30 stores that immutable JSON on the reopen event,
+alongside its original reason, actor, time and replay key. Cash receipt dates do not determine served revenue.
 Suggested prices use `PricingSettings`, which reads the target food cost and TS26 rounding unit from the
 `business_settings` row in effect at each calculation, so saved settings apply to the next request. Until a row is
 in effect (or a value is missing), it falls back to `app.business-defaults.target-food-cost` and

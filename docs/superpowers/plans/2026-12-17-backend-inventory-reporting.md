@@ -49,7 +49,7 @@ Không gọi ingredient margin là net profit, không xuất PDF/Excel.
 `decision(UUID, UUID, PriceDecisionInput): PriceProposalLineView`.
 No new per-meal inventory allocation service.
 
-- [ ] **Step 1 — Write workflow tests.** `InventoryWorkflowIT`:
+- [x] **Step 1 — Write workflow tests.** `InventoryWorkflowIT`:
       `servedRevenueUsesVietnamStartMonthNotPaymentMonth`,
       `awaitingCountAndSettlementMealsAreServedRevenue`,
       `unfinishedMealOrMissingPriceBlocksClose`, `zeroDishRevenueRemainsUndefined`,
@@ -58,23 +58,33 @@ No new per-meal inventory allocation service.
       Two-month fixture: opening10units@10000 + purchases10@20000, closing5 →
       average15000, consumption225000. Dish revenue900000 → actual0.25,
       ingredient profit675000. Cash receipt dates khác không đổi các số này.
-- [ ] **Step 2 — Pin concurrency and reopen.** In `InventoryConcurrencyIT`, add missing:
+- [x] **Step 2 — Pin concurrency and reopen.** In `InventoryConcurrencyIT`, add missing:
       `closeCompetesSafelyWithReceiptEdit`, `onlyLatestClosedPeriodCanReopen`,
       `reopenInvalidatesLaterDraftOpeningAndSubmittedCount`,
       `scheduledAndManualProposalUseSameMonthAnchorAndOneBatch`.
       Proposal window =30 ngày trước đầu tháng, ba đoạn10 ngày với trọng số1.5/1.5/2;
       không có purchase không suy giá0. Accept ingredient price không tự sửa dish selling price.
-- [ ] **Step 3 — Verify red/baseline.** Run focused inventory tests. Preserve existing green
+- [x] **Step 3 — Verify red/baseline.** Run focused inventory tests. Preserve existing green
       logic; report missing seam/defect that makes new workflow test fail before changing production.
-- [ ] **Step 4 — Implement only gaps.** Use immutable meal pricing/current confirmed obligations
+- [x] **Step 4 — Implement only gaps.** Use immutable meal pricing/current confirmed obligations
       appropriate to served dish revenue; include AWAITING_COUNT/AWAITING_SETTLEMENT/COMPLETED,
       exclude cancelled service value. Lock periods theo tháng tăng dần; same lock protocol
       for purchase edit/count/close/reopen. Reopen retains reason/actor/time and invalidates
       dependent drafts; retain closing snapshots in audit rather than silently losing evidence.
       Nếu close đua với meal transitions/pricing changes, serialize/recheck source dữ liệu
       trong transaction; không chỉ lock period rồi giả định meal source bất biến.
-- [ ] **Step 5 — Verify.** Focused workflow/concurrency tests + all three gates.
-- [ ] **Step 6 — Review and commit.** `feat(backend): reconcile monthly inventory with served meal revenue`.
+- [x] **Step 5 — Verify.** Focused workflow/concurrency tests + all three gates.
+- [x] **Step 6 — Review and commit.** `feat(backend): reconcile monthly inventory with served meal revenue`.
+
+**Acceptance checkpoint (2026-12-20):** 451 unit tests, 269 integration tests không skip
+(gồm real storage smoke), 14 API-review tests; cả ba gates pass, PMD zero, 607 Java files sạch.
+Workflow thật đặt giờ bắt đầu ở ranh giới UTC/tháng Việt Nam, thu tiền tháng trước; doanh thu
+gồm cả AWAITING_COUNT và AWAITING_SETTLEMENT. Các ca receipt invalidation/proposal
+giữ ở `InventoryServiceIT` và `InventoryConcurrencyIT`, không nhân đôi test chỉ để đổi tên.
+Baseline workflow chỉ lỗi thiếu closing evidence; regression guard được quan sát RED trước fix.
+Các ca latest-only reopen, zero revenue, count bounds và close/edit race bổ sung sau implementation,
+không ghi nhận là initial test-first RED. Reopen lưu snapshot trước khi xóa giá trị làm việc.
+Self-review trực tiếp theo yêu cầu không dùng agent. E2 vẫn cần owner decision D4.
 
 ### Task E2: Explicit Food-cost Target Acceptance
 

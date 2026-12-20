@@ -482,6 +482,7 @@ classDiagram
         +UUID actorId
         +datetime occurredAt
         +UUID? idempotencyKey
+        +text? closingSnapshot
     }
 
     class InventoryLine {
@@ -1462,7 +1463,7 @@ recipeLine16 --> ingredient15 : ingredient
 - **IngredientPurchase & IngredientPurchaseLine**: Ghi nhận lượng và đơn giá thực mua; không bắt buộc gắn trực tiếp với bữa tiệc. Lượng $>0$, đơn giá $\ge 0$.
 - **InventoryPeriod & InventoryLine**: Kiểm kê và chốt kỳ theo tháng. Tiêu thụ = Giá trị đầu + Nhập − Cuối kỳ. Không xuất kho trừ nguyên liệu sau từng bữa tiệc.
 - **IngredientPurchase**: Mã phiếu `PN-yyyyMM-nnnn` theo tháng nhập; lưu người nhập, người và thời điểm sửa gần nhất; khóa chống trùng (`idempotencyKey`) duy nhất.
-- **InventoryPeriodEvent**: Lịch sử trả kỳ về nháp (`RETURNED_TO_COUNT`) và mở lại kỳ (`REOPENED`), bắt buộc lý do, người và thời điểm. Chỉ mở lại kỳ đã chốt gần nhất.
+- **InventoryPeriodEvent**: Lịch sử trả kỳ về nháp (`RETURNED_TO_COUNT`) và mở lại kỳ (`REOPENED`), bắt buộc lý do, người và thời điểm. Chỉ mở lại kỳ đã chốt gần nhất. Trước khi xóa giá trị làm việc của kỳ được mở lại, lưu `closingSnapshot` bất biến chứa bản tổng hợp và các dòng lượng/giá trị đầu, nhập, cuối, đơn giá bình quân và tiêu thụ của lần chốt trước.
 - **PriceProposalBatch & PriceProposalLine**: Khởi tạo mốc tính ngày đầu tháng; tính bình quân trọng số 30 ngày gần nhất (khoảng cách 10 ngày tương ứng 1.5; 1.5; 2). Giá đề xuất độc lập với giá trị tồn kho. Nguồn tạo `SCHEDULED` (lịch 00:05 ngày 1) hoặc `ON_DEMAND` (quản lý gọi bù); trạng thái `OPEN` đến khi mọi dòng có quyết định thì `COMPLETED` (đợt không có dòng nào là `COMPLETED` ngay).
 
 ### Ví dụ sơ đồ đối tượng

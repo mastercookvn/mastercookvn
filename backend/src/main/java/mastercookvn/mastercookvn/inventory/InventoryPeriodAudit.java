@@ -1,5 +1,7 @@
 package mastercookvn.mastercookvn.inventory;
 
+import mastercookvn.mastercookvn.persistence.DomainTypes.InventoryPeriodStatus;
+
 import java.util.Optional;
 import java.util.UUID;
 import mastercookvn.mastercookvn.application.BusinessClock;
@@ -17,11 +19,19 @@ public class InventoryPeriodAudit {
 
 	private final BusinessClock clock;
 
+	private final InventoryClosingEvidence evidence;
+
 	public InventoryPeriodAudit(InventoryPeriodEventRepository eventRepository, InventoryActors actors,
-			BusinessClock clock) {
+			BusinessClock clock, InventoryClosingEvidence evidence) {
 		this.eventRepository = eventRepository;
 		this.actors = actors;
 		this.clock = clock;
+		this.evidence = evidence;
+	}
+
+
+	void lockSources() {
+		evidence.lockSources();
 	}
 
 
@@ -45,6 +55,9 @@ public class InventoryPeriodAudit {
 		event.setActor(actors.current());
 		event.setOccurredAt(clock.now());
 		event.setIdempotencyKey(idempotencyKey);
+		if (period.getStatus() == InventoryPeriodStatus.CLOSED) {
+			event.setClosingSnapshot(evidence.capture(period));
+		}
 		eventRepository.save(event);
 	}
 }

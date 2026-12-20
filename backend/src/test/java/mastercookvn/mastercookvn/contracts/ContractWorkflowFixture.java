@@ -90,11 +90,9 @@ public abstract class ContractWorkflowFixture {
 		entities.persist(equipment);
 		entities.flush();
 		role("CUSTOMER");
-		var meal = MealInput.builder().eventType("Tiệc").address("Địa điểm")
-				.startsAt(OffsetDateTime.parse("2027-01-12T11:00:00+07:00"))
-				.endsAt(OffsetDateTime.parse("2027-01-12T14:00:00+07:00")).servingTables(servingTables())
-				.setupTables(servingTables()).setupChairs(10).dishIds(List.of(dish.getId())).services(List.of())
-				.build();
+		var meal = MealInput.builder().eventType("Tiệc").address("Địa điểm").startsAt(mealStartsAt())
+				.endsAt(mealStartsAt().plusHours(3)).servingTables(servingTables()).setupTables(servingTables())
+				.setupChairs(10).dishIds(List.of(dish.getId())).services(List.of()).build();
 		var order = bookings.createOrder(UUID.randomUUID(), new CustomerOrderInput(null, List.of(meal, meal)));
 		role("CONSULTANT");
 		for (var item : order.meals()) {
@@ -114,6 +112,11 @@ public abstract class ContractWorkflowFixture {
 
 	protected BigDecimal dishPrice() {
 		return new BigDecimal("100000");
+	}
+
+
+	protected OffsetDateTime mealStartsAt() {
+		return OffsetDateTime.parse("2027-01-12T11:00:00+07:00");
 	}
 
 
