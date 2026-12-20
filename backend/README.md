@@ -64,6 +64,7 @@ equipment stock workflows and monthly ingredient inventory workflows.
 Whole-order capacity checks, atomic acceptance/contract issuance and rejection are implemented.
 Contract confirmation/query, manual receipts and deposit activation are implemented.
 Versioned meal addenda, online/paper consent, supplemental deposits and atomic application are implemented.
+Cancellation, bounded paid-cancellation previews, whole pending-order withdrawal and no-show recording are implemented.
 SePay bank-transfer QR has a local adapter; actual SePay Test mode acceptance is still pending.
 Refunds, staff assignments/service progress and reports remain explicitly
 unimplemented (501). All review-profile operations, including implemented application features, return 501.
@@ -279,6 +280,30 @@ Local database, concurrency and real HTTP tests are **not** SePay Test mode acce
 Do not mark C7 or UC-HD-03 complete until this provider-originated evidence is recorded.
 Addendum-specific QR requests use the validated same-contract meal and outstanding supplemental deposit.
 They cannot redirect funds to another contract or meal.
+
+### Cancellation and No-show
+
+Cancellation runs under the capacity guard and order/contract/meal locking protocol.
+Pending orders without a contract support whole-order withdrawal only. If all selected meals have
+no remaining paid funds, the request cancels them immediately without staff approval or a second command.
+Otherwise it returns an immutable 15-minute preview: confirmation checks expiry, ownership, current
+ledger/obligation/service dependencies and the original request timestamp. Changed dependencies require
+a new preview, not a silently recalculated amount. Confirmed requests replay without applying twice.
+
+The pure policy computes each meal independently using exact 30-day/15-day instants, remaining net paid
+allocations and the current meal value under the issued minimum-deposit policy. Excess prepayment is
+fully refundable; no-show retains the mandatory-deposit basis and records agreed additional charges
+separately rather than billing food again. Only a consultant can record no-show, from the meal start onward.
+
+Cancellation releases unissued equipment and unnamed staffing holds, cancels named assignments and open
+addenda, but preserves issued equipment, physical stock and cleaning windows. Count/return remains possible
+for a cancelled meal and does not change it into a completed service. Actual refunds remain a separate,
+unfinished workflow; cancellation snapshots do not fabricate refund transactions.
+
+V25 stores immutable previews, actor/key fingerprints, expiry and confirmation attribution.
+`CancellationPolicyTest` covers exact tier boundaries. `CancellationServiceIT` covers immediate and paid
+paths, stale previews, strict write ownership, no-show and issued-equipment recovery;
+`CancellationConcurrencyIT` confirms a paid preview in independent transactions and checks one effect.
 
 ### Confirmed and Funded Meal Addenda
 

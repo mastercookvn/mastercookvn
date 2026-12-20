@@ -83,8 +83,9 @@ Hoàn tất thay đổi D1 hiện tại rồi dừng; chưa bắt đầu D2.
 
 ### Task D2: Cancellation and No-show With Explicit Preview Semantics
 
-**Gate:** D1/D2/D3 owner decisions must be recorded in spec/UC/DTO before this task.
-Keep business decision IDs distinct from task IDs in discussion.
+**Gate resolved:** Owner đã chọn hủy một bước khi chưa thu tiền; paid preview có hiệu lực 15 phút,
+thay đổi nghĩa vụ/thu/hoàn/trạng thái phải tạo preview mới; đơn chưa có hợp đồng chỉ rút toàn bộ.
+Đã cập nhật BR10, UC-HD-06 và DTO trước implementation. Business decision IDs khác task IDs.
 
 **Interfaces:** `ContractService.requestCancellation(UUID, UUID, CancellationInput): CancellationView`,
 `cancellations(UUID, PageQuery): PageResponse<CancellationView>`,
@@ -94,26 +95,34 @@ New `CancellationPolicy.calculate(UUID mealId, CancellationFacts, BusinessSettin
 `CancellationFacts` carries requestedAt, startsAt, requiredDeposit, remainingAllocatedPaid,
 noShow, agreedAdditionalCharge and agreementNotes; no service/repository dependency.
 
-- [ ] **Step 1 — Write failing policy tests.** `CancellationPolicyTest` pins ≥30d100%,
+- [x] **Step 1 — Write failing policy tests.** `CancellationPolicyTest` pins ≥30d100%,
       ≥15d50%, below15d/no-show0%, processing fee0. Required2.000.000đ, paid3.000.000đ
       gives refundable3.000.000đ /2.000.000đ /1.000.000đ at the three tiers.
       Required2.000.000đ, paid1.000.000đ uses basis1.000.000đ, not required2.000.000đ.
       Test exact boundary instants, remaining paid after earlier refunds and no double count
       of agreed no-show charges.
-- [ ] **Step 2 — Write failing IT.** `CancellationServiceIT`: full pending withdrawal without
+- [x] **Step 2 — Write failing IT.** `CancellationServiceIT`: full pending withdrawal without
       contract/deposit, D3-selected partial behavior, D1-selected confirmation behavior,
       D2-selected stale/expired/changed-payment preview behavior; reject serving/completed meals.
       `cancellationOfOneMealDoesNotChangeAnother`, `sameKeyDifferentPayloadConflicts`,
       `cancellationReleasesUnissuedHoldsAndAssignmentsButKeepsIssuedCountAndCleaning`.
       Tests must name exact owner-chosen durations/version checks after gate; no generic “handles stale”.
-- [ ] **Step 3 — Verify red.** Run `CancellationPolicyTest` then `CancellationServiceIT`.
+- [x] **Step 3 — Verify red.** Run `CancellationPolicyTest` then `CancellationServiceIT`.
       Expected 501/missing calculations, not a test written to an unapproved interpretation.
-- [ ] **Step 4 — Implement.** Persist request, requestedAt, calculation/version dependencies,
+- [x] **Step 4 — Implement.** Persist request, requestedAt, calculation/version dependencies,
       expiry/recalculation policy from decision and confirmation audit. Compute per meal, preserve
       successful payments, apply cancellation/resource/assignment effects once under C4 protocol.
       No-show uses same retained-obligation model and allowed agreed charge, not duplicated food charge.
-- [ ] **Step 5 — Verify.** Focused unit/DB/API tests + three gates.
-- [ ] **Step 6 — Review and commit.** `feat(backend): implement auditable meal cancellation and no-show`.
+- [x] **Step 5 — Verify.** Focused unit/DB/API tests + three gates.
+- [x] **Step 6 — Review and commit.** `feat(backend): implement auditable meal cancellation and no-show`.
+
+**Acceptance checkpoint (2026-12-20):** 451 unit tests, 218 integration tests không skip
+(gồm real storage smoke), 14 API-review tests; cả ba parent gates pass, PMD zero,
+567 Java files sạch formatting. Policy được quan sát compile RED do thiếu types,
+bốn workflow cases RED 501 trước implementation. Các ca bổ sung về scope, no-show,
+pending withdrawal, issued equipment và race được thêm sau implementation, không ghi nhận
+là initial test-first RED. Race xác nhận dùng hai transaction độc lập; kiểm đếm sau hủy
+giữ bữa CANCELLED và cleaning window. Self-review trực tiếp theo yêu cầu không subagent.
 
 ### Task D3: Refund Ledger and Refund Due
 

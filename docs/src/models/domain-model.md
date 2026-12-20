@@ -1179,6 +1179,10 @@ meal3 *-- mealPrice16 : calculatePrice
   đủ điều kiện áp dụng, giữ giao dịch và công bố `applicationIssue`; không xóa khoản thu thực tế.
   Khi áp dụng chỉ đổi bữa, giữ chưa xuất và nghĩa vụ hiện hành; bản hợp đồng gốc giữ nguyên.
 - **MealCancellation**: Lưu kết quả và căn cứ hoàn tiền độc lập cho từng bữa tiệc; hủy toàn hợp đồng tạo kết quả cho từng bữa tương ứng.
+  Request kỹ thuật lưu preview bất biến, phiên bản các căn cứ, thời điểm yêu cầu/hết hạn và người
+  xác nhận. Preview có tiền đã thu chỉ xác nhận trong 15 phút khi các căn cứ không đổi; không dùng
+  thời điểm xử lý để đổi bậc hoàn. Chưa thu tiền thì áp dụng ngay trong một command; đơn PENDING
+  chưa có hợp đồng chỉ rút toàn bộ. Kết quả hủy không thay thế giao dịch hoàn tiền thực tế.
 - **PaymentTransaction & PaymentAllocation**: Mọi số tiền giao dịch là số dương (loại `REFUND` quyết định chiều chi). Tổng tiền phân bổ cho các bữa phải bằng chính xác số tiền giao dịch.
 - **Attachment**: Nội dung tệp lưu trong bucket public trên S3 hoặc dịch vụ lưu trữ object tương thích; `storageKey` là object key, không phải URL. Cơ sở dữ liệu lưu key và metadata; tên bucket cấu hình riêng cho từng môi trường triển khai. Ảnh món tải lên, bản ký giấy và chứng từ dùng chung mô hình này. URL truy cập được tạo từ cấu hình lưu trữ và key, không lưu thay key. Riêng ảnh món có thể dùng URL bên ngoài qua `Dish.externalImageUrl` mà không tạo `Attachment`; bản ký giấy và chứng từ không có ngoại lệ này. Vì bucket public, bất kỳ ai biết URL đều có thể truy cập trực tiếp, kể cả bản ký và chứng từ.
 - **MealSettlement**: Số tiền đã thu/hoàn và số dư tính từ các giao dịch thành công. Bữa tiệc bị hủy thay thế tiền phục vụ bằng nghĩa vụ thanh toán sau hủy.

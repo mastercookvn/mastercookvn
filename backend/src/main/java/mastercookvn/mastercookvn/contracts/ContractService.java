@@ -10,32 +10,32 @@ import static mastercookvn.mastercookvn.contracts.ContractDtos.*;
 @org.springframework.context.annotation.Lazy
 @org.springframework.context.annotation.Profile("!api-review")
 public class ContractService implements ContractOperations {
-	private final ContractIssuance issuance;
+	private final ContractDocuments documents;
 
 	private final ContractQueries queries;
 
-	private final ContractConfirmations confirmations;
+	private final CancellationService cancellations;
 
 	private final AddendumService addenda;
 
-	public ContractService(@org.springframework.context.annotation.Lazy ContractIssuance issuance,
+	public ContractService(@org.springframework.context.annotation.Lazy ContractDocuments documents,
 			@org.springframework.context.annotation.Lazy ContractQueries queries,
-			@org.springframework.context.annotation.Lazy ContractConfirmations confirmations,
+			@org.springframework.context.annotation.Lazy CancellationService cancellations,
 			@org.springframework.context.annotation.Lazy AddendumService addenda) {
-		this.issuance = issuance;
+		this.documents = documents;
 		this.queries = queries;
-		this.confirmations = confirmations;
+		this.cancellations = cancellations;
 		this.addenda = addenda;
 	}
 
 
 	public ContractView preview(UUID orderId, IssueContractInput request) {
-		return issuance.preview(orderId, request);
+		return documents.preview(orderId, request);
 	}
 
 
 	public ContractView issue(UUID orderId, UUID idempotencyKey, IssueContractInput request) {
-		return issuance.acceptAndIssue(orderId, idempotencyKey, request);
+		return documents.issue(orderId, idempotencyKey, request);
 	}
 
 
@@ -53,13 +53,13 @@ public class ContractService implements ContractOperations {
 
 	@org.springframework.transaction.annotation.Transactional
 	public ContractView confirm(UUID contractId, OnlineConfirmation request) {
-		return confirmations.online(contractId, request);
+		return documents.confirm(contractId, request);
 	}
 
 
 	@org.springframework.transaction.annotation.Transactional
 	public ContractView paper(UUID contractId, PaperConfirmation request) {
-		return confirmations.paper(contractId, request);
+		return documents.paper(contractId, request);
 	}
 
 
@@ -105,23 +105,27 @@ public class ContractService implements ContractOperations {
 	}
 
 
+	@org.springframework.transaction.annotation.Transactional
 	public CancellationView requestCancellation(UUID orderId, UUID idempotencyKey, CancellationInput request) {
-		throw new NotImplementedException();
+		return cancellations.request(orderId, idempotencyKey, request);
 	}
 
 
+	@org.springframework.transaction.annotation.Transactional
 	public PageResponse<CancellationView> cancellations(UUID orderId, PageQuery page) {
-		throw new NotImplementedException();
+		return cancellations.list(orderId, page);
 	}
 
 
+	@org.springframework.transaction.annotation.Transactional
 	public CancellationView confirmCancellation(UUID requestId, UUID idempotencyKey) {
-		throw new NotImplementedException();
+		return cancellations.confirm(requestId, idempotencyKey);
 	}
 
 
+	@org.springframework.transaction.annotation.Transactional
 	public MealCancellationView noShow(UUID mealId, UUID idempotencyKey, NoShowInput request) {
-		throw new NotImplementedException();
+		return cancellations.noShow(mealId, idempotencyKey, request);
 	}
 
 

@@ -138,6 +138,13 @@ Hủy từng bữa/cả hợp đồng; tính riêng theo thời điểm yêu c�
 
 Phần trả vượt cọc bắt buộc hoàn đủ. Hủy hợp đồng cộng kết quả các bữa chưa thực hiện, giữ quyết toán bữa đã thực hiện. Nhả giữ dụng cụ chưa xuất và hủy phân công ngay khi hủy; nếu đã xuất thì vẫn thu hồi/kiểm đếm, bảo đảm khung vệ sinh TS19 trước khi dùng lại. Hoàn tiền ghi riêng, xử lý sau. Không xây luồng khách hủy giữa lúc phục vụ. Không UC cơ sở hủy riêng; trách nhiệm ghi trong hợp đồng, xử lý thỏa thuận ngoài luồng chuẩn.
 
+Quyết định owner: chưa thu tiền cho các bữa được chọn thì hủy ngay trong một command, không chờ
+xác nhận hay nhân viên duyệt. Đơn PENDING chưa có hợp đồng chỉ rút toàn bộ đơn; không rút một phần.
+Yêu cầu hủy có tiền đã thu là preview bất biến trong 15 phút; hết hạn phải tạo yêu cầu mới, lấy lại
+thời điểm yêu cầu. Nếu thu/hoàn, giá trị, nghĩa vụ hoặc trạng thái bữa thay đổi, preview cũ không được
+xác nhận: phải tạo preview mới và xem lại kết quả. Bậc hoàn chỉ giữ theo requestedAt trong thời hạn
+preview hợp lệ, không đóng băng vô hạn.
+
 ### BR11 — Settlement and reporting
 
 Tổng quyết toán bữa = giá trị hiện hành + bồi thường ghi nhận. Số dư = tổng quyết toán − thu thành công phân bổ + hoàn đã thực hiện. Dương: cần thu trước khi đóng, không công nợ trả chậm; âm: cần hoàn. Thu/hoàn là giao dịch riêng, không sửa cọc, không trừ cọc hai lần. Bữa hủy dùng nghĩa vụ sau hủy thay giá trị phục vụ để tính số dư; sau thu hồi và quyết toán vẫn giữ `CANCELLED`, chỉ chốt `MealSettlement`, không chuyển thành `COMPLETED` phục vụ.

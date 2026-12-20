@@ -82,6 +82,13 @@ public abstract class CommittedContractWorkflowFixture extends ContractWorkflowF
 				""", issued.id());
 		jdbc.update("delete from payment_transactions where contract_id = ?", issued.id());
 		jdbc.update("""
+				delete from cancellation_commands where cancellation_request_id in
+				(select id from cancellation_requests where order_id = ?)
+				""", issued.orderId());
+		jdbc.update("delete from cancellation_requests where order_id = ?", issued.orderId());
+		jdbc.update("delete from meal_cancellations where meal_id in (select id from meals where order_id = ?)",
+				issued.orderId());
+		jdbc.update("""
 				delete from document_confirmations where addendum_id in
 				(select id from addenda where contract_id = ?)
 				""", issued.id());

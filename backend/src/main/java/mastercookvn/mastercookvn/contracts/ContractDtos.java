@@ -68,12 +68,15 @@ public final class ContractDtos {
 			@Schema(description = "Unserved meals belonging to the same order. Select all meals to withdraw an entire pending order, even without a contract. For a contracted order, select individual meals or all remaining unserved meals. Service must not have begun.") @NotEmpty List<@NotNull UUID> mealIds,
 			@NotBlank String reason) {
 	}
+	@Builder
 	public record MealCancellationView(UUID mealId, BigDecimal hoursRemaining, BigDecimal refundBasisDeposit,
 			BigDecimal excessPrepayment, BigDecimal refundRate, BigDecimal processingFee, BigDecimal refundAmount,
 			BigDecimal retainedAmount, BigDecimal agreedAdditionalCharge, String agreementNotes) {
 	}
+	@Builder(toBuilder = true)
 	public record CancellationView(UUID id, UUID orderId, OffsetDateTime requestedAt, UUID recordedById, String reason,
-			boolean confirmed, List<MealCancellationView> meals, BigDecimal totalRefund, BigDecimal totalRetained) {
+			boolean confirmed, List<MealCancellationView> meals, BigDecimal totalRefund, BigDecimal totalRetained,
+			OffsetDateTime expiresAt, String contentVersion) {
 	}
 	public record NoShowInput(@NotBlank String reason,
 			@Schema(description = "Charge agreed outside the system. Must not duplicate food charges already included in the retained obligation.") @NotNull @PositiveOrZero @Digits(integer = 15, fraction = 0) BigDecimal agreedAdditionalCharge,

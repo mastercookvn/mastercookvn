@@ -130,6 +130,19 @@ exposes `applicationIssue`; the system does not erase received funds to pretend 
 `MealObligations` and `OnlineAddendumAllocation` share current and pending addendum funding bounds with
 manual receipts and verified SePay events. Cancelling an unapplied addendum preserves original holds.
 
+`ContractDocuments` groups issuance and confirmation behind the contract facade without changing their
+transaction boundaries. `CancellationContext` applies role-specific write ownership and the capacity
+locking protocol; an accounting read role never widens a customer's cancellation permission.
+`CancellationCalculation` captures current meal/ledger dependencies and delegates exact arithmetic to
+the pure `CancellationPolicy`. `CancellationRequestRepository`/`CancellationRecords` retain V25 immutable
+previews, actor/key replay and confirmation attribution. Paid confirmation rejects expired or changed
+previews and preserves the saved request-time tier within the 15-minute window.
+
+`CancellationEffects` applies one cancellation snapshot per meal, releases only unissued equipment holds,
+cancels staff holds/assignments and open addenda, and preserves physical issues and cleaning windows.
+No-show is consultant-only and uses the same policy with separately agreed charges. Refund transactions,
+settlement and closing remain separate workflows; no payment record is deleted or manufactured here.
+
 `StaffingController` uses `StaffingOperations`: the real service implements staff profile
 creation, updates, detail and filtered lists; `ReviewStaffingOperations` remains DB-free and returns 501.
 Profile writes enforce HR permissions (including manager inheritance), canonical unique staff phones

@@ -139,7 +139,7 @@ public class ContractController {
 
 	@PostMapping("/orders/{orderId}/cancellation-requests")
 	@ResponseStatus(HttpStatus.CREATED)
-	@Operation(summary = "Request an order withdrawal or meal cancellation", description = "Also supports withdrawing an entire PENDING order without a contract: select all its meals. Cancellation before any deposit is free; no contract or payment is required. Contracted orders may select individual unserved meals or all remaining unserved meals. Rejects meals where service has begun or finished. Persists requestedAt using server time immediately. Later confirmation uses this timestamp, not processing time. Resources remain reserved until confirmation. Partial withdrawal of a pending order, unconfirmed request lifetime, and single-step no-deposit cancellation remain pending specification review.")
+	@Operation(summary = "Request an order withdrawal or meal cancellation", description = "A PENDING order without a contract supports whole-order withdrawal only. When the selected meals have no remaining payments, cancellation is immediate and free, without a second confirmation or staff approval. Otherwise returns an immutable 15-minute preview with a server request timestamp, expiry and content version. Changed payments, refunds, obligations or service state require a fresh preview. Rejects meals where service has begun or finished. Holds remain until confirmation; issued equipment still requires counting and cleaning.")
 	@ApiAccess(value = {CUSTOMER, CONSULTANT}, owner = true, rules = "UC-HD-06; BR08; BR10; BR11")
 	public CancellationView requestCancellation(@PathVariable UUID orderId,
 			@RequestHeader("Idempotency-Key") UUID idempotencyKey, @Valid @RequestBody CancellationInput request) {

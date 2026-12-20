@@ -201,7 +201,9 @@ Xác nhận và thu tiền có thể đến theo thứ tự bất kỳ nhưng ph
 2. Hệ thống lưu thời điểm yêu cầu.
 3. Hệ thống tính từng bữa: căn cứ cọc = min(TS02 × giá trị bữa hiện hành, tiền đã thu còn phân bổ cho bữa), TS02 mặc định 50%; phần trả trước vượt căn cứ được hoàn 100%. Áp bậc hoàn theo thời điểm yêu cầu (TS14: $\ge 30$ ngày hoàn 100% cọc bắt buộc với phí 0đ; 15–<30 ngày hoàn 50%; < 15 ngày hoặc đến giờ tiệc khách vắng mặt hoàn 0%).
 4. Hệ thống hiển thị tiền hoàn, tiền giữ lại từng bữa và tổng.
-5. Người yêu cầu xác nhận hủy.
+5. Khi đã thu tiền: khách sở hữu đơn hoặc tư vấn xác nhận preview trong 15 phút. Preview giữ
+   requestedAt và kết quả bất biến; hết hạn hoặc có thay đổi thu/hoàn, giá trị, nghĩa vụ hay trạng
+   thái bữa thì từ chối xác nhận và yêu cầu tạo preview mới, không âm thầm đổi số tiền khi xác nhận.
 6. Hệ thống chuyển bữa CANCELLED, nhả giữ dụng cụ chưa xuất, hủy phân công, ghi nghĩa vụ hoàn; dụng cụ đã xuất vẫn theo dõi thu hồi/kiểm đếm và khung vệ sinh TS19.
 7. Mọi bữa đều hủy: hợp đồng CANCELLED, tiếp tục theo dõi hoàn.
 
@@ -209,7 +211,9 @@ Xác nhận và thu tiền có thể đến theo thứ tự bất kỳ nhưng ph
 
 - 1a. Hủy cả hợp đồng: chọn tất cả bữa chưa thực hiện; bữa đã thực hiện giữ quyết toán.
 - 1b. Đến giờ tiệc khách vắng mặt: tư vấn ghi trên cùng màn hủy, chọn trường hợp "Khách vắng mặt"; cọc bắt buộc hoàn 0%, phần trả trước vượt căn cứ vẫn hoàn đủ (BR10).
-- 3a. Chưa cọc: hủy miễn phí; nếu là toàn bộ đơn thì đơn CANCELLED.
+- 3a. Chưa thu tiền cho các bữa được chọn: hủy miễn phí ngay trong command tạo yêu cầu,
+  không cần xác nhận thứ hai hay duyệt nhân viên; nếu là toàn bộ đơn thì đơn CANCELLED.
+- 1c. Đơn PENDING chưa có hợp đồng: chỉ rút toàn bộ đơn, chọn đủ tất cả bữa. Rút một phần bị từ chối.
 - 6a. Đã xuất dụng cụ: vẫn phải thu hồi, kiểm đếm (UC-KHO-07).
 
 **Ngoại lệ**
