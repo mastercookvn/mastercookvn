@@ -15,20 +15,13 @@ import static mastercookvn.mastercookvn.settings.SettingsDtos.*;
 @Lazy
 @Profile("!api-review")
 public class SettingsService implements SettingsOperations {
-	private final BusinessSettingsRepository repository;
+	private final SettingsHistory history;
 
-	private final SettingsValues values;
+	private final FoodCostAcceptances acceptances;
 
-	private final SettingsActor actor;
-
-	private final BusinessClock clock;
-
-	public SettingsService(@Lazy BusinessSettingsRepository repository, SettingsValues values,
-			@Lazy SettingsActor actor, BusinessClock clock) {
-		this.repository = repository;
-		this.values = values;
-		this.actor = actor;
-		this.clock = clock;
+	public SettingsService(@Lazy SettingsHistory history, @Lazy FoodCostAcceptances acceptances) {
+		this.history = history;
+		this.acceptances = acceptances;
 	}
 
 
@@ -55,22 +48,27 @@ public class SettingsService implements SettingsOperations {
 	@Transactional
 	public BusinessSettingsView update(BusinessSettingsInput request) {
 		requireManager();
-		values.validate(request);
-		var settings = values.entity(request);
-		settings.setUpdatedBy(actor.current());
-		settings.setEffectiveAt(clock.now());
-		repository.save(settings);
-		return new BusinessSettingsView(values.input(settings), settings.getEffectiveAt(),
-				settings.getUpdatedBy().getId());
+		return history.view(history.append(request));
 	}
 
 
 	@Transactional(readOnly = true)
 	public BusinessSettingsView currentSnapshot() {
-		return repository.findFirstByEffectiveAtLessThanEqualOrderByEffectiveAtDescIdDesc(clock.now())
-				.map(settings -> new BusinessSettingsView(values.input(settings), settings.getEffectiveAt(),
-						settings.getUpdatedBy().getId()))
-				.orElseGet(() -> new BusinessSettingsView(values.defaults(), null, null));
+		return history.current();
+	}
+
+
+	@Transactional
+	public TargetFoodCostAcceptanceView acceptFoodCostSuggestion(String month, java.util.UUID key) {
+		requireManager();
+		return acceptances.accept(month, key);
+	}
+
+
+	@Transactional(readOnly = true)
+	public TargetFoodCostAcceptanceView foodCostAcceptance(java.util.UUID id) {
+		requireManager();
+		return acceptances.read(id);
 	}
 
 

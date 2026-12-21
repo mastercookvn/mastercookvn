@@ -24,6 +24,9 @@ import mastercookvn.mastercookvn.persistence.BaseEntity;
 @Getter
 @Setter
 public class BusinessSettings extends BaseEntity {
+	@jakarta.persistence.Column(insertable = false, updatable = false)
+	private Long revision;
+
 	@Embedded
 	private PricingPolicy pricingPolicy = new PricingPolicy();
 

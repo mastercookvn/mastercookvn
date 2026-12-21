@@ -64,7 +64,7 @@ class LoginPasswordTest {
 		account.setPasswordHash(passwords.encode(" éabcdefg "));
 		when(accounts.findForLogin("0901234567")).thenReturn(Optional.of(account));
 		when(accounts.findRoleCodes(null)).thenReturn(Set.of(RoleCode.CONSULTANT));
-		when(settings.findFirstByEffectiveAtLessThanEqualOrderByEffectiveAtDescIdDesc(any()))
+		when(settings.findFirstByEffectiveAtLessThanEqualOrderByEffectiveAtDescRevisionDesc(any()))
 				.thenReturn(Optional.empty());
 		for (String different : new String[]{"éabcdefg", " e\u0301abcdefg "}) {
 			assertThatThrownBy(() -> service.authenticate(new SignIn(account.getPhone(), different)))

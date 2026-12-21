@@ -42,7 +42,7 @@ class AccountLoginServiceTest {
 		account.setPasswordHash("stored-hash");
 		when(accounts.findForLogin("0901234567")).thenReturn(Optional.of(account));
 		when(accounts.findRoleCodes(null)).thenReturn(Set.of(RoleCode.BRANCH_MANAGER, RoleCode.CONSULTANT));
-		when(settings.findFirstByEffectiveAtLessThanEqualOrderByEffectiveAtDescIdDesc(any()))
+		when(settings.findFirstByEffectiveAtLessThanEqualOrderByEffectiveAtDescRevisionDesc(any()))
 				.thenReturn(Optional.empty());
 	}
 
@@ -75,13 +75,13 @@ class AccountLoginServiceTest {
 	void usesCurrentConfiguredThresholdNotFutureSettings() {
 		BusinessSettings policy = new BusinessSettings();
 		policy.setMaximumFailedLoginAttempts(2);
-		when(settings.findFirstByEffectiveAtLessThanEqualOrderByEffectiveAtDescIdDesc(any()))
+		when(settings.findFirstByEffectiveAtLessThanEqualOrderByEffectiveAtDescRevisionDesc(any()))
 				.thenReturn(Optional.of(policy));
 		account.setFailedLoginAttempts(1);
 		assertThatThrownBy(() -> service.authenticate(new AccountDtos.SignIn(account.getPhone(), "wrong")))
 				.isInstanceOf(InvalidCredentialsException.class);
 		assertThat(account.getStatus()).isEqualTo(Account.LOCKED_STATUS);
-		verify(settings).findFirstByEffectiveAtLessThanEqualOrderByEffectiveAtDescIdDesc(
+		verify(settings).findFirstByEffectiveAtLessThanEqualOrderByEffectiveAtDescRevisionDesc(
 				java.time.OffsetDateTime.parse("2026-12-04T00:00:00Z"));
 	}
 

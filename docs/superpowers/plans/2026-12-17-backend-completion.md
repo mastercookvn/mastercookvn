@@ -48,8 +48,13 @@
   Sau đó người dùng yêu cầu thực hiện task tiếp theo.
 - E1 hoàn thành ngày 2026-12-20: 451 unit tests, 269 integration tests không skip (gồm real
   storage smoke), 14 API-review tests; cả ba gates pass, PMD zero, 607 Java files sạch formatting.
-  Chốt/mở lại kỳ bảo vệ nguồn doanh thu và lưu bản chốt trước trong audit. E2–E5 và actual
-  SePay Test mode chưa hoàn thành; E2 cần owner decision D4 trước implementation.
+  Chốt/mở lại kỳ bảo vệ nguồn doanh thu và lưu bản chốt trước trong audit. Khi đó E2–E5 và actual
+  SePay Test mode chưa hoàn thành.
+- Owner decision D4 đã chốt: quản lý chấp nhận actual food cost có hiệu lực ngay; giữ provenance
+  và đánh dấu nguồn lỗi thời khi mở lại, không rollback mục tiêu. Không có scheduler tháng sau.
+- E2 hoàn thành ngày 2026-12-20: 451 unit tests, 281 integration tests không skip (gồm real
+  storage smoke), 14 API-review tests; cả ba gates pass, PMD zero, 612 Java files sạch formatting.
+  Chấp nhận target có replay, audit nguồn và quyền quản lý; E3–E5 và actual SePay Test mode còn lại.
 
 ## Global Constraints
 
@@ -105,7 +110,7 @@ Mỗi task kết thúc bằng review gate; không chờ cuối roadmap mới rev
 | D1 no-deposit immediate vs confirmation                     | Đã chốt 2026-12-20: một lệnh hủy ngay, không staff approval                                             | D2 cập nhật business contract        |
 | D2 cancellation preview lifetime/recalculation              | Đã chốt 2026-12-20: 15 phút; tài chính đổi cần preview/version mới; hết hạn tạo request/time mới        | D2 cập nhật business contract        |
 | D3 partial withdrawal pending order                         | Đã chốt 2026-12-20: chỉ rút toàn đơn PENDING chưa contract                                              | D2 cập nhật business contract        |
-| D4 actual food-cost target effective time/source reopen     | Chưa chốt                                                                                               | E2                                   |
+| D4 actual food-cost target effective time/source reopen     | Đã chốt: áp dụng ngay; nguồn mở lại thành outdated, không rollback target                               | E2                                   |
 | D5 replacement of cancelled equipment draft                 | Đã chốt 2026-12-20: cùng issue identity, lưu cancelled revision và audit draft revision mới             | D5 cập nhật business contract        |
 | D6 payment provider, sandbox and verified notification      | SePay bank-transfer QR đã chọn 2026-12-20; adapter local có contract, còn actual Test-mode verification | C7 provider acceptance               |
 | D7 atomic acceptance/issuance HTTP contract and terms input | Đã chốt 2026-12-19: acceptance nhận terms/surcharges; contract route là adapter cùng atomic command     | C5                                   |

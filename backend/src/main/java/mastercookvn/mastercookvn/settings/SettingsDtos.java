@@ -2,11 +2,13 @@ package mastercookvn.mastercookvn.settings;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.UUID;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
+import lombok.Builder;
 
 public final class SettingsDtos {
 	private SettingsDtos() {
@@ -14,6 +16,7 @@ public final class SettingsDtos {
 	public record RefundTier(@NotNull @PositiveOrZero Integer minimumDays,
 			@NotNull @DecimalMin("0") @DecimalMax("1") BigDecimal refundRate) {
 	}
+	@Builder(toBuilder = true)
 	public record BusinessSettingsInput(
 			@Schema(example = "0.35", description = "Positive target food cost ratio. Never automatically overwritten by actual food cost.") @NotNull @Positive BigDecimal targetFoodCost,
 			@NotNull @PositiveOrZero BigDecimal taxRate, @NotNull @Positive Integer recommendedDishCount,
@@ -43,6 +46,10 @@ public final class SettingsDtos {
 			@Schema(description = "Nonnegative Tet surcharge on the before-tax food subtotal. Only the highest matching holiday rate applies.") @NotNull @PositiveOrZero BigDecimal tetSurchargeRate) {
 	}
 	public record BusinessSettingsView(BusinessSettingsInput values, OffsetDateTime effectiveAt, UUID updatedById) {
+	}
+	@Builder
+	public record TargetFoodCostAcceptanceView(UUID id, YearMonth sourceMonth, BigDecimal targetFoodCost,
+			OffsetDateTime effectiveAt, UUID acceptedById, UUID sourceCloseKey, boolean sourceOutdated) {
 	}
 	public record BookingPolicyView(int standardSeatsPerTable, int recommendedDishCount, int minimumAdvanceBookingDays,
 			int maximumAdvanceBookingDays, int minimumServingTables, BigDecimal minimumDepositRate,

@@ -41,3 +41,9 @@ order: 20
 | **TS29** | Tỷ lệ phụ thu Tết (`tetSurchargeRate`)           | **20%**              | Không âm; ngày âm 01–03/01 tháng thường                                                                                                                  | UC-DM-07, UC-DT-01, UC-DT-02, UC-HD-01 |
 
 TS28–TS29 tính trên tiền món trước thuế, không gồm dịch vụ, vận chuyển, phụ thu thỏa thuận hoặc bồi thường. Dùng ngày bắt đầu bữa tại `Asia/Ho_Chi_Minh`; trùng ngày chỉ lấy tỷ lệ cao nhất, không cộng dồn. Không có ngày nghỉ bù, ngày liền kề hoặc lần lặp ở tháng nhuận. Ví dụ tiền món 10.000.000đ có phụ thu lễ thường 1.000.000đ hoặc Tết 2.000.000đ theo mặc định. Danh sách ngày cố định; tỷ lệ do quản lý sửa cho tính toán mới, không đổi cam kết đã chốt. Đây là chính sách kinh doanh, không khẳng định mức pháp định.
+
+Mục tiêu food cost mặc định 35%, phải dương. Quản lý có thể giữ, sửa tay hoặc chủ động chấp nhận
+tỷ lệ thực tế dương từ kỳ đã chốt. Chấp nhận có hiệu lực ngay, giữ nguyên các tham số khác và
+cam kết đã phát hành; không tự áp dụng theo lịch tháng sau. Lưu kỳ nguồn, phiên bản chốt,
+giá trị, người và thời điểm. Mở lại nguồn đánh dấu bằng chứng áp dụng là lỗi thời, không tự
+rollback mục tiêu; muốn thay đổi tiếp cần thao tác rõ ràng của quản lý.

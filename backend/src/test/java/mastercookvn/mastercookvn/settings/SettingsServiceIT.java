@@ -164,7 +164,7 @@ class SettingsServiceIT {
 		var columns = jdbc.queryForList("""
 				select column_name from information_schema.columns
 				where table_schema = current_schema() and table_name = 'business_settings'
-				and column_name not in ('id', 'holiday_surcharge_rate', 'tet_surcharge_rate')
+				and column_name not in ('id', 'revision', 'holiday_surcharge_rate', 'tet_surcharge_rate')
 				order by ordinal_position
 				""", String.class);
 		String names = String.join(", ", columns);

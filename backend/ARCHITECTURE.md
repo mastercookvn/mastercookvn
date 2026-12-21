@@ -39,6 +39,15 @@ catalog selections, and `MealPricing` validates and calculates exact amounts wit
 No estimate collaborator has a booking/reservation write dependency. Manager-only settings endpoints
 remain protected; the internal snapshot method is not an endpoint. `ReviewBookingOperations` stays DB-free/501.
 
+`SettingsHistory` owns effective versions and shared guarded writes. `FoodCostAcceptances` locks
+and refreshes the closed inventory source, clones all current settings and appends only the accepted
+target change. `FoodCostAcceptanceRecords` stores source closing identity, actor/key replay and
+immutable attribution; reads derive whether the source is now outdated without reverting settings.
+V31 adds this provenance and database-generated revision ordering for equal effective timestamps,
+used consistently by pricing, authentication policy and equipment compensation readers.
+The controller uses shared `SettingsOperations`/explicit DB-free review operations; both acceptance
+and provenance routes remain manager-only. No calendar scheduler is introduced.
+
 Order submission owns one facade transaction across the actor/key fingerprint claim, canonical
 customer linking and all meal/selection/price writes. `BookingSubmission`, `BookingRequests`,
 `BookingCustomers` and `BookingOrderWriter` separate those responsibilities without independent

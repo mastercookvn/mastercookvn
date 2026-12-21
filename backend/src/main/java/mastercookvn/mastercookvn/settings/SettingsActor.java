@@ -15,13 +15,23 @@ public class SettingsActor {
 
 	private final CurrentAccount current;
 
-	public SettingsActor(EntityManager entities, @Lazy CurrentAccount current) {
+	private final mastercookvn.mastercookvn.booking.ResourceCapacityGuard guard;
+
+	public SettingsActor(EntityManager entities, @Lazy CurrentAccount current,
+			mastercookvn.mastercookvn.booking.ResourceCapacityGuard guard) {
 		this.entities = entities;
 		this.current = current;
+		this.guard = guard;
 	}
 
 
 	public Account current() {
 		return entities.getReference(Account.class, current.requireAccountId());
+	}
+
+
+	public void lockWrites() {
+		guard.lock();
+		entities.flush();
 	}
 }

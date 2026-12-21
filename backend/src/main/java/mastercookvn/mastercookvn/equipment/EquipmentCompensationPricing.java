@@ -35,7 +35,7 @@ public class EquipmentCompensationPricing {
 
 	Map<UUID, Integer> liability(List<EquipmentIssueLine> lines, Map<UUID, CountLineInput> inputs) {
 		BigDecimal exemptLossRate = settings
-				.findFirstByEffectiveAtLessThanEqualOrderByEffectiveAtDescIdDesc(actors.now())
+				.findFirstByEffectiveAtLessThanEqualOrderByEffectiveAtDescRevisionDesc(actors.now())
 				.map(BusinessSettings::getCompensationExemptLossRate).orElse(DEFAULT_EXEMPT_LOSS_RATE);
 		return lines.stream().collect(Collectors.toMap(EquipmentIssueLine::getId, line -> CompensationPolicy
 				.customerLiableQuantity(line.getQuantity(), inputs.get(line.getId()), exemptLossRate)));

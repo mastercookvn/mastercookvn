@@ -25,7 +25,7 @@ public class LoginFailurePolicy {
 
 	public int maximumFailures() {
 		int maximumFailures = settings
-				.findFirstByEffectiveAtLessThanEqualOrderByEffectiveAtDescIdDesc(OffsetDateTime.now(clock))
+				.findFirstByEffectiveAtLessThanEqualOrderByEffectiveAtDescRevisionDesc(OffsetDateTime.now(clock))
 				.map(policy -> policy.getMaximumFailedLoginAttempts()).orElse(DEFAULT_MAXIMUM_FAILURES);
 		if (maximumFailures < 1) {
 			throw new IllegalStateException("Invalid failed-login policy");

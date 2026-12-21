@@ -37,7 +37,7 @@ class PricingSettingsTest {
 		BusinessSettings saved = new BusinessSettings();
 		saved.setTargetFoodCost(new BigDecimal("0.40"));
 		saved.setMoneyRoundingUnit(new BigDecimal("1000"));
-		when(repository.findFirstByEffectiveAtLessThanEqualOrderByEffectiveAtDescIdDesc(now))
+		when(repository.findFirstByEffectiveAtLessThanEqualOrderByEffectiveAtDescRevisionDesc(now))
 				.thenReturn(Optional.empty(), Optional.of(saved));
 		runner.withPropertyValues("app.business-defaults.target-food-cost=0.35",
 				"app.business-defaults.money-rounding-unit=500")
@@ -57,9 +57,8 @@ class PricingSettingsTest {
 		BusinessSettingsRepository repository = mock(BusinessSettingsRepository.class);
 		BusinessSettings saved = new BusinessSettings();
 		saved.setTargetFoodCost(new BigDecimal("0.30"));
-		when(repository
-				.findFirstByEffectiveAtLessThanEqualOrderByEffectiveAtDescIdDesc(org.mockito.ArgumentMatchers.any()))
-				.thenReturn(Optional.of(saved));
+		when(repository.findFirstByEffectiveAtLessThanEqualOrderByEffectiveAtDescRevisionDesc(
+				org.mockito.ArgumentMatchers.any())).thenReturn(Optional.of(saved));
 		runner.withPropertyValues("app.business-defaults.target-food-cost=0.35",
 				"app.business-defaults.money-rounding-unit=500")
 				.withBean(BusinessSettingsRepository.class, () -> repository).run(context -> {

@@ -46,7 +46,7 @@ public class PricingSettings {
 			return Optional.empty();
 		}
 		OffsetDateTime now = OffsetDateTime.now(clock.getIfAvailable(Clock::systemUTC));
-		return repository.findFirstByEffectiveAtLessThanEqualOrderByEffectiveAtDescIdDesc(now);
+		return repository.findFirstByEffectiveAtLessThanEqualOrderByEffectiveAtDescRevisionDesc(now);
 	}
 
 

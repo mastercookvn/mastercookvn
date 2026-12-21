@@ -85,7 +85,7 @@ class AuthenticationTransactionTest {
 		});
 		when(accounts.findRoleCodes(accountId)).thenReturn(Set.of(RoleCode.CONSULTANT));
 		when(passwords.matches("correct", "stored-hash")).thenReturn(true);
-		when(settings.findFirstByEffectiveAtLessThanEqualOrderByEffectiveAtDescIdDesc(any()))
+		when(settings.findFirstByEffectiveAtLessThanEqualOrderByEffectiveAtDescRevisionDesc(any()))
 				.thenReturn(Optional.empty());
 		session = spy(new RefreshSession());
 		doReturn(sessionId).when(session).getId();

@@ -493,7 +493,8 @@ closed month can reopen. V30 preserves the prior closing totals and ingredient v
 `InventoryWorkflowIT` uses actual booking, activation, service progress and issue transitions;
 `InventoryConcurrencyIT` checks close/edit serialization and guarded source access.
 Price proposals retain their shared scheduled/catch-up month anchor and independent ingredient decisions.
-Accepting an actual food-cost suggestion as settings remains a separate owner-decision gate.
+Accepting a positive actual food-cost target requires an explicit manager command; closure itself
+never changes settings.
 
 ### Effective business settings
 
@@ -508,7 +509,26 @@ Before the first saved version, documented defaults apply. The initial tax ratio
 Ordinary holiday and Tet ratios default to `0.10` and `0.20`; V14 backfills existing settings.
 The date list and food-only, before-tax, highest-rate-only calculation contract are defined in BR04.
 The effective policy feeds the implemented C1 holiday conversion and meal pricing.
-`referenceRadiusKm` is display-only. Accepting a monthly food-cost suggestion remains blocked on D4.
+`referenceRadiusKm` is display-only.
+
+Managers can explicitly accept a closed period's positive actual food cost with
+`POST /api/v1/business-settings/food-cost-acceptances/{month}` and `Idempotency-Key`.
+It appends a settings version effective immediately, copying every other current value unchanged.
+`GET /api/v1/business-settings/food-cost-acceptances/{id}` returns the source month, exact closing key,
+accepted value, manager and effective time. Reopening/reclosing that source marks the provenance
+outdated; it does not undo an applied target. There is no future-month scheduler.
+
+Manual settings updates and acceptance take the same source guard before period/settings writes.
+The locked source is refreshed before checking closure, positive actual ratio and closing key.
+V31 records provenance and a database-generated settings revision: equal effective timestamps
+are ordered by that revision rather than random UUID. All policy consumers use the same ordering.
+Actor/key replay returns its original acceptance without overriding a subsequent manual target.
+Already issued documents retain their original settings snapshot.
+
+`TargetFoodCostAcceptanceIT` covers effective settings, preservation, stale source rejection,
+HTTP/service permissions and original-document immutability. `TargetFoodCostConcurrencyIT`
+uses independent committed transactions for acceptance versus reopen and simultaneous replay.
+HTTP fixture tests establish binding/service checks, not separate real-bearer authentication proof.
 `SettingsOperations` selects the database-backed service or the explicit DB-free review implementation.
 
 Authentication routes are declared once in `AuthenticationController`; account administration and

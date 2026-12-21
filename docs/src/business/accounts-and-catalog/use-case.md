@@ -335,3 +335,10 @@ chứng từ vẫn dùng `Attachment` trên object storage, không áp dụng ng
 **Ngoại lệ**
 
 - 3e. Giá trị ngoài miền của tham số, số âm hoặc mốc thời gian không hợp lệ: từ chối lưu. Food cost mục tiêu phải dương; thuế suất, dự trù và ngưỡng miễn bồi thường được phép bằng 0; cọc tối thiểu không vượt cọc tối đa; ngày đặt trước tối thiểu không vượt tối đa.
+
+**Food-cost target acceptance**
+
+- Quản lý chủ động chấp nhận actual food cost dương của kỳ đã chốt; hiệu lực ngay khi lưu.
+- Lưu kỳ và phiên bản chốt nguồn, giá trị, người chấp nhận và thời điểm; không thay đổi các tham số khác hoặc bản hợp đồng đã phát hành.
+- Nguồn bị mở lại làm provenance lỗi thời, không hoàn tác mục tiêu đang áp dụng. Cần thao tác mới để thay đổi mục tiêu.
+- HTTP: `POST /api/v1/business-settings/food-cost-acceptances/{month}` với `Idempotency-Key`; đọc provenance bằng `GET /api/v1/business-settings/food-cost-acceptances/{id}`. Cả hai chỉ dành cho quản lý.

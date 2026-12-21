@@ -43,4 +43,21 @@ public class SettingsController {
 	public BusinessSettingsView update(@Valid @RequestBody BusinessSettingsInput request) {
 		return service.update(request);
 	}
+
+
+	@PostMapping("/business-settings/food-cost-acceptances/{month}")
+	@Operation(summary = "Accept a closed period's actual food cost as the current target", description = "Manager action effective immediately. Retains all other settings and issued commitments. Reopening the source marks provenance outdated without reverting the applied target.")
+	@ApiAccess(value = BRANCH_MANAGER, rules = "UC-DM-07; BR06")
+	public TargetFoodCostAcceptanceView acceptFoodCostSuggestion(@PathVariable String month,
+			@RequestHeader("Idempotency-Key") java.util.UUID key) {
+		return service.acceptFoodCostSuggestion(month, key);
+	}
+
+
+	@GetMapping("/business-settings/food-cost-acceptances/{id}")
+	@Operation(summary = "Get food cost target acceptance provenance")
+	@ApiAccess(value = BRANCH_MANAGER, rules = "UC-DM-07; BR06")
+	public TargetFoodCostAcceptanceView foodCostAcceptance(@PathVariable java.util.UUID id) {
+		return service.foodCostAcceptance(id);
+	}
 }

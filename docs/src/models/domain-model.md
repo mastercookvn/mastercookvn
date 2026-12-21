@@ -1344,6 +1344,12 @@ paymentTransaction9 *-- paymentAllocation13 : allocate
 - **Service**: Do cơ sở tự cung cấp (trang trí, âm thanh,...); không quản lý đối tác thuê ngoài.
 - **BusinessSettings**: Tham số nghiệp vụ toàn hệ thống theo TS01–TS27, food cost mục tiêu và thuế suất. Bảng tham số là chuẩn giá trị/giới hạn; thay đổi không sửa cam kết đã chốt. `depositRefundTiers` lưu mốc số ngày và tỷ lệ hoàn của TS14.
 
+  Chấp nhận food cost thực tế dương của kỳ đã chốt là một hành động riêng của quản lý:
+  thêm phiên bản tham số hiệu lực ngay, giữ nguyên mọi giá trị khác. Bản ghi nguồn giữ tháng,
+  khóa lần chốt, giá trị, người và thời điểm chấp nhận; mở lại/chốt lại nguồn chỉ làm nguồn
+  trở nên lỗi thời, không tự hoàn tác mục tiêu. `revision` do cơ sở dữ liệu sinh là thứ tự kỹ thuật
+  phân biệt các phiên bản có cùng `effectiveAt`, không phải tham số nghiệp vụ mới.
+
 ### Ví dụ sơ đồ đối tượng
 
 Set gợi ý gồm 6 món, tổng giá chuẩn 900.000 đồng/bàn ăn 10 người. Chỉ món gà được mở rộng phân loại, ảnh và định lượng trong sơ đồ: 1 kg × 70.000 = 70.000 đồng chi phí ước tính, chia food cost mục tiêu 0,35 được giá gợi ý 200.000 đồng. Đây là ví dụ giá đã được quản lý chọn, không tự động cập nhật giá bán hay giá hợp đồng.

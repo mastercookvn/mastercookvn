@@ -84,35 +84,43 @@ giữ ở `InventoryServiceIT` và `InventoryConcurrencyIT`, không nhân đôi 
 Baseline workflow chỉ lỗi thiếu closing evidence; regression guard được quan sát RED trước fix.
 Các ca latest-only reopen, zero revenue, count bounds và close/edit race bổ sung sau implementation,
 không ghi nhận là initial test-first RED. Reopen lưu snapshot trước khi xóa giá trị làm việc.
-Self-review trực tiếp theo yêu cầu không dùng agent. E2 vẫn cần owner decision D4.
+Self-review trực tiếp theo yêu cầu không dùng agent. D4 được người dùng chốt ở E2 bên dưới.
 
 ### Task E2: Explicit Food-cost Target Acceptance
 
-**Gate:** D4 must decide effective time, pending acceptance visibility và source-reopen behavior.
-Không dùng việc người dùng giao quyền D9 làm quyền tự chọn D4.
+**Gate resolved:** người dùng chọn hiệu lực ngay; lưu nguồn/giá trị/người/thời điểm,
+mở lại nguồn đánh dấu provenance lỗi thời nhưng không rollback mục tiêu. Không có scheduler.
 
 **Interfaces:** existing suggestion getter giữ nguyên. Planned internal command
 `SettingsService.acceptFoodCostSuggestion(String month, UUID key): TargetFoodCostAcceptanceView`;
-new DTO `TargetFoodCostAcceptanceView(YearMonth sourceMonth, BigDecimal targetFoodCost,
-OffsetDateTime effectiveAt)`. HTTP mapping và persistence phù hợp D4 được ghi vào contract
-trước implementation; không tạo endpoint nếu quyết định dùng existing settings command.
-Nếu dùng existing HTTP command, nó gọi cùng internal acceptance behavior để giữ provenance.
+new DTO chứa id, sourceMonth, targetFoodCost, effectiveAt, acceptedById, sourceCloseKey,
+sourceOutdated. HTTP: manager-only `POST /business-settings/food-cost-acceptances/{month}`
+với Idempotency-Key và `GET /business-settings/food-cost-acceptances/{id}` để đọc provenance.
+Chỉ tạo bản settings mới khác target; giữ các tham số khác và snapshot đã phát hành.
 
-- [ ] **Step 1 — Record D4 and exact expectations.** Update BR06/UC-DM-07/system parameters,
+- [x] **Step 1 — Record D4 and exact expectations.** Update BR06/UC-DM-07/system parameters,
       Settings DTO/OpenAPI và this task với mapping đã chọn. Chỉ thêm scheduled-setting state
       nếu quyết định là future effective; không xây scheduler để giải quyết nhánh immediate.
-- [ ] **Step 2 — Write failing IT.** `TargetFoodCostAcceptanceIT`:
+- [x] **Step 2 — Write failing IT.** `TargetFoodCostAcceptanceIT`:
       `undefinedActualCannotBecomeTarget`, `unclosedPeriodCannotBeAccepted`,
       `acceptanceRecordsSourceActorAndEffectiveAt`, `replayDoesNotCreateSecondAcceptance`,
       `sourceReopenFollowsAgreedInvalidationRule`, `oldIssuedPricingIsUnchanged`.
       Source actual0.25 → target0.25 tại thời điểm D4 chọn; before/at effective instant
       trả đúng target theo quyết định, không test bằng wall-clock sleep.
-- [ ] **Step 3 — Verify red.** Focused `TargetFoodCostAcceptanceIT`; expected missing command/provenance.
-- [ ] **Step 4 — Implement.** Snapshot source closed-period version, target/effectiveAt and actor;
+- [x] **Step 3 — Verify red.** Focused `TargetFoodCostAcceptanceIT`; expected missing command/provenance.
+- [x] **Step 4 — Implement.** Snapshot source closed-period version, target/effectiveAt and actor;
       use period/settings lock order thống nhất với E1. Race reopen/accept cannot accept stale
       closed value as if still valid. Preserve historical applied values under D4, never zero fallback.
-- [ ] **Step 5 — Verify.** Focused IT, E1 reopen tests và parent gates.
-- [ ] **Step 6 — Review and commit.** `feat(backend): apply approved food-cost target acceptance semantics`.
+- [x] **Step 5 — Verify.** Focused IT, E1 reopen tests và parent gates.
+- [x] **Step 6 — Review and commit.** `feat(backend): apply approved food-cost target acceptance semantics`.
+
+**Acceptance checkpoint (2026-12-20):** 451 unit tests, 281 integration tests không skip
+(gồm real storage smoke), 14 API-review tests; cả ba gates pass, PMD zero, 612 Java files sạch.
+Ban đầu quan sát compile RED vì thiếu command/DTO; regression nguồn managed cũ và HTTP 500
+được quan sát runtime RED rồi GREEN. HTTP fixture và committed races bổ sung sau implementation,
+không được ghi nhận là initial test-first RED hay bằng chứng bearer chain mới.
+Replay không ghi đè chỉnh tay sau đó; nguồn mở lại chỉ lỗi thời, không hoàn tác giá trị đã áp dụng.
+Self-review trực tiếp theo yêu cầu không dùng agent; actual SePay Test mode vẫn pending.
 
 ### Task E3: One Internal Review per Completed Meal
 

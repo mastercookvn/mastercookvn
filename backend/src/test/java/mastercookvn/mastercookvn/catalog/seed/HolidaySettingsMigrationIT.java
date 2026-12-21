@@ -39,6 +39,7 @@ class HolidaySettingsMigrationIT {
 			var after = db.jdbc.queryForMap("select * from business_settings where id = ?", settings);
 			assertThat(after.remove("holiday_surcharge_rate")).isEqualTo(new BigDecimal("0.10000000"));
 			assertThat(after.remove("tet_surcharge_rate")).isEqualTo(new BigDecimal("0.20000000"));
+			assertThat(after.remove("revision")).isEqualTo(1L);
 			assertThat(after).isEqualTo(before);
 			assertThat(db.count("deposit_refund_tiers")).isEqualTo(2);
 			for (String column : java.util.List.of("holiday_surcharge_rate", "tet_surcharge_rate")) {

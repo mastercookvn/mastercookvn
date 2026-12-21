@@ -106,7 +106,7 @@ class AccountPasswordFlowTest {
 		when(tokens.findAccountId(anyString())).thenReturn(Optional.of(accountId));
 		when(tokens.findSessionId(anyString())).thenReturn(Optional.of(laptopId));
 		when(tokens.findByTokenHash(anyString())).thenReturn(Optional.of(token));
-		when(settings.findFirstByEffectiveAtLessThanEqualOrderByEffectiveAtDescIdDesc(any()))
+		when(settings.findFirstByEffectiveAtLessThanEqualOrderByEffectiveAtDescRevisionDesc(any()))
 				.thenReturn(Optional.empty());
 		access = jwt.issue(accountId, laptopId);
 	}
