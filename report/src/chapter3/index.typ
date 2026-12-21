@@ -73,9 +73,6 @@ không khẳng định mọi nghiệp vụ đã được tích hợp máy chủ.
 
 == Thiết kế lớp và đối tượng
 
-Sơ đồ lớp tổng quan được trình bày dưới đây, dựa trên mô hình miền của dự án
-@mastercookvn-specification.
-
 #figure(
   diagrams.diagram(
     read("class-overview.mmd"),
@@ -84,7 +81,6 @@ Sơ đồ lớp tổng quan được trình bày dưới đây, dựa trên mô 
       layout: "shoal",
       htmlLabels: false,
       look: "classic",
-      flowchart: (curve: "linear"),
     ),
     width: 100%,
     height: 18cm,
@@ -94,7 +90,9 @@ Sơ đồ lớp tổng quan được trình bày dưới đây, dựa trên mô 
   caption: [
     Sơ đồ lớp tổng quan#footnote[Do sơ đồ nhiều lớp nên khó đọc khi in; xem bản
       trực tuyến tại
-      #link("https://mastercookvn.github.io/mastercookvn/models/domain-model.html")[Detailed Domain Model | Mastercookvn]
+      #link(
+        "https://mastercookvn.github.io/mastercookvn/models/domain-model.html",
+      )[Detailed Domain Model | Mastercookvn]
       để đọc rõ hơn.]
   ],
 )

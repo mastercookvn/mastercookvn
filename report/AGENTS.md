@@ -9,6 +9,7 @@
 - Justfile for task running (build)
 - Mermaid using typst merman
   - Docs: <https://raw.githubusercontent.com/Latias94/merman/refs/heads/main/docs/README.md>
+  - The published Merman 0.7.0 Typst plugin does not include ELK; use Shoal instead.
 - D2 using typst tiago
   - Docs: <https://typst.app/universe/package/tiago/>
 - No codegraph support

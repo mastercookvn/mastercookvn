@@ -6,7 +6,10 @@
   table.header([*Sơ đồ*], [*Ký hiệu và quy tắc*]),
   [Use case],
   [Tác nhân ở ngoài khung hệ thống; hình bầu dục biểu diễn use case. Đường nối
-    cho biết tác nhân tham gia use case.],
+    liền biểu thị tác nhân tham gia use case. Mũi tên tam giác rỗng hướng đến
+    tác nhân tổng quát biểu thị quan hệ kế thừa. Mũi tên nét đứt có nhãn
+    «include» hướng đến use case được bao gồm; nhãn «extend» hướng đến use case
+    cơ sở được mở rộng.],
 
   [Hoạt động],
   [Nút tròn đặc là điểm bắt đầu. Hình chữ nhật bo góc là hoạt động; hình thoi là

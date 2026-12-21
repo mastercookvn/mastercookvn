@@ -2,11 +2,14 @@
 #import "@preview/tiago:0.1.0": render as tiago-render
 
 #let diagram = mermaid.with(
-  theme: "redux-color",
+  theme: "neutral",
   site-config: (
     look: "classic",
-    flowchart: (curve: "linear"),
   ),
 )
 
-#let d2 = tiago-render.with(engine: "elk")
+#let d2(source, ..args) = tiago-render(
+  "vars: { d2-config: { theme-id: 1 } }\n" + source,
+  engine: "elk",
+  ..args,
+)
