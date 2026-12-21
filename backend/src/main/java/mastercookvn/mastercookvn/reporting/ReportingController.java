@@ -20,9 +20,9 @@ import static mastercookvn.mastercookvn.api.ApiTypes.Role.*;
 @RequestMapping("/api/v1")
 @Tag(name = "10. Dashboard, reports and reviews")
 public class ReportingController {
-	private final ReportingService service;
+	private final ReportingOperations service;
 
-	public ReportingController(ReportingService service) {
+	public ReportingController(ReportingOperations service) {
 		this.service = service;
 	}
 

@@ -27,7 +27,7 @@ Feature controllers use constructor-injected services with explicit, typed metho
 dispatchers. Phone/password login is implemented by `AccountLoginService` behind `AuthenticationController`
 and `DefaultAuthenticationOperations`;
 `TokenLifecycleService` implements token issuance, refresh rotation and logout.
-Reporting remains a stub
+Dashboard and aggregate reporting remain stubs
 and return **501**, without fabricated results, payment calls or workflow changes. Authentication and account administration share controllers
 and DTOs across profiles: `AuthenticationOperations` and `AccountOperations` select the real `api`
 implementations or explicit 501 review implementations. Controllers do not branch on the active profile.
@@ -170,6 +170,15 @@ Only balanced, counted cancelled meals auto-close; served meals need accountant 
 `ContractTerminalState` keeps all-cancelled contracts `CANCELLED`, completes served contracts only after
 all meals/settlements are terminal/closed, and reopens a completed contract's financial lifecycle when needed.
 V29 stores immutable transition evidence and actor/key closure replay.
+
+`ReportingController` uses `ReportingOperations` with an explicit DB-free
+`ReviewReportingOperations`. Only the three internal review operations are implemented so far.
+`MealReviews` coordinates validation and durable replay; `ReviewContext` applies write/read
+role distinctions, ownership and guarded completed-state reads. `ReviewRecords` records the
+order's customer and actual caller and links V32 actor/key fingerprints atomically.
+`ReviewQueries` applies service-date/rating/event filters before count and page selection.
+One-review uniqueness is still enforced by the original database constraint. No public feed,
+editing or deletion is introduced.
 
 `StaffingController` uses `StaffingOperations`: the real service implements staff profile and assignment
 creation, updates, detail and filtered lists; `ReviewStaffingOperations` remains DB-free and returns 501.

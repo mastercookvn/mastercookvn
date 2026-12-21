@@ -128,18 +128,25 @@ Self-review trực tiếp theo yêu cầu không dùng agent; actual SePay Test 
 `reviewDetail(UUID): ReviewView`, `reviews(ReviewFilter, PageQuery): PageResponse<ReviewView>`.
 Customer relationship from order owner; `enteredById` is actual authenticated actor.
 
-- [ ] **Step 1 — Write failing IT.** `ReviewServiceIT`:
+- [x] **Step 1 — Write failing IT.** `ReviewServiceIT`:
       `onlyCompletedMealCanBeReviewed`, `ownerAndConsultantCanRecordWithActualActor`,
       `strangerCannotRecordOrRead`, `ratingMustBeOneThroughFive`,
       `concurrentReviewsCreateOneRow`, `sameKeyDifferentRatingConflicts`,
       `reviewNotExposedAsPublicMarketingContent`.
       Assert owner Customer ID and consultant enteredBy ID differ correctly for entered-on-behalf.
-- [ ] **Step 2 — Verify red.** Focused `ReviewServiceIT`; expected501.
-- [ ] **Step 3 — Implement.** Unique meal constraint plus scoped replay payload; permission
+- [x] **Step 2 — Verify red.** Focused `ReviewServiceIT`; expected501.
+- [x] **Step 3 — Implement.** Unique meal constraint plus scoped replay payload; permission
       checks before read/write, completed status checked under lock. No edit/delete endpoint
       or public testimonial publishing without spec change. Preserve Vietnamese comments as data.
-- [ ] **Step 4 — Verify.** Focused IT + API-review/integration/default gates.
-- [ ] **Step 5 — Review and commit.** `feat(backend): record scoped completed-meal reviews`.
+- [x] **Step 4 — Verify.** Focused IT + API-review/integration/default gates.
+- [x] **Step 5 — Review and commit.** `feat(backend): record scoped completed-meal reviews`.
+
+**Acceptance checkpoint (2026-12-21):** 451 unit tests, 290 integration tests không skip
+(gồm real storage smoke), 14 API-review tests; cả ba gates pass, PMD zero, 620 Java files sạch.
+Sáu ca đầu quan sát runtime RED 501 trước code; pagination và hai committed races bổ sung sau
+implementation, không được ghi nhận là initial RED. Khách và tư vấn nhập qua cùng service nhưng
+Customer sở hữu và actor nhập thực tế lưu riêng; không có sửa/xóa hay public feed.
+Self-review trực tiếp theo yêu cầu không dùng agent; actual SePay Test mode vẫn pending.
 
 ### Task E4: Permission-scoped Dashboard and Reconciled Reports
 

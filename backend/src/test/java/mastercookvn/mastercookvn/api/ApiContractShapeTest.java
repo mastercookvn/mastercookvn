@@ -10,7 +10,7 @@ import mastercookvn.mastercookvn.booking.ReviewBookingOperations;
 import mastercookvn.mastercookvn.payments.PaymentController;
 import mastercookvn.mastercookvn.payments.ReviewPaymentOperations;
 import mastercookvn.mastercookvn.reporting.ReportingController;
-import mastercookvn.mastercookvn.reporting.ReportingService;
+import mastercookvn.mastercookvn.reporting.ReviewReportingOperations;
 import mastercookvn.mastercookvn.accounts.AccountController;
 import mastercookvn.mastercookvn.accounts.ReviewAccountOperations;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -21,10 +21,12 @@ class ApiContractShapeTest {
 
 	@BeforeEach
 	void setUp() {
-		mvc = MockMvcBuilders.standaloneSetup(new BookingController(new ReviewBookingOperations()),
-				new PaymentController(new ReviewPaymentOperations()), new ReportingController(new ReportingService()),
-				new AccountController(new ReviewAccountOperations())).setControllerAdvice(new ApiExceptionHandler())
-				.build();
+		mvc = MockMvcBuilders
+				.standaloneSetup(new BookingController(new ReviewBookingOperations()),
+						new PaymentController(new ReviewPaymentOperations()),
+						new ReportingController(new ReviewReportingOperations()),
+						new AccountController(new ReviewAccountOperations()))
+				.setControllerAdvice(new ApiExceptionHandler()).build();
 	}
 
 

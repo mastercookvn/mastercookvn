@@ -67,7 +67,8 @@ Versioned meal addenda, online/paper consent, supplemental deposits and atomic a
 Cancellation, bounded paid-cancellation previews, whole pending-order withdrawal and no-show recording are implemented.
 SePay bank-transfer QR has a local adapter; actual SePay Test mode acceptance is still pending.
 Evidenced refunds, current refund-due queries, audited staff assignments, sequential service progress
-and settlement closing/reopening are implemented. Reports remain explicitly unimplemented (501).
+and settlement closing/reopening are implemented. Internal completed-meal reviews are implemented;
+dashboard and aggregate reports remain explicitly unimplemented (501).
 All review-profile operations, including implemented application features, return 501.
 Selective Spring Data repositories are prepared for persistence entry points, without blanket delete APIs
 or repositories for every child entity. They are not called or injected by the service stubs.
@@ -107,6 +108,25 @@ Database acceptance coverage for the implemented use cases:
 These tests do not make the remaining 501 workflows complete. Equipment contention uses committed
 fixture meals with separate future reservation windows, then competes for the same physical ready
 stock. Separate issuance tests exercise real acceptance and guarded future allocation.
+
+### Internal Completed-meal Reviews
+
+One review may be recorded for each `COMPLETED` meal, by its owning customer or an authorized
+consultant. The customer is taken from the order; `enteredById` records the actual caller,
+including consultant entry on behalf of that customer. Ratings must be 1–5. There is no edit,
+delete, anonymous review feed or marketing-publication endpoint.
+
+`POST /api/v1/meals/{mealId}/review` requires an `Idempotency-Key`; the same actor/key/payload
+replays the original review, while changed content conflicts. V32 adds durable request linkage;
+the existing unique meal constraint remains the database backstop. State and ownership checks
+run under the shared guard and canonical order/meal locks. Accounting read permission does not
+grant a customer permission to submit another customer's review.
+
+Detail reads are owner/consultant/accountant scoped. The accountant-only list filters by the
+Vietnam service date, rating and event type before counting and pagination, not by entry date.
+`ReviewServiceIT` uses real booking, activation, service progress and settlement to reach completion;
+`ReviewConcurrencyIT` verifies committed competing submissions and replay. These are service/
+database acceptance tests, not a new end-to-end bearer-chain claim.
 
 ### Non-binding estimates
 
