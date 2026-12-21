@@ -84,7 +84,7 @@ public class InventoryController {
 
 
 	@GetMapping("/inventory-periods/{month}/target-food-cost-suggestion")
-	@Operation(summary = "Suggest a target food cost from a closed inventory period", description = "Read-only suggestion for the month after the selected source period; does not update settings or schedule a change. Returns the current target and the source period's positive actual food cost as the suggested target. The suggestion is null if the source period is not closed, food revenue is zero, or actual food cost is not positive. The manager may keep, adjust, or accept the target manually through business settings. Future-effective acceptance and reopened-source handling remain pending specification review.")
+	@Operation(summary = "Suggest a target food cost from a closed inventory period", description = "Read-only suggestion; does not update settings or schedule a change. Returns the current target and the source period's positive actual food cost as the suggested target. The suggestion is null if the source period is not closed, food revenue is zero, or actual food cost is not positive. Explicit manager acceptance through the food-cost acceptance command is effective immediately, independently of the legacy suggestedForMonth projection. Reopening the source marks acceptance provenance outdated without reverting the applied target.")
 	@ApiAccess(value = BRANCH_MANAGER, rules = "UC-KHO-03; UC-DM-07; BR06")
 	public TargetFoodCostSuggestionView targetFoodCostSuggestion(
 			@PathVariable @Pattern(regexp = "\\d{4}-(0[1-9]|1[0-2])") String month) {
@@ -139,7 +139,7 @@ public class InventoryController {
 
 
 	@PostMapping("/inventory-periods/{month}/reopening")
-	@Operation(summary = "Reopen the latest closed inventory period", description = "Only the most recently closed period can be reopened. It returns to draft, and later periods return to draft because their opening stock depends on it; they must be closed again in order. Records the reason and who reopened it. Accountant access is a proposal pending review.")
+	@Operation(summary = "Reopen the latest closed inventory period", description = "Only the most recently closed period can be reopened. It returns to draft, and later periods return to draft because their opening stock depends on it; they must be closed again in order. Retains prior closing evidence with the actor, reason and time.")
 	@ApiAccess(value = ACCOUNTANT, rules = "UC-KHO-03; BR06")
 	public PeriodReopenView reopen(@PathVariable @Pattern(regexp = "\\d{4}-(0[1-9]|1[0-2])") String month,
 			@RequestHeader("Idempotency-Key") UUID idempotencyKey, @Valid @RequestBody PeriodReopenInput request) {

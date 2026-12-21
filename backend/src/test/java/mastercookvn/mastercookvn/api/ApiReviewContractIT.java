@@ -261,6 +261,8 @@ class ApiReviewContractIT {
 		JsonNode suggestion = api.at("/paths/~1api~1v1~1inventory-periods~1{month}~1target-food-cost-suggestion/get");
 		assertThat(suggestion.path("x-roles").toString()).contains("BRANCH_MANAGER").doesNotContain("ACCOUNTANT");
 		assertThat(suggestion.path("description").asString()).contains("does not update", "null");
+		assertThat(suggestion.path("description").asString()).contains("effective immediately", "outdated")
+				.doesNotContain("pending specification review");
 		JsonNode properties = api.at("/components/schemas/TargetFoodCostSuggestionView/properties");
 		assertThat(properties.has("sourceMonth")).isTrue();
 		assertThat(properties.has("suggestedForMonth")).isTrue();
