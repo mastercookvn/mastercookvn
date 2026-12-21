@@ -7,7 +7,6 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.context.annotation.Profile;
 import org.springframework.transaction.annotation.Transactional;
 import mastercookvn.mastercookvn.api.ApiTypes.*;
-import mastercookvn.mastercookvn.application.NotImplementedException;
 import static mastercookvn.mastercookvn.reporting.ReportingDtos.*;
 
 @Service
@@ -16,39 +15,52 @@ import static mastercookvn.mastercookvn.reporting.ReportingDtos.*;
 public class ReportingService implements ReportingOperations {
 	private final MealReviews reviews;
 
-	public ReportingService(@Lazy MealReviews reviews) {
+	private final DashboardReporting dashboard;
+
+	private final ReportQueries reports;
+
+	public ReportingService(@Lazy MealReviews reviews, @Lazy DashboardReporting dashboard,
+			@Lazy ReportQueries reports) {
 		this.reviews = reviews;
+		this.dashboard = dashboard;
+		this.reports = reports;
 	}
 
 
+	@Transactional
 	public DashboardView dashboard(LocalDate from, LocalDate to) {
-		throw new NotImplementedException();
+		return dashboard.counts(from, to);
 	}
 
 
+	@Transactional
 	public PageResponse<DashboardItem> dashboardItems(DashboardBlock block, LocalDate from, LocalDate to,
 			PageQuery page) {
-		throw new NotImplementedException();
+		return dashboard.items(block, from, to, page);
 	}
 
 
+	@Transactional(readOnly = true)
 	public RevenueReportView revenue(RevenueFilter filter, PageQuery page) {
-		throw new NotImplementedException();
+		return reports.revenue(filter, page);
 	}
 
 
+	@Transactional(readOnly = true)
 	public PageResponse<FoodCostRow> foodCost(String fromMonth, String toMonth, PageQuery page) {
-		throw new NotImplementedException();
+		return reports.foodCost(fromMonth, toMonth, page);
 	}
 
 
+	@Transactional(readOnly = true)
 	public BookingStatisticsView bookingStatistics(LocalDate from, LocalDate to, String eventType) {
-		throw new NotImplementedException();
+		return reports.bookings(from, to, eventType);
 	}
 
 
+	@Transactional(readOnly = true)
 	public PageResponse<EquipmentReportRow> equipment(EquipmentReportFilter filter, PageQuery page) {
-		throw new NotImplementedException();
+		return reports.equipment(filter, page);
 	}
 
 

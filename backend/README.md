@@ -67,8 +67,8 @@ Versioned meal addenda, online/paper consent, supplemental deposits and atomic a
 Cancellation, bounded paid-cancellation previews, whole pending-order withdrawal and no-show recording are implemented.
 SePay bank-transfer QR has a local adapter; actual SePay Test mode acceptance is still pending.
 Evidenced refunds, current refund-due queries, audited staff assignments, sequential service progress
-and settlement closing/reopening are implemented. Internal completed-meal reviews are implemented;
-dashboard and aggregate reports remain explicitly unimplemented (501).
+and settlement closing/reopening are implemented. Internal completed-meal reviews, permission-scoped
+dashboards and aggregate reports are implemented; final reporting acceptance is being verified.
 All review-profile operations, including implemented application features, return 501.
 Selective Spring Data repositories are prepared for persistence entry points, without blanket delete APIs
 or repositories for every child entity. They are not called or injected by the service stubs.
@@ -108,6 +108,31 @@ Database acceptance coverage for the implemented use cases:
 These tests do not make the remaining 501 workflows complete. Equipment contention uses committed
 fixture meals with separate future reservation windows, then competes for the same physical ready
 stock. Separate issuance tests exercise real acceptance and guarded future allocation.
+
+### Permission-scoped Dashboards and Reports
+
+Dashboard counts and item pages use the same filtered SQL sources. Roles receive only their
+documented blocks; multiple roles form a distinct union, while the branch manager receives all
+14 blocks. Unauthorized blocks are rejected before their queries run. Expired holds are cleaned
+under the existing capacity protocol. Deposit alerts include an underfunded individual meal
+even when the contract's aggregate deposit has been paid.
+
+Financial reports distinguish served meal revenue from cash receipts/refunds. Meal components
+use the Vietnam service date; money uses transaction dates, compensation uses confirmed count
+dates, and cancellation retention remains separate. Independent aggregates prevent child joins
+from multiplying allocations or compensation. DAY/MONTH grouping, exact event-type filters,
+allowlisted sorting and full-filter totals apply before bounded pagination.
+
+Food-cost reports expose recorded CLOSED-period values; unfinished periods remain undefined,
+not zero. Ingredient profit is not net business profit. Equipment reports show current physical
+balances plus separately aggregated purchases, confirmed damage/loss and restore/dispose actions
+within the requested dates; they are not historical stock snapshots. Booking statistics count
+orders distinctly and leave cancellation rates/average ratings undefined when their denominator
+is zero. Reports remain internal; there is no public review feed or PDF/Excel export.
+
+`ReportingServiceIT` and `ReportingAuthorizationIT` cover financial/date/grouping boundaries,
+all dashboard sources and role unions. Fixture-based service authorization is not a replacement
+for the existing real-bearer security-chain tests.
 
 ### Internal Completed-meal Reviews
 

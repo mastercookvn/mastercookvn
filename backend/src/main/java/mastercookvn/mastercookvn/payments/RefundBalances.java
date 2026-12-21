@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 @Component
 @Profile("!api-review")
 public class RefundBalances {
-	static final String BALANCES = """
+	public static final String BALANCES = """
 			with refund_balances as (
 				select c.id contract_id,m.id id,m.id meal_id,u.name customer_name,u.phone customer_phone,
 					greatest(0,coalesce(money.net,0) -

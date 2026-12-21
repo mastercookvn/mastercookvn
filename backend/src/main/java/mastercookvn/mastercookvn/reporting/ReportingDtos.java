@@ -7,6 +7,7 @@ import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import lombok.Builder;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.*;
 import mastercookvn.mastercookvn.api.ApiTypes.*;
@@ -42,11 +43,14 @@ public final class ReportingDtos {
 	}
 	public record DashboardCount(DashboardBlock block, long count) {
 	}
+	@Builder
 	public record DashboardView(LocalDate from, LocalDate to, OffsetDateTime generatedAt, List<DashboardCount> counts) {
 	}
+	@Builder
 	public record DashboardItem(UUID id, String code, UUID orderId, UUID mealId, UUID contractId, String label,
 			OffsetDateTime dueAt) {
 	}
+	@Builder
 	public record RevenueTotals(BigDecimal dishRevenue, BigDecimal serviceRevenue, BigDecimal deliveryRevenue,
 			BigDecimal surchargeRevenue, BigDecimal tax, BigDecimal compensation, BigDecimal payments,
 			BigDecimal refunds, BigDecimal retainedCancellationMoney) {
@@ -55,16 +59,19 @@ public final class ReportingDtos {
 	}
 	public record RevenueReportView(RevenueTotals totals, PageResponse<RevenueRow> rows) {
 	}
+	@Builder
 	public record FoodCostRow(@Schema(type = "string", example = "2026-11") YearMonth month,
 			InventoryPeriodStatus status, BigDecimal dishRevenue, BigDecimal consumptionCost,
 			@Schema(description = "Null when the period is not closed or food revenue is zero.") BigDecimal actualFoodCost,
 			BigDecimal targetFoodCost, BigDecimal ingredientProfit) {
 	}
+	@Builder
 	public record BookingStatisticsView(Map<OrderStatus, Long> ordersByStatus, Map<MealStatus, Long> mealsByStatus,
 			long cancelledMealCount, long mealCount,
 			@Schema(description = "Cancelled meals divided by all meals in the service-date range. Null when there are no meals.") BigDecimal mealCancellationRate,
 			long reviewCount, BigDecimal averageRating, Map<Integer, Long> ratingDistribution) {
 	}
+	@Builder
 	public record EquipmentReportRow(UUID equipmentTypeId, String name, String unit, int ownedQuantity,
 			int readyQuantity, int inUseQuantity, int damagedQuantity, int minimumQuantity, boolean belowMinimum,
 			long purchased, long damagedDuringPeriod, long lost, long restored, long disposed,

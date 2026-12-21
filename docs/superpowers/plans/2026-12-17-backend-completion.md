@@ -59,6 +59,10 @@
   storage smoke), 14 API-review tests; cả ba gates pass, PMD zero, 620 Java files sạch formatting.
   Review nội bộ chỉ cho bữa COMPLETED, đúng owner/actor và replay; tiếp theo E4 dashboard/reports.
   E5 và actual SePay Test mode vẫn chưa hoàn thành.
+- E4 hoàn thành ngày 2026-12-21: 451 unit tests, 303 integration tests không skip (gồm real
+  storage smoke), 14 API-review tests; cả ba gates pass, PMD zero, 630 Java files sạch.
+  Dashboard theo union quyền, báo cáo tách doanh thu phục vụ khỏi dòng tiền và tổng toàn bộ bộ lọc.
+  E5 handoff/hành trình và actual SePay Test mode vẫn còn lại; chưa tuyên bố toàn backend hoàn tất.
 
 ## Global Constraints
 

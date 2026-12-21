@@ -160,25 +160,33 @@ Self-review trực tiếp theo yêu cầu không dùng agent; actual SePay Test 
 - `equipment(EquipmentReportFilter, PageQuery): PageResponse<EquipmentReportRow>`.
 - Query/filter records theo A4; `ReportingQueries` trả DTO/read projections, không entities.
 
-- [ ] **Step 1 — Write failing aggregate tests.** `ReportingServiceIT` seeded with served/
+- [x] **Step 1 — Write failing aggregate tests.** `ReportingServiceIT` seeded with served/
       cancelled meals, addendum, compensation, successful/pending receipts and partial refund:
       `serviceRevenueNotCashReceipts`, `retainedCancellationMoneyNotDishRevenue`,
       `joinsDoNotMultiplyAllocations`, `monthlyFoodCostOnlyForClosedPeriods`,
       `zeroMealsHasUndefinedCancellationRate`, `equipmentBalancesReconcileWithActions`.
       Use E1 known monthly numbers; two allocations for one transaction do not double its payments total.
       Date ranges/groupBy DAY/MONTH and eventType free text filter preserve VN service date semantics.
-- [ ] **Step 2 — Write authorization tests.** `ReportingAuthorizationIT`:
+- [x] **Step 2 — Write authorization tests.** `ReportingAuthorizationIT`:
       each role sees only its allowed DashboardBlock/count/item set; unauthorized block request
       denied before query; union-role user sees union once, not all blocks. Test raw item lists,
       aggregate counts và filter results, không chỉ HTTP200/403.
-- [ ] **Step 3 — Verify red.** Focused two IT classes; expected501.
-- [ ] **Step 4 — Implement.** Feature-owned aggregate queries with pre-aggregation to avoid
+- [x] **Step 3 — Verify red.** Focused two IT classes; expected501.
+- [x] **Step 4 — Implement.** Feature-owned aggregate queries with pre-aggregation to avoid
       join multiplication, allowlisted sorting and bounded paging. Use served snapshots and money
       ledgers for distinct columns; undefined actual food cost/rates remain null.
       Financial total vs paginated rows: totals cover full filtered set, not page only.
       Dashboard expiry/alerts use current effective state C4, không stale hold counts.
-- [ ] **Step 5 — Verify.** Focused DB/API tests and all gates.
-- [ ] **Step 6 — Review and commit.** `feat(backend): deliver permission-scoped operational and financial reports`.
+- [x] **Step 5 — Verify.** Focused DB/API tests and all gates.
+- [x] **Step 6 — Review and commit.** `feat(backend): deliver permission-scoped operational and financial reports`.
+
+**Acceptance checkpoint (2026-12-21):** 451 unit tests, 303 integration tests không skip
+(gồm real storage smoke), 14 API-review tests; ba gates pass, PMD zero, 630 Java files sạch.
+Tám IT ban đầu được quan sát RED 501 trước implementation; các ca bổ sung không được ghi nhận
+là initial test-first. Regression dashboard bỏ sót bữa chưa đủ cọc khi tổng hợp đồng đã thu đủ
+được quan sát RED rồi GREEN; SQL giữ cùng quy tắc phân bổ nguyên đồng và thứ tự UUID với activation.
+Self-review trực tiếp theo yêu cầu không dùng agent. Actual SePay Test mode vẫn pending;
+E5 còn phải hoàn thiện bằng chứng hành trình và handoff.
 
 ### Task E5: Repeatable Local Completion Evidence and Handoff
 

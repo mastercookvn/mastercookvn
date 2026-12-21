@@ -27,8 +27,8 @@ Feature controllers use constructor-injected services with explicit, typed metho
 dispatchers. Phone/password login is implemented by `AccountLoginService` behind `AuthenticationController`
 and `DefaultAuthenticationOperations`;
 `TokenLifecycleService` implements token issuance, refresh rotation and logout.
-Dashboard and aggregate reporting remain stubs
-and return **501**, without fabricated results, payment calls or workflow changes. Authentication and account administration share controllers
+Dashboard and aggregate reporting use scoped read models; their review-profile counterparts
+retain explicit **501** behavior. Authentication and account administration share controllers
 and DTOs across profiles: `AuthenticationOperations` and `AccountOperations` select the real `api`
 implementations or explicit 501 review implementations. Controllers do not branch on the active profile.
 
@@ -171,8 +171,16 @@ Only balanced, counted cancelled meals auto-close; served meals need accountant 
 all meals/settlements are terminal/closed, and reopens a completed contract's financial lifecycle when needed.
 V29 stores immutable transition evidence and actor/key closure replay.
 
+`DashboardReporting` checks the role-block union before querying `DashboardSources`; count and
+item pages share the same source. `DashboardPermissions` encodes only the documented blocks.
+`RevenueReporting` unions independently aggregated service, money, count-compensation and cancellation
+streams, then computes full-filter totals and paged Vietnam-date groups. `PeriodReporting` keeps
+unclosed food-cost values undefined and counts distinct booking orders; `EquipmentReporting`
+joins independent per-type movements to current stock. `ReportAccess` provides typed range errors
+and existing role inheritance. `ReportQueries` composes these read models without modifying ledgers.
+
 `ReportingController` uses `ReportingOperations` with an explicit DB-free
-`ReviewReportingOperations`. Only the three internal review operations are implemented so far.
+`ReviewReportingOperations`. Reviews and all six dashboard/aggregate report operations are implemented.
 `MealReviews` coordinates validation and durable replay; `ReviewContext` applies write/read
 role distinctions, ownership and guarded completed-state reads. `ReviewRecords` records the
 order's customer and actual caller and links V32 actor/key fingerprints atomically.
@@ -363,7 +371,7 @@ repositories and entities together. Split a feature internally only when impleme
 | `staffing` / `StaffingService`      | Staff, meal assignments and service progress; UC-NS-01–02, UC-VH-01, BR12                                                          | Staff, StaffAssignment                                                    |
 | `inventory` / `InventoryService`    | Ingredient receipts, monthly counts/closing/reopening, price proposals and decisions; UC-KHO-01–04, BR05–06                        | IngredientPurchase, InventoryPeriod, PriceProposalBatch                   |
 | `equipment` / `EquipmentService`    | Equipment catalog/stock, purchases, drafts, issue/counting and damage handling; UC-KHO-05–08, BR13                                 | EquipmentType, EquipmentPurchase, EquipmentIssue, EquipmentDamageHandling |
-| `reporting` / `ReportingService`    | Read-only dashboards/reports and eligible meal reviews; UC-BC-01–03, UC-CS-01, BR14                                                | Review; reporting projections to be designed with queries                 |
+| `reporting` / `ReportingService`    | Read-only dashboards/reports and eligible meal reviews; UC-BC-01–03, UC-CS-01, BR14                                                | Review; permission-scoped aggregate projections                           |
 | `attachments` / `AttachmentService` | Durable upload intents, purpose/actor validation, completed metadata and local S3-compatible storage                               | Attachment, internal upload intents                                       |
 | `application`                       | Transport-neutral expected failures and explicit unimplemented-operation failures                                                  | None                                                                      |
 | `api`                               | HTTP error translation, shared contract types, review OpenAPI/access metadata and CORS                                             | None                                                                      |
