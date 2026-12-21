@@ -35,7 +35,7 @@
   C7 actual provider acceptance vẫn pending.
 - D3 hoàn thành ngày 2026-12-20: 451 unit tests, 226 integration tests không skip (gồm real
   storage smoke), 14 API-review tests; cả ba gates pass, PMD zero, 576 Java files sạch formatting.
-  Đóng/mở lại quyết toán vẫn thuộc D6, chưa được triển khai.
+  Khi đó đóng/mở lại quyết toán vẫn thuộc D6, chưa được triển khai.
 - D4 hoàn thành ngày 2026-12-20: 451 unit tests, 239 integration tests không skip (gồm real
   storage smoke), 14 API-review tests; cả ba gates pass, PMD zero, 586 Java files sạch formatting.
   Sau đó thực hiện D5: tiến độ phục vụ và workflow dụng cụ.
@@ -63,6 +63,12 @@
   storage smoke), 14 API-review tests; cả ba gates pass, PMD zero, 630 Java files sạch.
   Dashboard theo union quyền, báo cáo tách doanh thu phục vụ khỏi dòng tiền và tổng toàn bộ bộ lọc.
   E5 handoff/hành trình và actual SePay Test mode vẫn còn lại; chưa tuyên bố toàn backend hoàn tất.
+- E5 hoàn thành local ngày 2026-12-21: 451 unit tests, 308 integration tests không skip (gồm
+  real storage smoke), 14 API-review tests; cả ba gates pass, PMD zero, 632 Java files sạch.
+  Năm hành trình HTTP dùng bearer thật, không SQL bỏ qua trạng thái nghiệp vụ. Runbook và mapping
+  đủ 38 UC tại `backend/LOCAL_ACCEPTANCE.md`; cập nhật trạng thái auth/architecture/AGENTS.
+  Chỉ còn actual SePay Test mode acceptance của C7/UC-HD-03 chưa được chứng minh; không tự mở
+  tunnel, công bố callback hoặc tuyên bố production-ready. Hoàn tất công việc hiện tại và dừng.
 
 ## Global Constraints
 

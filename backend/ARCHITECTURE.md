@@ -1,8 +1,9 @@
-# Backend architecture scaffold
+# Backend architecture
 
 The consolidated [authentication handoff](AUTHENTICATION.md) lists implemented endpoints/errors,
-rollout preflight, evidence boundaries and remaining release blockers. Database-free completion
-is not full acceptance; live PostgreSQL and strict lint gates remain required.
+rollout preflight, evidence boundaries and remaining release blockers. Local PostgreSQL and
+strict lint evidence is recorded in [LOCAL_ACCEPTANCE.md](LOCAL_ACCEPTANCE.md);
+database-free review mode alone is not acceptance or deployment approval.
 
 ## Decision and current state
 
@@ -15,9 +16,9 @@ HTTP request
   -> security filter chain: CORS, JWT validation + live account/family checks, safe errors
   -> controller authorization: ApiAccess role policy (except api-review)
   -> feature controller: HTTP binding and request-shape validation
-  -> feature service: accounts, catalog, settings, staff profiles, attachments, equipment and inventory implemented; remaining workflows return 501
+  -> feature service: implemented catering workflows and scoped read models
 
-Persistence boundary (used by implemented features; prepared for remaining operations):
+Persistence boundary:
 feature service -> feature repository -> existing JPA entities -> PostgreSQL
 
 Exceptions -> ApiExceptionHandler -> RFC 9457 ProblemDetail
@@ -395,8 +396,9 @@ do not rely on ordinal conversion or serialize an entity directly.
 
 ## Domain services and cross-feature boundaries
 
-The domain model names six domain services. Their behavior is not implemented by the scaffold.
-Use these responsibilities when extracting real logic from the application entry points:
+The domain model names six domain responsibilities. Focused application collaborators implement
+them under the feature-owned transactions described above; the diagram names are not additional
+unimplemented generic services:
 
 | Domain service in `docs/src/models/domain-model.md` | Application integration points                                                                          |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -413,11 +415,11 @@ Services may collaborate across features for a documented workflow, but avoid mu
 service pairs: put the coordinating transaction in one application operation and share focused
 domain collaborators. Do not use HTTP calls between features of this monolith.
 
-External adapters are also deferred: verified payment-provider callbacks, object storage and scheduled
-tasks need real contracts/configuration, not successful dummy implementations.
-The current payment-notification contract remains a draft. Its signature verification is not implemented.
-Before exposing implemented business behavior, review operational readiness and complete
-record/field-level authorization; the role gate and authentication abuse budgets alone are not sufficient.
+The S3-compatible adapter has real local round-trip evidence. The SePay bank-transfer adapter
+authenticates its native callback with the configured API key before recording funds; deterministic
+HTTP/concurrency tests are not actual SePay Test mode acceptance, which remains pending.
+Never replace either adapter with a successful dummy. Before exposing this localhost application,
+review operational readiness, provider acceptance and deployment-specific security.
 
 ## Authorization boundary
 
@@ -475,7 +477,8 @@ Only named `accounts_phone_key` and `accounts_customer_id_key` failures become
 No failed transaction is continued after a constraint exception.
 
 `AccountRoleAssignments.assignCustomer` is a focused stateless helper using the server-selected
-CUSTOMER enum value. Future internal-role replacement is not implemented yet.
+CUSTOMER enum value. `AccountRoleChanges` handles internal-role replacement while preserving
+the server-owned CUSTOMER relationship, manager invariants, audit and token revocation.
 Migration V5 seeds six fixed roles without overwriting existing codes and adds `account_security_events`.
 `AccountSecurityAudit` persists only actor/subject IDs, occurrence time, and the action code;
 neither profiles nor credentials enter the audit. No default account/password is provisioned.

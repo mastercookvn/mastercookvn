@@ -4,10 +4,13 @@ This is the implementation and verification handoff for UC-TK-01–03 / BR02.
 Business authority remains `docs/src/specification.md`, the account use cases, and TS27.
 The approved D1–D8 design supplies the technical choices described here.
 
-**Acceptance status: database-free checkpoint only, not production approval.**
-Live PostgreSQL migrations, races and durable rollback remain unverified by request.
-Required `verify` also has outstanding production-source PMD findings; passing tests do not
-mean that lint or release acceptance passed.
+**Acceptance status: locally database-verified; not production approval.**
+The original DB-free checkpoint below has been superseded by full PostgreSQL integration,
+API-review, PMD and formatting gates. `AccountLoginIT`, `AccountServiceIT`,
+`AccountLifecycleIT` and `BusinessApiAuthorizationIT` cover durable account behavior and
+competing manager updates; `BackendCompletionIT` exercises actual bearer-authenticated
+catering workflows. See [LOCAL_ACCEPTANCE.md](LOCAL_ACCEPTANCE.md) for the current evidence
+boundary. This does not establish every operator, cleanup or deployment race.
 
 ## Endpoint matrix
 
@@ -133,13 +136,17 @@ Before any rollout:
 3. Back up data and **drain every old API instance and in-flight transaction** before migration and
    starting new code. Do not mix old family-first locks/separate login issuance with new account-first
    locks and password administration. This is not a mixed-version rolling deployment.
-4. Execute and verify migrations against a separate test database first. The prepared Compose setup
-   is for later use; no live database or migration run has been established in this session.
+4. Execute and verify migrations against a separate test database first. The local completion suite
+   uses the isolated Compose test database; this is not approval to migrate a deployment database.
 5. Before rollback, drain again, review old-code/schema compatibility and revoke families using an
    approved maintenance procedure. Do not reintroduce old issuance/password behavior against active
    families, automatically downgrade schema, reset sticky history, or disable failures to boot.
 
-## Evidence and outstanding acceptance
+## Original checkpoint evidence (historical)
+
+The table below records the initial DB-free checkpoint, not today's unexecuted work list.
+The local PostgreSQL gates now execute the account lifecycle and migration scenarios.
+Keep the named test's actual scope distinct from untested deployment/process races.
 
 | Claim                               | Database-free evidence                                                               | Still needs PostgreSQL                                   |
 | ----------------------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------- |
@@ -169,7 +176,7 @@ fixtures, but deliberately do not reset global manager-assignment history and ca
 rows for normal cleanup. The history-preservation checks cover Customer identity, address and notes,
 not historical Order/Contract fixtures.
 
-Final acceptance remains blocked until required lint is green and the real database evidence is
-obtained. Do not infer production readiness from the API-review or unit test counts. Business
-record/field ownership, provider callback verification, trusted-proxy behavior, HTTPS, browser token
-storage, audit retention and the no-OTP impersonation risk remain separately owned release conditions.
+Local lint and database gates are now green at the checkpoints linked above. Do not infer
+production readiness from them: actual SePay Test mode proof remains pending, and trusted-proxy
+behavior, HTTPS, browser token storage, audit retention, operator recovery races and the no-OTP
+impersonation risk remain separately owned deployment conditions.

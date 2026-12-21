@@ -194,7 +194,7 @@ E5 còn phải hoàn thiện bằng chứng hành trình và handoff.
 produces scenario IDs and expected ledger/stock/report values. It must not create an alternative
 unprotected endpoint or fake successful provider notification.
 
-- [ ] **Step 1 — Write complete workflow acceptance.** `BackendCompletionIT`:
+- [x] **Step 1 — Write complete workflow acceptance.** `BackendCompletionIT`:
       `multiMealServedJourneyReconcilesAllLedgers`,
       `addendumAndPartialCancellationJourneyReconciles`,
       `expiredContractLateFundsRequireRefundNotCapacity`,
@@ -202,19 +202,31 @@ unprotected endpoint or fake successful provider notification.
       `twoMonthCloseReopenAndReportsRemainConsistent`.
       Fixture builds isolated users/catalog/stock/Staff; timestamps via controlled Clock.
       Use real API operations for transitions, not SQL changing meal state to skip missing workflows.
-- [ ] **Step 2 — Run acceptance before handoff changes.** Focused `BackendCompletionIT`;
+- [x] **Step 2 — Run acceptance before handoff changes.** Focused `BackendCompletionIT`;
       failures identify feature owner and are fixed there with regression tests. Do not loosen
       report expectations to conceal ledger discrepancies.
-- [ ] **Step 3 — Write runbook.** Update README local startup, manager provisioning,
+- [x] **Step 3 — Write runbook.** Update README local startup, manager provisioning,
       JWT/rate/storage/provider env names without values, separate test DB, test/cleanup commands,
       smoke fixture and public-bucket risk. Update architecture/authentication/AGENTS statuses
       to implemented-and-verified only where evidence exists. Do not claim production readiness.
-- [ ] **Step 4 — Verify final evidence.** All three parent gates plus actual storage smoke
+- [x] **Step 4 — Verify final evidence.** All three parent gates plus actual storage smoke
       B3 and provider sandbox C7 when their code/environment changed. Each selected smoke must
       run, not skip. Confirm all38UC rows and decision gates, no real service stub left in accepted
       scope; intentional `Review*` stubs remain.
-- [ ] **Step 5 — Review, record and commit.** Record actual commands/test counts/results and
+- [x] **Step 5 — Review, record and commit.** Record actual commands/test counts/results and
       environment limitations, stage only source/tests/docs intended. Backend commit:
       `test(backend): verify complete local catering workflows`; docs commit:
       `docs(docs): document verified local backend completion`.
       Follow branch-finishing workflow only after gates are genuinely green and user chooses integration.
+
+**E5 local acceptance 2026-12-21:** Năm `BackendCompletionIT` journey qua HTTP với bearer thật,
+fixture riêng và Clock điều khiển được. Chỉ seed manager ban đầu; không SQL đổi trạng thái để bỏ qua
+workflow. Fixture flush/clear giữa request rồi rollback business rows; upload intent độc lập được
+dọn đúng object/record do fixture sở hữu. Đây không thay thế các test cạnh tranh dùng transaction
+đã commit. Các lỗi setup ban đầu được sửa đúng field/pagination/visibility, không nới expected ledger.
+OpenAPI còn mô tả sai future-effective target được test RED rồi sửa về immediate/outdated đã duyệt,
+không đổi runtime rule hay JSON contract. Final gates: 451 unit + 308 integration không skip,
+real object-storage smoke; 14 API-review; PMD zero và 632 Java files sạch formatting.
+Runbook `backend/LOCAL_ACCEPTANCE.md` map đủ 38 UC, xác nhận không có application 501 ngoài Review.
+C7 local adapter không thay thế actual SePay Test mode: UC-HD-03 vẫn pending provider acceptance.
+Review trực tiếp bởi tác giả theo yêu cầu không agent; không tạo worktree, push/merge hoặc mở callback.

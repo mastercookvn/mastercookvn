@@ -45,13 +45,13 @@ Shared identifiers, enums, and the monthly-period converter live in `persistence
 - States without a documented vocabulary remain strings. Draft inventory and unclosed settlements have nullable status/calculation fields;
   no additional states are invented.
 
-This is the persistence model, not implemented business workflows. Services must still enforce authorization, state transitions,
+This section describes the original persistence baseline, not a bypass around the implemented workflows. Services enforce authorization, state transitions,
 snapshot creation/immutability, payment-allocation totals and same-contract ownership, equipment-count reconciliation,
 reservation capacity, staffing conflicts, review eligibility, and monthly closing within appropriate transactions and locks.
 Entity setters are not a business-validation API. No repositories, CRUD endpoints, or authentication behavior are added by this model.
-The unresolved decisions in `AGENTS.md` remain unresolved.
+The approved contract decisions are summarized in `AGENTS.md`; do not replace them with entity-level assumptions.
 
-## Application scaffold
+## Application runtime
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the feature/layer map, error contract, specification
 traceability and implementation sequence.
@@ -68,12 +68,14 @@ Cancellation, bounded paid-cancellation previews, whole pending-order withdrawal
 SePay bank-transfer QR has a local adapter; actual SePay Test mode acceptance is still pending.
 Evidenced refunds, current refund-due queries, audited staff assignments, sequential service progress
 and settlement closing/reopening are implemented. Internal completed-meal reviews, permission-scoped
-dashboards and aggregate reports are implemented; final reporting acceptance is being verified.
+dashboards and aggregate reports are implemented and locally verified.
 All review-profile operations, including implemented application features, return 501.
-Selective Spring Data repositories are prepared for persistence entry points, without blanket delete APIs
-or repositories for every child entity. They are not called or injected by the service stubs.
+Selective Spring Data repositories support feature-owned persistence entry points, without blanket delete APIs
+or repositories for every child entity.
 The database-free review profile remains isolated from the normal database-backed application.
-Existing stock tests use seeded meal fixtures; they do not establish a complete booking-to-settlement workflow.
+Earlier stock tests use seeded meals; `BackendCompletionIT` additionally exercises complete real-bearer
+HTTP journeys. See [LOCAL_ACCEPTANCE.md](LOCAL_ACCEPTANCE.md) for the 38-UC evidence map,
+repeatable commands, fixture cleanup and the pending real SePay acceptance.
 
 ### Completion baseline
 
@@ -105,9 +107,23 @@ Database acceptance coverage for the implemented use cases:
 | Capacity (preparation for UC-DT-04)                    | `ResourceAvailabilityIT`, `ResourceCapacityConcurrencyIT`: intra-order demand, unnamed/named staff coverage, Vietnam-day hours/rest, expiry without a scheduler, issued-stock conservation and serialized holds versus physical loss. Reservation races exercise the internal primitive, not acceptance HTTP. |
 | Business authorization                                 | `BusinessApiAuthorizationIT`: real bearer login and implemented catalog/inventory/equipment routes, denied mutations leave no row, manager role inheritance and unknown-sort rejection. Business-record ownership remains a later workflow acceptance gate.                                                   |
 
-These tests do not make the remaining 501 workflows complete. Equipment contention uses committed
+This table records the baseline feature tests, not every later workflow test. Equipment contention uses committed
 fixture meals with separate future reservation windows, then competes for the same physical ready
 stock. Separate issuance tests exercise real acceptance and guarded future allocation.
+
+### Final Local Acceptance
+
+`BackendCompletionIT` runs five journeys through real controllers, bearer authentication and
+PostgreSQL: served multi-meal reconciliation, addendum plus partial cancellation, expired late
+manual funds with an evidenced refund, cancellation after physical issue, and two-month close/reopen
+report consistency. It creates its own customer, catalog, stock and staff through HTTP. Only the
+initial manager identity is safely seeded; no SQL changes a meal/contract status to skip a workflow.
+
+The fixture rolls business changes back, flushing/clearing between HTTP calls to reproduce normal
+commit visibility. A separately committed upload intent references only its owned manager; cleanup
+deletes that intent, completed evidence and its exact storage object before deleting the manager.
+The real S3-compatible endpoint is required for this suite. Independent committed races remain in
+the feature-specific concurrency tests. This is local acceptance, not deployment approval.
 
 ### Permission-scoped Dashboards and Reports
 
@@ -586,8 +602,9 @@ success response is 201 `LoginTokens` for automatic sign-in in `api`; review mod
 Manager account writes use a shared administration guard followed by canonical UUID-ordered account
 locks, refreshes, and a fresh manager-permission check. Updates preserve CUSTOMER profiles and reject
 linked-Customer phone changes; optional Staff links cannot belong to another account. V7 adds the
-singleton guard table. Database-free tests cover this orchestration and query/validation boundaries;
-the migration, actual database blocking, and concurrent manager changes remain unverified.
+singleton guard table. Database-free tests cover orchestration and validation; `DomainPersistenceIT`,
+the account integration suites and `BusinessApiAuthorizationIT` additionally verify migration
+invariants and competing manager updates against PostgreSQL.
 
 The opt-in `api` profile enables server-side role checks from `ApiAccess`, including role unions and
 manager inheritance, with safe 401/403 responses and JWT bearer authentication:
@@ -627,9 +644,9 @@ Actual SQL execution, multi-worker blocking and durable rollback remain unverifi
 
 It requires the normal PostgreSQL datasource and binds to localhost by default. It cannot be combined
 with `api-review`. Login verifies database credentials and returns access and refresh tokens in JSON.
-Bearer requests reload current account status/roles and check the token family. Allowed business requests
-still return 501 except implemented features. Order/meal ownership and implemented contract/transaction
-read ownership are enforced; unfinished workflow permissions remain outside that acceptance claim.
+Bearer requests reload current account status/roles and check the token family. Production workflow
+operations no longer use the review-only 501 implementations. Order/meal, contract/transaction and
+review ownership are enforced alongside role-scoped operational projections.
 This is not production-ready.
 
 ### Operator-only manager provisioning and recovery
@@ -669,8 +686,8 @@ manager remains. It changes the password, unlocks that existing manager, clears 
 all its token families, and records an operator audit event. It cannot grant manager to an arbitrary
 account. This is an operator tool, not a public recovery endpoint.
 
-Database-free tests cover eligibility, secret-file handling, and non-web wiring. Migration execution,
-concurrent provisioning, and durable rollback still require later PostgreSQL verification.
+Database-free tests cover eligibility, secret-file handling and non-web wiring. Migration execution
+is covered locally; concurrent operator provisioning/recovery still requires its own acceptance.
 
 `POST /api/v1/auth/registrations` accepts `name`, `phone`, and `password` for anonymous callers.
 It creates or links a Customer by canonical phone and matching name, assigns only CUSTOMER, and returns
@@ -681,8 +698,9 @@ receive 409. New passwords follow the shared 8-code-point/72-UTF-8-byte policy.
 Migration V5 seeds the six fixed roles without replacing existing ones and adds identity/time/action-only
 registration auditing; it creates no accounts or default passwords.
 Registration and token issuance share one transaction, with unexpected failures requesting rollback.
-Database-free tests cover application behavior and transaction advice, not actual database rollback,
-uniqueness races, or migration execution. Live database verification remains deferred.
+Database-free tests cover application behavior and transaction advice. The account lifecycle,
+customer-linking, ownership and full-workflow integration suites add local PostgreSQL evidence;
+they do not establish every legacy-data or deployment race.
 Phone linking without OTP does not prove phone ownership; knowing a matching name can still allow
 impersonation. This accepted specification risk must be reviewed before public deployment.
 
@@ -702,7 +720,8 @@ new-password policy, resets failed attempts, and revokes all login families in o
 Success returns 204 without replacement tokens: sign in again with the new password.
 An incorrect current password returns `400 CURRENT_PASSWORD_MISMATCH` without increasing TS27.
 Database-free tests cover real password hashing, two-device token rejection, trusted identity, and
-transaction-advice decisions; actual database isolation and durable rollback remain deferred.
+transaction-advice decisions; `AccountLifecycleIT` additionally exercises persisted password
+changes and old-token rejection. Treat untested isolation/process races as separate claims.
 
 The login response contains `accessToken`, `tokenType=Bearer`, `expiresIn=900`, `refreshToken` and `account`.
 Send access tokens in `Authorization: Bearer <accessToken>`. Access tokens expire after 15 minutes.
