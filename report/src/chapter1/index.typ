@@ -95,8 +95,7 @@ là giới hạn hoặc số liệu khảo sát đã xác nhận của hệ th�
 
 ===== Phạm vi chức năng
 
-Theo đặc tả, hệ thống dự kiến hỗ trợ các nhóm nghiệp vụ sau
-@mastercookvn-specification:
+Theo đặc tả, hệ thống dự kiến hỗ trợ các nhóm nghiệp vụ sau:
 
 - Quản lý tài khoản, khách hàng, món ăn, thực đơn, dịch vụ, nguyên liệu, dụng cụ
   và tham số nghiệp vụ.
@@ -127,7 +126,7 @@ hay tính lương.
 Không hỗ trợ dời ngày hoặc hoãn tiệc, phát sinh món, bàn ăn hay dịch vụ trong
 lúc phục vụ, hóa đơn điện tử và theo dõi nguyên liệu theo lô hoặc hạn dùng. Việc
 thanh toán trực tuyến dự kiến qua dịch vụ thanh toán; nhà cung cấp chưa được lựa
-chọn @mastercookvn-specification.
+chọn.
 
 ==== Xác định đối tượng
 
@@ -223,13 +222,9 @@ tài khoản. Các quyền được mô tả theo phạm vi nghiệp vụ của 
 
 Một bàn ăn chuẩn dùng để tính giá và định lượng cho 10 suất; số bàn bố trí thực
 tế được ghi riêng và không vượt số bàn ăn. Hệ thống không coi số bàn ăn là số
-bàn ghế bố trí đồng thời @mastercookvn-specification.
+bàn ghế bố trí đồng thời.
 
 ==== Danh sách yêu cầu phần mềm
-
-Bảng sau tổng hợp các nhóm yêu cầu để trình bày phạm vi, không thay thế danh mục
-use case trong tài liệu đặc tả. Các mã BM và QĐ cũ chưa có biểu mẫu hoặc quy
-định được xác nhận trong báo cáo không được xem là biểu mẫu đã xây dựng.
 
 #figure(
   table(
@@ -260,7 +255,7 @@ use case trong tài liệu đặc tả. Các mã BM và QĐ cũ chưa có biểu
     [6],
     [Dụng cụ],
     [Nhập @equipment-purchase-form, xuất @equipment-issue-form, kiểm đếm
-      @equipment-count-form],
+      @equipment-count-form và xử lý dụng cụ hư @equipment-damage-form],
 
     [7],
     [Quyết toán và báo cáo],
@@ -276,7 +271,6 @@ use case trong tài liệu đặc tả. Các mã BM và QĐ cũ chưa có biểu
 
 Các biểu mẫu dưới đây minh họa thông tin và xử lý được đặc tả; tài liệu nguồn
 không quy định mẫu giao diện hoặc mẫu in cố định. Giao dịch hoàn được ghi nhận
-trong hồ sơ thanh toán, không lập biểu mẫu hoàn riêng
-@mastercookvn-specification.
+trong hồ sơ thanh toán, không lập biểu mẫu hoàn riêng.
 
 #include "business-forms.typ"

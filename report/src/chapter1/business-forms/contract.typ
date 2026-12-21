@@ -13,9 +13,11 @@
     inset: (x: 7pt, y: 4pt),
     table.header(
       repeat: false,
-      band(context [BM #counter(figure.where(kind: "form")).display(
-          two-digit-number,
-        )]),
+      band(
+        context [BM #counter(figure.where(kind: "form")).display(
+            two-digit-number,
+          )],
+      ),
       band[Nội dung hợp đồng đặt tiệc],
     ),
     table.cell(colspan: 2, field-table(
@@ -136,9 +138,8 @@
 khi nhận đơn, không phải biểu mẫu nhập lại riêng. Xác nhận và tiền thực thu được
 ghi nhận ở các bước sau khi phát hành. @contract-rules tóm tắt các quy định và
 tham số mặc định liên quan; BR và TS là các mã tra cứu riêng của báo cáo, dựa
-trên tài liệu đặc tả và bảng tham số hệ thống @mastercookvn-specification. Các
-tham số có thể được điều chỉnh theo quyền quản lý và không làm thay đổi cam kết
-đã chốt.
+trên tài liệu đặc tả và bảng tham số hệ thống. Các tham số có thể được điều
+chỉnh theo quyền quản lý và không làm thay đổi cam kết đã chốt.
 
 #figure(
   contract-form,

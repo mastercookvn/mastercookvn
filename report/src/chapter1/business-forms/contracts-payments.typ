@@ -303,15 +303,16 @@
           columns: (1fr, 1fr),
           field[Giá trị hiện hành hoặc nghĩa vụ sau hủy],
           field[Tiền bồi thường],
+          field[Tổng phải trả],
         )
       ],
       table.cell(colspan: 2)[
-        *Đối trừ*
+        *Thanh toán*
         #field-table(
           columns: (1fr, 1fr),
-          field[Tiền thu phân bổ],
-          field[Tiền hoàn phân bổ],
-          field[Số dư],
+          field[Đã thu cho bữa],
+          field[Đã hoàn cho bữa],
+          field[Còn phải thu hoặc hoàn],
           field[Trạng thái quyết toán],
         )
       ],

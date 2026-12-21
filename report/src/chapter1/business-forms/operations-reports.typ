@@ -110,7 +110,7 @@
           columns: (1fr, 1fr),
           field[Điểm từ 1 đến 5],
           field[Nhận xét],
-          field[Người thực sự nhập],
+          field[Người ghi nhận],
         )
       ],
     )
@@ -124,8 +124,9 @@
 #figure(
   rules[
     #entry("business-rule", [BR], [Mỗi bữa hoàn tất có tối đa một đánh giá,
-      không bắt buộc; người đặt hoặc nhân viên ghi hộ. Đánh giá chỉ dùng nội bộ,
-      chưa hiển thị công khai.]) <br-review>
+      không bắt buộc; người đặt tự nhập hoặc nhân viên tư vấn ghi hộ. Hệ thống
+      lưu người trực tiếp ghi nhận. Đánh giá chỉ dùng nội bộ, chưa hiển thị công
+      khai.]) <br-review>
   ],
   kind: "rule",
   supplement: [QĐ],
@@ -141,7 +142,7 @@
   [Kết quả lưu hoặc lỗi.],
   (
     [Kiểm tra bữa hoàn tất, quyền và đánh giá hiện có theo @br-review.],
-    [Kiểm tra điểm và lưu đánh giá cùng người thực sự nhập.],
+    [Kiểm tra điểm và lưu đánh giá cùng người trực tiếp ghi nhận.],
   ),
 )
 

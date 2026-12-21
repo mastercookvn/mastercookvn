@@ -19,12 +19,14 @@
         form-number, band[Phiếu nhập dụng cụ],
       ),
       table.cell(colspan: 2)[
-        *Nhà cung cấp*
+        *Thông tin phiếu*
         #field-table(
           columns: (1fr, 1fr),
           field[Ngày nhập],
           field[Tên nhà cung cấp],
           field[Số điện thoại nhà cung cấp],
+          field[Người nhập],
+          field[Ghi chú],
         )
       ],
       table.cell(colspan: 2)[
@@ -108,8 +110,8 @@
             [*Loại dụng cụ*],
             [*Định mức*],
             [*Dự phòng*],
-            [*Lượng gợi ý*],
-            [*Lượng thực xuất*],
+            [*Số lượng gợi ý*],
+            [*Số lượng xuất thực tế*],
           ),
           blank, blank, blank, blank, blank,
           blank, blank, blank, blank, blank,
@@ -177,7 +179,14 @@
       ),
       table.cell(colspan: 2)[
         *Tham chiếu*
-        #field-table(columns: (1fr, 1fr), field[Bữa], field[Phiếu xuất])
+        #field-table(
+          columns: (1fr, 1fr),
+          field[Bữa],
+          field[Phiếu xuất],
+          field[Người kiểm đếm],
+          field[Thời điểm kiểm đếm],
+          field[Ghi chú],
+        )
       ],
       table.cell(colspan: 2)[
         *Kiểm đếm theo loại*
@@ -188,11 +197,7 @@
           stroke: 0.4pt,
           inset: 3pt,
           table.header(
-            [*Loại dụng cụ*],
-            [*Lượng xuất*],
-            [*Lượng tốt*],
-            [*Lượng hư*],
-            [*Lượng mất*],
+            [*Loại dụng cụ*], [*Đã xuất*], [*Còn tốt*], [*Hư hỏng*], [*Mất*]
           ),
           blank, blank, blank, blank, blank,
           blank, blank, blank, blank, blank,
@@ -203,7 +208,7 @@
         #field-table(
           columns: (1fr, 1fr),
           field[Loại dụng cụ],
-          field[Số khách chịu],
+          field[Số lượng khách phải bồi thường],
           field[Đơn giá bồi thường đã chốt],
         )
       ],
@@ -247,6 +252,69 @@
       thường bằng 0; nếu vượt thì tiền bằng $k p$, với $p$ là giá đã chốt, không
       trừ thêm ngưỡng theo @br-equipment-count.],
     [Xác nhận một lần, cập nhật kho và chuyển kết quả sang quyết toán.],
+  ),
+)
+
+==== Xử lý dụng cụ hư hỏng
+
+#figure(
+  {
+    set text(size: 11pt)
+    table(
+      columns: (2cm, 1fr),
+      align: left,
+      fill: none,
+      stroke: 0.6pt,
+      inset: 6pt,
+      table.header(
+        repeat: false,
+        form-number, band[Xử lý dụng cụ hư hỏng],
+      ),
+      table.cell(colspan: 2)[
+        *Thông tin xử lý*
+        #field-table(
+          columns: (1fr, 1fr),
+          field[Loại dụng cụ],
+          field[Số lượng hư hiện có],
+          field[Hình thức xử lý],
+          field[Số lượng xử lý],
+          field[Lý do],
+          field[Người ghi nhận],
+          field[Thời điểm xử lý],
+        )
+      ],
+    )
+  },
+  kind: "form",
+  supplement: [BM],
+  numbering: two-digit-number,
+  caption: [Xử lý dụng cụ hư hỏng],
+) <equipment-damage-form>
+
+#figure(
+  rules[
+    #entry("business-rule", [BR], [Chỉ xử lý dụng cụ đang hư; số lượng xử lý
+      phải dương và không vượt số lượng hư hiện có. Phục hồi làm tăng số lượng
+      sẵn sàng; loại bỏ làm giảm số lượng sở hữu.]) <br-equipment-damage>
+  ],
+  kind: "rule",
+  supplement: [QĐ],
+  numbering: two-digit-number,
+  caption: [Quy định xử lý dụng cụ hư hỏng],
+) <equipment-damage-rules>
+
+#flows(
+  [xử lý dụng cụ hư hỏng],
+  [Thông tin xử lý do thủ kho nhập.],
+  [Danh mục và số lượng dụng cụ hư hiện có.],
+  [Lịch sử xử lý và số lượng dụng cụ cập nhật.],
+  [Kết quả xử lý hoặc lỗi.],
+  (
+    [Chọn loại dụng cụ, hình thức phục hồi hoặc loại bỏ; nhập số lượng và lý
+      do.],
+    [Kiểm tra số lượng theo @br-equipment-damage; lưu lý do, thời điểm xử lý và
+      người ghi nhận, cập nhật số lượng hư và số lượng sẵn sàng hoặc sở hữu
+      tương ứng.],
   ),
 )
 

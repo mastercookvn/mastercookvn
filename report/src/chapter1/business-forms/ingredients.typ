@@ -39,10 +39,10 @@
           inset: 3pt,
           table.header(
             [*Nguyên liệu*],
-            [*Lượng theo đơn vị chuẩn*],
+            [*Số lượng (đơn vị chuẩn)*],
             [*Đơn giá*],
             [*Thành tiền*],
-            [*Lệch giá hiện hành*],
+            [*Chênh lệch so với giá hiện hành*],
           ),
           blank, blank, blank, blank, blank,
           blank, blank, blank, blank, blank,
@@ -123,8 +123,8 @@
             [*Nguyên liệu*],
             [*Tồn đầu*],
             [*Tổng nhập*],
-            [*Lượng tối đa*],
-            [*Lượng thực tế cuối kỳ*],
+            [*Tồn tối đa*],
+            [*Tồn thực tế cuối kỳ*],
           ),
           blank, blank, blank, blank, blank,
           blank, blank, blank, blank, blank,
@@ -386,7 +386,7 @@ bù theo cùng mốc đầu tháng.
 ==== Thuật toán ước tính giá món
 
 Thuật toán này mô tả phép tính trong quản lý nguyên liệu và định lượng món,
-không bổ sung biểu mẫu hay quy trình riêng @mastercookvn-specification.
+không bổ sung biểu mẫu hay quy trình riêng.
 
 #[
   #set enum(numbering: "B1.")
@@ -406,4 +406,3 @@ không bổ sung biểu mẫu hay quy trình riêng @mastercookvn-specification.
     lượng, không phải chi phí tiêu thụ hay tỷ lệ thực tế chốt theo tháng tại
     @period-form.
 ]
-

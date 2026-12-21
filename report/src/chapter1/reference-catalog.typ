@@ -13,9 +13,6 @@
 
 ==== Tham số được sử dụng
 
-Giá trị mặc định có thể được điều chỉnh và không thay đổi cam kết đã chốt
-@mastercookvn-specification.
-
 #table(
   columns: (1fr,),
   table.header([*Tham số và giá trị mặc định*]),
