@@ -5,7 +5,8 @@ Dấu `…` đánh dấu nội dung và hình cần bổ sung.
 
 ## Công cụ
 
-Cần cài `just`, Typst 0.15.1, `typstyle` 0.15.1 và phông chữ Liberation Serif.
+Cần cài `just`, Typst 0.15.1 và `typstyle` 0.15.1. Phông chữ
+SVN-Times New Roman 2 nằm trong `src/assets/fonts/` và được dùng khi biên dịch.
 Gói Typst được tải tự động khi biên dịch lần đầu.
 
 Từ thư mục gốc của kho mã:
@@ -24,7 +25,8 @@ chúng qua các trường `forms` và `business-rules`.
 ## Sơ đồ Mermaid
 
 Nhập `diagram` từ `src/lib/diagrams.typ` và đặt mã Mermaid trong `figure`
-với `kind: image`, chú thích và văn bản thay thế. Xem sơ đồ tuần tự
+với `kind: image`, chú thích và văn bản thay thế. Sơ đồ lớn có thể đặt trong
+tệp `.mmd` riêng và đọc bằng `read()`. Xem sơ đồ tuần tự
 mẫu tại [`src/chapter2/booking.typ`](src/chapter2/booking.typ). Gói Merman được chốt phiên bản
 trong thư viện sơ đồ và `requirements.typ` để CI tải vào bộ nhớ đệm.
 

@@ -22,16 +22,16 @@ mkdir:
     New-Item -ItemType Directory -Force -Path {{ out }} | Out-Null
 
 build-pdf: mkdir
-    typst compile {{ src }} {{ out }}/mastercookvn.pdf
+    typst compile --font-path src/assets/fonts {{ src }} {{ out }}/mastercookvn.pdf
 
 build-html: mkdir
-    typst compile --features html {{ src }} {{ out }}/index.html
+    typst compile --font-path src/assets/fonts --features html {{ src }} {{ out }}/index.html
 
 watch: mkdir
-    typst watch {{ src }} {{ out }}/mastercookvn.pdf
+    typst watch --font-path src/assets/fonts {{ src }} {{ out }}/mastercookvn.pdf
 
 dev: mkdir
-    tinymist preview {{ src }}
+    tinymist preview --font-path src/assets/fonts {{ src }}
 
 [unix]
 preview-zathura: build-pdf

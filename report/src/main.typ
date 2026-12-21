@@ -21,7 +21,7 @@
 )
 
 #set text(
-  font: "Liberation Serif",
+  font: "SVN-Times New Roman 2",
   size: 13pt,
   lang: "vi",
 )
