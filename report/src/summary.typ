@@ -8,9 +8,8 @@ cụ, đồng thời đối chiếu các khoản thu, hoàn và quyết toán.
 Theo đặc tả, hệ thống hỗ trợ quy trình từ đặt tiệc đến quyết toán: khách hàng có
 thể tự đặt hoặc nhờ nhân viên đặt hộ, một đơn có thể gồm nhiều bữa; nhân viên
 khảo sát, kiểm tra nguồn lực và lập hợp đồng. Phạm vi còn bao gồm thanh toán,
-phân công nhân sự, quản lý nguyên liệu và dụng cụ, đánh giá và báo cáo
-@mastercookvn-specification. Việc trao đổi qua điện thoại hoặc Zalo vẫn diễn ra
-ngoài hệ thống.
+phân công nhân sự, quản lý nguyên liệu và dụng cụ, đánh giá và báo cáo. Việc
+trao đổi qua điện thoại hoặc Zalo vẫn diễn ra ngoài hệ thống.
 
 Nhóm đã xây dựng đặc tả nghiệp vụ, thiết kế mô hình dữ liệu và giao diện cho
 khách hàng và nhân viên. Danh mục món trên trang khách đã đọc dữ liệu từ máy
