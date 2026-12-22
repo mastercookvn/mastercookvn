@@ -72,6 +72,13 @@
 
 ## Global Constraints
 
+**C7 provider checkpoint 2026-12-22:** Owner configured Test mode and authorized callback-only
+Tailscale forwarding plus an isolated operator fixture in the dedicated test database. Actual
+100,000 VND provider delivery was verified through authenticated payment/contract reads and scoped
+ledger checks: one event/receipt, exact allocations, ACTIVE contract, two confirmed meals/holds.
+Wrong-key callback returned 401; unrelated public paths returned 404. Provider resend/deduplication
+and a separate late-payment scenario remain pending. Do not mark C7 fully complete or commit secrets.
+
 - Phạm vi **local**, không production rollout, OTP, payroll, attendance, PDF/Excel hoặc danh mục loại tiệc.
 - Đọc root/backend/docs `AGENTS.md`, business topic tương ứng và domain model trước từng task.
 - `docs/src/business/system-parameters.md` là nguồn chuẩn TS01–TS27; D9 bổ sung hai tỷ lệ, không đánh số lại các TS cũ.
