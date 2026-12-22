@@ -10,7 +10,7 @@ thành khi chốt báo cáo.
 
 - *Mã nguồn:* #link(
     "https://github.com/mastercookvn/mastercookvn",
-  )[https://github.com/mastercookvn/mastercookvn].
+  )[`https://github.com/mastercookvn/mastercookvn`].
 - *Video trình diễn:* … Bổ sung đường dẫn và mở quyền xem để giảng viên truy cập
   được; thời lượng trình bày không giới hạn.
 - *Sinh viên phụ trách mã nguồn và video:* Họ tên …; mã số sinh viên …; thư điện
