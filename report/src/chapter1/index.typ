@@ -168,7 +168,7 @@ tài khoản. Các quyền được mô tả theo phạm vi nghiệp vụ của 
 
     [Nhân viên bếp, phục vụ, vận chuyển],
     [Thực hiện nhiệm vụ được phân công tại bữa tiệc.],
-    [Không bắt buộc],
+    [Không],
 
     [Nhà cung cấp],
     [Cung cấp nguyên liệu hoặc dụng cụ; thông tin được ghi trên phiếu nhập.],
@@ -180,6 +180,10 @@ tài khoản. Các quyền được mô tả theo phạm vi nghiệp vụ của 
   ),
   caption: [Các đối tượng liên quan đến hệ thống],
 )
+
+Nhân viên bếp, phục vụ, vận chuyển không truy cập hệ thống theo vị trí phân
+công; nếu kiêm vai trò nội bộ khác, họ có thể được cấp tài khoản theo vai trò
+đó.
 
 ===== Đối tượng thông tin
 
