@@ -27,7 +27,7 @@ jobs:
       - name: Check formatting
         uses: typstyle-rs/typstyle-action@v1.0.2
         with:
-          opts: --check --line-width=10000000 --indent-width=2 --wrap-text
+          opts: --check --line-width=80 --indent-width=2 --wrap-text
           inputs: report
       - name: Build
         run: just report::build

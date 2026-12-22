@@ -21,5 +21,5 @@ tab_width = 2
 [*.typ]
 indent_style = space
 indent_size = 2
-max_line_length = 10000000
+max_line_length = 80
 insert_final_newline = false

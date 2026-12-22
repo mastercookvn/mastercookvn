@@ -6,7 +6,7 @@
       "command": [
         "typstyle",
         "-i",
-        "--line-width=10000000",
+        "--line-width=80",
         "--indent-width=2",
         "--wrap-text",
         "$FILE",
