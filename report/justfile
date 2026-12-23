@@ -1,0 +1,48 @@
+src := "src/main.typ"
+out := "build"
+
+[windows]
+set shell := ["powershell.exe", "-NoLogo", "-Command"]
+
+alias b := build
+alias d := dev
+[unix]
+alias dz := dev-zathura
+alias f := format
+
+[parallel]
+build: build-pdf build-html
+
+[unix]
+mkdir:
+    mkdir -p {{ out }}
+
+[windows]
+mkdir:
+    New-Item -ItemType Directory -Force -Path {{ out }} | Out-Null
+
+build-pdf: mkdir
+    typst compile --font-path src/assets/fonts {{ src }} {{ out }}/mastercookvn.pdf
+
+build-html: mkdir
+    typst compile --font-path src/assets/fonts --features html {{ src }} {{ out }}/index.html
+
+watch: mkdir
+    typst watch --font-path src/assets/fonts {{ src }} {{ out }}/mastercookvn.pdf
+
+dev: mkdir
+    tinymist preview --font-path src/assets/fonts {{ src }}
+
+[unix]
+preview-zathura: build-pdf
+    zathura {{ out }}/mastercookvn.pdf
+
+[parallel]
+[unix]
+dev-zathura: watch preview-zathura
+
+format:
+    typstyle -i --line-width=80 --indent-width=2 --wrap-text src/ requirements.typ
+
+format-check:
+    typstyle --check --line-width=80 --indent-width=2 --wrap-text src/ requirements.typ
