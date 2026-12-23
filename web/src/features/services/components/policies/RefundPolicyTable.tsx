@@ -25,7 +25,7 @@ export function RefundPolicyTable({
       id={SITE_ANCHOR.policyRefund}
       className="l-stack service-refund-policy"
     >
-      <h3 className="text-center text-body-lg font-semibold">
+      <h3 className="text-center text-title font-semibold">
         Hoàn tiền khi hủy tiệc
       </h3>
       <DataTable columns={["Thời điểm hủy", "Được hoàn"]} rows={rows} />
