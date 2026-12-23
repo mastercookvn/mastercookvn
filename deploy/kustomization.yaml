@@ -10,6 +10,6 @@ resources:
   - routes.yaml
 images:
   - name: ghcr.io/mastercookvn/mastercookvn/backend
-    newTag: release-required
+    digest: sha256:d0996744c44ed94c16bf2e13a144586971b9e4657b88092c5bd0d851fa92da16
   - name: ghcr.io/mastercookvn/mastercookvn/web
     newTag: release-required
