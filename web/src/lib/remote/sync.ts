@@ -37,7 +37,7 @@ const EMPTY_RECORDS = {
 async function load() {
   try {
     const session = await readSession();
-    const next = session ? `${session.kind}:${session.name}` : "guest";
+    const next = session ? `${session.kind}:${session.phone}` : "guest";
     // Never show one account's records to the next one while its own load.
     if (owner !== null && owner !== next) {
       forgetRecipes();
