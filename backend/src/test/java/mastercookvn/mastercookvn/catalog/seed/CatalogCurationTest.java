@@ -38,14 +38,14 @@ class CatalogCurationTest {
 
 
 	@Test
-	void samplePricesAreFrozenByKeyAndRoundHalfUpToFiveHundred() {
+	void samplePricesAreFrozenByKeyAndRoundHalfUpToOneThousand() {
 		BigDecimal cost = new BigDecimal("35000");
 		BigDecimal first = CatalogCuration.samplePrice("white-rice", cost);
 		assertThat(first).isEqualByComparingTo("101000");
 		assertThat(first).isEqualByComparingTo(CatalogCuration.samplePrice("white-rice", cost));
 		assertThat(first).isPositive();
-		assertThat(first.remainder(new BigDecimal("500"))).isZero();
-		assertThat(CatalogCuration.samplePrice("white-rice", BigDecimal.ZERO)).isEqualByComparingTo("500");
+		assertThat(first.remainder(new BigDecimal("1000"))).isZero();
+		assertThat(CatalogCuration.samplePrice("white-rice", BigDecimal.ZERO)).isEqualByComparingTo("1000");
 		assertThatThrownBy(() -> CatalogCuration.samplePrice("rice", new BigDecimal("-1")))
 				.isInstanceOf(IllegalArgumentException.class);
 	}
@@ -54,6 +54,6 @@ class CatalogCurationTest {
 	@Test
 	void usesUnsignedHashByteAndHalfUpAtExactTie() {
 		assertThat(CatalogCuration.samplePrice("beef", new BigDecimal("35000"))).isEqualByComparingTo("100000");
-		assertThat(CatalogCuration.samplePrice("white-rice", new BigDecimal("8750"))).isEqualByComparingTo("25500");
+		assertThat(CatalogCuration.samplePrice("white-rice", new BigDecimal("8750"))).isEqualByComparingTo("26000");
 	}
 }

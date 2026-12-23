@@ -58,11 +58,17 @@ The other 191 dish prices use exact decimal arithmetic:
 recipeCost = sum(standardQuantity * currentPrice)
 bucket = first unsigned byte of SHA256(UTF8(dishKey)) modulo 11
 sample = recipeCost / 0.35 * (0.95 + bucket / 100)
-standardPrice = max(500, round HALF_UP(sample / 500) * 500)
+frozenPrice = max(500, round HALF_UP(sample / 500) * 500)
+standardPrice = round HALF_UP(frozenPrice / 1000) * 1000
 ```
 
-This is a one-time sample-builder policy referencing BR04/TS26 defaults, **not**
-a change to application `RecipePricing`. All prices are stored final; applying
+The final tariff rounding makes demonstration selling prices whole thousands of
+VND (for example, 161,500 becomes 162,000). The four retained references already
+meet this increment. Ingredient prices and original source cells are unchanged.
+
+This is a one-time sample-builder policy initially referencing BR04/TS26 defaults,
+with separate 1,000-VND demo tariff rounding, **not**
+a change to application `RecipePricing` or runtime TS26. All prices are stored final; applying
 this version must never recalculate them from current settings, clocks or randomness.
 The premium whole-lobster, geoduck, crab and beef dishes intentionally cost more
 than vegetable sides. Whole-VND gram/ml prices remain positive, including salt

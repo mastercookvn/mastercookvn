@@ -56,8 +56,10 @@ final class CatalogCuration {
 		int bucket = Byte.toUnsignedInt(hash[0]) % 11;
 		BigDecimal multiplier = new BigDecimal(95 + bucket).movePointLeft(2);
 		BigDecimal increment = new BigDecimal("500");
-		return recipeCost.multiply(multiplier)
+		BigDecimal frozenPrice = recipeCost.multiply(multiplier)
 				.divide(new BigDecimal("0.35").multiply(increment), 0, RoundingMode.HALF_UP).multiply(increment)
 				.max(increment);
+		BigDecimal tariffIncrement = new BigDecimal("1000");
+		return frozenPrice.divide(tariffIncrement, 0, RoundingMode.HALF_UP).multiply(tariffIncrement);
 	}
 }

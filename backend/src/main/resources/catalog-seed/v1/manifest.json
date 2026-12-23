@@ -3,9 +3,9 @@
   "version": "catalog-v1",
   "sourceSha256": "ca1bcaaeb9902ec3107fa7c3a06198f54e75bc61daae4bfc43a9dc1308790116",
   "sourceRowCount": 200,
-  "catalogSha256": "4dbc5e1b2a1f52720acaeb3407af6950dae1c8b9e89e2767cbc67aa47692f0ae",
-  "provenanceSha256": "7dd0809081705ec253e4933969742359828bd973896047624ea8d54053814554",
-  "datasetChecksum": "9e2ec4faa4f99b121f607b3c82398320c1d1920e0df03bac0e34c28e2c83c796",
+  "catalogSha256": "5718e8d3c756300aed761fcff93c485ff1e9c1989eb8dc5a3994585a071783de",
+  "provenanceSha256": "8a8927b736c9070c29418b200de8a6546e64bfcf312a3d1c0876af07d2af29fc",
+  "datasetChecksum": "cd5a761d38eb8ce889a5234dacebfd2aa007c7bc787ada2f25b751fbd7576c8b",
   "counts": {
     "categories": 5,
     "ingredients": 222,

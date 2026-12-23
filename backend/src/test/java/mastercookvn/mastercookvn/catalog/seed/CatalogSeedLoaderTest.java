@@ -25,7 +25,7 @@ class CatalogSeedLoaderTest {
 		var seed = new CatalogSeedLoader().load();
 		assertThat(seed.family()).isEqualTo("catalog");
 		assertThat(seed.version()).isEqualTo("catalog-v1");
-		assertThat(seed.checksum()).isEqualTo("9e2ec4faa4f99b121f607b3c82398320c1d1920e0df03bac0e34c28e2c83c796");
+		assertThat(seed.checksum()).isEqualTo("cd5a761d38eb8ce889a5234dacebfd2aa007c7bc787ada2f25b751fbd7576c8b");
 		assertThat(seed.categories()).hasSize(5);
 		assertThat(seed.ingredients()).hasSize(222);
 		assertThat(seed.dishes()).hasSize(195);

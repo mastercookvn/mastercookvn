@@ -389,7 +389,7 @@ public final class CatalogSeedValidator {
 			audit(!blank(policy.waterPolicy()), "$", "pricePolicy.waterPolicy", "required");
 			audit("0.35".equals(policy.targetFoodCost()), "$", "pricePolicy.targetFoodCost",
 					"unexpected frozen reference");
-			audit(same(new BigDecimal("500"), policy.roundingIncrement()), "$", "pricePolicy.roundingIncrement",
+			audit(same(new BigDecimal("1000"), policy.roundingIncrement()), "$", "pricePolicy.roundingIncrement",
 					"unexpected frozen reference");
 			audit(policy.originalPriceReviews() == reviews, "$", "pricePolicy.originalPriceReviews",
 					"review count mismatch");

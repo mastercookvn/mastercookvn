@@ -91,7 +91,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 161500,
+          "after": 162000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -159,7 +159,7 @@
         {
           "field": "standardPrice",
           "before": "150,000 ₫",
-          "after": 304500,
+          "after": 305000,
           "reason": "150000 would underprice the repaired mixed-pork loaf; replace rather than treating a portion reference as a table tariff.",
           "kind": "PRICE_REVIEW"
         }
@@ -227,7 +227,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 882500,
+          "after": 883000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -307,7 +307,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 890500,
+          "after": 891000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -375,7 +375,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 522500,
+          "after": 523000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -443,7 +443,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 484500,
+          "after": 485000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -810,7 +810,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 377500,
+          "after": 378000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -882,7 +882,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 442500,
+          "after": 443000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -950,7 +950,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 389500,
+          "after": 390000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -1169,7 +1169,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 485500,
+          "after": 486000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -1391,7 +1391,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 392500,
+          "after": 393000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -1632,7 +1632,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 519500,
+          "after": 520000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -2557,7 +2557,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 373500,
+          "after": 374000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -2769,7 +2769,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 287500,
+          "after": 288000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -2841,7 +2841,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 281500,
+          "after": 282000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -2976,7 +2976,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 597500,
+          "after": 598000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -3111,7 +3111,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 1440500,
+          "after": 1441000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -3345,7 +3345,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 806500,
+          "after": 807000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -3424,7 +3424,7 @@
         {
           "field": "standardPrice",
           "before": "350,000 ₫",
-          "after": 174500,
+          "after": 175000,
           "reason": "350000 is high for the chosen vegetable-only country salad; reprice the explicit interpretation rather than preserve a meat-level reference.",
           "kind": "PRICE_REVIEW"
         }
@@ -4488,7 +4488,7 @@
         {
           "field": "standardPrice",
           "before": "85,000 ₫",
-          "after": 160500,
+          "after": 161000,
           "reason": "85000 is a small salad plate reference; replace for the ten-person broccoli-enriched vegetable platter.",
           "kind": "PRICE_REVIEW"
         }
@@ -4624,7 +4624,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 442500,
+          "after": 443000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -4700,7 +4700,7 @@
         {
           "field": "standardPrice",
           "before": "6,000 ₫",
-          "after": 379500,
+          "after": 380000,
           "reason": "6000 is a single-skewer reference; do not multiply blindly because skewer sizes and count are unstated.",
           "kind": "PRICE_REVIEW"
         }
@@ -4772,7 +4772,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 294500,
+          "after": 295000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -4852,7 +4852,7 @@
         {
           "field": "standardPrice",
           "before": "35,000 ₫",
-          "after": 467500,
+          "after": 468000,
           "reason": "35000 is a pancake/portion reference; use shared recipe rather than assume exactly ten pancakes.",
           "kind": "PRICE_REVIEW"
         }
@@ -4991,7 +4991,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 388500,
+          "after": 389000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -5242,7 +5242,7 @@
         {
           "field": "standardPrice",
           "before": "250,000 ₫",
-          "after": 623500,
+          "after": 624000,
           "reason": "250000 for twenty oysters plus scallion oil would leave only 31850 above sample ingredient cost; reject the near-cost reference even though its nominal size looks table-like.",
           "kind": "PRICE_REVIEW"
         }
@@ -5314,7 +5314,7 @@
         {
           "field": "standardPrice",
           "before": "35,000 ₫",
-          "after": 292500,
+          "after": 293000,
           "reason": "35000 is a small hến plate reference; replace for shared shucked-meat and cracker dish.",
           "kind": "PRICE_REVIEW"
         }
@@ -5378,7 +5378,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 359500,
+          "after": 360000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -5747,7 +5747,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 446500,
+          "after": 447000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -5889,7 +5889,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 831500,
+          "after": 832000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -6087,7 +6087,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 671500,
+          "after": 672000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -6225,7 +6225,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 737500,
+          "after": 738000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -6304,7 +6304,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 538500,
+          "after": 539000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -6375,7 +6375,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 741500,
+          "after": 742000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -6446,7 +6446,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 866500,
+          "after": 867000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -6510,7 +6510,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 779500,
+          "after": 780000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -6721,7 +6721,7 @@
         {
           "field": "standardPrice",
           "before": "500,000 ₫",
-          "after": 991500,
+          "after": 992000,
           "reason": "500000 resembles a smaller hotpot and omits named crab; replace using completed ten-person crab/beef recipe.",
           "kind": "PRICE_REVIEW"
         }
@@ -6959,7 +6959,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 1068500,
+          "after": 1069000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -7038,7 +7038,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 1477500,
+          "after": 1478000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -7189,7 +7189,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 901500,
+          "after": 902000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -7261,7 +7261,7 @@
         {
           "field": "standardPrice",
           "before": "35,000 ₫",
-          "after": 812500,
+          "after": 813000,
           "reason": "35000 is a single noodle bowl reference; replace for a shared ten-bowl recipe, not an assumed tenfold retail tariff.",
           "kind": "PRICE_REVIEW"
         }
@@ -7409,7 +7409,7 @@
         {
           "field": "standardPrice",
           "before": "85,000 ₫",
-          "after": 450500,
+          "after": 451000,
           "reason": "85000 is a small soup reference; replace for ten bowls with pork balls and vegetables.",
           "kind": "PRICE_REVIEW"
         }
@@ -7750,7 +7750,7 @@
         {
           "field": "standardPrice",
           "before": "35,000 ₫",
-          "after": 587500,
+          "after": 588000,
           "reason": "35000 is a portion-scale ragout reference; add named bread and freeze a shared recipe price.",
           "kind": "PRICE_REVIEW"
         }
@@ -7817,7 +7817,7 @@
         {
           "field": "standardPrice",
           "before": "380,000 ₫",
-          "after": 619500,
+          "after": 620000,
           "reason": "380000 is a smaller chicken/rice reference; reprice shared chicken and named lotus seed.",
           "kind": "PRICE_REVIEW"
         }
@@ -7877,7 +7877,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 452500,
+          "after": 453000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -7945,7 +7945,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 466500,
+          "after": 467000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -8230,7 +8230,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 805500,
+          "after": 806000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -8580,7 +8580,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 814500,
+          "after": 815000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -8719,7 +8719,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 628500,
+          "after": 629000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -8787,7 +8787,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 568500,
+          "after": 569000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -8854,7 +8854,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 1463500,
+          "after": 1464000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -8997,7 +8997,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 1143500,
+          "after": 1144000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -9279,7 +9279,7 @@
         {
           "field": "standardPrice",
           "before": "40,000 ₫",
-          "after": 317500,
+          "after": 318000,
           "reason": "40000 likely refers to retail paste or a small portion; reprice explicitly cooked pork/ruốc dish, not a jar.",
           "kind": "PRICE_REVIEW"
         }
@@ -9486,7 +9486,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 480500,
+          "after": 481000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -9634,7 +9634,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 913500,
+          "after": 914000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -9754,7 +9754,7 @@
         {
           "field": "standardPrice",
           "before": "225,000 ₫",
-          "after": 888500,
+          "after": 889000,
           "reason": "225000 is a small beef plate reference; reprice with missing garlic scapes added.",
           "kind": "PRICE_REVIEW"
         }
@@ -9826,7 +9826,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 665500,
+          "after": 666000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -10022,7 +10022,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 625500,
+          "after": 626000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -10086,7 +10086,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 574500,
+          "after": 575000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -10146,7 +10146,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 469500,
+          "after": 470000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -10482,7 +10482,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 498500,
+          "after": 499000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -10682,7 +10682,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 547500,
+          "after": 548000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -10750,7 +10750,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 509500,
+          "after": 510000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -11105,7 +11105,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 428500,
+          "after": 429000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -11244,7 +11244,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 872500,
+          "after": 873000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -11308,7 +11308,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 485500,
+          "after": 486000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -11372,7 +11372,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 493500,
+          "after": 494000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -11432,7 +11432,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 465500,
+          "after": 466000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -11560,7 +11560,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 522500,
+          "after": 523000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -11688,7 +11688,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 678500,
+          "after": 679000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -12226,7 +12226,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 397500,
+          "after": 398000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -12422,7 +12422,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 825500,
+          "after": 826000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -12610,7 +12610,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 833500,
+          "after": 834000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -12861,7 +12861,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 180500,
+          "after": 181000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -12973,7 +12973,7 @@
         {
           "field": "standardPrice",
           "before": "20,000 ₫",
-          "after": 79500,
+          "after": 80000,
           "reason": "20000 resembles a small candy packet; scale recipe to ten modest dessert portions and reprice.",
           "kind": "PRICE_REVIEW"
         }
@@ -13053,7 +13053,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 514500,
+          "after": 515000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -13306,7 +13306,7 @@
         {
           "field": "standardPrice",
           "before": "15,000 ₫",
-          "after": 180500,
+          "after": 181000,
           "reason": "15000 is one flan mold; merge into ten-mold caramel flan, not duplicate dish or retail portion price.",
           "kind": "PRICE_REVIEW"
         },
@@ -13491,7 +13491,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 90500,
+          "after": 91000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -13554,7 +13554,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 178500,
+          "after": 179000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -13662,7 +13662,7 @@
         {
           "field": "standardPrice",
           "before": "15,000 ₫",
-          "after": 182500,
+          "after": 183000,
           "reason": "15000 is one chè bowl; replace using ten modest roast-pork dumpling bowls.",
           "kind": "PRICE_REVIEW"
         }
@@ -13710,7 +13710,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 194500,
+          "after": 195000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -13829,7 +13829,7 @@
         {
           "field": "standardPrice",
           "before": "20,000 ₫",
-          "after": 155500,
+          "after": 156000,
           "reason": "20000 is a bowl reference; remove copied longan and price the plain-lotus ten-bowl variant.",
           "kind": "PRICE_REVIEW"
         }
@@ -13900,7 +13900,7 @@
         {
           "field": "standardPrice",
           "before": "",
-          "after": 296500,
+          "after": 297000,
           "reason": "No source selling price. Frozen sample formula applied after individual recipe and ingredient review.",
           "kind": "ASSUMPTION"
         }
@@ -15739,8 +15739,8 @@
   "pricePolicy": {
     "disclaimer": "Frozen illustrative demo prices, not market quotations or expert recipes. All quantities and dish prices serve a standard ten-person table.",
     "targetFoodCost": "0.35",
-    "roundingIncrement": 500,
-    "algorithm": "recipeCost / 0.35 * (0.95 + (first unsigned SHA256 UTF8 dishKey byte modulo 11) / 100); round HALF_UP to 500 VND, minimum 500. Compute only while curating; never reprice on apply.",
+    "roundingIncrement": 1000,
+    "algorithm": "recipeCost / 0.35 * (0.95 + (first unsigned SHA256 UTF8 dishKey byte modulo 11) / 100); round HALF_UP to 500 VND, minimum 500, then round that frozen price HALF_UP to 1000 VND for the demo tariff. Compute only while curating; never reprice on apply.",
     "waterPolicy": "Unpriced cooking/brewing water is not a stock commodity. Purchased broth and coconut liquids are explicit positive-priced inputs.",
     "originalPriceReviews": 52,
     "missingSourcePrices": 148,
@@ -15748,37 +15748,37 @@
       "mixed-salad": {
         "recipeCost": 55440,
         "disposition": "FORMULA",
-        "standardPrice": 161500,
+        "standardPrice": 162000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "pork-skin-loaf": {
         "recipeCost": 107650,
         "disposition": "FORMULA",
-        "standardPrice": 304500,
+        "standardPrice": 305000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "beef-eggplant-salad": {
         "recipeCost": 294150,
         "disposition": "FORMULA",
-        "standardPrice": 882500,
+        "standardPrice": 883000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "five-color-beef-salad": {
         "recipeCost": 308650,
         "disposition": "FORMULA",
-        "standardPrice": 890500,
+        "standardPrice": 891000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "stomach-coconut-heart-salad": {
         "recipeCost": 184650,
         "disposition": "FORMULA",
-        "standardPrice": 522500,
+        "standardPrice": 523000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "ear-coconut-heart-salad": {
         "recipeCost": 176650,
         "disposition": "FORMULA",
-        "standardPrice": 484500,
+        "standardPrice": 485000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "chicken-coconut-heart-salad": {
@@ -15808,19 +15808,19 @@
       "cucumber-onion-chicken-salad": {
         "recipeCost": 136150,
         "disposition": "FORMULA",
-        "standardPrice": 377500,
+        "standardPrice": 378000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "pepper-elder-chicken-salad": {
         "recipeCost": 158050,
         "disposition": "FORMULA",
-        "standardPrice": 442500,
+        "standardPrice": 443000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "herb-onion-chicken-salad": {
         "recipeCost": 137750,
         "disposition": "FORMULA",
-        "standardPrice": 389500,
+        "standardPrice": 390000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "salt-chicken-mangosteen-salad": {
@@ -15838,7 +15838,7 @@
       "ear-lotus-salad": {
         "recipeCost": 166650,
         "disposition": "FORMULA",
-        "standardPrice": 485500,
+        "standardPrice": 486000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "duck-cabbage-onion-salad": {
@@ -15856,7 +15856,7 @@
       "duck-banana-blossom-salad": {
         "recipeCost": 141650,
         "disposition": "FORMULA",
-        "standardPrice": 392500,
+        "standardPrice": 393000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "duck-water-spinach-salad": {
@@ -15868,7 +15868,7 @@
       "crispy-belly-mango-salad": {
         "recipeCost": 181750,
         "disposition": "FORMULA",
-        "standardPrice": 519500,
+        "standardPrice": 520000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "ear-papaya-salad": {
@@ -15940,7 +15940,7 @@
       "small-shrimp-sesbania-salad": {
         "recipeCost": 130750,
         "disposition": "FORMULA",
-        "standardPrice": 373500,
+        "standardPrice": 374000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "fermented-crab-mango-salad": {
@@ -15958,13 +15958,13 @@
       "dried-yellowstripe-mango-salad": {
         "recipeCost": 100700,
         "disposition": "FORMULA",
-        "standardPrice": 287500,
+        "standardPrice": 288000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "dried-gourami-mango-salad": {
         "recipeCost": 95700,
         "disposition": "FORMULA",
-        "standardPrice": 281500,
+        "standardPrice": 282000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "dried-shrimp-mango-salad": {
@@ -15976,7 +15976,7 @@
       "oyster-sashimi": {
         "recipeCost": 220100,
         "disposition": "FORMULA",
-        "standardPrice": 597500,
+        "standardPrice": 598000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "small-shrimp-blossom-salad": {
@@ -15988,7 +15988,7 @@
       "geoduck-sashimi": {
         "recipeCost": 499200,
         "disposition": "FORMULA",
-        "standardPrice": 1440500,
+        "standardPrice": 1441000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "thai-lime-shrimp": {
@@ -16006,13 +16006,13 @@
       "kumquat-beef-eggplant-salad": {
         "recipeCost": 297150,
         "disposition": "FORMULA",
-        "standardPrice": 806500,
+        "standardPrice": 807000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "country-vegetable-salad": {
         "recipeCost": 63650,
         "disposition": "FORMULA",
-        "standardPrice": 174500,
+        "standardPrice": 175000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "beef-bop-thau-crackers": {
@@ -16078,7 +16078,7 @@
       "dalat-vegetable-salad": {
         "recipeCost": 54090,
         "disposition": "FORMULA",
-        "standardPrice": 160500,
+        "standardPrice": 161000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "steamed-meat-loaf": {
@@ -16090,25 +16090,25 @@
       "frog-lolot-roll": {
         "recipeCost": 159600,
         "disposition": "FORMULA",
-        "standardPrice": 442500,
+        "standardPrice": 443000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "hue-grilled-pork-skewers": {
         "recipeCost": 138450,
         "disposition": "FORMULA",
-        "standardPrice": 379500,
+        "standardPrice": 380000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "chicken-shiitake-soup": {
         "recipeCost": 106290,
         "disposition": "FORMULA",
-        "standardPrice": 294500,
+        "standardPrice": 295000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "hue-crispy-pancake": {
         "recipeCost": 163700,
         "disposition": "FORMULA",
-        "standardPrice": 467500,
+        "standardPrice": 468000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "chicken-scallop-enoki-soup": {
@@ -16120,7 +16120,7 @@
       "snail-stuffed-okra": {
         "recipeCost": 138750,
         "disposition": "FORMULA",
-        "standardPrice": 388500,
+        "standardPrice": 389000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "grilled-snail-paste": {
@@ -16144,19 +16144,19 @@
       "scallion-grilled-oysters": {
         "recipeCost": 218150,
         "disposition": "FORMULA",
-        "standardPrice": 623500,
+        "standardPrice": 624000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "mussel-rice-cracker": {
         "recipeCost": 99400,
         "disposition": "FORMULA",
-        "standardPrice": 292500,
+        "standardPrice": 293000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "lemongrass-steamed-snails": {
         "recipeCost": 122100,
         "disposition": "FORMULA",
-        "standardPrice": 359500,
+        "standardPrice": 360000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "snail-rice-cracker": {
@@ -16186,7 +16186,7 @@
       "van-loc-phat-spring-roll": {
         "recipeCost": 148900,
         "disposition": "FORMULA",
-        "standardPrice": 446500,
+        "standardPrice": 447000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "corn-chicken-shiitake-soup": {
@@ -16198,7 +16198,7 @@
       "bacon-wrapped-toulouse": {
         "recipeCost": 282500,
         "disposition": "FORMULA",
-        "standardPrice": 831500,
+        "standardPrice": 832000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "shrimp-spring-roll": {
@@ -16216,7 +16216,7 @@
       "fish-sauce-baby-squid": {
         "recipeCost": 235050,
         "disposition": "FORMULA",
-        "standardPrice": 671500,
+        "standardPrice": 672000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "ginger-lemongrass-snails": {
@@ -16228,31 +16228,31 @@
       "scallion-grilled-surf-clam": {
         "recipeCost": 258150,
         "disposition": "FORMULA",
-        "standardPrice": 737500,
+        "standardPrice": 738000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "butterfly-pea-seafood-soup": {
         "recipeCost": 184840,
         "disposition": "FORMULA",
-        "standardPrice": 538500,
+        "standardPrice": 539000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "sea-cucumber-codonopsis-soup": {
         "recipeCost": 259600,
         "disposition": "FORMULA",
-        "standardPrice": 741500,
+        "standardPrice": 742000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "crab-scallop-soup": {
         "recipeCost": 297340,
         "disposition": "FORMULA",
-        "standardPrice": 866500,
+        "standardPrice": 867000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "crab-century-egg-soup": {
         "recipeCost": 281340,
         "disposition": "FORMULA",
-        "standardPrice": 779500,
+        "standardPrice": 780000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "snow-white-crab-soup": {
@@ -16270,7 +16270,7 @@
       "field-crab-beef-hotpot": {
         "recipeCost": 333700,
         "disposition": "FORMULA",
-        "standardPrice": 991500,
+        "standardPrice": 992000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "sturgeon-sour-bamboo-hotpot": {
@@ -16288,13 +16288,13 @@
       "mushroom-seafood-egg-noodle-hotpot": {
         "recipeCost": 356200,
         "disposition": "FORMULA",
-        "standardPrice": 1068500,
+        "standardPrice": 1069000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "steak-fries": {
         "recipeCost": 512020,
         "disposition": "FORMULA",
-        "standardPrice": 1477500,
+        "standardPrice": 1478000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "garlic-butter-beef": {
@@ -16306,13 +16306,13 @@
       "garlic-beef-stew-bread": {
         "recipeCost": 318750,
         "disposition": "FORMULA",
-        "standardPrice": 901500,
+        "standardPrice": 902000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "hue-beef-noodles": {
         "recipeCost": 276100,
         "disposition": "FORMULA",
-        "standardPrice": 812500,
+        "standardPrice": 813000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "grilled-pork-noodles": {
@@ -16324,7 +16324,7 @@
       "five-color-pork-ball-soup": {
         "recipeCost": 166000,
         "disposition": "FORMULA",
-        "standardPrice": 450500,
+        "standardPrice": 451000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "mixed-pork-rib-soup": {
@@ -16354,25 +16354,25 @@
       "chicken-ragout-bread": {
         "recipeCost": 207750,
         "disposition": "FORMULA",
-        "standardPrice": 587500,
+        "standardPrice": 588000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "white-sticky-rice-roast-chicken": {
         "recipeCost": 212560,
         "disposition": "FORMULA",
-        "standardPrice": 619500,
+        "standardPrice": 620000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "salt-fried-chicken": {
         "recipeCost": 163304,
         "disposition": "FORMULA",
-        "standardPrice": 452500,
+        "standardPrice": 453000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "mustard-grilled-pork": {
         "recipeCost": 171900,
         "disposition": "FORMULA",
-        "standardPrice": 466500,
+        "standardPrice": 467000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "suckling-pig-buns": {
@@ -16396,7 +16396,7 @@
       "roast-ribs-fried-sticky-rice": {
         "recipeCost": 271020,
         "disposition": "FORMULA",
-        "standardPrice": 805500,
+        "standardPrice": 806000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "doi-mac-mat-duck": {
@@ -16426,7 +16426,7 @@
       "pan-seared-armored-fish": {
         "recipeCost": 285096,
         "disposition": "FORMULA",
-        "standardPrice": 814500,
+        "standardPrice": 815000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "soybean-steamed-seabass": {
@@ -16438,19 +16438,19 @@
       "northwest-grilled-pomfret": {
         "recipeCost": 211544,
         "disposition": "FORMULA",
-        "standardPrice": 628500,
+        "standardPrice": 629000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "soy-steamed-fish": {
         "recipeCost": 193250,
         "disposition": "FORMULA",
-        "standardPrice": 568500,
+        "standardPrice": 569000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "xo-salmon": {
         "recipeCost": 507100,
         "disposition": "FORMULA",
-        "standardPrice": 1463500,
+        "standardPrice": 1464000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "chili-salt-toadfish": {
@@ -16462,7 +16462,7 @@
       "hong-kong-steamed-grouper": {
         "recipeCost": 404250,
         "disposition": "FORMULA",
-        "standardPrice": 1143500,
+        "standardPrice": 1144000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "crispy-snakehead": {
@@ -16486,7 +16486,7 @@
       "hue-shrimp-paste-pork": {
         "recipeCost": 113450,
         "disposition": "FORMULA",
-        "standardPrice": 317500,
+        "standardPrice": 318000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "asparagus-mushroom-sauce": {
@@ -16504,7 +16504,7 @@
       "sour-tonkin-jasmine-soup": {
         "recipeCost": 176950,
         "disposition": "FORMULA",
-        "standardPrice": 480500,
+        "standardPrice": 481000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "green-pepper-beef-stew": {
@@ -16516,7 +16516,7 @@
       "traditional-beef-stew": {
         "recipeCost": 304450,
         "disposition": "FORMULA",
-        "standardPrice": 913500,
+        "standardPrice": 914000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "zucchini-beef-stir-fry": {
@@ -16528,13 +16528,13 @@
       "garlic-scape-beef": {
         "recipeCost": 314100,
         "disposition": "FORMULA",
-        "standardPrice": 888500,
+        "standardPrice": 889000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "coconut-frog-curry": {
         "recipeCost": 242650,
         "disposition": "FORMULA",
-        "standardPrice": 665500,
+        "standardPrice": 666000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "taro-chicken-curry": {
@@ -16552,19 +16552,19 @@
       "honey-grilled-frog": {
         "recipeCost": 212500,
         "disposition": "FORMULA",
-        "standardPrice": 625500,
+        "standardPrice": 626000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "chili-salt-grilled-frog": {
         "recipeCost": 197144,
         "disposition": "FORMULA",
-        "standardPrice": 574500,
+        "standardPrice": 575000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "bamboo-roasted-chicken": {
         "recipeCost": 162760,
         "disposition": "FORMULA",
-        "standardPrice": 469500,
+        "standardPrice": 470000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "garlic-roast-chicken": {
@@ -16594,7 +16594,7 @@
       "young-egg-offal-noodles": {
         "recipeCost": 176200,
         "disposition": "FORMULA",
-        "standardPrice": 498500,
+        "standardPrice": 499000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "pineapple-duck-stew": {
@@ -16612,13 +16612,13 @@
       "fermented-tofu-grilled-duck": {
         "recipeCost": 184300,
         "disposition": "FORMULA",
-        "standardPrice": 547500,
+        "standardPrice": 548000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "jar-roasted-duck": {
         "recipeCost": 180200,
         "disposition": "FORMULA",
-        "standardPrice": 509500,
+        "standardPrice": 510000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "shrimp-paste-pork-shrimp": {
@@ -16648,7 +16648,7 @@
       "sweet-sour-crispy-tilapia": {
         "recipeCost": 148540,
         "disposition": "FORMULA",
-        "standardPrice": 428500,
+        "standardPrice": 429000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "soybean-braised-mullet": {
@@ -16660,25 +16660,25 @@
       "pepper-braised-freshwater-fish": {
         "recipeCost": 290750,
         "disposition": "FORMULA",
-        "standardPrice": 872500,
+        "standardPrice": 873000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "light-braised-hu-fish": {
         "recipeCost": 164950,
         "disposition": "FORMULA",
-        "standardPrice": 485500,
+        "standardPrice": 486000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "pineapple-braised-snakehead": {
         "recipeCost": 181850,
         "disposition": "FORMULA",
-        "standardPrice": 493500,
+        "standardPrice": 494000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "snow-salt-roasted-snakehead": {
         "recipeCost": 168000,
         "disposition": "FORMULA",
-        "standardPrice": 465500,
+        "standardPrice": 466000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "galangal-lemongrass-snakehead": {
@@ -16690,7 +16690,7 @@
       "satay-grilled-snakehead": {
         "recipeCost": 181050,
         "disposition": "FORMULA",
-        "standardPrice": 522500,
+        "standardPrice": 523000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "light-braised-spotted-scat": {
@@ -16702,7 +16702,7 @@
       "scallion-grilled-ngat-fish": {
         "recipeCost": 237550,
         "disposition": "FORMULA",
-        "standardPrice": 678500,
+        "standardPrice": 679000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "shrimp-curry": {
@@ -16750,7 +16750,7 @@
       "lemongrass-lac-snails": {
         "recipeCost": 143450,
         "disposition": "FORMULA",
-        "standardPrice": 397500,
+        "standardPrice": 398000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "coconut-mit-snails": {
@@ -16768,7 +16768,7 @@
       "beer-steamed-shrimp": {
         "recipeCost": 286020,
         "disposition": "FORMULA",
-        "standardPrice": 825500,
+        "standardPrice": 826000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "ginger-lemongrass-lobster": {
@@ -16786,7 +16786,7 @@
       "satay-grilled-shrimp": {
         "recipeCost": 286050,
         "disposition": "FORMULA",
-        "standardPrice": 833500,
+        "standardPrice": 834000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "roast-pork-rice-lace": {
@@ -16810,7 +16810,7 @@
       "caramel-flan": {
         "recipeCost": 63250,
         "disposition": "FORMULA",
-        "standardPrice": 180500,
+        "standardPrice": 181000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "black-sticky-cake": {
@@ -16822,7 +16822,7 @@
       "hue-sesame-candy": {
         "recipeCost": 27910,
         "disposition": "FORMULA",
-        "standardPrice": 79500,
+        "standardPrice": 80000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "green-skin-pomelo": {
@@ -16834,7 +16834,7 @@
       "american-grape-platter": {
         "recipeCost": 180000,
         "disposition": "FORMULA",
-        "standardPrice": 514500,
+        "standardPrice": 515000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "mixed-fruit-platter": {
@@ -16864,13 +16864,13 @@
       "coconut-jelly": {
         "recipeCost": 33000,
         "disposition": "FORMULA",
-        "standardPrice": 90500,
+        "standardPrice": 91000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "water-chestnut-coconut-dessert": {
         "recipeCost": 64400,
         "disposition": "FORMULA",
-        "standardPrice": 178500,
+        "standardPrice": 179000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "con-hen-corn-dessert": {
@@ -16882,13 +16882,13 @@
       "roast-pork-tapioca-dessert": {
         "recipeCost": 60800,
         "disposition": "FORMULA",
-        "standardPrice": 182500,
+        "standardPrice": 183000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "lotus-longan-dessert": {
         "recipeCost": 69400,
         "disposition": "FORMULA",
-        "standardPrice": 194500,
+        "standardPrice": 195000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "mixed-bean-dessert": {
@@ -16900,13 +16900,13 @@
       "tinh-tam-lotus-dessert": {
         "recipeCost": 56100,
         "disposition": "FORMULA",
-        "standardPrice": 155500,
+        "standardPrice": 156000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "thai-fruit-dessert": {
         "recipeCost": 98750,
         "disposition": "FORMULA",
-        "standardPrice": 296500,
+        "standardPrice": 297000,
         "reason": "Frozen sample formula applied after individual recipe and ingredient review."
       },
       "hue-royal-herbal-tea": {

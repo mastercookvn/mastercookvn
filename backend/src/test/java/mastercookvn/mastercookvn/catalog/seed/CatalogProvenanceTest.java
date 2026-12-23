@@ -227,7 +227,7 @@ class CatalogProvenanceTest {
 			BigDecimal price = new BigDecimal(dish.path("standardPrice").asString());
 			assertThat(price).isPositive();
 			assertThat(price.stripTrailingZeros().scale()).isLessThanOrEqualTo(0);
-			assertThat(price.remainder(new BigDecimal("500"))).isZero();
+			assertThat(price.remainder(new BigDecimal("1000"))).as(dish.path("key").asString()).isZero();
 			var policy = provenance.path("pricePolicy").path("dishPrices").path(dish.path("key").asString());
 			assertThat(new BigDecimal(policy.path("recipeCost").asString())).isEqualByComparingTo(cost);
 			assertThat(new BigDecimal(policy.path("standardPrice").asString())).isEqualByComparingTo(price);
@@ -249,6 +249,25 @@ class CatalogProvenanceTest {
 		}
 		assertThat(decisions).isEqualTo(prices.keySet());
 		assertThat(usedIngredients).isEqualTo(prices.keySet());
+	}
+
+
+	@Test
+	void roundedDishPricesRemainConsistentAcrossSourceDecisions() throws Exception {
+		Map<String, BigDecimal> prices = new HashMap<>();
+		for (var dish : json("catalog.json").path("dishes")) {
+			prices.put(dish.path("key").asString(), new BigDecimal(dish.path("standardPrice").asString()));
+		}
+		assertThat(prices.get("mixed-salad")).isEqualByComparingTo("162000");
+		for (var row : json("provenance.json").path("rows")) {
+			for (var decision : row.path("decisions")) {
+				if ("standardPrice".equals(decision.path("field").asString())) {
+					assertThat(new BigDecimal(decision.path("after").asString()))
+							.as("source record %s", row.path("sourceRecord"))
+							.isEqualByComparingTo(prices.get(row.path("dishKey").asString()));
+				}
+			}
+		}
 	}
 
 
