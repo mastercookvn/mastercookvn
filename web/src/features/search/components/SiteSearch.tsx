@@ -213,6 +213,7 @@ export function SiteSearch() {
     >
       <Dialog.Trigger
         className="site-search-trigger"
+        aria-label="Tìm kiếm"
         aria-keyshortcuts="Meta+K Control+K /"
       >
         <SearchIcon size={17} />

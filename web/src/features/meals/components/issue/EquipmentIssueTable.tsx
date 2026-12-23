@@ -9,8 +9,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/Toast";
 import { num } from "@/components/ui/tableColumns";
 import { EQUIPMENT_ISSUE_STATUS, MEAL_STATUS } from "@/constants/statuses";
-import { issueEquipment } from "@/lib/backend/actions";
-import { dispatch, useSession } from "@/lib/backend/client";
+import { issueMealEquipment } from "@/lib/remote/operations";
 import { equipmentDemand } from "@/lib/backend/rules";
 import { issueOf } from "@/lib/backend/selectors";
 import type { Meal } from "@/lib/backend/types";
@@ -20,22 +19,11 @@ import { formatNumber } from "@/lib/format";
 import { useOperationMeal } from "../../lib/operationMeals";
 import { MealStageNotice } from "../MealStageNotice";
 
-const ISSUABLE: readonly string[] = [
-  MEAL_STATUS.Confirmed,
-  MEAL_STATUS.Preparing,
-];
-
-/** What the meal reserved at acceptance; the formula for items reserved later. */
+/** The quantity the meal's formula asks for; the storekeeper may adjust it. */
 const neededFor = (state: DemoState, meal: Meal) =>
-  state.equipment.map((item) => {
-    const reservation = state.reservations.find(
-      (entry) => entry.mealId === meal.id && entry.equipmentName === item.name
-    );
-    return (
-      reservation?.quantity ??
-      equipmentDemand(item, meal, state.businessSettings.values)
-    );
-  });
+  state.equipment.map((item) =>
+    equipmentDemand(item, meal, state.businessSettings.values)
+  );
 
 /** UC-KHO-06: one issue slip per meal, never more than is ready. */
 export function EquipmentIssueTable({ id }: { id: string }) {
@@ -45,10 +33,8 @@ export function EquipmentIssueTable({ id }: { id: string }) {
   const issued =
     issue?.status === EQUIPMENT_ISSUE_STATUS.Issued ||
     issue?.status === EQUIPMENT_ISSUE_STATUS.Counted;
-  if (!issued && !ISSUABLE.includes(meal.status)) {
-    return (
-      <MealStageNotice message="Phiếu xuất mở khi bữa đã xác nhận hoặc đang chuẩn bị." />
-    );
+  if (!issued && meal.status !== MEAL_STATUS.Preparing) {
+    return <MealStageNotice message="Phiếu xuất mở khi bữa đang chuẩn bị." />;
   }
   return issued && issue ? (
     <>
@@ -87,7 +73,6 @@ function IssueDraft({
   needed: number[];
 }) {
   const showToast = useToast();
-  const session = useSession();
   const [quantities, setQuantities] = useState(needed);
   const { equipment } = state;
   const overReady = equipment.map(
@@ -127,17 +112,13 @@ function IssueDraft({
                   ? "Chọn ít nhất một dụng cụ cần xuất"
                   : undefined
             }
-            onClick={() => {
-              const outcome = dispatch(
-                issueEquipment,
-                {
-                  mealId: meal.id,
-                  lines: equipment.map((item, index) => ({
-                    equipmentName: item.name,
-                    quantity: quantities[index],
-                  })),
-                },
-                session?.name ?? "Thủ kho"
+            onClick={async () => {
+              const outcome = await issueMealEquipment(
+                meal.id,
+                equipment.map((item, index) => ({
+                  equipmentName: item.name,
+                  quantity: quantities[index],
+                }))
               );
               showToast(
                 outcome.ok

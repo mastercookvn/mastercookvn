@@ -13,7 +13,15 @@ const x = (index: number, count: number) =>
 const LINE = "var(--color-wait)";
 const AXIS = "var(--color-ink-subtle)";
 
-export function FoodCostLineChart({ months }: { months: MonthlyRevenue[] }) {
+export function FoodCostLineChart({
+  months: allMonths,
+}: {
+  months: MonthlyRevenue[];
+}) {
+  // Months whose inventory is not closed have no food cost yet.
+  const months = allMonths.flatMap((row) =>
+    row.foodCost === null ? [] : [{ month: row.month, foodCost: row.foodCost }]
+  );
   const target = useBusinessSettings().targetFoodCost;
   const values = [target, ...months.map((row) => row.foodCost)];
   const minimum = Math.min(0.3, ...values);

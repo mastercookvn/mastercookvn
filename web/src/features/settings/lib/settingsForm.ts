@@ -22,7 +22,7 @@ export type SettingField = {
 
 export type SettingSection = { title: string; fields: SettingField[] };
 
-/** UC-DM-07: every TS01–TS27 value, grouped the way managers look for them. */
+/** UC-DM-07: every TS01–TS29 value, grouped the way managers look for them. */
 export const SETTING_SECTIONS: SettingSection[] = [
   {
     title: "Giá và thuế",
@@ -44,6 +44,20 @@ export const SETTING_SECTIONS: SettingSection[] = [
         unit: "percent",
         min: 0,
         max: 100,
+      },
+      {
+        key: "holidaySurchargeRate",
+        code: "TS28",
+        label: "Phụ thu ngày lễ (%)",
+        unit: "percent",
+        min: 0,
+      },
+      {
+        key: "tetSurchargeRate",
+        code: "TS29",
+        label: "Phụ thu Tết (%)",
+        unit: "percent",
+        min: 0,
       },
       {
         key: "moneyRoundingUnit",

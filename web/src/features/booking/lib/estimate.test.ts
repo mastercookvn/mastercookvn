@@ -38,7 +38,6 @@ const MENU_SETS: MenuSet[] = [
   {
     id: "sumvay",
     name: "Set Sum Vầy",
-    suitableFor: "Họp mặt",
     description: "",
     dishIds: ["goi", "chagio", "ga", "traicay"],
     imageDishId: "ga",

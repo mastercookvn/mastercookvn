@@ -1,99 +1,97 @@
 "use client";
 
-import { DataTable } from "@/components/ui/DataTable";
-import { num } from "@/components/ui/tableColumns";
+import { useCallback, useState } from "react";
+
+import { ApiResourceGate } from "@/components/ui/ApiResourceGate";
 import { CheckboxLabel } from "@/components/ui/CheckboxLabel";
+import { DataTable } from "@/components/ui/DataTable";
 import { ExportButton } from "@/components/ui/ExportButton";
 import { PanelHeader } from "@/components/ui/PanelHeader";
+import { num } from "@/components/ui/tableColumns";
+import { RESOURCE_STATUS, useApiResource } from "@/hooks/useApiResource";
+import { fetchAllPages, MAX_PAGE_SIZE } from "@/lib/api/pages";
+import { getEquipmentReport } from "@/lib/api/reporting";
 import { formatMoney, formatNumber } from "@/lib/format";
-import { useDemoState } from "@/lib/demoStore";
+
+const COLUMNS = [
+  "Sở hữu",
+  "Sẵn sàng",
+  "Đang dùng",
+  "Hư",
+  "Tối thiểu",
+  "Nhập mua",
+  "Hư trong kỳ",
+  "Mất",
+];
 
 export function EquipmentReportTable() {
-  const equipment = useDemoState((state) => state.equipment);
-  const purchases = useDemoState((state) => state.equipmentPurchases);
-  const countReports = useDemoState((state) => state.countReports);
-  const countRows = countReports.flatMap((report) => report.lines);
-  // Restored and discarded quantities are not recorded locally; the report API will supply them.
-  const rows = equipment.map((item) => {
-    const counted = countRows.filter((row) => row.equipmentName === item.name);
-    return {
-      item,
-      purchased: purchases
-        .flatMap((purchase) => purchase.lines)
-        .filter((line) => line.equipment === item.name)
-        .reduce((sum, line) => sum + line.quantity, 0),
-      damaged: counted.reduce((sum, row) => sum + row.damaged, 0),
-      lost: counted.reduce((sum, row) => sum + row.lost, 0),
-      compensation: counted.reduce(
-        (sum, row) => sum + row.customerLiable * row.compensationPrice,
-        0
-      ),
-    };
-  });
+  const [belowMinimum, setBelowMinimum] = useState(false);
+  const load = useCallback(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    return fetchAllPages((page) =>
+      getEquipmentReport({
+        from: `${today.slice(0, 4)}-01-01`,
+        to: today,
+        belowMinimum: belowMinimum || undefined,
+        page,
+        size: MAX_PAGE_SIZE,
+      })
+    );
+  }, [belowMinimum]);
+  const { state, reload } = useApiResource(load);
+  const rows = (state.status === RESOURCE_STATUS.Ready ? state.data : []).map(
+    (row) => ({
+      name: row.name ?? "",
+      counts: [
+        row.ownedQuantity,
+        row.readyQuantity,
+        row.inUseQuantity,
+        row.damagedQuantity,
+        row.minimumQuantity,
+        row.purchased,
+        row.damagedDuringPeriod,
+        row.lost,
+      ].map((value) => value ?? 0),
+      compensation: row.compensation ?? 0,
+    })
+  );
 
   return (
     <>
       <PanelHeader
-        title="Báo cáo dụng cụ"
+        title="Báo cáo dụng cụ từ đầu năm"
         actions={
           <>
-            <CheckboxLabel>Chỉ loại dưới ngưỡng</CheckboxLabel>
+            <CheckboxLabel
+              checked={belowMinimum}
+              onChange={(event) => setBelowMinimum(event.target.checked)}
+            >
+              Chỉ loại dưới ngưỡng
+            </CheckboxLabel>
             <ExportButton
               fileName="bao-cao-dung-cu"
-              columns={[
-                "Dụng cụ",
-                "Sở hữu",
-                "Sẵn sàng",
-                "Đang dùng",
-                "Hư",
-                "Tối thiểu",
-                "Nhập mua",
-                "Hư trong kỳ",
-                "Mất",
-                "Bồi thường (đ)",
-              ]}
-              rows={rows.map(({ item, ...period }) => [
-                item.name,
-                item.owned,
-                item.ready,
-                item.inUse,
-                item.damaged,
-                item.minimum,
-                period.purchased,
-                period.damaged,
-                period.lost,
-                period.compensation,
+              columns={["Dụng cụ", ...COLUMNS, "Bồi thường (đ)"]}
+              rows={rows.map((row) => [
+                row.name,
+                ...row.counts,
+                row.compensation,
               ])}
             />
           </>
         }
       />
-      <DataTable
-        columns={[
-          "Dụng cụ",
-          num("Sở hữu"),
-          num("Sẵn sàng"),
-          num("Đang dùng"),
-          num("Hư"),
-          num("Tối thiểu"),
-          num("Nhập mua"),
-          num("Hư trong kỳ"),
-          num("Mất"),
-          num("Bồi thường"),
-        ]}
-        rows={rows.map(({ item, ...period }) => [
-          item.name,
-          formatNumber(item.owned),
-          formatNumber(item.ready),
-          formatNumber(item.inUse),
-          item.damaged,
-          formatNumber(item.minimum),
-          period.purchased,
-          period.damaged,
-          period.lost,
-          formatMoney(period.compensation),
-        ])}
-      />
+      <ApiResourceGate title="Dụng cụ" state={state} onRetry={reload}>
+        {() => (
+          <DataTable
+            columns={["Dụng cụ", ...COLUMNS.map(num), num("Bồi thường")]}
+            rows={rows.map((row) => [
+              row.name,
+              ...row.counts.map(formatNumber),
+              formatMoney(row.compensation),
+            ])}
+          />
+        )}
+      </ApiResourceGate>
     </>
   );
 }

@@ -20,11 +20,10 @@ import {
 import { MEAL_STATUS } from "@/constants/statuses";
 import {
   assignmentErrors,
-  saveAssignments,
   type AssignmentInput,
-} from "@/lib/backend/actions";
+} from "@/lib/backend/assignments";
+import { saveMealAssignments } from "@/lib/remote/operations";
 import { plannedStaff, staffWindow } from "@/lib/backend/capacity";
-import { dispatch, useSession } from "@/lib/backend/client";
 import {
   addHours,
   formatInstantDate,
@@ -152,7 +151,6 @@ function StaffingEditor({
   saved: DraftRow[];
 }) {
   const showToast = useToast();
-  const session = useSession();
   const [draft, setDraft] = useState<DraftRow[]>(() =>
     saved.length ? saved : propose(state, meal)
   );
@@ -178,13 +176,12 @@ function StaffingEditor({
   const update = (index: number, patch: Partial<DraftRow>) =>
     setDraft(draft.map((row, i) => (i === index ? { ...row, ...patch } : row)));
 
-  const save = () => {
+  const save = async () => {
     setSubmitted(true);
     if (errors.length) return;
-    const outcome = dispatch(
-      saveAssignments,
-      { mealId: meal.id, rows: toAssignmentInputs(meal, draft, settings) },
-      session?.name ?? "Quản lý nhân sự"
+    const outcome = await saveMealAssignments(
+      meal.id,
+      toAssignmentInputs(meal, draft, settings)
     );
     showToast(
       outcome.ok

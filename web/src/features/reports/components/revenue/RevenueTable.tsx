@@ -16,9 +16,9 @@ export function RevenueTable({ months }: { months: MonthlyRevenue[] }) {
       rows={months.map((row) => [
         row.month,
         formatMoney(row.dishRevenue),
-        formatPercent(row.foodCost),
-        formatMoney(row.dishRevenue * row.foodCost),
-        formatMoney(row.dishRevenue * (1 - row.foodCost)),
+        row.foodCost === null ? "Chưa chốt kỳ" : formatPercent(row.foodCost),
+        row.consumptionCost === null ? "—" : formatMoney(row.consumptionCost),
+        row.margin === null ? "—" : formatMoney(row.margin),
       ])}
     />
   );

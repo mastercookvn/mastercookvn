@@ -27,7 +27,11 @@ function Rail({ order }: { order: WorkspaceOrder }) {
   const [acceptOpen, setAcceptOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const allSurveyed = checks.surveyed === checks.mealCount;
-  const canAccept = allSurveyed && !checks.equipmentShort && !checks.staffShort;
+  const canAccept =
+    allSurveyed &&
+    checks.checked &&
+    !checks.equipmentShort &&
+    !checks.staffShort;
 
   return (
     <aside className="card l-stack gap-2">
@@ -40,12 +44,20 @@ function Rail({ order }: { order: WorkspaceOrder }) {
       <AcceptanceCondition
         label="Dụng cụ"
         ok={!checks.equipmentShort}
-        note={checks.equipmentShort ? "Thiếu" : "Đủ"}
+        note={
+          !checks.checked
+            ? "Chưa kiểm tra"
+            : checks.equipmentShort
+              ? "Thiếu"
+              : "Đủ"
+        }
       />
       <AcceptanceCondition
         label="Nhân sự"
         ok={!checks.staffShort}
-        note={checks.staffShort ? "Thiếu" : "Đủ"}
+        note={
+          !checks.checked ? "Chưa kiểm tra" : checks.staffShort ? "Thiếu" : "Đủ"
+        }
       />
       <div className="check-row">
         <span>Khoảng cách xa nhất</span>

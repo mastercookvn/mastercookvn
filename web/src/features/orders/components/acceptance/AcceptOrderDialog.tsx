@@ -3,8 +3,8 @@
 import { Dialog } from "@/components/ui/Dialog";
 import { useToast } from "@/components/ui/Toast";
 
-import { acceptOrder } from "@/lib/backend/actions";
-import { dispatch, useSession } from "@/lib/backend/client";
+import { readDemoState } from "@/lib/demoStore";
+import { acceptAndIssue } from "@/lib/remote/orders";
 
 import type { WorkspaceOrder } from "@/features/orders/lib/useOrders";
 import { useBusinessSettings } from "@/hooks/useBusinessSettings";
@@ -20,7 +20,6 @@ export function AcceptOrderDialog({
 }) {
   const settings = useBusinessSettings();
   const showToast = useToast();
-  const session = useSession();
 
   return (
     <Dialog
@@ -28,15 +27,14 @@ export function AcceptOrderDialog({
       onOpenChange={onOpenChange}
       title={`Nhận đơn ${order.code}`}
       confirmLabel="Nhận đơn và phát hành hợp đồng"
-      onConfirm={() => {
-        const outcome = dispatch(
-          acceptOrder,
-          order.order.id,
-          session?.name ?? "Tư vấn"
+      onConfirm={async () => {
+        const outcome = await acceptAndIssue(order.order.id);
+        const contract = readDemoState().contracts.find(
+          (item) => item.orderId === order.order.id
         );
         showToast(
           outcome.ok
-            ? `Đã nhận đơn và phát hành hợp đồng ${outcome.value.contractNumber}`
+            ? `Đã nhận đơn và phát hành hợp đồng ${contract?.number ?? ""}`
             : outcome.errors.join(" "),
           outcome.ok ? "success" : "error"
         );

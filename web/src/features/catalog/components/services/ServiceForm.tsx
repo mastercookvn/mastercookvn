@@ -1,18 +1,13 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { z } from "zod";
 
-import { FlowerIcon } from "@/components/icons";
-import { ImageUploadField } from "@/components/ui/ImageUploadField";
-import { useMediaSrc } from "@/components/ui/MediaImage";
 import { TextareaField } from "@/components/ui/TextareaField";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { formatNumber } from "@/lib/format";
-import { MEDIA_FOLDER, newMediaKey } from "@/lib/media";
 import {
   amountTextSchema,
   LIVE_VALIDATION_MODE,
@@ -20,9 +15,8 @@ import {
   requiredTextSchema,
 } from "@/lib/validation";
 import type { Service } from "@/models/catalog";
-import { readDemoState, updateDemoState } from "@/lib/demoStore";
-
-const newServiceId = () => `dv-${Date.now().toString(36)}`;
+import { readDemoState } from "@/lib/demoStore";
+import { saveService } from "@/lib/remote/catalog";
 
 const serviceSchema = (ownId: string | undefined) =>
   z.object({
@@ -50,15 +44,10 @@ export function ServiceForm({
   onSaved: () => void;
 }) {
   const showToast = useToast();
-  const savedImage = useMediaSrc(service?.imageKey);
-  /** Undefined keeps the saved photo, null removes it, a data URL replaces it. */
-  const [upload, setUpload] = useState<string | null | undefined>(undefined);
-  const image = upload === undefined ? savedImage : upload;
   const {
     register,
     handleSubmit,
     setValue,
-    control,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(serviceSchema(service?.id)),
@@ -70,45 +59,27 @@ export function ServiceForm({
       price: service ? formatNumber(service.price) : "",
     },
   });
-  const name = useWatch({ control, name: "name" });
 
-  const save = handleSubmit((values) => {
-    const current = readDemoState();
-    const id = service?.id ?? newServiceId();
-    const imageKey = upload ? newMediaKey(MEDIA_FOLDER.Services) : undefined;
-    const fields = {
-      ...values,
-      imageKey: upload === undefined ? service?.imageKey : imageKey,
-    };
-
-    updateDemoState({
-      services: service
-        ? current.services.map((other) =>
-            other.id === id ? { ...other, ...fields } : other
-          )
-        : [{ id, ...fields }, ...current.services],
-      mediaUploads:
-        upload && imageKey
-          ? { ...current.mediaUploads, [imageKey]: upload }
-          : current.mediaUploads,
+  const save = handleSubmit(async (values) => {
+    const outcome = await saveService(service?.id ?? null, {
+      name: values.name,
+      description: values.description,
+      unit: values.unit,
+      unitPrice: values.price,
+      active: service?.active !== false,
     });
+    if (!outcome.ok) {
+      showToast(outcome.errors[0], "error");
+      return;
+    }
     showToast(
-      service ? `Đã lưu ${fields.name}` : `Đã thêm dịch vụ ${fields.name}`
+      service ? `Đã lưu ${values.name}` : `Đã thêm dịch vụ ${values.name}`
     );
     onSaved();
   });
 
   return (
     <form id={formId} className="l-stack" noValidate onSubmit={save}>
-      <ImageUploadField
-        id="service-image"
-        label="Ảnh dịch vụ"
-        value={image}
-        alt={name || "Ảnh dịch vụ"}
-        onChange={setUpload}
-        placeholder={<FlowerIcon size={30} />}
-        hint="Hiển thị trên trang Dịch vụ cho khách. JPG, PNG hoặc WebP, tối đa 5 MB."
-      />
       <TextField
         id="service-name"
         label="Tên dịch vụ"

@@ -8,7 +8,7 @@ export const MEDIA_FOLDER = {
 export type MediaFolder = (typeof MEDIA_FOLDER)[keyof typeof MEDIA_FOLDER];
 
 /** Object key in the bucket, e.g. `dishes/goi.jpg`. Records store this, never a URL. */
-export type MediaKey = `${MediaFolder}/${string}`;
+export type MediaKey = `${MediaFolder}/${string}` | `http${string}`;
 
 export const MEDIA_ROUTE = "/api/media";
 
@@ -27,4 +27,5 @@ export const newMediaKey = (folder: MediaFolder): MediaKey =>
   mediaKey(folder, `${crypto.randomUUID()}.jpg`);
 
 /** Same-origin path; the route handler redirects to a short-lived signed S3 URL. */
-export const mediaUrl = (key: MediaKey) => `${MEDIA_ROUTE}/${key}`;
+export const mediaUrl = (key: MediaKey) =>
+  key.startsWith("http") ? key : `${MEDIA_ROUTE}/${key}`;

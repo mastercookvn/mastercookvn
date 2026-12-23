@@ -408,7 +408,7 @@ export interface paths {
     get: operations["settings"];
     /**
      * Update business settings
-     * @description Business validation checks minimum/maximum bounds and complete, unique refund tiers. Changes apply from the time they are saved and do not alter existing commitments. Holiday management is not supported.
+     * @description Business validation checks minimum/maximum bounds and complete, unique refund tiers. Changes apply from the time they are saved and do not alter existing commitments. Holiday rates are configurable; the holiday date list is fixed.
      *
      *     **Planned access:** BRANCH_MANAGER.
      */
@@ -616,8 +616,8 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Receive a payment provider callback (DRAFT)
-     * @description No provider has been selected. The payload and signature header are proposals, not an implemented integration. Requires raw-body signature, source, reference, and amount verification plus replay protection; does not use a customer session. Provider transaction IDs must be unique; duplicate notifications return 204 without double counting. Late payments are recorded with a refund obligation and do not restore expired holds.
+     * Receive a SePay bank-transfer webhook
+     * @description Authenticates the native SePay payload using Authorization: Apikey followed by the configured key, without a customer session. Account, incoming direction, request reference, amount and provider event ID are checked. Successful and duplicate notifications return HTTP 200 with success=true without double counting. Late funds are recorded without restoring expired holds. Local adapter tests do not replace real SePay Test mode acceptance.
      *
      *     **Planned access:** No access token required.
      */
@@ -686,8 +686,8 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Issue a contract
-     * @description One contract per order, with immutable snapshots. The deposit deadline is the existing temporary hold deadline, not 24 hours after issuance.
+     * Accept an order and issue its contract
+     * @description Compatibility adapter for atomic acceptance. Creates one immutable contract and every temporary hold together. Signing and deposit share the hold deadline; quotation validity never extends it.
      *
      *     **Planned access:** BRANCH_MANAGER, CONSULTANT.
      */
@@ -737,7 +737,7 @@ export interface paths {
     put?: never;
     /**
      * Request an order withdrawal or meal cancellation
-     * @description Also supports withdrawing an entire PENDING order without a contract: select all its meals. Cancellation before any deposit is free; no contract or payment is required. Contracted orders may select individual unserved meals or all remaining unserved meals. Rejects meals where service has begun or finished. Persists requestedAt using server time immediately. Later confirmation uses this timestamp, not processing time. Resources remain reserved until confirmation. Partial withdrawal of a pending order, unconfirmed request lifetime, and single-step no-deposit cancellation remain pending specification review.
+     * @description A PENDING order without a contract supports whole-order withdrawal only. When the selected meals have no remaining payments, cancellation is immediate and free, without a second confirmation or staff approval. Otherwise returns an immutable 15-minute preview with a server request timestamp, expiry and content version. Changed payments, refunds, obligations or service state require a fresh preview. Rejects meals where service has begun or finished. Holds remain until confirmation; issued equipment still requires counting and cleaning.
      *
      *     **Planned access:** CUSTOMER, BRANCH_MANAGER, CONSULTANT. Customers may only access their own records.
      */
@@ -780,8 +780,8 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Accept an entire order
-     * @description Rechecks and reserves all resources atomically. Missing surveys or insufficient resources return 409. Issuing a quotation does not extend the hold deadline.
+     * Accept an entire order and issue its contract
+     * @description Requires terms and agreed surcharges. Atomically issues one immutable contract and every temporary hold. Missing surveys or insufficient resources return 409. Quotation validity never extends the signing and deposit deadline.
      *
      *     **Planned access:** BRANCH_MANAGER, CONSULTANT.
      */
@@ -1013,7 +1013,7 @@ export interface paths {
     put?: never;
     /**
      * Reopen the latest closed inventory period
-     * @description Only the most recently closed period can be reopened. It returns to draft, and later periods return to draft because their opening stock depends on it; they must be closed again in order. Records the reason and who reopened it. Accountant access is a proposal pending review.
+     * @description Only the most recently closed period can be reopened. It returns to draft, and later periods return to draft because their opening stock depends on it; they must be closed again in order. Retains prior closing evidence with the actor, reason and time.
      *
      *     **Planned access:** BRANCH_MANAGER, ACCOUNTANT.
      */
@@ -1454,6 +1454,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/business-settings/food-cost-acceptances/{month}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Accept a closed period's actual food cost as the current target
+     * @description Manager action effective immediately. Retains all other settings and issued commitments. Reopening the source marks provenance outdated without reverting the applied target.
+     *
+     *     **Planned access:** BRANCH_MANAGER.
+     */
+    post: operations["acceptFoodCostSuggestion"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/auth/session": {
     parameters: {
       query?: never;
@@ -1540,8 +1562,8 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Upload an image or document to the public bucket (not implemented)
-     * @description Access depends on purpose: images for managers, signed documents for consultants, payment/refund evidence for accountants. Proposed limits: JPEG/PNG/WebP images or JPEG/PNG/PDF documents, up to 10 MiB. File signatures must be checked; Content-Type and filenames are not trusted. WARNING: the specification requires a public bucket, including signed documents and evidence. Anyone with the URL can access them. Only metadata and storage keys are persisted, not URLs. api-review does not write files.
+     * Upload an image or document to the public bucket
+     * @description Access depends on purpose: images for managers, signed documents for consultants, payment/refund evidence for accountants. JPEG/PNG/WebP images or JPEG/PNG/PDF documents, up to 10 MiB. File signatures are checked. WARNING: the public bucket allows anyone with the URL to access the file, including signed documents and evidence. Only metadata and storage keys are persisted, not URLs. api-review does not write files.
      *
      *     **Planned access:** BRANCH_MANAGER, CONSULTANT, ACCOUNTANT.
      */
@@ -2019,7 +2041,7 @@ export interface paths {
     };
     /**
      * Suggest a target food cost from a closed inventory period
-     * @description Read-only suggestion for the month after the selected source period; does not update settings or schedule a change. Returns the current target and the source period's positive actual food cost as the suggested target. The suggestion is null if the source period is not closed, food revenue is zero, or actual food cost is not positive. The manager may keep, adjust, or accept the target manually through business settings. Future-effective acceptance and reopened-source handling remain pending specification review.
+     * @description Read-only suggestion; does not update settings or schedule a change. Returns the current target and the source period's positive actual food cost as the suggested target. The suggestion is null if the source period is not closed, food revenue is zero, or actual food cost is not positive. Explicit manager acceptance through the food-cost acceptance command is effective immediately, independently of the legacy suggestedForMonth projection. Reopening the source marks acceptance provenance outdated without reverting the applied target.
      *
      *     **Planned access:** BRANCH_MANAGER.
      */
@@ -2294,6 +2316,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/business-settings/food-cost-acceptances/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get food cost target acceptance provenance
+     * @description **Planned access:** BRANCH_MANAGER.
+     */
+    get: operations["foodCostAcceptance"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/booking-policy": {
     parameters: {
       query?: never;
@@ -2325,7 +2367,7 @@ export interface paths {
     };
     /**
      * Get attachment metadata
-     * @description Requires access to the referencing record when implemented. Metadata authorization does not make a public bucket URL private.
+     * @description Available to the uploader or a manager. Referencing workflows separately validate purpose and record permissions. Metadata authorization does not make a public bucket URL private.
      *
      *     **Planned access:** CUSTOMER, BRANCH_MANAGER, CONSULTANT, ACCOUNTANT. Customers may only access their own records.
      */
@@ -2441,8 +2483,10 @@ export interface components {
       description?: string;
       /** Format: uuid */
       imageId?: string;
-      /** @description Public image URL built from the storage configuration and the image's stored key. Null without an image, a stored key or a configured storage address. Anyone with the URL can read the file. */
+      /** @description Display image URL: the external URL when present, otherwise the attachment URL resolved from storage configuration. Null without an image or when attachment storage configuration or key is missing. */
       imageUrl?: string;
+      /** @description Stored external image source, or null for an attachment or no image. External images do not require storage configuration. */
+      externalImageUrl?: string;
       standardPrice?: number;
       available?: boolean;
       /** @description Only returned by PUT /dishes/{dishId} when the dish is unavailable after the update: menu sets containing the dish, which the same request switches off. */
@@ -2571,6 +2615,7 @@ export interface components {
       services?: components["schemas"]["MealServiceView"][];
       price?: components["schemas"]["PriceBreakdown"];
       survey?: components["schemas"]["SurveyView"];
+      manualEquipment?: components["schemas"]["EquipmentDemandInput"][];
     };
     PriceBreakdown: {
       dishAmount?: number;
@@ -2815,6 +2860,8 @@ export interface components {
       description?: string;
       /** Format: uuid */
       imageId?: string;
+      /** @description Optional absolute HTTP or HTTPS image URL without credentials. Mutually exclusive with imageId; omit both sources to remove the image on replacement. */
+      externalImageUrl?: string;
       /** @description Price in VND for one standard table of 10 servings. */
       standardPrice: number;
       available: boolean;
@@ -2913,6 +2960,10 @@ export interface components {
       moneyRoundingUnit: number;
       /** Format: int32 */
       maximumFailedLoginAttempts: number;
+      /** @description Nonnegative ordinary holiday surcharge on the before-tax food subtotal. The holiday date list is fixed. */
+      holidaySurchargeRate: number;
+      /** @description Nonnegative Tet surcharge on the before-tax food subtotal. Only the highest matching holiday rate applies. */
+      tetSurchargeRate: number;
     };
     RefundTier: {
       /** Format: int32 */
@@ -3008,15 +3059,24 @@ export interface components {
       /** Format: int32 */
       processedLines?: number;
     };
-    /** @description Provider-neutral draft, not a provider's wire format. The adapter and signature mechanism must be agreed before implementation. */
+    /** @description Native SePay bank-transfer webhook. Authentication uses the configured API key, never a customer-supplied success flag. */
     PaymentNotification: {
-      providerTransactionId: string;
-      /** Format: uuid */
-      paymentRequestId: string;
-      amount: number;
-      succeeded: boolean;
-      /** Format: date-time */
-      occurredAt: string;
+      /** Format: int64 */
+      id: number;
+      gateway?: string;
+      transactionDate: string;
+      accountNumber: string;
+      code?: string;
+      content?: string;
+      transferType: string;
+      transferAmount: number;
+      referenceCode?: string;
+      accumulated?: number;
+      subAccount?: string;
+      description?: string;
+    };
+    PaymentAcknowledgement: {
+      success?: boolean;
     };
     CustomerOrderInput: {
       notes?: string;
@@ -3212,6 +3272,9 @@ export interface components {
       meals?: components["schemas"]["MealCancellationView"][];
       totalRefund?: number;
       totalRetained?: number;
+      /** Format: date-time */
+      expiresAt?: string;
+      contentVersion?: string;
     };
     MealCancellationView: {
       /** Format: uuid */
@@ -3384,6 +3447,7 @@ export interface components {
       /** Format: date-time */
       createdAt?: string;
       confirmation?: components["schemas"]["ConfirmationView"];
+      applicationIssue?: string;
     };
     PeriodReopenInput: {
       reason: string;
@@ -3576,6 +3640,19 @@ export interface components {
       evidenceAttachmentId?: string;
       /** @description Allocations must sum to amount. The server classifies deposit and prepayment portions. */
       allocations: components["schemas"]["AllocationInput"][];
+    };
+    TargetFoodCostAcceptanceView: {
+      /** Format: uuid */
+      id?: string;
+      sourceMonth?: string;
+      targetFoodCost?: number;
+      /** Format: date-time */
+      effectiveAt?: string;
+      /** Format: uuid */
+      acceptedById?: string;
+      /** Format: uuid */
+      sourceCloseKey?: string;
+      sourceOutdated?: boolean;
     };
     SignIn: {
       phone: string;
@@ -4458,6 +4535,8 @@ export interface components {
       temporaryHoldHours?: number;
       /** Format: int32 */
       quotationValidityDays?: number;
+      holidaySurchargeRate?: number;
+      tetSurchargeRate?: number;
     };
     PageResponseAccountView: {
       items?: components["schemas"]["AccountView"][];
@@ -7702,7 +7781,7 @@ export interface operations {
     parameters: {
       query?: never;
       header: {
-        "X-Payment-Signature": string;
+        Authorization: string;
       };
       path?: never;
       cookie?: never;
@@ -7713,12 +7792,14 @@ export interface operations {
       };
     };
     responses: {
-      /** @description No Content */
-      204: {
+      /** @description OK */
+      200: {
         headers: {
           [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          "*/*": components["schemas"]["PaymentAcknowledgement"];
+        };
       };
       /** @description Invalid input, format, or business setting */
       400: {
@@ -8499,7 +8580,11 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["IssueContractInput"];
+      };
+    };
     responses: {
       /** @description OK */
       200: {
@@ -11750,6 +11835,93 @@ export interface operations {
         };
         content: {
           "*/*": components["schemas"]["CancellationView"];
+        };
+      };
+      /** @description Invalid input, format, or business setting */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Authentication required (planned) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Insufficient permissions or record ownership (planned) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Record not found (planned) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description State, resource, or duplicate transaction conflict (planned) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Unexpected server failure; internal diagnostics are not exposed */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Business operation not implemented (actual response) */
+      501: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+    };
+  };
+  acceptFoodCostSuggestion: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": string;
+      };
+      path: {
+        month: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["TargetFoodCostAcceptanceView"];
         };
       };
       /** @description Invalid input, format, or business setting */
@@ -15370,6 +15542,91 @@ export interface operations {
         };
         content: {
           "*/*": components["schemas"]["PageResponseAddendumView"];
+        };
+      };
+      /** @description Invalid input, format, or business setting */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Authentication required (planned) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Insufficient permissions or record ownership (planned) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Record not found (planned) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description State, resource, or duplicate transaction conflict (planned) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Unexpected server failure; internal diagnostics are not exposed */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Business operation not implemented (actual response) */
+      501: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+    };
+  };
+  foodCostAcceptance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["TargetFoodCostAcceptanceView"];
         };
       };
       /** @description Invalid input, format, or business setting */

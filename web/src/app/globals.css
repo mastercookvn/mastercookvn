@@ -161,8 +161,16 @@
     0 12px 28px -12px color-mix(in srgb, var(--color-navy-950) 28%, transparent);
 }
 
+/* The header has two rows here (site.css). */
+@media (max-width: 1240px) {
+  [data-surface="site"] {
+    --nav-height: 100px;
+  }
+}
+
 @media (max-width: 760px) {
   [data-surface="site"] {
+    --nav-height: 108px;
     --gutter-left: max(var(--space-4), env(safe-area-inset-left, 0px));
     --gutter-right: max(var(--space-4), env(safe-area-inset-right, 0px));
   }

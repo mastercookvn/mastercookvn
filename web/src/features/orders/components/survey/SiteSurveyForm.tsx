@@ -18,8 +18,7 @@ import {
   type StaffPosition,
 } from "@/constants/staffing";
 import { ORDER_STATUS } from "@/constants/statuses";
-import { saveSurvey } from "@/lib/backend/actions";
-import { dispatch, useSession } from "@/lib/backend/client";
+import { saveSurvey } from "@/lib/remote/orders";
 import {
   addHours,
   deliveryFeeFor,
@@ -79,7 +78,6 @@ function draftOf(meal: Meal, settings: BusinessSettings): Draft {
 
 function SurveyForMeal({ order }: { order: WorkspaceOrder }) {
   const showToast = useToast();
-  const session = useSession();
   const settings = useBusinessSettings();
   const [mealIndex, setMealIndex] = useState(0);
   const meal = order.mealDetails[mealIndex];
@@ -92,7 +90,7 @@ function SurveyForMeal({ order }: { order: WorkspaceOrder }) {
   const update = (patch: Partial<Draft>) =>
     setDrafts({ ...drafts, [meal.id]: { ...draft, ...patch } });
 
-  const save = () => {
+  const save = async () => {
     const equipmentStartsAt = toInstantText(draft.equipmentStartsAt);
     const equipmentEndsAt = toInstantText(draft.equipmentEndsAt);
     if (km === null || Number.isNaN(km)) {
@@ -103,24 +101,20 @@ function SurveyForMeal({ order }: { order: WorkspaceOrder }) {
       showToast("Khung dụng cụ theo dạng dd/MM/yyyy HH:mm", "error");
       return;
     }
-    const outcome = dispatch(
-      saveSurvey,
-      {
-        mealId: meal.id,
-        distanceKm: km,
-        answers: SURVEY_QUESTIONS.map((question, index) => ({
-          question,
-          answer: draft.answers[index].trim(),
-        })),
-        notes: draft.notes,
-        equipmentStartsAt,
-        equipmentEndsAt,
-        plannedStaffByPosition: draft.staff,
-        surcharge: Math.max(0, Math.round(Number(draft.surcharge) || 0)),
-        surchargeReason: draft.surchargeReason,
-      },
-      session?.name ?? "Tư vấn"
-    );
+    const outcome = await saveSurvey({
+      mealId: meal.id,
+      distanceKm: km,
+      answers: SURVEY_QUESTIONS.map((question, index) => ({
+        question,
+        answer: draft.answers[index].trim(),
+      })),
+      notes: draft.notes,
+      equipmentStartsAt,
+      equipmentEndsAt,
+      plannedStaffByPosition: draft.staff,
+      surcharge: Math.max(0, Math.round(Number(draft.surcharge) || 0)),
+      surchargeReason: draft.surchargeReason,
+    });
     showToast(
       outcome.ok ? `Đã lưu khảo sát bữa ${mealIndex + 1}` : outcome.errors[0],
       outcome.ok ? "success" : "error"

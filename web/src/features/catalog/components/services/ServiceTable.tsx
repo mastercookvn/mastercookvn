@@ -4,10 +4,6 @@ import { useState } from "react";
 
 import { AddButton } from "@/components/ui/AddButton";
 import { Badge } from "@/components/ui/Badge";
-import {
-  ConfirmDelete,
-  type DeleteTarget,
-} from "@/components/ui/ConfirmDelete";
 import { RowMenu } from "@/components/ui/RowMenu";
 import { useToast } from "@/components/ui/Toast";
 import { type Service } from "@/models/catalog";
@@ -16,7 +12,8 @@ import { num } from "@/components/ui/tableColumns";
 import { Drawer } from "@/components/ui/Drawer";
 import { PanelHeader } from "@/components/ui/PanelHeader";
 import { formatMoney } from "@/lib/format";
-import { readDemoState, updateDemoState, useDemoState } from "@/lib/demoStore";
+import { useDemoState } from "@/lib/demoStore";
+import { saveService } from "@/lib/remote/catalog";
 
 import { ServiceForm } from "./ServiceForm";
 
@@ -25,29 +22,25 @@ const NEW_SERVICE_ID = "new";
 
 export function ServiceTable() {
   const services = useDemoState((state) => state.services);
-  const meals = useDemoState((state) => state.meals);
-  /** A service already on an order can only be deactivated. */
-  const hasHistory = (service: Service) =>
-    meals.some((meal) =>
-      meal.services.some((line) => line.serviceId === service.id)
-    );
   const [editingId, setEditingId] = useState<string | null>(null);
   const editing = services.find((service) => service.id === editingId) ?? null;
-  const [deleting, setDeleting] = useState<DeleteTarget>(null);
   const showToast = useToast();
 
-  const toggleActive = (service: Service) => {
-    updateDemoState({
-      services: readDemoState().services.map((other) =>
-        other.id === service.id
-          ? { ...other, active: other.active === false }
-          : other
-      ),
+  const toggleActive = async (service: Service) => {
+    const outcome = await saveService(service.id, {
+      name: service.name,
+      description: service.description,
+      unit: service.unit,
+      unitPrice: service.price,
+      active: service.active === false,
     });
     showToast(
-      service.active === false
-        ? `Đã cung cấp lại ${service.name}`
-        : `Đã ngưng ${service.name}`
+      !outcome.ok
+        ? outcome.errors[0]
+        : service.active === false
+          ? `Đã cung cấp lại ${service.name}`
+          : `Đã ngưng ${service.name}`,
+      outcome.ok ? "success" : "error"
     );
   };
 
@@ -68,7 +61,6 @@ export function ServiceTable() {
           "Mô tả",
           "Đơn vị",
           num("Đơn giá"),
-          "Ảnh",
           "Trạng thái",
           "",
         ]}
@@ -83,15 +75,6 @@ export function ServiceTable() {
           </span>,
           service.unit,
           formatMoney(service.price),
-          service.imageKey ? (
-            <Badge key="image" tone="good">
-              Đã có
-            </Badge>
-          ) : (
-            <Badge key="image" tone="wait">
-              Chưa có
-            </Badge>
-          ),
           service.active === false ? (
             <Badge key="status" tone="neutral">
               Ngưng
@@ -114,33 +97,9 @@ export function ServiceTable() {
                   service.active === false ? "Cung cấp lại" : "Ngưng cung cấp",
                 onSelect: () => toggleActive(service),
               },
-              {
-                label: hasHistory(service)
-                  ? "Xóa (đã có lịch sử)"
-                  : "Xóa dịch vụ",
-                danger: true,
-                disabled: hasHistory(service),
-                onSelect: () =>
-                  setDeleting({
-                    name: service.name,
-                    onConfirm: () => {
-                      updateDemoState({
-                        services: readDemoState().services.filter(
-                          (other) => other.id !== service.id
-                        ),
-                      });
-                      showToast(`Đã xóa ${service.name}`);
-                    },
-                  }),
-              },
             ]}
           />,
         ])}
-      />
-      <ConfirmDelete
-        target={deleting}
-        kind="dịch vụ"
-        onClose={() => setDeleting(null)}
       />
       <Drawer
         open={editingId !== null}

@@ -10,13 +10,15 @@ import { EquipmentCapacityTable } from "./EquipmentCapacityTable";
 import { StaffCapacityTable } from "./StaffCapacityTable";
 
 function Capacity({ order }: { order: WorkspaceOrder }) {
-  const { capacity } = useAcceptanceChecks(order);
+  const { capacity, checked, error } = useAcceptanceChecks(order);
 
   return (
     <>
       <p className="text-soft text-small">
-        Tính cùng mọi bữa đang giữ chồng giờ và các bữa khác của đơn này; giữ
-        tạm đã hết hạn không được tính.
+        {error ??
+          (checked
+            ? "Máy chủ tính cùng mọi bữa đang giữ chồng giờ và các bữa khác của đơn này."
+            : "Kiểm tra được khi đơn còn chờ và mọi bữa đã khảo sát.")}
       </p>
       {order.mealDetails.map((meal, index) => (
         <section key={meal.id} className="l-stack gap-2">

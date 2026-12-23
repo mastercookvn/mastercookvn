@@ -8,7 +8,7 @@ import { num } from "@/components/ui/tableColumns";
 import { useBusinessSettings } from "@/hooks/useBusinessSettings";
 import { formatMoney } from "@/lib/format";
 import { recipeCost, suggestedDishPrice } from "@/lib/pricing";
-import { DISH_CATEGORY_LABEL } from "@/constants/catalog";
+import { useCategoryName } from "@/lib/catalog";
 import { type CatalogDish } from "@/models/catalog";
 import { useDemoState } from "@/lib/demoStore";
 
@@ -24,6 +24,7 @@ export function DishTable({
   renderActions: (dish: CatalogDish) => ReactNode;
 }) {
   const settings = useBusinessSettings();
+  const categoryName = useCategoryName();
   const recipes = useDemoState((state) => state.recipes);
   const ingredients = useDemoState((state) => state.ingredients);
   const costOf = (id: string) => recipeCost(recipes[id] ?? [], ingredients);
@@ -42,7 +43,7 @@ export function DishTable({
       ]}
       rows={dishes.map((dish) => [
         dish.name,
-        DISH_CATEGORY_LABEL[dish.category],
+        categoryName(dish.category),
         formatMoney(dish.price),
         costOf(dish.id) > 0 ? (
           formatMoney(costOf(dish.id))

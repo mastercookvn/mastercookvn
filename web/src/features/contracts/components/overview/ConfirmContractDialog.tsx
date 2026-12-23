@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 
+import { useSession } from "@/lib/backend/client";
+
 import { CheckboxLabel } from "@/components/ui/CheckboxLabel";
 import { Dialog } from "@/components/ui/Dialog";
 import { MoneyRow } from "@/components/ui/MoneyRow";
 import { useToast } from "@/components/ui/Toast";
-import { CONFIRMATION_METHOD } from "@/constants/statuses";
-import { confirmContract } from "@/lib/backend/actions";
-import { dispatch, useSession } from "@/lib/backend/client";
+import { confirmContractByCustomer } from "@/lib/remote/contracts";
 import type { Contract, Order } from "@/lib/backend/types";
 
 /** UC-HD-02: the signed-in customer agrees to this contract version; no OTP (BR08). */
@@ -34,18 +34,8 @@ export function ConfirmContractDialog({
       title="Đồng ý hợp đồng"
       confirmLabel="Đồng ý"
       confirmDisabled={!agreed}
-      onConfirm={() => {
-        const outcome = dispatch(
-          confirmContract,
-          {
-            contractId: contract.id,
-            method: CONFIRMATION_METHOD.Online,
-            signerName: session?.name ?? order?.customerName ?? "",
-            accountPhone: session?.phone ?? order?.customerPhone ?? null,
-            attachments: [],
-          },
-          session?.name ?? order?.customerName ?? "Khách hàng"
-        );
+      onConfirm={async () => {
+        const outcome = await confirmContractByCustomer(contract.id);
         showToast(
           outcome.ok
             ? "Đã đồng ý hợp đồng. Tiếp theo, bạn đặt cọc."

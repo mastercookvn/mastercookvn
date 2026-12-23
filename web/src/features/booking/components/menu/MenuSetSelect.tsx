@@ -58,7 +58,6 @@ export function MenuSetSelect({
               <b>{set.name}</b>
               <small>
                 {set.dishIds.length} món
-                {set.suitableFor ? ` · ${set.suitableFor}` : ""}
                 {stopped ? " · tạm ngưng" : ""}
               </small>
             </span>

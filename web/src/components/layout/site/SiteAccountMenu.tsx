@@ -8,6 +8,7 @@ import { ChevronIcon, LogoutIcon, UserIcon } from "@/components/icons";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import { ROUTES } from "@/constants/routes";
 import { forgetAccessToken } from "@/lib/api/client";
+import { cn } from "@/lib/utils";
 
 import { logout } from "@/features/auth/actions";
 
@@ -31,9 +32,9 @@ export function SiteAccountMenu({
 
   return (
     <Menu.Root>
-      <Menu.Trigger className={buttonVariants()}>
+      <Menu.Trigger className={cn(buttonVariants(), "nav-account")}>
         <UserIcon size={18} />
-        {name}
+        <span className="nav-account-name">{name}</span>
         {notice}
         <ChevronIcon size={14} className="account-menu-chevron" />
       </Menu.Trigger>

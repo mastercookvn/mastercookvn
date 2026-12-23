@@ -13,8 +13,8 @@ import {
   PAYMENT_METHOD_OPTIONS,
   type PaymentMethod,
 } from "@/constants/payment";
-import { recordRefund } from "@/lib/backend/actions";
-import { dispatch, nowInstant, useSession } from "@/lib/backend/client";
+import { recordMealRefund } from "@/lib/remote/contracts";
+import { nowInstant } from "@/lib/backend/client";
 import { formatInstant, toInstant } from "@/lib/backend/rules";
 import { formatMoney, formatNumber } from "@/lib/format";
 
@@ -31,7 +31,6 @@ export function RecordRefundDialog({
   remaining: number;
 }) {
   const showToast = useToast();
-  const session = useSession();
   const [open, setOpen] = useState(false);
   const [amountText, setAmountText] = useState(formatNumber(remaining));
   const [method, setMethod] = useState<PaymentMethod>(
@@ -39,6 +38,7 @@ export function RecordRefundDialog({
   );
   const [paidAt, setPaidAt] = useState(() => formatInstant(nowInstant()));
   const [evidence, setEvidence] = useState<string[]>([]);
+  const [reference, setReference] = useState("");
   const amount = parseAmount(amountText);
   const [date, time] = paidAt.trim().split(/\s+/);
   const occurredAt = date && time ? toInstant(date, time) : null;
@@ -54,21 +54,22 @@ export function RecordRefundDialog({
         title="Ghi nhận hoàn tiền"
         confirmLabel="Ghi giao dịch hoàn"
         confirmDisabled={
-          amount <= 0 || amount > remaining || !evidence.length || !occurredAt
+          amount <= 0 ||
+          amount > remaining ||
+          !evidence.length ||
+          !occurredAt ||
+          !reference.trim()
         }
-        onConfirm={() => {
+        onConfirm={async () => {
           if (!occurredAt) return;
-          const outcome = dispatch(
-            recordRefund,
-            {
-              contractId,
-              method,
-              occurredAt,
-              evidence,
-              allocations: [{ mealId, amount }],
-            },
-            session?.name ?? "Kế toán"
-          );
+          const outcome = await recordMealRefund({
+            contractId,
+            method: method as "CASH" | "BANK_TRANSFER",
+            occurredAt,
+            referenceCode: reference,
+            evidence,
+            allocations: [{ mealId, amount }],
+          });
           showToast(
             outcome.ok
               ? `Đã ghi hoàn ${formatMoney(amount)}`
@@ -106,6 +107,12 @@ export function RecordRefundDialog({
           hint="dd/MM/yyyy HH:mm"
           value={paidAt}
           onChange={(event) => setPaidAt(event.target.value)}
+        />
+        <TextField
+          id={`refund-reference-${mealId}`}
+          label="Số chứng từ (bắt buộc)"
+          value={reference}
+          onChange={(event) => setReference(event.target.value)}
         />
         <PhotoGalleryField
           id={`refund-evidence-${mealId}`}

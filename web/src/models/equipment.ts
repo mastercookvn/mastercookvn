@@ -1,6 +1,7 @@
 import type { EquipmentBasis } from "@/constants/equipment";
 
 export type EquipmentType = {
+  id: string;
   name: string;
   /** Data URL of an uploaded photo. */
   image?: string;

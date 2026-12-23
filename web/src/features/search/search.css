@@ -53,6 +53,18 @@
     color: var(--color-ink-subtle);
   }
 
+  @media (max-width: 760px) {
+    .site-search-trigger {
+      justify-content: center;
+      width: 40px;
+      padding: 0;
+    }
+
+    .site-search-trigger :is(span, kbd) {
+      display: none;
+    }
+  }
+
   .site-search-backdrop {
     position: fixed;
     inset: 0;

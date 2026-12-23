@@ -46,11 +46,33 @@
     height: var(--nav-height);
   }
 
+  .nav-logo {
+    flex: none;
+    text-decoration: none;
+  }
+
+  .nav-actions {
+    display: flex;
+    flex: none;
+    gap: var(--space-2);
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+
+  .nav-account-name {
+    max-width: 16ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .nav-menu {
     display: flex;
     gap: var(--space-6);
     flex: 1;
-    justify-content: center;
+    min-width: 0;
+    justify-content: safe center;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -277,10 +299,11 @@
     }
   }
 
-  @media (max-width: 760px) {
+  /* Logo, links and actions stop fitting on one row below this width. */
+  @media (max-width: 1240px) {
     .nav-inner {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-columns: auto minmax(0, 1fr);
       grid-template-rows: 56px 44px;
       gap: 0 var(--space-3);
       height: auto;
@@ -294,11 +317,39 @@
       margin-inline: calc(var(--gutter-left) * -1)
         calc(var(--gutter-right) * -1);
       padding-inline: var(--gutter-left) var(--gutter-right);
+      scroll-padding-inline: var(--gutter-left) var(--gutter-right);
       scroll-snap-type: x proximity;
     }
     .nav-link {
       padding-block: var(--space-2);
       scroll-snap-align: start;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .nav-inner {
+      grid-template-rows: 56px 52px;
+    }
+    .nav-menu {
+      justify-content: space-between;
+      gap: var(--space-1);
+      margin-inline: 0;
+      padding-inline: 0;
+    }
+    .nav-link {
+      flex-direction: column;
+      gap: 2px;
+      justify-content: center;
+      padding-block: var(--space-1);
+      font-size: var(--text-caption);
+      line-height: var(--text-caption--line-height);
+    }
+    .nav-account {
+      min-height: 40px;
+      padding: 0 var(--space-3);
+    }
+    .nav-account-name {
+      max-width: 9ch;
     }
     .page {
       padding-block: var(--space-6) var(--space-8);
@@ -314,6 +365,18 @@
     .h2-section {
       font-size: var(--text-title);
       line-height: var(--text-title--line-height);
+    }
+  }
+
+  @media (max-width: 400px) {
+    .nav-account > .icon:first-child {
+      display: none;
+    }
+  }
+
+  @media (max-width: 350px) {
+    .nav-logo .logo-text {
+      display: none;
     }
   }
 }

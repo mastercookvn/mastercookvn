@@ -1,7 +1,7 @@
 "use client";
 
 import { BowlIcon } from "@/components/icons";
-import { DISH_CATEGORY_LABEL } from "@/constants/catalog";
+import { useCategoryName } from "@/lib/catalog";
 import type { CatalogDish } from "@/models/catalog";
 
 import { SearchPicker } from "./SearchPicker";
@@ -19,12 +19,13 @@ export function DishPicker({
   label?: string;
   emptyText?: string;
 }) {
+  const categoryName = useCategoryName();
   return (
     <SearchPicker
       options={dishes.map((dish) => ({
         id: dish.id,
         name: dish.name,
-        meta: DISH_CATEGORY_LABEL[dish.category],
+        meta: categoryName(dish.category),
         price: dish.price,
         imageKey: dish.imageKey,
       }))}

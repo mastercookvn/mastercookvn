@@ -9,8 +9,7 @@ import { PanelHeader } from "@/components/ui/PanelHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/Toast";
 import { MEAL_STATUS } from "@/constants/statuses";
-import { closeSettlement } from "@/lib/backend/actions";
-import { dispatch, useSession } from "@/lib/backend/client";
+import { closeMealSettlement } from "@/lib/remote/contracts";
 import { awaitsCount, type Settlement } from "@/lib/backend/selectors";
 import { formatMoney } from "@/lib/format";
 
@@ -58,7 +57,6 @@ export function SettlementLines({ settlement }: { settlement: Settlement }) {
 /** UC-HD-08: one settlement per meal; served meals close by hand, cancelled ones close at zero. */
 export function SettlementPanel({ number }: { number: string }) {
   const showToast = useToast();
-  const session = useSession();
   const { state, view } = useContractView(number);
   if (!view) return null;
 
@@ -119,12 +117,8 @@ export function SettlementPanel({ number }: { number: string }) {
                 <div className="l-row justify-end">
                   <Button
                     variant="primary"
-                    onClick={() => {
-                      const outcome = dispatch(
-                        closeSettlement,
-                        meal.id,
-                        session?.name ?? "Kế toán"
-                      );
+                    onClick={async () => {
+                      const outcome = await closeMealSettlement(meal.id);
                       showToast(
                         outcome.ok
                           ? "Đã đóng quyết toán, bữa hoàn tất"

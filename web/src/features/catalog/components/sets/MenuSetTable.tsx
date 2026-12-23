@@ -4,10 +4,6 @@ import { useState } from "react";
 
 import { AddButton } from "@/components/ui/AddButton";
 import { Badge } from "@/components/ui/Badge";
-import {
-  ConfirmDelete,
-  type DeleteTarget,
-} from "@/components/ui/ConfirmDelete";
 import { DataTable } from "@/components/ui/DataTable";
 import { Drawer } from "@/components/ui/Drawer";
 import { PanelHeader } from "@/components/ui/PanelHeader";
@@ -16,7 +12,8 @@ import { num } from "@/components/ui/tableColumns";
 import { useToast } from "@/components/ui/Toast";
 import { formatMoney } from "@/lib/format";
 import { type MenuSet } from "@/models/catalog";
-import { readDemoState, updateDemoState, useDemoState } from "@/lib/demoStore";
+import { useDemoState } from "@/lib/demoStore";
+import { saveMenuSet } from "@/lib/remote/catalog";
 
 import { MenuSetForm } from "./MenuSetForm";
 
@@ -27,27 +24,26 @@ export function MenuSetTable() {
   const showToast = useToast();
   const menuSets = useDemoState((state) => state.menuSets);
   const dishes = useDemoState((state) => state.dishes);
-  const meals = useDemoState((state) => state.meals);
-  /** A set already on an order can only be deactivated. */
-  const hasHistory = (set: MenuSet) =>
-    meals.some((meal) => meal.menuSetName === set.name);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState<DeleteTarget>(null);
   const editing = menuSets.find((set) => set.id === editingId) ?? null;
 
   const dishesOf = (dishIds: string[]) =>
     dishes.filter((dish) => dishIds.includes(dish.id));
 
-  const toggleActive = (set: MenuSet) => {
-    updateDemoState({
-      menuSets: readDemoState().menuSets.map((other) =>
-        other.id === set.id
-          ? { ...other, active: other.active === false }
-          : other
-      ),
+  const toggleActive = async (set: MenuSet) => {
+    const outcome = await saveMenuSet(set.id, {
+      name: set.name,
+      description: set.description,
+      dishIds: set.dishIds,
+      available: set.active === false,
     });
     showToast(
-      set.active === false ? `Đã mở lại ${set.name}` : `Đã ngưng ${set.name}`
+      !outcome.ok
+        ? outcome.errors[0]
+        : set.active === false
+          ? `Đã mở lại ${set.name}`
+          : `Đã ngưng ${set.name}`,
+      outcome.ok ? "success" : "error"
     );
   };
 
@@ -65,7 +61,6 @@ export function MenuSetTable() {
       <DataTable
         columns={[
           "Set",
-          "Phù hợp",
           "Số món",
           "Danh sách món",
           num("Giá / bàn chuẩn"),
@@ -78,7 +73,6 @@ export function MenuSetTable() {
         }))}
         rows={menuSets.map((set) => [
           <b key="name">{set.name}</b>,
-          set.suitableFor,
           set.dishIds.length,
           <span key="dishes" className="text-small text-soft">
             {dishesOf(set.dishIds)
@@ -106,31 +100,9 @@ export function MenuSetTable() {
                 label: set.active === false ? "Phục vụ lại" : "Ngưng phục vụ",
                 onSelect: () => toggleActive(set),
               },
-              {
-                label: hasHistory(set) ? "Xóa (đã có lịch sử)" : "Xóa set",
-                danger: true,
-                disabled: hasHistory(set),
-                onSelect: () =>
-                  setDeleting({
-                    name: set.name,
-                    onConfirm: () => {
-                      updateDemoState({
-                        menuSets: readDemoState().menuSets.filter(
-                          (other) => other.id !== set.id
-                        ),
-                      });
-                      showToast(`Đã xóa ${set.name}`);
-                    },
-                  }),
-              },
             ]}
           />,
         ])}
-      />
-      <ConfirmDelete
-        target={deleting}
-        kind="set thực đơn"
-        onClose={() => setDeleting(null)}
       />
       <Drawer
         open={editingId !== null}

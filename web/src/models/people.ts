@@ -5,6 +5,7 @@ import type {
 } from "@/constants/staffing";
 
 export type Staff = {
+  id: string;
   name: string;
   phone: string;
   type: StaffType;

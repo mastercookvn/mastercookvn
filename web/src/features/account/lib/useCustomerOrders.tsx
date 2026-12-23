@@ -13,8 +13,7 @@ import {
   MEAL_STATUS,
   ORDER_STATUS,
 } from "@/constants/statuses";
-import { withdrawOrder } from "@/lib/backend/actions";
-import { dispatch } from "@/lib/backend/client";
+import { withdrawOrder } from "@/lib/remote/orders";
 import { formatInstant, formatInstantDate } from "@/lib/backend/rules";
 import {
   contractOfOrder,
@@ -114,9 +113,7 @@ function toCustomerOrder(state: DemoState, order: Order): CustomerOrder {
           <Button
             size="sm"
             variant="text"
-            onClick={() =>
-              dispatch(withdrawOrder, order.id, order.customerName)
-            }
+            onClick={() => void withdrawOrder(order.id)}
           >
             Rút đơn
           </Button>

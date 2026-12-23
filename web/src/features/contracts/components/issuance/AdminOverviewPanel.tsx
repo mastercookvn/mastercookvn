@@ -14,8 +14,7 @@ import {
   MEAL_STATUS,
 } from "@/constants/statuses";
 import { useNow } from "@/hooks/useNow";
-import { confirmContract } from "@/lib/backend/actions";
-import { dispatch, useSession } from "@/lib/backend/client";
+import { confirmContractByPaper } from "@/lib/remote/contracts";
 import { formatInstant, formatInstantTime } from "@/lib/backend/rules";
 import { mealPaid } from "@/lib/backend/selectors";
 import { formatMoney } from "@/lib/format";
@@ -30,7 +29,6 @@ import { TransactionTable } from "./TransactionTable";
 /** UC-HD-01/02 overview for staff: meals, activation conditions, signature and money. */
 export function AdminOverviewPanel({ number }: { number: string }) {
   const showToast = useToast();
-  const session = useSession();
   const now = useNow();
   const { state, view } = useContractView(number);
   if (!view) return <EmptyState>Không tìm thấy hợp đồng.</EmptyState>;
@@ -110,17 +108,11 @@ export function AdminOverviewPanel({ number }: { number: string }) {
             idPrefix="contract"
             title="Ghi nhận ký giấy tại quầy"
             defaultSigner={view.order?.customerName ?? ""}
-            onSubmit={({ signerName, attachments }) => {
-              const outcome = dispatch(
-                confirmContract,
-                {
-                  contractId: contract.id,
-                  method: CONFIRMATION_METHOD.Paper,
-                  signerName,
-                  accountPhone: null,
-                  attachments,
-                },
-                session?.name ?? "Tư vấn"
+            onSubmit={async ({ signerName, attachments }) => {
+              const outcome = await confirmContractByPaper(
+                contract.id,
+                signerName,
+                attachments
               );
               showToast(
                 outcome.ok ? "Đã lưu bản ký giấy" : outcome.errors[0],
@@ -150,7 +142,6 @@ export function AdminOverviewPanel({ number }: { number: string }) {
               "Thời điểm yêu cầu",
               num("Được hoàn"),
               num("Không hoàn"),
-              "Người ghi",
             ]}
             rows={view.cancellations.map(({ meal, cancellation }) => [
               mealLabel(meal),
@@ -160,7 +151,6 @@ export function AdminOverviewPanel({ number }: { number: string }) {
               formatInstant(cancellation.requestedAt),
               formatMoney(cancellation.refund),
               formatMoney(cancellation.retained),
-              cancellation.recordedBy,
             ])}
           />
         </>

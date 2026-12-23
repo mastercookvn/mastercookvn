@@ -13,9 +13,8 @@ import {
   MEAL_STATUS,
   type MealStatus,
 } from "@/constants/statuses";
-import { advanceMeal } from "@/lib/backend/actions";
+import { advanceMealProgress } from "@/lib/remote/operations";
 import { plannedStaff } from "@/lib/backend/capacity";
-import { dispatch, useSession } from "@/lib/backend/client";
 import { formatInstant } from "@/lib/backend/rules";
 import { contractOfMeal, issueOf } from "@/lib/backend/selectors";
 
@@ -31,7 +30,6 @@ const ADVANCE_LABEL: Partial<Record<MealStatus, string>> = {
 /** Meal state diagram: one step forward at a time, only while the contract is active. */
 export function ProgressStepper({ id }: { id: string }) {
   const showToast = useToast();
-  const session = useSession();
   const { state, meal } = useOperationMeal(id);
   if (!meal) return null;
   if (meal.status === MEAL_STATUS.Cancelled) {
@@ -94,12 +92,8 @@ export function ProgressStepper({ id }: { id: string }) {
             variant="primary"
             size="lg"
             disabled={!active}
-            onClick={() => {
-              const outcome = dispatch(
-                advanceMeal,
-                meal.id,
-                session?.name ?? "Nhân viên"
-              );
+            onClick={async () => {
+              const outcome = await advanceMealProgress(meal.id);
               showToast(
                 outcome.ok ? "Đã chuyển bước" : outcome.errors[0],
                 outcome.ok ? "success" : "error"

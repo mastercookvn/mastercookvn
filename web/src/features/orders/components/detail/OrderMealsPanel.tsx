@@ -77,7 +77,7 @@ export function OrderMealsPanel({ code }: { code: string }) {
                 <dt className="text-soft">Khảo sát</dt>
                 <dd>
                   {meal.survey
-                    ? `${meal.survey.distanceKm} km · ${meal.survey.recordedBy}`
+                    ? `${meal.survey.distanceKm} km`
                     : "Chưa khảo sát"}
                 </dd>
               </div>

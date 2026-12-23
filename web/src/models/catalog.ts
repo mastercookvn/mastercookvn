@@ -1,11 +1,11 @@
-import type { DishCategory } from "@/constants/catalog";
 import type { MediaKey } from "@/lib/media";
 
 /** Prices are per standard 10-person table. */
 export type Dish = {
   id: string;
   name: string;
-  category: DishCategory;
+  /** Id of an API dish category. */
+  category: string;
   price: number;
   description: string;
   imageKey?: MediaKey;
@@ -13,12 +13,13 @@ export type Dish = {
 
 export type CatalogDish = Dish & {
   active: boolean;
+  imageId?: string;
+  externalImageUrl?: string;
 };
 
 export type MenuSet = {
   id: string;
   name: string;
-  suitableFor: string;
   description: string;
   dishIds: string[];
   imageDishId: string;

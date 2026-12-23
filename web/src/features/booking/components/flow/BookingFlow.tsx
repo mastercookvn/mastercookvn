@@ -11,16 +11,8 @@ import { ROUTES } from "@/constants/routes";
 import { useQueryParam } from "@/hooks/useQueryParam";
 import { useBusinessSettings } from "@/hooks/useBusinessSettings";
 import { useToday } from "@/hooks/useToday";
-import { submitOrder } from "@/lib/backend/actions";
-import { dispatch } from "@/lib/backend/client";
-import { ORDER_CHANNEL } from "@/constants/orders";
-import {
-  readDemoState,
-  updateDemoState,
-  useDemoLoaded,
-  useDemoState,
-  type BookingMeal,
-} from "@/lib/demoStore";
+import { submitOrder } from "@/lib/remote/orders";
+import { useDemoLoaded, useDemoState, type BookingMeal } from "@/lib/demoStore";
 
 import { ContactStep } from "@/features/booking/components/contact/ContactStep";
 import { EventStep } from "@/features/booking/components/event/EventStep";
@@ -153,7 +145,7 @@ function BookingSteps({ customer }: { customer: SignedInCustomer }) {
     window.scrollTo(0, 0);
   };
 
-  const submit = () => {
+  const submit = async () => {
     if (!signedIn) {
       showToast("Đăng nhập để gửi đơn, lựa chọn của bạn vẫn được giữ", "info");
       router.push(
@@ -165,33 +157,13 @@ function BookingSteps({ customer }: { customer: SignedInCustomer }) {
     submitLock.current = true;
     setSubmitting(true);
 
-    const submissionKey =
-      readDemoState().bookingSubmissionKey ?? crypto.randomUUID();
-    updateDemoState({ bookingSubmissionKey: submissionKey });
-
-    // Placeholder for POST /orders with an Idempotency-Key header: a resent key
-    // returns the order already created for it.
-    const outcome = dispatch(
-      submitOrder,
-      {
-        contact,
-        meals,
-        channel: ORDER_CHANNEL.Online,
-        submissionKey,
-      },
-      contact.name
-    );
+    const outcome = await submitOrder(contact, meals);
     setSubmitting(false);
     if (!outcome.ok) {
       submitLock.current = false;
-      console.error("Could not send booking", outcome.errors);
-      showToast(
-        outcome.errors[0] ?? "Chưa gửi được đơn, vui lòng thử lại",
-        "error"
-      );
+      showToast(outcome.errors[0], "error");
       return;
     }
-    updateDemoState({ bookingSubmissionKey: null });
     goTo(BOOKING_STEP.Sent);
   };
 
@@ -212,7 +184,7 @@ function BookingSteps({ customer }: { customer: SignedInCustomer }) {
       return;
     }
     if (step === BOOKING_STEP.Review) {
-      submit();
+      void submit();
       return;
     }
     goTo(STEPS[current + 1].step);

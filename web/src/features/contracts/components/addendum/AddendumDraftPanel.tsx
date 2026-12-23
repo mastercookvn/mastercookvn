@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -9,22 +9,25 @@ import { MoneyRow } from "@/components/ui/MoneyRow";
 import { PanelHeader } from "@/components/ui/PanelHeader";
 import { SelectField } from "@/components/ui/SelectField";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { TextareaField } from "@/components/ui/TextareaField";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { BUSINESS_RULES } from "@/constants/settings";
 import {
   ADDENDUM_STATUS,
-  CONFIRMATION_METHOD,
   CONTRACT_STATUS,
   MEAL_STATUS,
 } from "@/constants/statuses";
+import { nowInstant } from "@/lib/backend/client";
+import { previewAddendum } from "@/lib/api/contracts";
+import { apiErrorMessage } from "@/lib/api/error";
+import { RESOURCE_STATUS, useApiResource } from "@/hooks/useApiResource";
 import {
-  cancelAddendum,
-  confirmAddendum,
-  createAddendum,
-  previewAddendum,
-} from "@/lib/backend/actions";
-import { dispatch, nowInstant, useSession } from "@/lib/backend/client";
+  type AddendumDraft,
+  draftAddendum,
+  dropAddendum,
+  signAddendum,
+} from "@/lib/remote/contracts";
 import { daysBetween } from "@/lib/backend/rules";
 import { formatMoney } from "@/lib/format";
 
@@ -35,41 +38,81 @@ import { BeforeAfterTable } from "./BeforeAfterTable";
 
 const NO_CHANGE = "none";
 
+/** `request` is the serialized draft, so the preview reloads only when it changes. */
+function useAddendumPreview(request: string | null) {
+  const load = useCallback(() => {
+    if (!request) return Promise.resolve(null);
+    const draft = JSON.parse(request) as {
+      mealId: string;
+      input: AddendumDraft;
+    };
+    return previewAddendum(draft.mealId, draft.input);
+  }, [request]);
+  return useApiResource(load).state;
+}
+
 /** UC-HD-05 for staff: draft, customer confirmation, extra deposit, application. */
 export function AddendumDraftPanel({ number }: { number: string }) {
   const showToast = useToast();
-  const session = useSession();
   const { state, view } = useContractView(number);
   const [mealId, setMealId] = useState("");
   const [tables, setTables] = useState<number | null>(null);
   const [dishOut, setDishOut] = useState(NO_CHANGE);
   const [dishIn, setDishIn] = useState(NO_CHANGE);
-  if (!view) return null;
-  const settings = view.terms;
-  const actor = session?.name ?? "Tư vấn";
-
+  const [reason, setReason] = useState("");
+  const settings = view?.terms;
   const editable =
-    view.contract.status === CONTRACT_STATUS.Active
+    view?.contract.status === CONTRACT_STATUS.Active
       ? view.meals.filter((meal) => meal.status === MEAL_STATUS.Confirmed)
       : [];
   const meal = editable.find((item) => item.id === mealId) ?? editable[0];
+  const servingTables = tables ?? meal?.servingTables ?? 0;
+  const replacement =
+    dishOut !== NO_CHANGE && dishIn !== NO_CHANGE
+      ? state.dishes.find((dish) => dish.id === dishIn)
+      : undefined;
+  const input = {
+    servingTables:
+      meal && servingTables !== meal.servingTables ? servingTables : undefined,
+    dishReplacements: replacement
+      ? [
+          {
+            originalDishId: dishOut,
+            replacementDishId: replacement.id,
+            agreedStandardPrice: replacement.price,
+          },
+        ]
+      : [],
+    reason: reason.trim(),
+  };
+  const changed =
+    input.servingTables !== undefined || input.dishReplacements.length > 0;
+  const request =
+    meal && changed && input.reason
+      ? JSON.stringify({ mealId: meal.id, input })
+      : null;
+  const previewState = useAddendumPreview(request);
+  if (!view || !settings) return null;
   const open = view.addenda.filter(
     (addendum) =>
       addendum.status === ADDENDUM_STATUS.Pending ||
       addendum.status === ADDENDUM_STATUS.AwaitingExtraDeposit
   );
-  const servingTables = tables ?? meal?.servingTables ?? 0;
-  const swap =
-    dishOut !== NO_CHANGE && dishIn !== NO_CHANGE
-      ? { outDishId: dishOut, inDishId: dishIn }
+  const preview =
+    previewState.status === RESOURCE_STATUS.Ready ? previewState.data : null;
+  const previewError =
+    previewState.status === RESOURCE_STATUS.Failed
+      ? apiErrorMessage(previewState.error)
       : null;
-  const preview = meal
-    ? previewAddendum(
-        state,
-        { mealId: meal.id, servingTables, swap },
-        nowInstant()
-      )
-    : null;
+  const side = (content: NonNullable<typeof preview>["before"]) => ({
+    servingTables: content?.servingTables ?? 0,
+    dishes: (content?.dishes ?? []).map((dish) => ({
+      dishId: dish.dishId ?? "",
+      name: dish.dishNameSnapshot ?? "",
+      unitPrice: dish.standardUnitPriceSnapshot ?? 0,
+    })),
+    total: content?.price?.total ?? 0,
+  });
 
   return (
     <>
@@ -77,7 +120,7 @@ export function AddendumDraftPanel({ number }: { number: string }) {
         title="Sửa hợp đồng bằng phụ lục"
         subtitle={view.contract.number}
       />
-      {meal && preview?.addendum ? (
+      {meal ? (
         <div className="l-grid l-grid-2 items-start">
           <section className="card l-stack">
             <SelectField
@@ -148,18 +191,18 @@ export function AddendumDraftPanel({ number }: { number: string }) {
                 onValueChange={setDishIn}
               />
             </div>
-            {preview.errors.length ? (
-              <Alert tone="error">{preview.errors.join(" ")}</Alert>
-            ) : null}
+            <TextareaField
+              id="addendum-reason"
+              label="Lý do sửa (bắt buộc)"
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+            />
+            {previewError ? <Alert tone="error">{previewError}</Alert> : null}
             <Button
               variant="primary"
-              disabled={preview.errors.length > 0}
-              onClick={() => {
-                const outcome = dispatch(
-                  createAddendum,
-                  { mealId: meal.id, servingTables, swap },
-                  actor
-                );
+              disabled={!preview}
+              onClick={async () => {
+                const outcome = await draftAddendum(meal.id, input);
                 showToast(
                   outcome.ok
                     ? "Đã lập phụ lục, chờ khách xác nhận"
@@ -170,6 +213,7 @@ export function AddendumDraftPanel({ number }: { number: string }) {
                   setTables(null);
                   setDishOut(NO_CHANGE);
                   setDishIn(NO_CHANGE);
+                  setReason("");
                 }
               }}
             >
@@ -178,22 +222,31 @@ export function AddendumDraftPanel({ number }: { number: string }) {
           </section>
           <section className="card l-stack">
             <h3 className="card-title card-title-flush">Trước và sau</h3>
-            <BeforeAfterTable
-              before={preview.addendum.before}
-              after={preview.addendum.after}
-            />
-            <MoneyRow
-              label="Chênh lệch"
-              value={formatMoney(preview.addendum.difference)}
-            />
-            <MoneyRow
-              label={`Cọc thêm (tăng trên ${BUSINESS_RULES.extraDepositTableThreshold} bàn)`}
-              value={formatMoney(preview.addendum.extraDeposit)}
-              total
-            />
-            <p className="text-small text-soft">
-              Món không đổi giữ giá đã chốt; món mới tính theo giá hiện hành.
-            </p>
+            {preview ? (
+              <>
+                <BeforeAfterTable
+                  before={side(preview.before)}
+                  after={side(preview.after)}
+                />
+                <MoneyRow
+                  label="Chênh lệch"
+                  value={formatMoney(preview.difference ?? 0)}
+                />
+                <MoneyRow
+                  label={`Cọc thêm (tăng trên ${BUSINESS_RULES.extraDepositTableThreshold} bàn)`}
+                  value={formatMoney(preview.extraDeposit ?? 0)}
+                  total
+                />
+                <p className="text-small text-soft">
+                  Món không đổi giữ giá đã chốt; món mới tính theo giá hiện
+                  hành.
+                </p>
+              </>
+            ) : (
+              <p className="text-small text-soft">
+                Đổi số bàn hoặc món và nhập lý do để xem giá mới.
+              </p>
+            )}
           </section>
         </div>
       ) : (
@@ -239,12 +292,8 @@ export function AddendumDraftPanel({ number }: { number: string }) {
                 <Button
                   variant="danger"
                   size="sm"
-                  onClick={() => {
-                    const outcome = dispatch(
-                      cancelAddendum,
-                      addendum.id,
-                      actor
-                    );
+                  onClick={async () => {
+                    const outcome = await dropAddendum(addendum.id);
                     showToast(
                       outcome.ok
                         ? "Đã hủy phụ lục, bữa giữ nguyên"
@@ -262,17 +311,11 @@ export function AddendumDraftPanel({ number }: { number: string }) {
                 idPrefix={`addendum-${addendum.id}`}
                 title="Khách ký phụ lục giấy"
                 defaultSigner={view.order?.customerName ?? ""}
-                onSubmit={({ signerName, attachments }) => {
-                  const outcome = dispatch(
-                    confirmAddendum,
-                    {
-                      addendumId: addendum.id,
-                      method: CONFIRMATION_METHOD.Paper,
-                      signerName,
-                      accountPhone: null,
-                      attachments,
-                    },
-                    actor
+                onSubmit={async ({ signerName, attachments }) => {
+                  const outcome = await signAddendum(
+                    addendum.id,
+                    signerName,
+                    attachments
                   );
                   showToast(
                     outcome.ok
