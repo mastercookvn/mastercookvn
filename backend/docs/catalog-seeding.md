@@ -5,8 +5,9 @@
 This is an explicitly invoked demo/test operation, never automatic on normal startup.
 The approved design implements BR03/BR04 and UC-DM-01/03 without changing pricing policy.
 Read the [release evidence](../../docs/superpowers/verification/2026-12-13-backend-catalog-seeding.md)
-before delivery: strict PMD and live PostgreSQL acceptance are not green.
-No application database has been seeded. Apply anywhere requires separate target approval.
+before delivery: the remaining PostgreSQL acceptance checks are not green.
+The homelab operator applied the dataset and observed a no-op rerun on PostgreSQL 18;
+this is not approval to apply to another target.
 
 The fixed `catalog-v1` dataset accounts for 200 source rows and contains 5 categories,
 222 ingredients, 195 dishes and 1,507 recipe lines. Quantities and selling prices are
@@ -88,13 +89,11 @@ Invalid data reports `VALIDATION_FAILED` with safe issues and a nonzero exit.
 Profile, configuration and startup failures also exit nonzero; do not interpret an
 earlier summary or the absence of verbose framework logs as success.
 
-## Explicit apply: separately approved disposable target only
+## Explicit apply: separately approved target only
 
-**Do not execute this example under the current blocked acceptance state.** The sole
-approved target is `localhost:5433/mastercookvn_test`; its approved identity failed
+The previous disposable acceptance target, `localhost:5433/mastercookvn_test`, failed
 authentication before DDL. Do not retry, try other credentials, fall back to port
-5432, reset a database or change services. The owner must resolve the blocker and
-reauthorize verification first. Existing dedicated-test setup is documented in the
+5432, reset a database or change services without operator approval. Existing dedicated-test setup is documented in the
 [backend README](../README.md#dedicated-test-database-with-compose); no alternate
 provisioning procedure is introduced here.
 
@@ -134,9 +133,9 @@ Unsupported target forms print `[đã ẩn]`; this is not a substitute for targe
 | `ALREADY_APPLIED`                                 | 0       | Matching marker; no catalog writes, even after manager edits. |
 | Validation/configuration/startup/conflict failure | Nonzero | Stop and investigate; no success claim.                       |
 
-`APPLIED` and `ALREADY_APPLIED` are implemented behavior, **not observed live PostgreSQL
-results in this release evidence**. After authorization, acceptance must verify committed
-rows, relationships, rollback and unchanged snapshots, not just console text.
+`APPLIED` and `ALREADY_APPLIED` were observed on the homelab PostgreSQL 18 target.
+The broader acceptance still needs committed relationships, rollback and unchanged
+snapshot checks, not just console text.
 
 ## Reruns, conflicts and recovery
 
@@ -159,5 +158,5 @@ rows, relationships, rollback and unchanged snapshots, not just console text.
 
 For handoff, record the JAR SHA-256, manifest/source hashes, reviewed configuration,
 redacted target, command, exit code and terminal status. Keep unit, real-process,
-packaged-JAR and PostgreSQL evidence separate. Never report that the application DB
-was seeded or that hotlinks/recipes/prices were verified by these checks.
+packaged-JAR and PostgreSQL evidence separate. Do not claim that hotlinks, recipes or
+prices were verified by these checks.

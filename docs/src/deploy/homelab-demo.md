@@ -2,9 +2,9 @@
 
 ## Phạm vi và trạng thái
 
-Đây là hướng dẫn cho demo được phê duyệt riêng, không phải xác nhận đã triển khai.
-Các manifest và workflow mới chỉ được kiểm tra ngoại tuyến; chưa xác minh triển khai,
-di chuyển dữ liệu, seed, TLS, lưu trữ hay luồng người dùng trên môi trường thật.
+Đây là hướng dẫn cho demo được phê duyệt riêng, không phải xác nhận production.
+Homelab đã được triển khai và kiểm tra một phần; kiểm thử browser, các workflow,
+di chuyển dữ liệu và toàn bộ acceptance vẫn chưa hoàn tất.
 Chỉ dùng dữ liệu thử nghiệm không nhạy cảm: bucket công khai có thể làm lộ cả hợp đồng,
 chứng từ thanh toán và hoàn tiền cho bất kỳ ai có URL. HTTPS không biến demo thành
 môi trường production. Đăng ký công khai có thể liên kết khách hàng bằng tên và số
@@ -15,8 +15,8 @@ môi trường production. Đăng ký công khai có thể liên kết khách h�
 - Repository ứng dụng sở hữu `deploy/`: PostgreSQL, backend, web, route, image digest
   và các Secret được mã hóa. Repository homelab sở hữu namespace, Flux source và
   Kustomization tại `kubernetes/apps/mastercookvn/`, cùng gateway, RustFS và cấu hình
-  SOPS chung. Hai tài nguyên Flux mới được cấu hình `suspend: true`; không tự bỏ
-  suspend nếu chưa được phép. Xác nhận namespace, gateway, RustFS, substitution
+  SOPS chung. Hai tài nguyên Flux đã được bật sau phê duyệt rollout; không thay đổi
+  trạng thái reconcile nếu chưa được phép. Xác nhận namespace, gateway, RustFS, substitution
   `clustersetting`, quyền giải mã và thứ tự sẵn sàng trước khi tiếp tục; chưa có
   dependency liên Kustomization được khai báo.
 - Kiểm tra quyền Flux đọc repository ứng dụng `main`, quyền Actions ghi GHCR và đẩy
@@ -25,7 +25,7 @@ môi trường production. Đăng ký công khai có thể liên kết khách h�
 - `deploy/kustomization.yaml` còn hai tag `release-required`; phải thay bằng digest
   đã được xác minh. PostgreSQL dùng `postgres:18`, tag có thể thay đổi: cũng cần pin
   digest đã xác minh trước rollout. Xác nhận local-path, scheduling và dung lượng.
-- Chạy kiểm thử migration và khởi động API trên PostgreSQL 18 hoàn toàn dùng một lần,
+- Kiểm thử migration và khởi động API trên PostgreSQL 18 dùng một lần chưa hoàn tất,
   kể cả integration test seed. Với database đã tồn tại, kiểm tra `flyway_schema_history`
   chỉ đọc và lịch sử V8 trước; cần chiến lược forward-only được duyệt cho đúng lịch sử.
   Không sửa checksum, giả lập lịch sử, đổi tên migration đã áp dụng hoặc reset dữ liệu.
@@ -187,31 +187,17 @@ với API hoặc seed profile.
 
 ## Demo seed
 
-Dữ liệu minh họa BR03/BR04, BR06 và UC-DM-01/03/05: một category, một dish, hai
-ingredient và recipe line, hai equipment type. Giá và số lượng chỉ để minh họa;
-equipment bắt đầu với tồn kho bằng không. Không tạo kỳ kho, phiếu nhập, tài khoản,
-đơn hàng, dữ liệu browser-local hoặc credentials.
+Profile riêng `seed-catalog` cung cấp 5 category, 195 dish, 222 ingredient và
+1.507 recipe line. Giá và công thức chỉ để minh họa, không được chuyên gia xác minh.
+Profile không tạo equipment type, kỳ kho, tài khoản, đơn hàng hoặc dữ liệu browser-local.
 
-Chỉ chạy sau khi kiểm thử integration PostgreSQL 18 thành công, review target, lịch
-sử migration và rủi ro không có backup. Chạy đầy đủ Flyway migration trước; review
-migration đang chờ riêng vì chúng không nằm trong transaction seed. Trong maintenance
-window yên tĩnh, cấu hình `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER` và `PGPASSFILE`
-được bảo vệ qua cơ chế secret của operator. Xác minh độc lập server và database trước
-khi ghi. Từ thư mục gốc repository:
+Đọc [catalog seeding runbook](https://github.com/mastercookvn/mastercookvn/blob/main/backend/docs/catalog-seeding.md)
+trước khi chạy: xác minh target, migration và dữ liệu hiện có, review rủi ro không có
+backup, và chọn maintenance window. Dry-run chỉ xác thực dữ liệu đóng gói; không kiểm tra
+xung đột database. Chỉ chạy apply với phê duyệt target riêng và cấu hình datasource
+được bảo vệ. Không kết hợp profile này với API hoặc bootstrap.
 
-```sh
-psql -X -v ON_ERROR_STOP=1 -f backend/src/main/resources/db/demo/demo-seed.sql
-```
-
-Script dùng một transaction, khóa catalog guard và các bảng liên quan, ghi marker
-cùng dữ liệu. Lần đầu từ chối nếu đã có category, ingredient, dish, recipe line
-hoặc equipment type; không tiếp nhận dữ liệu cũ. Marker `homelab-demo` / `v1` khớp
-khiến các lần chạy sau không làm gì, kể cả sau khi người dùng sửa hoặc xóa dữ liệu.
-Checksum của marker là token phiên bản, không phải hash kiểm tra nội dung. Marker
-không khớp sẽ gây lỗi; thay script cần chiến lược nâng cấp được review, không sửa
-hay xóa marker. Không chạy catalog seeder lớn trên catalog này: kiểm tra xung đột
-của nó không bảo đảm ngăn trộn hai bộ dữ liệu. Khi lỗi, dừng và xem lỗi; kết thúc
-kết nối sẽ rollback transaction. Không chạy lại như cách sửa lỗi hay tự sửa marker.
-
-Khởi động ứng dụng bình thường không gọi script này; nó không thay đổi trạng thái
-demo browser-local độc lập.
+Homelab đã chạy `catalog-v1` trên PostgreSQL 18 và nhận `ALREADY_APPLIED` khi chạy lại;
+điều này không thay thế kiểm thử rollback và bảo toàn chỉnh sửa trên database dùng một lần.
+Marker khớp không khôi phục dữ liệu bị sửa hoặc xóa; marker khác gây lỗi. Không xóa marker
+hoặc catalog để vượt qua xung đột. Khởi động ứng dụng bình thường không chạy seed.

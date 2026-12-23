@@ -747,9 +747,8 @@ See [ARCHITECTURE.md](ARCHITECTURE.md#jwt-access-and-rotating-refresh-tokens) fo
 
 ## Operator-only demo catalog
 
-For the smaller PostgreSQL-only homelab dataset and manager procedure, see
-[homelab demo operations](../docs/src/deploy/homelab-demo.md). This is independent of the catalog
-release below and has not yet been accepted against PostgreSQL 18.
+For homelab deployment and manager provisioning, see
+[homelab demo operations](../docs/src/deploy/homelab-demo.md).
 
 See the [catalog seeding runbook](docs/catalog-seeding.md) for commands, prerequisites,
 conflict recovery and [release evidence](../docs/superpowers/verification/2026-12-13-backend-catalog-seeding.md).
@@ -758,7 +757,8 @@ without a database, JWT or object-storage secrets. It never seeds on ordinary st
 Only explicit `APP_SEED_CATALOG_APPLY=true` enables database migrations and catalog writes;
 never combine it with `api`, `api-review` or `bootstrap-admin`.
 The sample prices and recipes describe a 10-person demo table, not verified commercial data.
-Live PostgreSQL acceptance is blocked; do not treat the packaged validation as apply approval.
+The homelab operator applied this dataset to PostgreSQL 18 and observed a no-op rerun.
+This does not replace the remaining PostgreSQL acceptance checks or approve other targets.
 
 ## Local database
 
