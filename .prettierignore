@@ -11,3 +11,5 @@ docs/.vitepress/cache
 docs/.vitepress/dist
 docs/src/public/diagrams
 docs/src/references/_old_report
+backend/src/test/resources/catalog-seed-fixtures/malformed.json
+backend/target

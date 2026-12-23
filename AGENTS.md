@@ -64,7 +64,7 @@ compose.yaml              # postgres, rustfs (S3 compatible)
 - Do not swallow errors/exceptions in code, always log, or throw/return to caller
 - Constant/enum Some over hard string (e.g. concurrency `VND`, `USD`, or others), easier for expansion, testing, type safety
 - Maintainable over fast, technical debt
-- Do prettier, ... lint, typecheck on every before committing
+- Do prettier, lint, typecheck, ... on every before committing on related changes (skip if not worth to check)
 
 <!-- CODEGRAPH_START -->
 
