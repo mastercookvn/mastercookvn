@@ -14,9 +14,12 @@
 
 - This is a public demo using test data, not a production-readiness project. The owner accepts known authentication and trusted-proxy/rate-limit risks; document these before exposure.
 - Public hosts are `mastercook.kevinnitro.id.vn` and `mastercook-api.kevinnitro.id.vn`.
+- The Kubernetes namespace is `mastercookvn`; declare it in homelab `kubernetes/cluster/namespaces.yaml` and use it for all deployed application resources.
 - Use a dedicated PostgreSQL pod, not CNPG, with a `local-path` PVC. No backup is planned; node or disk failure may destroy all database data.
-- Reuse homelab RustFS; do not deploy another object store.
+- Reuse the existing homelab RustFS in the `rustfs` namespace (standalone HelmRelease, service `rustfs-svc:9000`, internal S3 endpoint `http://rustfs-svc.rustfs.svc.cluster.local:9000`, public S3 endpoint `https://rustfs-api.kevinnitro.id.vn`, console `https://rustfs.kevinnitro.id.vn`); do not deploy another object store.
+- Provision a dedicated public-read bucket `mastercookvn-assets` in that RustFS. The homelab repo defines no buckets, so creating it and setting anonymous download is an explicit operator step. Backend writes use authenticated S3; browser reads use `STORAGE_PUBLIC_BASE_URL=https://rustfs-api.kevinnitro.id.vn/mastercookvn-assets` because the app builds public URLs rather than presigned URLs.
 - Store application manifests in this repository and register a separate Flux Git source and Kustomization in `/home/kevinnitro/projects/homelab`.
+- Make homelab repository changes directly on its `main` branch; do not create a feature branch or pull request for them.
 - Encrypt Kubernetes secrets with the existing homelab SOPS age recipient; never commit plaintext credentials.
 - Keep web and backend releases independent and manually triggered. Successful releases automatically commit immutable image references to this repository; no cross-repository token is needed.
 - Bootstrap the first administrator through the existing operator-only mechanism. Seed only PostgreSQL-backed features, through an explicit repeatable operator action; do not seed browser-local workflows.
@@ -35,7 +38,7 @@
 - Create `deploy/kustomization.yaml` and focused manifests under `deploy/` for the namespace-scoped workloads, services, PVC, routes, configuration and SOPS-encrypted secrets.
 - Modify `.github/workflows/backend.yaml` and `.github/workflows/web.yaml` for release-to-GitOps updates.
 - Add an operator-run demo seeding mechanism and tests at locations chosen after inspecting the actual backend domain and migrations; document its exact interface in the implementation.
-- Modify homelab `kubernetes/cluster/namespaces.yaml` and add a Flux source and Kustomization following the current `kubernetes/apps/` conventions. Do not modify unrelated homelab applications.
+- Modify homelab `kubernetes/cluster/namespaces.yaml` to declare the `mastercookvn` namespace and add a Flux source and Kustomization following the current `kubernetes/apps/` conventions. Do not modify unrelated homelab applications.
 - Add deployment and operator instructions in `docs/` or an existing appropriate deployment document; update the report only if verification establishes a discrepancy and documentation changes are authorized.
 
 ## Task 1: Establish deployment prerequisites
@@ -44,7 +47,7 @@
 
 - [ ] Verify a fresh PostgreSQL 18 database can run all Flyway migrations and start the `api` profile. In particular, investigate the two files currently named `V8__...`; Flyway version collisions must be resolved safely before deployment, without rewriting an already-applied migration.
 - [ ] Identify the real S3 media data path and whether browser-facing presigned URLs work with the existing RustFS endpoint. Record discrepancies with the report rather than assuming the backend uploads to S3.
-- [ ] Verify GHCR image visibility/pull permissions, the app repository's default branch and direct-push protection, Flux access to the repository, DNS for both hosts, RustFS bucket provisioning and least-privilege credentials, and the homelab age recipient. Do not print secret values.
+- [ ] Verify GHCR image visibility/pull permissions, the app repository's default branch and direct-push protection, Flux access to the repository, DNS for both hosts, DNS for `rustfs-api.kevinnitro.id.vn`, RustFS bucket provisioning and least-privilege credentials, and the homelab age recipient. Do not print secret values.
 - [ ] Identify the backend's actual listen address, required JWT and rate-limit secrets, datasource settings, CORS, health behavior, frontend runtime `API_PUBLIC_URL`, and build-time site URL. Document proxy rate-limit limitations and mixed-version migration restrictions.
 - [ ] Record exact commands and results in the deployment instructions. Stop on unresolved prerequisites rather than declaring the demo deployable.
 
@@ -52,14 +55,14 @@
 
 **Files:** Create `deploy/` manifests; modify the homelab namespace and app aggregation files; create homelab Flux `GitRepository` and `Kustomization` resources.
 
-**Interfaces:** Kubernetes services `web:3000`, `backend:8080`, and `postgres:5432` in the application namespace; HTTPRoutes attach to the existing public wildcard gateway listeners. Flux decrypts SOPS resources using homelab's `sops-age` secret.
+**Interfaces:** Kubernetes services `web:3000`, `backend:8080`, and `postgres:5432` in the `mastercookvn` namespace; HTTPRoutes attach to the existing public wildcard gateway listeners. Flux decrypts SOPS resources using homelab's `sops-age` secret.
 
 - [ ] Add a single-replica PostgreSQL 18 workload with a dedicated `local-path` PVC, a ClusterIP service, secret-backed credentials, and a readiness check using `pg_isready`. Use the image's documented PostgreSQL 18 data-directory and volume layout. Prevent overlapping database instances during updates.
 - [ ] Add web and backend workloads and services. Set backend `api` profile, bind to `0.0.0.0`, configure the JDBC service URL, CORS origin, required secret references, and frontend `API_PUBLIC_URL=https://mastercook-api.kevinnitro.id.vn`. Configure the site URL at build time where required. Use appropriate resource requests and limits.
 - [ ] Use the existing frontend `/api/health` endpoint. For backend probes, use an existing suitable endpoint if verified; otherwise add a minimal health mechanism or use a TCP probe and explicitly document its weaker readiness semantics. Allow enough startup time for Flyway.
-- [ ] Configure RustFS for the actual media implementation discovered in Task 1, with a dedicated bucket and scoped credentials where supported. Verify whether URLs must be publicly reachable by browsers. Encrypt secrets with SOPS, never storing plaintext in the repo.
+- [ ] Configure the existing homelab RustFS for the actual media implementation discovered in Task 1: create the dedicated `mastercookvn-assets` bucket, enable anonymous download, and set `STORAGE_ENDPOINT`, `STORAGE_BUCKET`, `STORAGE_PUBLIC_BASE_URL`, and credentials on the backend. Use scoped credentials where RustFS supports them; otherwise document the root-credential risk. Verify bucket URLs are publicly reachable by browsers. Encrypt secrets with SOPS, never storing plaintext in the repo.
 - [ ] Add HTTP-to-HTTPS redirects and HTTPS HTTPRoutes for both public hostnames using the existing gateway and certificate; do not create a duplicate gateway or certificate. Configure any required DNS records or local DNS rewrites.
-- [ ] Add the homelab namespace, GitRepository and Flux Kustomization with SOPS decryption, pruning and dependencies consistent with the existing repository. Ensure shared Flux substitutions required by the manifests are available to this new Kustomization.
+- [ ] Declare the `mastercookvn` namespace in homelab `kubernetes/cluster/namespaces.yaml` and add the GitRepository and Flux Kustomization with SOPS decryption, pruning and dependencies consistent with the existing repository. Ensure shared Flux substitutions required by the manifests are available to this new Kustomization. Commit these changes directly on the homelab `main` branch.
 - [ ] Run `kustomize build deploy` and the appropriate homelab `kustomize build` commands. Check rendered resources, namespace, image references and routes; use server-side dry run when a cluster and its CRDs are available.
 - [ ] Review PVC deletion and Flux pruning behavior explicitly. Confirm that manifest changes do not unintentionally delete existing data; keep the accepted absence of backups visible.
 
@@ -98,7 +101,7 @@
 
 ## Task 6: Authorized rollout and acceptance
 
-**Prerequisite:** Obtain explicit approval for live changes; verify current cluster context and repository branch before applying anything.
+**Prerequisite:** Obtain explicit approval for live changes; verify current cluster context and repository branch before applying anything. The homelab repository must be on its `main` branch, with changes committed directly there.
 
 - [ ] Apply the homelab GitOps registration through its normal workflow. Confirm Flux fetches the intended app branch, decrypts secrets and reconciles successfully.
 - [ ] Confirm PostgreSQL readiness and Flyway migration success, then perform the documented admin bootstrap and seed once. Repeat the seed in a disposable test environment to verify idempotence.
