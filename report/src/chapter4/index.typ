@@ -119,11 +119,11 @@ trữ đối tượng tương thích S3.
 Git cấu hình và các Kustomization đồng bộ tài nguyên vào cụm; Kustomize tổ chức
 các tệp kê khai. Lưu lượng từ Internet đi qua Gateway API đến Next.js tại
 `mastercookvn.kevinnitro.id.vn` và Spring Boot tại
-`mastercookvn-api.kevinnitro.id.vn`; cert-manager cấp chứng chỉ TLS cho cổng vào.
-Cơ sở dữ liệu là một pod PostgreSQL riêng, không triển khai qua CloudNativePG và
-không dùng chung cụm dữ liệu CNPG hiện có của homelab. Spring Boot kết nối tới
-kho lưu trữ tương thích S3 qua giao diện S3 API; người dùng đọc tệp đính kèm qua
-URL công khai. Next.js gọi API xác thực của Spring Boot.
+`mastercookvn-api.kevinnitro.id.vn`; cert-manager cấp chứng chỉ TLS cho cổng
+vào. Cơ sở dữ liệu là một pod PostgreSQL riêng, không triển khai qua
+CloudNativePG và không dùng chung cụm dữ liệu CNPG hiện có của homelab. Spring
+Boot kết nối tới kho lưu trữ tương thích S3 qua giao diện S3 API; người dùng đọc
+tệp đính kèm qua URL công khai. Next.js gọi API xác thực của Spring Boot.
 
 Sơ đồ mô tả bố cục tổng thể của hệ thống; các giá trị cấu hình chi tiết như tên
 không gian tên, số bản sao và tài nguyên không thuộc phạm vi mô tả.
