@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - This is a public demo using test data, not a production-readiness project. The owner accepts known authentication and trusted-proxy/rate-limit risks; document these before exposure.
-- Public hosts are `mastercook.kevinnitro.id.vn` and `mastercook-api.kevinnitro.id.vn`.
+- Public hosts are `mastercookvn.kevinnitro.id.vn` and `mastercookvn-api.kevinnitro.id.vn`.
 - The Kubernetes namespace is `mastercookvn`; declare it in homelab `kubernetes/cluster/namespaces.yaml` and use it for all deployed application resources.
 - Use a dedicated PostgreSQL pod, not CNPG, with a `local-path` PVC. No backup is planned; node or disk failure may destroy all database data.
 - Reuse the existing homelab RustFS in the `rustfs` namespace (standalone HelmRelease, service `rustfs-svc:9000`, internal S3 endpoint `http://rustfs-svc.rustfs.svc.cluster.local:9000`, public S3 endpoint `https://rustfs-api.kevinnitro.id.vn`, console `https://rustfs.kevinnitro.id.vn`); do not deploy another object store.
@@ -58,7 +58,7 @@
 **Interfaces:** Kubernetes services `web:3000`, `backend:8080`, and `postgres:5432` in the `mastercookvn` namespace; HTTPRoutes attach to the existing public wildcard gateway listeners. Flux decrypts SOPS resources using homelab's `sops-age` secret.
 
 - [ ] Add a single-replica PostgreSQL 18 workload with a dedicated `local-path` PVC, a ClusterIP service, secret-backed credentials, and a readiness check using `pg_isready`. Use the image's documented PostgreSQL 18 data-directory and volume layout. Prevent overlapping database instances during updates.
-- [ ] Add web and backend workloads and services. Set backend `api` profile, bind to `0.0.0.0`, configure the JDBC service URL, CORS origin, required secret references, and frontend `API_PUBLIC_URL=https://mastercook-api.kevinnitro.id.vn`. Configure the site URL at build time where required. Use appropriate resource requests and limits.
+- [ ] Add web and backend workloads and services. Set backend `api` profile, bind to `0.0.0.0`, configure the JDBC service URL, CORS origin, required secret references, and frontend `API_PUBLIC_URL=https://mastercookvn-api.kevinnitro.id.vn`. Configure the site URL at build time where required. Use appropriate resource requests and limits.
 - [ ] Use the existing frontend `/api/health` endpoint. For backend probes, use an existing suitable endpoint if verified; otherwise add a minimal health mechanism or use a TCP probe and explicitly document its weaker readiness semantics. Allow enough startup time for Flyway.
 - [ ] Configure the existing homelab RustFS for the actual media implementation discovered in Task 1: create the dedicated `mastercookvn-assets` bucket, enable anonymous download, and set `STORAGE_ENDPOINT`, `STORAGE_BUCKET`, `STORAGE_PUBLIC_BASE_URL`, and credentials on the backend. Use scoped credentials where RustFS supports them; otherwise document the root-credential risk. Verify bucket URLs are publicly reachable by browsers. Encrypt secrets with SOPS, never storing plaintext in the repo.
 - [ ] Add HTTP-to-HTTPS redirects and HTTPS HTTPRoutes for both public hostnames using the existing gateway and certificate; do not create a duplicate gateway or certificate. Configure any required DNS records or local DNS rewrites.

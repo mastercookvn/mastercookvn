@@ -30,7 +30,7 @@ spec:
             - containerPort: 3000
           env:
             - name: API_PUBLIC_URL
-              value: https://mastercook-api.kevinnitro.id.vn
+              value: https://mastercookvn-api.kevinnitro.id.vn
           readinessProbe:
             httpGet:
               path: /api/health

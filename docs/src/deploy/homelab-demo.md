@@ -114,11 +114,11 @@ thích, object tồn tại, TLS và đường mạng trước khi sử dụng.
 
 ## Cấu hình web, mạng và giới hạn
 
-Web đọc `API_PUBLIC_URL=https://mastercook-api.kevinnitro.id.vn` lúc chạy ở phía
+Web đọc `API_PUBLIC_URL=https://mastercookvn-api.kevinnitro.id.vn` lúc chạy ở phía
 server và cung cấp qua `GET /api/config` với `Cache-Control: no-store`; URL thiếu
 hoặc không hợp lệ trả 503. Browser gọi API trực tiếp qua origin khác, không qua web
 proxy; server Next.js cũng phải tới được public API cho xác thực. Backend phải cho phép
-origin chính xác `https://mastercook.kevinnitro.id.vn` qua `APP_CORS_ALLOWED_ORIGINS`.
+origin chính xác `https://mastercookvn.kevinnitro.id.vn` qua `APP_CORS_ALLOWED_ORIGINS`.
 `NEXT_PUBLIC_SITE_URL` được nhúng lúc build; workflow web hiện đặt public web origin,
 thay biến runtime không sửa được image đã build.
 

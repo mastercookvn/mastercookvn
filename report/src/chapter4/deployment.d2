@@ -23,8 +23,8 @@ cluster: "Cụm Kubernetes homelab" {
 
 users -> cluster.gateway: "HTTPS"
 users -> storage: "Đọc tệp đính kèm qua URL công khai"
-cluster.gateway -> cluster.ns.nextjs: "mastercook.kevinnitro.id.vn"
-cluster.gateway -> cluster.ns.backend: "mastercook-api.kevinnitro.id.vn"
+cluster.gateway -> cluster.ns.nextjs: "mastercookvn.kevinnitro.id.vn"
+cluster.gateway -> cluster.ns.backend: "mastercookvn-api.kevinnitro.id.vn"
 cluster.certmanager -> cluster.gateway: "Cấp chứng chỉ TLS"
 cluster.flux -> cluster.kustomization: "Đồng bộ"
 git -> cluster.kustomization: "Tệp kê khai Kustomize"

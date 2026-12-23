@@ -8,8 +8,8 @@ spec:
       namespace: istio-system
       sectionName: http-wildcard
   hostnames:
-    - mastercook.kevinnitro.id.vn
-    - mastercook-api.kevinnitro.id.vn
+    - mastercookvn.kevinnitro.id.vn
+    - mastercookvn-api.kevinnitro.id.vn
   rules:
     - filters:
         - type: RequestRedirect
@@ -27,7 +27,7 @@ spec:
       namespace: istio-system
       sectionName: https-wildcard
   hostnames:
-    - mastercook.kevinnitro.id.vn
+    - mastercookvn.kevinnitro.id.vn
   rules:
     - backendRefs:
         - name: web
@@ -43,7 +43,7 @@ spec:
       namespace: istio-system
       sectionName: https-wildcard
   hostnames:
-    - mastercook-api.kevinnitro.id.vn
+    - mastercookvn-api.kevinnitro.id.vn
   rules:
     - backendRefs:
         - name: backend

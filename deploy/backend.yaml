@@ -58,7 +58,7 @@ spec:
                   name: backend-credentials
                   key: auth-rate-limit-secret
             - name: APP_CORS_ALLOWED_ORIGINS
-              value: https://mastercook.kevinnitro.id.vn
+              value: https://mastercookvn.kevinnitro.id.vn
             - name: STORAGE_ENDPOINT
               value: http://rustfs-svc.rustfs.svc.cluster.local:9000
             - name: STORAGE_BUCKET

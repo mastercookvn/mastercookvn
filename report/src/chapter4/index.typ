@@ -110,7 +110,7 @@ trữ đối tượng tương thích S3.
     width: 100%,
     height: 14cm,
     fit: "contain",
-    alt: "Người dùng truy cập Gateway API qua HTTPS và đọc tệp đính kèm qua URL công khai. Gateway định tuyến mastercook.kevinnitro.id.vn tới Next.js và mastercook-api.kevinnitro.id.vn tới Spring Boot. FluxCD đồng bộ Flux Kustomization từ kho Git cấu hình để áp dụng các tài nguyên trong không gian tên ứng dụng, gồm Next.js, Spring Boot và pod PostgreSQL riêng không dùng CNPG. Next.js gọi API xác thực của Spring Boot; Spring Boot kết nối tới PostgreSQL và kho lưu trữ tương thích S3.",
+    alt: "Người dùng truy cập Gateway API qua HTTPS và đọc tệp đính kèm qua URL công khai. Gateway định tuyến mastercookvn.kevinnitro.id.vn tới Next.js và mastercookvn-api.kevinnitro.id.vn tới Spring Boot. FluxCD đồng bộ Flux Kustomization từ kho Git cấu hình để áp dụng các tài nguyên trong không gian tên ứng dụng, gồm Next.js, Spring Boot và pod PostgreSQL riêng không dùng CNPG. Next.js gọi API xác thực của Spring Boot; Spring Boot kết nối tới PostgreSQL và kho lưu trữ tương thích S3.",
   ),
   caption: [Sơ đồ triển khai trên cụm Kubernetes homelab],
 )
@@ -118,8 +118,8 @@ trữ đối tượng tương thích S3.
 Ứng dụng được triển khai trên cụm Kubernetes của homelab. FluxCD theo dõi kho
 Git cấu hình và các Kustomization đồng bộ tài nguyên vào cụm; Kustomize tổ chức
 các tệp kê khai. Lưu lượng từ Internet đi qua Gateway API đến Next.js tại
-`mastercook.kevinnitro.id.vn` và Spring Boot tại
-`mastercook-api.kevinnitro.id.vn`; cert-manager cấp chứng chỉ TLS cho cổng vào.
+`mastercookvn.kevinnitro.id.vn` và Spring Boot tại
+`mastercookvn-api.kevinnitro.id.vn`; cert-manager cấp chứng chỉ TLS cho cổng vào.
 Cơ sở dữ liệu là một pod PostgreSQL riêng, không triển khai qua CloudNativePG và
 không dùng chung cụm dữ liệu CNPG hiện có của homelab. Spring Boot kết nối tới
 kho lưu trữ tương thích S3 qua giao diện S3 API; người dùng đọc tệp đính kèm qua
