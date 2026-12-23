@@ -2,6 +2,8 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: mastercookvn
 resources:
+  - postgres-credentials.sops.yaml
+  - backend-credentials.sops.yaml
   - postgres.yaml
   - backend.yaml
   - web.yaml

@@ -43,9 +43,9 @@ môi trường production. Đăng ký công khai có thể liên kết khách h�
 
 Chỉ sau khi được phép, tạo Kubernetes Secret bằng SOPS/age trong môi trường riêng tư,
 không ghi plaintext vào repository, Git, log, terminal history hay artifact.
-Repository ứng dụng hiện không có `.sops.yaml`; quy tắc của homelab không áp dụng cho
-`deploy/` trong repository này. Dùng recipient age công khai hiện tại của homelab
-trực tiếp, đồng thời xác nhận Flux `sops-age` có identity tương ứng trước rollout.
+Repository ứng dụng có `.sops.yaml` cho `deploy/*.sops.yaml`, dùng recipient age công
+khai hiện tại của homelab; quy tắc của homelab không tự áp dụng cho repository này.
+Xác nhận Flux `sops-age` có identity tương ứng trước rollout.
 Các Secret cần có `apiVersion: v1`, `kind: Secret`, `metadata.namespace: mastercookvn`,
 tên và key như bảng dưới; có thể dùng `stringData` plaintext hoặc `data` base64
 trong tệp nguồn riêng tư. Base64 không phải mã hóa.
@@ -54,6 +54,17 @@ trong tệp nguồn riêng tư. Base64 không phải mã hóa.
 | ---------------------- | ---------------------------------------------------------------------------------- |
 | `postgres-credentials` | `username`, `password`                                                             |
 | `backend-credentials`  | `jwt-secret`, `auth-rate-limit-secret`, `storage-access-key`, `storage-secret-key` |
+
+Hai Secret đã được mã hóa offline và đưa vào Kustomize. Cần xác minh quyền và phạm vi
+credentials RustFS trước rollout. Mật khẩu PostgreSQL chỉ dùng để khởi tạo data
+directory rỗng.
+
+Khi mở `deploy/*.sops.yaml` bằng cấu hình Neovim của project, `<localleader>d` giải
+mã trong buffer; `:write` mã hóa trước khi ghi, và `<localleader>e` ghi rồi thay
+nội dung buffer bằng ciphertext. Cấu hình dùng identity tại
+`~/projects/homelab/secret/age.agekey`, tắt swap, persistent undo và backup cho
+buffer đó. Plaintext vẫn hiện trong bộ nhớ và có thể bị plugin, clipboard hoặc công
+cụ bên ngoài lưu lại; chỉ dùng môi trường tin cậy.
 
 Ví dụ cho từng Secret: tạo tệp YAML nguồn trong thư mục riêng có quyền chỉ owner,
 không nằm trong repository; không nhập giá trị vào tham số lệnh. Chạy SOPS ghi ra
@@ -75,8 +86,8 @@ mã hoặc so sánh plaintext ra terminal hay log. Các trường metadata khác
 mã hóa: không đặt thông tin nhạy cảm vào đó. Xác nhận decrypt bằng identity của
 Flux theo quy trình an toàn được duyệt mà không hiển thị plaintext; việc mã hóa
 offline không chứng minh cluster giải mã được. Kiểm tra tệp đích không tồn tại trước
-khi chuyển ciphertext để không ghi đè công việc khác, thêm cả hai tệp mã hóa vào
-`deploy/kustomization.yaml`, rồi review trước khi commit được phê duyệt. Xóa tệp
+khi chuyển ciphertext để không ghi đè công việc khác, thêm Secret mới vào
+`deploy/kustomization.yaml` khi cần, rồi review trước khi commit được phê duyệt. Xóa tệp
 nguồn và tệp tạm theo policy; nếu SOPS thất bại, không sử dụng output một phần.
 
 `jwt-secret` và `auth-rate-limit-secret` phải được tạo độc lập, mỗi giá trị base64
