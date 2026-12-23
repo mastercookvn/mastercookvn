@@ -747,6 +747,10 @@ See [ARCHITECTURE.md](ARCHITECTURE.md#jwt-access-and-rotating-refresh-tokens) fo
 
 ## Operator-only demo catalog
 
+For the smaller PostgreSQL-only homelab dataset and manager procedure, see
+[homelab demo operations](../docs/src/deploy/homelab-demo.md). This is independent of the catalog
+release below and has not yet been accepted against PostgreSQL 18.
+
 See the [catalog seeding runbook](docs/catalog-seeding.md) for commands, prerequisites,
 conflict recovery and [release evidence](../docs/superpowers/verification/2026-12-13-backend-catalog-seeding.md).
 The isolated, non-web `seed-catalog` profile validates fixed packaged JSON by default,

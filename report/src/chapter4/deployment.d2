@@ -22,11 +22,10 @@ cluster: "Cụm Kubernetes homelab" {
 }
 
 users -> cluster.gateway: "HTTPS"
+users -> storage: "Đọc tệp đính kèm qua URL công khai"
 cluster.gateway -> cluster.ns.nextjs: "mastercook.kevinnitro.id.vn"
 cluster.gateway -> cluster.ns.backend: "mastercook-api.kevinnitro.id.vn"
-cluster.certmanager -> cluster.gateway: "Cấp chứng chỉ TLS" {
-  style.stroke-dash: 3
-}
+cluster.certmanager -> cluster.gateway: "Cấp chứng chỉ TLS"
 cluster.flux -> cluster.kustomization: "Đồng bộ"
 git -> cluster.kustomization: "Tệp kê khai Kustomize"
 cluster.kustomization -> cluster.ns.nextjs: "Áp dụng"
@@ -34,6 +33,4 @@ cluster.kustomization -> cluster.ns.backend: "Áp dụng"
 cluster.kustomization -> cluster.ns.postgres: "Áp dụng"
 cluster.ns.nextjs -> cluster.ns.backend: "API xác thực"
 cluster.ns.backend -> cluster.ns.postgres: "Truy vấn"
-cluster.ns.backend -> storage: "S3 API" {
-  style.stroke-dash: 3
-}
+cluster.ns.backend -> storage: "S3 API"

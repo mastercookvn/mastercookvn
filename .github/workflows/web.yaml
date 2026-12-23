@@ -16,6 +16,7 @@ on:
       - "mise.toml"
       - "web.Dockerfile"
       - ".github/workflows/web.yaml"
+      - ".github/scripts/**"
       - "!**/*.md"
   pull_request:
     paths: *paths
@@ -31,18 +32,24 @@ on:
         required: false
 
 concurrency:
-  group: web-${{ github.ref }}
+  group: web-${{ github.event_name == 'workflow_dispatch' && inputs.release && github.run_id || github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   web:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+
+      - name: Reject releases outside main
+        if: github.event_name == 'workflow_dispatch' && inputs.release && github.ref != 'refs/heads/main'
+        run: exit 1
+
+      - name: Test GitOps release updates
+        run: bash .github/scripts/test-update-gitops-image.sh
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
@@ -72,28 +79,77 @@ jobs:
       - name: Build
         env:
           BUILD_STANDALONE: "true"
+          NEXT_PUBLIC_SITE_URL: https://mastercook.kevinnitro.id.vn
         run: pnpm -F @mastercookvn/web build
 
       - name: Docker build
         run: docker build -f web.Dockerfile -t mastercookvn-web:${{ github.sha }} .
 
+  release:
+    if: github.event_name == 'workflow_dispatch' && inputs.release && github.ref == 'refs/heads/main'
+    needs: web
+    runs-on: ubuntu-latest
+    concurrency:
+      group: gitops-release-web
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Build the tested commit
+        run: git checkout --detach "$GITHUB_SHA"
+
+      - uses: pnpm/action-setup@v6
+        with:
+          cache: true
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: mise.toml
+
+      - run: pnpm -F @mastercookvn/web -F @mastercookvn/mastercookvn install --frozen-lockfile
+
+      - name: Build standalone web
+        env:
+          BUILD_STANDALONE: "true"
+          NEXT_PUBLIC_SITE_URL: https://mastercook.kevinnitro.id.vn
+        run: pnpm -F @mastercookvn/web build
+
       - name: Login to GHCR
-        if: github.event_name == 'workflow_dispatch' && inputs.release
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Release image to GHCR
-        if: github.event_name == 'workflow_dispatch' && inputs.release
+      - name: Prepare image tag
+        id: image
         env:
           IMAGE: ghcr.io/${{ github.repository }}/web
           TAG: ${{ inputs.tag }}
         run: |
-          IMAGE="$(printf '%s' "$IMAGE" | tr '[:upper:]' '[:lower:]')"
-          TAG="${TAG:-${{ github.sha }}}"
-          docker tag "mastercookvn-web:${{ github.sha }}" "$IMAGE:$TAG"
-          docker tag "mastercookvn-web:${{ github.sha }}" "$IMAGE:latest"
-          docker push "$IMAGE:$TAG"
-          docker push "$IMAGE:latest"
+          TAG="${TAG:-$GITHUB_SHA}"
+          [[ "$TAG" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}$ ]]
+          echo "name=$(printf '%s' "$IMAGE" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Publish image
+        id: publish
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: web.Dockerfile
+          push: true
+          tags: ${{ steps.image.outputs.name }}:${{ steps.image.outputs.tag }}
+
+      - name: Update GitOps image
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+          DIGEST: ${{ steps.publish.outputs.digest }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: bash .github/scripts/update-gitops-image.sh

@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: mastercookvn
+resources:
+  - postgres.yaml
+  - backend.yaml
+  - web.yaml
+  - routes.yaml
+images:
+  - name: ghcr.io/mastercookvn/mastercookvn/backend
+    newTag: release-required
+  - name: ghcr.io/mastercookvn/mastercookvn/web
+    newTag: release-required
