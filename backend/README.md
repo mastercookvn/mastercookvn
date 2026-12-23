@@ -649,6 +649,40 @@ operations no longer use the review-only 501 implementations. Order/meal, contra
 review ownership are enforced alongside role-scoped operational projections.
 This is not production-ready.
 
+### Swagger and demo-role login
+
+Chạy `just backend-dev` (profile `api`) rồi mở <http://localhost:8080/swagger-ui.html>.
+Không cần bật `api-review`: Swagger trong `api` gọi dịch vụ và database thật.
+Giữ các cấu hình datasource, `JWT_SECRET` và `AUTH_RATE_LIMIT_SECRET` như khi chạy API thông thường.
+
+Người vận hành tạo tài khoản một lần qua luồng đăng ký/tạo tài khoản nội bộ;
+manager đầu tiên vẫn dùng `bootstrap-admin`. Ánh xạ UUID của các tài khoản hiện có trong
+cấu hình triển khai, ví dụ file `application-api.properties` bên ngoài:
+
+```properties
+app.demo.accounts.CUSTOMER=00000000-0000-0000-0000-000000000001
+app.demo.accounts.CONSULTANT=00000000-0000-0000-0000-000000000002
+app.demo.accounts.BRANCH_MANAGER=00000000-0000-0000-0000-000000000003
+```
+
+Thay các UUID ví dụ bằng ID thực tế; có thể ánh xạ thêm `ACCOUNTANT`, `STOREKEEPER`, `HR_MANAGER`.
+Không có mapping thì không hiện nút vai trò đó; không tự tạo hoặc tìm ngẫu nhiên tài khoản.
+`GET /api/v1/demo/roles` liệt kê mapping; `POST /api/v1/demo/session/{role}` phát hành `LoginTokens`
+sau khi khóa bản ghi, kiểm tra `ACTIVE` và role thực tế. Thiếu mapping trả
+`404 DEMO_ROLE_NOT_CONFIGURED`; tài khoản thiếu, bị khóa hoặc mất role trả `409 DEMO_ACCOUNT_UNAVAILABLE`.
+Đăng nhập demo dùng chung giới hạn IP của đăng nhập thường; vượt giới hạn trả `429 AUTH_RATE_LIMITED`.
+
+Toolbar đăng nhập một chạm và tự gắn bearer token cho Swagger. Token chỉ ở bộ nhớ trang;
+chuyển vai trò/đăng xuất xóa bearer và thu hồi family cũ qua API đăng xuất thông thường.
+Nếu thu hồi thất bại, bearer vẫn bị xóa và toolbar báo lỗi để thử lại.
+Token hết hạn thì đăng nhập lại; toolbar không tự refresh. Tải lại/đóng trang không tự thu hồi family,
+nhưng mất token trong trình duyệt. `just backend-check` chạy cả test toolbar bằng Node.js.
+
+Đây là tính năng học tập công khai, có cùng hành vi local và triển khai, không có cờ dev/prod.
+Khách truy cập có thể dùng **toàn bộ quyền thật** của tài khoản được ánh xạ, không chỉ role trên nút;
+các request có thể ghi database thật. Chọn tài khoản demo phù hợp; role/ownership/status/family
+vẫn được kiểm tra ở backend. `api-review` vẫn là chế độ DB-free riêng, không có demo login và trả 501.
+
 ### Operator-only manager provisioning and recovery
 
 Normal `api` startup no longer creates managers from `BOOTSTRAP_MANAGER_*` variables.

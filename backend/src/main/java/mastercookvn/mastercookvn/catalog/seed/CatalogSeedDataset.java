@@ -27,8 +27,8 @@ public record CatalogSeedDataset(Manifest manifest, Catalog catalog, Provenance 
 	public record HashEvidence(String catalogSha256, String provenanceSha256) {
 	}
 
+	@Builder(toBuilder = true)
 	public record Catalog(List<Category> categories, List<Ingredient> ingredients, List<Dish> dishes) {
-		@Builder(toBuilder = true)
 		public Catalog {
 			categories = List.copyOf(categories);
 			ingredients = List.copyOf(ingredients);

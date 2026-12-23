@@ -70,6 +70,13 @@ Các làm rõ D1–D5 đã duyệt được ghi tại [use cases tài khoản](b
 thông tin đăng nhập đã thu hồi; đặt lại mật khẩu không tự mở khóa. Không OTP đồng nghĩa việc
 khớp tên/SĐT không chứng minh quyền sở hữu SĐT; cần duyệt rủi ro này trước khi công khai hệ thống.
 
+**Ngoại lệ demo đã duyệt (học tập):** Swagger trong profile `api` cho phép đăng nhập một chạm
+theo role đã ánh xạ tới UUID tài khoản hiện có, không cần mật khẩu. Tính năng giống nhau khi chạy local
+và triển khai; người truy cập nhận toàn bộ quyền thật của tài khoản demo và có thể ghi database.
+Không tự tạo tài khoản/manager hay cấp thêm role. Tài khoản phải `ACTIVE` và còn role đã chọn;
+token, quyền và phạm vi sở hữu vẫn kiểm tra bình thường. Thiếu mapping thì không có vai trò demo đó.
+Đây không phải thay đổi luồng SĐT/mật khẩu thông thường; `api-review` vẫn riêng, DB-free và trả 501.
+
 ### BR03 — Dining tables and furniture
 
 Giá và định lượng theo bàn ăn chuẩn 10 suất; hệ thống không nhập số người thực tế trên mỗi bàn. Khách tự quyết định số người ngồi, không làm thay đổi giá hay định lượng bàn chuẩn. Nhập số bàn ăn và số bàn bố trí riêng; số bàn bố trí không vượt số bàn ăn. Số bàn ăn tối thiểu theo TS10 (mặc định 1); ngày đặt trước theo TS08–TS09 (mặc định 3–90 ngày). Dụng cụ theo người tính theo số suất chuẩn = số bàn ăn × 10, kể cả khi phục vụ cuốn chiếu; dụng cụ khác tính theo bàn bố trí hoặc nhu cầu bữa. Không đồng nhất số bàn ăn với bàn ghế. Ví dụ 30 bàn ăn trên 10 bàn bố trí cuốn chiếu: dự trù dụng cụ theo người cho 300 suất, gợi ý 4 người phục vụ.

@@ -1,7 +1,5 @@
 package mastercookvn.mastercookvn.api;
 
-import java.util.Arrays;
-import java.util.List;
 import java.util.Map;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
@@ -10,7 +8,6 @@ import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.responses.ApiResponse;
-import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springdoc.core.customizers.OperationCustomizer;
 import org.springframework.context.annotation.Bean;
@@ -20,8 +17,6 @@ import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
-import mastercookvn.mastercookvn.api.ApiTypes.Role;
-import mastercookvn.mastercookvn.security.ApiRoles;
 import static org.springframework.security.config.Customizer.withDefaults;
 
 @Configuration
@@ -72,19 +67,9 @@ public class ApiReviewConfiguration {
 			if (access == null) {
 				return operation;
 			}
-			operation.addExtension("x-business-rules", access.rules());
-			operation.addExtension("x-owner-scope", access.owner());
+			ApiDocumentationConfiguration.documentAccess(operation, access, true);
 			operation.addExtension("x-implementation-status", "CONTRACT_ONLY");
-			var effectiveRoles = ApiRoles.effectiveRoles(access.value());
-			List<String> roles = Arrays.stream(Role.values()).filter(effectiveRoles::contains).map(Enum::name).toList();
-			operation.addExtension("x-roles", roles);
-			operation.setDescription((operation.getDescription() == null ? "" : operation.getDescription() + "\n\n")
-					+ "**Planned access:** " + (roles.isEmpty() ? "No access token required" : String.join(", ", roles))
-					+ (access.owner() ? ". Customers may only access their own records." : "."));
-			if (!roles.isEmpty()) {
-				operation.setSecurity(List.of(new SecurityRequirement().addList("bearerAuth")));
-			}
-			addErrorResponses(operation, !roles.isEmpty());
+			addErrorResponses(operation, access.value().length > 0);
 			return operation;
 		};
 	}

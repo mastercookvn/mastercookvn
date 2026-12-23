@@ -1,0 +1,43 @@
+.swagger-demo {
+  box-sizing: border-box;
+  max-width: 1460px;
+  margin: 20px auto;
+  padding: 16px 20px;
+  border: 1px solid #a3b2bf;
+  border-radius: 4px;
+  background: #f3f7fa;
+  color: #1f2933;
+  font-family: sans-serif;
+}
+
+.swagger-demo h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.swagger-demo-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.swagger-demo button {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #315c80;
+  border-radius: 4px;
+  background: white;
+  color: #234765;
+  font: inherit;
+  cursor: pointer;
+}
+
+.swagger-demo button[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.swagger-demo [role="status"] {
+  min-height: 1.5em;
+  margin-bottom: 0;
+}

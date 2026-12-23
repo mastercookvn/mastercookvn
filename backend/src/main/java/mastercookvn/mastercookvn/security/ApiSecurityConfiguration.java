@@ -53,7 +53,10 @@ public class ApiSecurityConfiguration {
 		return http.cors(withDefaults())
 				.addFilterBefore(new AuthenticationRateLimitFilter(limits, mapper),
 						BearerTokenAuthenticationFilter.class)
-				.authorizeHttpRequests(auth -> auth.requestMatchers("/api/v1/**").permitAll().anyRequest().denyAll())
+				.authorizeHttpRequests(auth -> auth
+						.requestMatchers("/api/v1/**", "/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html",
+								"/swagger-ui/**", "/swagger-demo.js", "/swagger-demo.css")
+						.permitAll().anyRequest().denyAll())
 				.exceptionHandling(errors -> errors.authenticationEntryPoint(problems).accessDeniedHandler(problems))
 				.csrf(csrf -> csrf.disable())
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

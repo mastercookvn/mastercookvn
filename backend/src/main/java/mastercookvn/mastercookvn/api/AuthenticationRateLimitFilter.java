@@ -43,6 +43,9 @@ public final class AuthenticationRateLimitFilter extends OncePerRequestFilter {
 
 	private static final PathPattern REFRESH = PathPatternParser.defaultInstance.parse("/api/v1/auth/refresh");
 
+	private static final PathPattern DEMO_SESSION = PathPatternParser.defaultInstance
+			.parse("/api/v1/demo/session/{role}");
+
 	private final AuthRateLimitService limits;
 
 	private final JsonMapper json;
@@ -133,7 +136,7 @@ public final class AuthenticationRateLimitFilter extends OncePerRequestFilter {
 		if (!"POST".equals(request.getMethod())) {
 			return null;
 		}
-		if (SESSION.matches(path)) {
+		if (SESSION.matches(path) || DEMO_SESSION.matches(path)) {
 			return Operation.LOGIN;
 		}
 		if (REGISTRATIONS.matches(path)) {

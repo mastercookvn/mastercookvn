@@ -309,6 +309,14 @@ cancelled equipment workflows; actual SePay Test mode acceptance remains pending
 Both tokens are returned in JSON, not authentication cookies.
 Combining these two profiles fails startup. Without either profile, the feature controllers are absent.
 
+`api` cũng phục vụ Swagger với metadata bearer/role dùng chung; chỉ `api-review` gắn trạng thái
+contract-only và các phản hồi 501 dự kiến. `DemoSwaggerIndexTransformer` thêm toolbar vào Swagger UI
+có sẵn. `DemoLoginController` chỉ tồn tại ở `api`, dùng `DemoLoginProperties` ánh xạ role → UUID
+tài khoản hiện có. `DemoLoginService` giữ transaction và khóa account trước khi kiểm tra trạng thái,
+role thực tế rồi gọi `TokenLifecycleService.issue`; không cấp thêm role hoặc tự tạo tài khoản.
+Đây là đường đăng nhập demo công khai đã được chấp thuận cho học tập, có cùng hành vi khi triển khai.
+Toolbar giữ token trong bộ nhớ, dùng bearer thật và thu hồi family trước khi chuyển vai trò.
+
 Repository injection into services is deliberately deferred until an operation actually uses it:
 unused dependencies or fake review repositories would conceal the absence of persistence behavior.
 Feature facades delegate to focused collaborators. Catalog separates dish/category, menu membership,

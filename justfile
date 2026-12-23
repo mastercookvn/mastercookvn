@@ -16,7 +16,7 @@ web-format:
     pnpm -F @mastercookvn/web format
 
 backend-dev:
-    ./mvnw -B -ntp -pl backend spring-boot:run
+    ./mvnw -B -ntp -pl backend spring-boot:run -Dspring-boot.run.profiles=api
 
 backend-api-review:
     ./mvnw -B -ntp -pl backend spring-boot:run -Dspring-boot.run.profiles=api-review
@@ -29,3 +29,4 @@ backend-lint:
 
 backend-check:
     ./mvnw -B -ntp -pl backend -am verify
+    node --test backend/src/test/js/*.test.mjs

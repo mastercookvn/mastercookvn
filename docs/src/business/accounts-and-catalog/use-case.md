@@ -74,6 +74,16 @@ specification risk rather than an implemented verification mechanism.
 - 1b. Đăng xuất: hệ thống hủy phiên.
 - 1c. Quên mật khẩu: liên hệ nhân viên ngoài hệ thống, quản lý đặt lại qua UC-TK-03; không OTP/email.
 
+**Ngoại lệ demo đã duyệt (học tập, profile `api`)**
+
+- Swagger có nút theo role được cấu hình bằng UUID tài khoản hiện có, đăng nhập không cần mật khẩu.
+- Khóa bản ghi account, kiểm tra `ACTIVE` và role thực tế rồi phát hành token thông thường;
+  không tự tạo tài khoản hoặc cấp quyền. Thiếu mapping/tài khoản hoặc tài khoản bị khóa, mất role thì từ chối.
+- Khách truy cập nhận toàn bộ quyền thật của tài khoản, kể cả ghi database, ở cả local và triển khai.
+  Các kiểm tra role/ownership/token family không bị bỏ qua; không áp dụng đường demo trong `api-review`.
+- Token chỉ giữ trong bộ nhớ trang Swagger; chuyển role/đăng xuất xóa bearer và thu hồi family cũ.
+  Không tự refresh; tải lại trang mất token nhưng không tự thu hồi family.
+
 **Ngoại lệ**
 
 - 2e. Sai SĐT/mật khẩu hoặc tài khoản bị khóa: báo lỗi chung, không tạo phiên. Quá 5 lần nhập sai liên tiếp (TS27): hệ thống tạm khóa tài khoản để bảo mật.

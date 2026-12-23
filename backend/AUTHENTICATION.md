@@ -18,6 +18,17 @@ All paths below start with `/api/v1`. The same controller declarations are used 
 and `api-review`; valid review requests return 501 rather than performing authentication.
 Malformed requests can fail HTTP validation before a controller operation runs.
 
+Ngoại lệ đã duyệt cho học tập: chỉ `api` có `GET /demo/roles` và `POST /demo/session/{role}` công khai.
+Mapping `app.demo.accounts.<ROLE>=<UUID>` chọn tài khoản hiện có; đăng nhập demo không cần mật khẩu,
+nhưng khóa account và kiểm tra `ACTIVE`/role trước khi phát hành token thông thường.
+Thiếu mapping trả `404 DEMO_ROLE_NOT_CONFIGURED`; tài khoản không khả dụng trả
+`409 DEMO_ACCOUNT_UNAVAILABLE`. Không tự tạo manager hoặc cấp role.
+Demo dùng chung ngân sách IP `LOGIN` với đăng nhập thường, trước khi khóa account hoặc phát hành token.
+Swagger trong `api` có toolbar tự gắn bearer; role/ownership/family vẫn kiểm tra như request thật.
+Tính năng không phân biệt local/triển khai: khách truy cập có toàn bộ quyền của tài khoản demo,
+kể cả ghi database. Token toolbar chỉ ở bộ nhớ; đăng xuất/chuyển role thu hồi family cũ,
+không tự refresh. Các test mới DB-free/toolbar không thay thế bằng chứng PostgreSQL của luồng này.
+
 | Method / path                 | Permission                                   | Successful API result                                                    |
 | ----------------------------- | -------------------------------------------- | ------------------------------------------------------------------------ |
 | POST `/auth/registrations`    | Anonymous; authenticated callers receive 409 | 201 `LoginTokens`; CUSTOMER only, existing matching profile retained     |
