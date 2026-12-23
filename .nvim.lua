@@ -88,3 +88,21 @@ vim.api.nvim_create_autocmd("FileType", {
 		vim.opt_local.linebreak = true
 	end,
 })
+
+lsp.config("yamlls", {
+	---@module 'lspconfig'
+	---@type lspconfig.settings.yamlls
+	settings = {
+		yaml = {
+			schemas = {
+				kubernetes = {
+					"deploy/**/*.yaml",
+				},
+			},
+			kubernetesCRDStore = {
+				enable = true,
+				url = "https://schemas.fluxoperator.dev/catalog",
+			},
+		},
+	},
+})
