@@ -91,9 +91,7 @@ export function WorkQueue() {
                         <span>{group.label}</span>
                         <b>{group.total}</b>
                       </div>
-                      <small>
-                        {group.details || "Không có việc tồn"}
-                      </small>
+                      <small>{group.details || "Không có việc tồn"}</small>
                     </button>
                   );
                 })}
@@ -117,10 +115,7 @@ export function WorkQueue() {
 
             <div className="l-row gap-2">
               {hidden > 0 ? (
-                <Button
-                  size="sm"
-                  onClick={() => setExpanded(!expanded)}
-                >
+                <Button size="sm" onClick={() => setExpanded(!expanded)}>
                   {expanded ? "Thu gọn" : `Xem thêm ${hidden} việc`}
                 </Button>
               ) : null}

@@ -3,10 +3,7 @@
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import { useEffect, useState } from "react";
 
-import {
-  PLACE_QUERY_MIN_LENGTH,
-  fallbackPlaceSuggestions,
-} from "@/lib/places";
+import { PLACE_QUERY_MIN_LENGTH, fallbackPlaceSuggestions } from "@/lib/places";
 import { cn } from "@/lib/utils";
 
 import { Field, fieldMessageId, type FieldProps } from "./Field";
@@ -67,9 +64,9 @@ export function AddressField({
   const activeQuery = query.length >= PLACE_QUERY_MIN_LENGTH;
   const loading = activeQuery && searchedQuery !== query;
   const items = activeQuery ? suggestions : [];
-  const showEmptyNotice =
-    activeQuery && !loading && items.length === 0;
-  const showPopup = activeQuery && (items.length > 0 || loading || showEmptyNotice);
+  const showEmptyNotice = activeQuery && !loading && items.length === 0;
+  const showPopup =
+    activeQuery && (items.length > 0 || loading || showEmptyNotice);
 
   return (
     <Field id={id} label={label} hint={hint} error={error}>
