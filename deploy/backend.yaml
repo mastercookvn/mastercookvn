@@ -134,6 +134,22 @@ spec:
               value: INFO
             - name: LOGGING_LEVEL_MASTERCOOKVN_MASTERCOOKVN
               value: DEBUG
+            - name: SERVER_TOMCAT_ACCESSLOG_ENABLED
+              value: "true"
+            - name: SERVER_TOMCAT_ACCESSLOG_DIRECTORY
+              value: /dev
+            - name: SERVER_TOMCAT_ACCESSLOG_PREFIX
+              value: stdout
+            - name: SERVER_TOMCAT_ACCESSLOG_SUFFIX
+              value: ""
+            - name: SERVER_TOMCAT_ACCESSLOG_ROTATE
+              value: "false"
+            - name: SERVER_TOMCAT_ACCESSLOG_BUFFERED
+              value: "false"
+            - name: SERVER_TOMCAT_ACCESSLOG_MAX_DAYS
+              value: "-1"
+            - name: SERVER_TOMCAT_ACCESSLOG_PATTERN
+              value: "%t %m %U status=%s bytes=%B durationMs=%{ms}T"
           startupProbe:
             tcpSocket:
               port: 8080

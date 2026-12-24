@@ -40,7 +40,7 @@ Lint, format và test toàn repo chạy ở root: `pnpm lint`, `pnpm format:chec
 
 Trình duyệt gọi thẳng Spring. Địa chỉ backend đặt ở biến server-only `API_PUBLIC_URL` trong `.env.local` (mặc định `http://localhost:8080`) và được trả qua `GET /api/config` lúc chạy, nên cùng một bản build dùng được với backend khác nhau. Spring phải cho phép origin của web trong CORS (`app.cors.allowed-origins`).
 
-Khi contract API thay đổi, chạy backend ở profile `api-review` (`just backend-api-review`) rồi chạy `pnpm api:types` để sinh lại `src/lib/api/schema.ts`.
+Khi contract API thay đổi, chạy backend ở profile `api-review` (`just backend::api-review`) rồi chạy `pnpm api:types` để sinh lại `src/lib/api/schema.ts`.
 
 ## Công nghệ
 

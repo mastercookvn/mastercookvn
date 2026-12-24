@@ -649,9 +649,33 @@ operations no longer use the review-only 501 implementations. Order/meal, contra
 review ownership are enforced alongside role-scoped operational projections.
 This is not production-ready.
 
+### HTTP access logs
+
+Restart the backend after changing access-log configuration. Both `api` and `api-review`
+write `logs/access.YYYY-MM-DD.log` under the application's working directory, not Tomcat's
+temporary directory. With `just backend-dev` or `just backend-api-review`, this is normally
+`backend/logs/`. Writes are immediate, files rotate daily, and rotated logs are retained
+for seven days.
+
+Each completed request records timestamp, method, URL path, final HTTP status, response
+bytes, and elapsed milliseconds, including expected 400 responses and security rejections.
+This is independent of application logger levels; raising `logging.level` does not enable
+access logging.
+
+From the repository root:
+
+```sh
+tail -F backend/logs/access.$(date +%Y-%m-%d).log
+```
+
+The pattern deliberately excludes query strings, headers, cookies, request/response bodies,
+and authenticated identity. Paths still contain resource identifiers; restrict access to
+these operational logs. Do not put credentials in URL paths. Operator-only profiles do
+not enable access logs.
+
 ### Swagger and demo-role login
 
-Chạy `just backend-dev` (profile `api`) rồi mở <http://localhost:8080/swagger-ui.html>.
+Chạy `just backend::dev` (profile `api`) rồi mở <http://localhost:8080/swagger-ui.html>.
 Không cần bật `api-review`: Swagger trong `api` gọi dịch vụ và database thật.
 Giữ các cấu hình datasource, `JWT_SECRET` và `AUTH_RATE_LIMIT_SECRET` như khi chạy API thông thường.
 
@@ -676,7 +700,7 @@ Toolbar đăng nhập một chạm và tự gắn bearer token cho Swagger. Toke
 chuyển vai trò/đăng xuất xóa bearer và thu hồi family cũ qua API đăng xuất thông thường.
 Nếu thu hồi thất bại, bearer vẫn bị xóa và toolbar báo lỗi để thử lại.
 Token hết hạn thì đăng nhập lại; toolbar không tự refresh. Tải lại/đóng trang không tự thu hồi family,
-nhưng mất token trong trình duyệt. `just backend-check` chạy cả test toolbar bằng Node.js.
+nhưng mất token trong trình duyệt. `just backend::check` chạy cả test toolbar bằng Node.js.
 
 Đây là tính năng học tập công khai, có cùng hành vi local và triển khai, không có cờ dev/prod.
 Khách truy cập có thể dùng **toàn bộ quyền thật** của tài khoản được ánh xạ, không chỉ role trên nút;
@@ -810,17 +834,17 @@ Run from the repository root:
 ## Verification
 
 ```sh
-just backend-format
-just backend-check
+just backend::format
+just backend::check
 ```
 
 ### Readability checks
 
-`just backend-check` and backend CI run Maven `verify`: DB-free tests, Spotless formatting,
+`just backend::check` and backend CI run Maven `verify`: DB-free tests, Spotless formatting,
 and the focused rules in `pmd-ruleset.xml`. Run only readability analysis with:
 
 ```sh
-just backend-lint
+just backend::lint
 ```
 
 PMD findings and analysis failures block verification. There is no legacy baseline or allowed-violation

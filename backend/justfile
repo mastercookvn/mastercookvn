@@ -1,0 +1,17 @@
+set working-directory := '..'
+
+dev:
+    ./mvnw -B -ntp -pl backend spring-boot:run -Dspring-boot.run.profiles=api
+
+api-review:
+    ./mvnw -B -ntp -pl backend spring-boot:run -Dspring-boot.run.profiles=api-review
+
+format:
+    ./mvnw -B -ntp -pl backend spotless:apply
+
+lint:
+    ./mvnw -B -ntp -pl backend pmd:check
+
+check:
+    ./mvnw -B -ntp -pl backend -am verify
+    node --test backend/src/test/js/*.test.mjs
