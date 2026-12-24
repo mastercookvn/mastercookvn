@@ -27,6 +27,7 @@ public class ContractBalances {
 
 	public ContractView view(Contract contract) {
 		var original = content.decode(contract.getContentSnapshot());
+		var issued = content.payload(contract.getContentSnapshot());
 		var paid = amount(contract.getId(), "PAYMENT");
 		var refunded = amount(contract.getId(), "REFUND");
 		var confirmation = jdbc.query("""
@@ -39,7 +40,8 @@ public class ContractBalances {
 		return original.toBuilder().status(ContractStatus.valueOf(contract.getStatus().name()))
 				.currentTotalValue(contract.getTotalValue()).requiredDeposit(contract.getRequiredDeposit())
 				.confirmation(confirmation).paid(paid).refunded(refunded)
-				.balance(contract.getTotalValue().subtract(paid).add(refunded)).build();
+				.balance(contract.getTotalValue().subtract(paid).add(refunded))
+				.customerAddress(issued.customerAddress()).policySnapshot(issued.settings().values()).build();
 	}
 
 

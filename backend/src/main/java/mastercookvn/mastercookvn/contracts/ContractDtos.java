@@ -12,6 +12,7 @@ import mastercookvn.mastercookvn.api.ApiTypes.*;
 import mastercookvn.mastercookvn.booking.BookingDtos.MealDishView;
 import mastercookvn.mastercookvn.booking.BookingDtos.MealServiceView;
 import mastercookvn.mastercookvn.booking.BookingDtos.PriceBreakdown;
+import mastercookvn.mastercookvn.settings.SettingsDtos.BusinessSettingsInput;
 
 public final class ContractDtos {
 	private ContractDtos() {
@@ -47,7 +48,9 @@ public final class ContractDtos {
 			String contentVersion, String termsSnapshot, List<ContractMealSnapshot> issuedMeals,
 			BigDecimal originalTotalValue, BigDecimal currentTotalValue, BigDecimal requiredDeposit,
 			OffsetDateTime issuedAt, OffsetDateTime quotationValidUntil, OffsetDateTime depositDeadline,
-			ConfirmationView confirmation, BigDecimal paid, BigDecimal refunded, BigDecimal balance) {
+			ConfirmationView confirmation, BigDecimal paid, BigDecimal refunded, BigDecimal balance,
+			@Schema(description = "Customer address recorded at issuance.") String customerAddress,
+			@Schema(description = "Business settings in force at issuance.") BusinessSettingsInput policySnapshot) {
 	}
 	public record DishReplacement(@NotNull UUID originalDishId, @NotNull UUID replacementDishId,
 			@Schema(description = "New agreed price, entered only by a consultant. Unchanged dish prices are not supplied by the client.") @NotNull @Positive @Digits(integer = 15, fraction = 0) BigDecimal agreedStandardPrice) {

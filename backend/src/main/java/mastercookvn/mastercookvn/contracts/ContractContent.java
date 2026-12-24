@@ -41,7 +41,8 @@ public class ContractContent {
 				.requiredDeposit(total.multiply(policy.minimumDepositRate()).setScale(0, RoundingMode.CEILING))
 				.issuedAt(now).quotationValidUntil(now.plusDays(policy.quotationValidityDays()))
 				.depositDeadline(now.plusHours(policy.temporaryHoldHours())).paid(BigDecimal.ZERO)
-				.refunded(BigDecimal.ZERO).balance(total).build();
+				.refunded(BigDecimal.ZERO).balance(total).customerAddress(payload.customerAddress())
+				.policySnapshot(policy).build();
 	}
 
 

@@ -66,6 +66,7 @@ class ContractIssuanceIT {
 		var customer = new Customer();
 		customer.setName("Khách hợp đồng");
 		customer.setPhone("0900567891");
+		customer.setContactAddress("1 Đường Thử");
 		entities.persist(customer);
 		entities.flush();
 		jdbc.update("""
@@ -175,6 +176,10 @@ class ContractIssuanceIT {
 		entities.flush();
 		entities.clear();
 		assertThat(contracts.issue(order.id(), key, input("Không đổi"))).isEqualTo(first);
+		var read = contracts.contract(first.id());
+		assertThat(read.policySnapshot().taxRate()).isEqualByComparingTo(first.policySnapshot().taxRate())
+				.isNotEqualByComparingTo("0.5");
+		assertThat(read.customerAddress()).isEqualTo("1 Đường Thử");
 	}
 
 
