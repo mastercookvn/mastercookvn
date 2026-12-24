@@ -649,6 +649,30 @@ operations no longer use the review-only 501 implementations. Order/meal, contra
 review ownership are enforced alongside role-scoped operational projections.
 This is not production-ready.
 
+### HTTP access logs
+
+Restart the backend after changing access-log configuration. Both `api` and `api-review`
+write `logs/access.YYYY-MM-DD.log` under the application's working directory, not Tomcat's
+temporary directory. With `just backend-dev` or `just backend-api-review`, this is normally
+`backend/logs/`. Writes are immediate, files rotate daily, and rotated logs are retained
+for seven days.
+
+Each completed request records timestamp, method, URL path, final HTTP status, response
+bytes, and elapsed milliseconds, including expected 400 responses and security rejections.
+This is independent of application logger levels; raising `logging.level` does not enable
+access logging.
+
+From the repository root:
+
+```sh
+tail -F backend/logs/access.$(date +%Y-%m-%d).log
+```
+
+The pattern deliberately excludes query strings, headers, cookies, request/response bodies,
+and authenticated identity. Paths still contain resource identifiers; restrict access to
+these operational logs. Do not put credentials in URL paths. Operator-only profiles do
+not enable access logs.
+
 ### Swagger and demo-role login
 
 Chạy `just backend-dev` (profile `api`) rồi mở <http://localhost:8080/swagger-ui.html>.

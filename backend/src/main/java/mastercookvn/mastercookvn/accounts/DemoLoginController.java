@@ -19,12 +19,14 @@ public class DemoLoginController {
 		this.service = service;
 	}
 
+
 	@GetMapping("/roles")
 	@Operation(operationId = "listDemoRoles", summary = "List configured demo roles", description = "Lists roles mapped by the operator to existing accounts. No accounts are created automatically.")
 	@ApiAccess(rules = "BR02; DEMO")
 	public List<Role> roles() {
 		return service.roles();
 	}
+
 
 	@PostMapping("/session/{role}")
 	@Operation(operationId = "signInDemoRole", summary = "Sign in as a demo account", description = "Public learning feature. Issues normal tokens for the configured active account after checking its actual role. Requests use real permissions and may write to the database. No role is granted or impersonated.")

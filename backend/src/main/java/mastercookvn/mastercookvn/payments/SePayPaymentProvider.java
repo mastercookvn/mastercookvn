@@ -24,7 +24,9 @@ import org.springframework.stereotype.Component;
 @Profile("!api-review")
 @EnableConfigurationProperties(SePayConfiguration.class)
 public class SePayPaymentProvider implements PaymentProvider {
-	private static final Pattern CODE = Pattern.compile("MTC[A-Za-z0-9]{25}");
+	private static final String REFERENCE_PREFIX = "MTC";
+
+	private static final Pattern CODE = Pattern.compile(REFERENCE_PREFIX + "[A-Za-z0-9]{25}");
 
 	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss")
 			.withResolverStyle(ResolverStyle.STRICT);
@@ -38,16 +40,18 @@ public class SePayPaymentProvider implements PaymentProvider {
 		this.validator = validator;
 	}
 
+
 	@Override
 	public ProviderRequest create(UUID id, BigDecimal amount) {
 		requireConfiguration();
 		var encoded = new BigInteger(id.toString().replace("-", ""), 16).toString(36)
 				.toUpperCase(java.util.Locale.ROOT);
-		var reference = "MC" + "0".repeat(25 - encoded.length()) + encoded;
+		var reference = REFERENCE_PREFIX + "0".repeat(25 - encoded.length()) + encoded;
 		var qr = "https://vietqr.app/img?acc=" + escape(configuration.accountNumber()) + "&bank="
 				+ escape(configuration.bank()) + "&amount=" + amount.toBigIntegerExact() + "&des=" + reference;
 		return new ProviderRequest(reference, qr);
 	}
+
 
 	@Override
 	public VerifiedPayment verify(String authorization, PaymentNotification notification) {
@@ -64,12 +68,14 @@ public class SePayPaymentProvider implements PaymentProvider {
 		}
 	}
 
+
 	private void authenticate(String authorization) {
 		var expected = ("Apikey " + configuration.webhookApiKey()).getBytes(StandardCharsets.UTF_8);
 		if (authorization == null || !MessageDigest.isEqual(expected, authorization.getBytes(StandardCharsets.UTF_8))) {
 			throw new BadCredentialsException("Thông báo thanh toán không được xác thực.");
 		}
 	}
+
 
 	private void validateNotification(PaymentNotification notification) {
 		if (notification == null || !validator.validate(notification).isEmpty()) {
@@ -80,6 +86,7 @@ public class SePayPaymentProvider implements PaymentProvider {
 			throw new PaymentValidationException("Thông báo không phải khoản thu vào tài khoản đã cấu hình.");
 		}
 	}
+
 
 	private static String paymentCode(PaymentNotification notification) {
 		var code = notification.code();
@@ -94,6 +101,7 @@ public class SePayPaymentProvider implements PaymentProvider {
 		return code;
 	}
 
+
 	private void requireConfiguration() {
 		if (java.util.stream.Stream
 				.of(configuration.accountNumber(), configuration.bank(), configuration.webhookApiKey())
@@ -101,6 +109,7 @@ public class SePayPaymentProvider implements PaymentProvider {
 			throw new IllegalStateException("SePay local configuration is incomplete");
 		}
 	}
+
 
 	private static String escape(String value) {
 		return URLEncoder.encode(value, StandardCharsets.UTF_8);
