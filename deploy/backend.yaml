@@ -130,6 +130,10 @@ spec:
                   key: demo-accounts-hr-manager
             - name: SPRING_CONFIG_ADDITIONAL_LOCATION
               value: file:/etc/mastercookvn/demo.yaml
+            - name: LOGGING_LEVEL_ROOT
+              value: INFO
+            - name: LOGGING_LEVEL_MASTERCOOKVN_MASTERCOOKVN
+              value: DEBUG
           startupProbe:
             tcpSocket:
               port: 8080
