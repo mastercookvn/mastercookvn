@@ -17,7 +17,8 @@ export function ServicePolicies() {
     return (
       <div className="l-stack" aria-busy="true">
         <Skeleton className="h-16" />
-        <div className="l-grid l-grid-2">
+        <div className="l-grid l-grid-3">
+          <Skeleton className="h-36" />
           <Skeleton className="h-36" />
           <Skeleton className="h-36" />
         </div>
@@ -28,14 +29,12 @@ export function ServicePolicies() {
   return (
     <>
       <TableTermsNote settings={settings} />
-      <div className="l-grid l-grid-2">
+      <div className="l-grid l-grid-3">
         <DepositPolicyCard settings={settings} />
         <ChangePolicyCard settings={settings} />
-      </div>
-      <div className="l-grid l-grid-main">
-        <RefundPolicyTable settings={settings} />
         <EquipmentPolicyCard settings={settings} />
       </div>
+      <RefundPolicyTable settings={settings} />
       <DeliveryPolicyNote settings={settings} />
     </>
   );

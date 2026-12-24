@@ -1,4 +1,8 @@
 @layer components {
+  .service-refund-policy .table-search-box {
+    flex-basis: 100%;
+  }
+
   .service-card {
     display: flex;
     flex-direction: column;
