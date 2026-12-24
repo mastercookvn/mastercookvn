@@ -10,6 +10,6 @@ resources:
   - routes.yaml
 images:
   - name: ghcr.io/mastercookvn/mastercookvn/backend
-    digest: sha256:d0996744c44ed94c16bf2e13a144586971b9e4657b88092c5bd0d851fa92da16
+    digest: sha256:f4aa08f0692d9ec8e67a09cb8eacce76e61deda2c3b35730cc089775fb92aaaa
   - name: ghcr.io/mastercookvn/mastercookvn/web
     digest: sha256:7152fb735fc0773b6079192cb3787e1c2af648af3ace69b3176aeea8fa7214af
