@@ -82,11 +82,11 @@ not committed files or command arguments. The default local tax value is not a s
 Run sequentially, never concurrent Maven processes sharing `backend/target`:
 
 ```sh
-just backend-format
+just backend::format
 ./mvnw -B -ntp -pl backend -am -Pintegration-test -Dit.test=BackendCompletionIT verify
 STORAGE_SMOKE=true ./mvnw -B -ntp -pl backend -am -Pintegration-test verify
 ./mvnw -B -ntp -pl backend -am -Papi-review verify
-just backend-check
+just backend::check
 ```
 
 Every command must exit zero with its selected tests actually executed; test success before

@@ -675,7 +675,7 @@ not enable access logs.
 
 ### Swagger and demo-role login
 
-Chạy `just backend-dev` (profile `api`) rồi mở <http://localhost:8080/swagger-ui.html>.
+Chạy `just backend::dev` (profile `api`) rồi mở <http://localhost:8080/swagger-ui.html>.
 Không cần bật `api-review`: Swagger trong `api` gọi dịch vụ và database thật.
 Giữ các cấu hình datasource, `JWT_SECRET` và `AUTH_RATE_LIMIT_SECRET` như khi chạy API thông thường.
 
@@ -700,7 +700,7 @@ Toolbar đăng nhập một chạm và tự gắn bearer token cho Swagger. Toke
 chuyển vai trò/đăng xuất xóa bearer và thu hồi family cũ qua API đăng xuất thông thường.
 Nếu thu hồi thất bại, bearer vẫn bị xóa và toolbar báo lỗi để thử lại.
 Token hết hạn thì đăng nhập lại; toolbar không tự refresh. Tải lại/đóng trang không tự thu hồi family,
-nhưng mất token trong trình duyệt. `just backend-check` chạy cả test toolbar bằng Node.js.
+nhưng mất token trong trình duyệt. `just backend::check` chạy cả test toolbar bằng Node.js.
 
 Đây là tính năng học tập công khai, có cùng hành vi local và triển khai, không có cờ dev/prod.
 Khách truy cập có thể dùng **toàn bộ quyền thật** của tài khoản được ánh xạ, không chỉ role trên nút;
@@ -834,17 +834,17 @@ Run from the repository root:
 ## Verification
 
 ```sh
-just backend-format
-just backend-check
+just backend::format
+just backend::check
 ```
 
 ### Readability checks
 
-`just backend-check` and backend CI run Maven `verify`: DB-free tests, Spotless formatting,
+`just backend::check` and backend CI run Maven `verify`: DB-free tests, Spotless formatting,
 and the focused rules in `pmd-ruleset.xml`. Run only readability analysis with:
 
 ```sh
-just backend-lint
+just backend::lint
 ```
 
 PMD findings and analysis failures block verification. There is no legacy baseline or allowed-violation
