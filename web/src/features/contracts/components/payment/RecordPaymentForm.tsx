@@ -152,7 +152,7 @@ export function RecordPaymentForm({ number }: { number: string }) {
             label="Khoản thu"
             options={dues.map((item) => ({
               value: item.key,
-              label: `${item.label} · ${formatMoney(item.amount)}`,
+              label: `${item.label}: ${formatMoney(item.amount)}`,
             }))}
             value={due.key}
             onValueChange={(value) => {

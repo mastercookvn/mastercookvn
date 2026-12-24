@@ -108,7 +108,7 @@ export function AddressField({
                       )}
                     </Autocomplete.List>
                     <p className="address-credit">
-                      Gợi ý địa chỉ · Dữ liệu © OpenStreetMap
+                      Gợi ý địa chỉ. Dữ liệu © OpenStreetMap
                     </p>
                   </>
                 ) : (

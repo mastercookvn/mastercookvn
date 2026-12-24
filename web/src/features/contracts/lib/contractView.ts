@@ -80,7 +80,7 @@ export function useContractViews() {
 }
 
 export const mealLabel = (meal: Meal) =>
-  `${meal.name || meal.eventType} · ${formatInstantDate(meal.startsAt)}`;
+  `${meal.name || meal.eventType}, ${formatInstantDate(meal.startsAt)}`;
 
 export const PURPOSE_LABEL: Record<PaymentPurpose, string> = {
   [PAYMENT_PURPOSE.Deposit]: "Đặt cọc",

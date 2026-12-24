@@ -63,7 +63,7 @@ export function UpcomingMealList({ roles }: { roles: Role[] }) {
         <p className="text-soft text-small">Chưa có tiệc sắp tới.</p>
       )}
       <Link href="?tab=calendar" className="card-link">
-        Mở lịch tiệc ({meals.length} tiệc)
+        Mở lịch tiệc
       </Link>
     </Card>
   );

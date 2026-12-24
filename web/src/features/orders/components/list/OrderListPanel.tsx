@@ -69,10 +69,6 @@ export function OrderListPanel({ canCreate }: { canCreate: boolean }) {
                   option === ALL_ORDERS
                     ? "Tất cả trạng thái"
                     : ORDER_STATUS_META[option].label,
-                count:
-                  option === ALL_ORDERS
-                    ? inRange.length
-                    : inRange.filter((order) => order.status === option).length,
               }))}
               value={filter}
               onChange={setFilter}

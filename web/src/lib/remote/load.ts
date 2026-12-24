@@ -36,7 +36,7 @@ import { fetchAllPages, MAX_PAGE_SIZE } from "@/lib/api/pages";
 import { listTransactions } from "@/lib/api/payments";
 import { getMealReview } from "@/lib/api/reporting";
 import type { components } from "@/lib/api/schema";
-import { getBookingPolicy } from "@/lib/api/settings";
+import { getBookingPolicy, getBusinessSettings } from "@/lib/api/settings";
 import { instantOf } from "@/lib/backend/rules";
 import type { MediaKey } from "@/lib/media";
 import type {
@@ -691,9 +691,11 @@ export async function loadRemoteState(
 ): Promise<Partial<DemoState>> {
   const staff = session?.kind === "staff";
   const roles = session?.kind === "staff" ? session.roles : [];
-  const [catalogOnly, policy] = await Promise.all([
+  const [catalogOnly, policy, settings] = await Promise.all([
     loadCatalog(staff),
     getBookingPolicy(),
+    // The public policy leaves out internal values such as the target food cost.
+    roles.includes(ROLE.BranchManager) ? getBusinessSettings() : undefined,
   ]);
   // Seats per table is a fixed rule of the specification, not a setting.
   const rules = Object.fromEntries(
@@ -704,7 +706,7 @@ export async function loadRemoteState(
     ...catalogOnly,
     businessSettings: {
       ...businessSettings,
-      values: { ...businessSettings.values, ...rules },
+      values: { ...businessSettings.values, ...rules, ...settings?.values },
     },
   };
   if (!session) return catalog;

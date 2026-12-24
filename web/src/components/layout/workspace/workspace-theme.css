@@ -172,12 +172,6 @@ html [data-surface="workspace"] {
     box-shadow: var(--shadow-card);
   }
 
-  [data-surface="workspace"] .section-count {
-    border-radius: 999px;
-    background: var(--color-primary-soft);
-    color: var(--color-primary);
-  }
-
   /* Tabs: underline in primary, like the metro page tabs. */
   [data-surface="workspace"] .tab {
     padding: 8px 14px;
@@ -354,11 +348,8 @@ html [data-surface="workspace"] {
       .drawer-title,
       .dialog-title,
       .calendar-title,
-      .field > label,
-      .field-legend,
       .search-picker-label,
-      .fact-list dt,
-      .work-summary-text > span,
+      .work-summary-text,
       .addendum-compare tbody th,
       .money-row.is-total,
       .workspace-nav-link[aria-current="page"]

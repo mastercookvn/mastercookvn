@@ -15,7 +15,7 @@ describe("mealTitle", () => {
   });
 
   it("shows the date and serving hours", () => {
-    expect(mealWhen(meal)).toBe("20/12/2026 · 17:30–20:30");
+    expect(mealWhen(meal)).toBe("20/12/2026, 17:30–20:30");
     expect(mealWhen({ ...meal, date: "" })).toBe("");
   });
 });

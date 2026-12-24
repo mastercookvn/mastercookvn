@@ -537,6 +537,83 @@
     color: var(--color-primary);
   }
 
+  .combobox {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+  }
+
+  .combobox:focus-within {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px var(--color-blue-100);
+  }
+
+  .combobox.has-error {
+    border-color: var(--color-error);
+  }
+
+  .combobox-input {
+    flex: 1;
+    min-width: 0;
+    padding: 7px 0 7px 10px;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    color: var(--color-ink);
+    text-overflow: ellipsis;
+  }
+
+  .combobox-input:focus {
+    outline: none;
+  }
+
+  .combobox-input::placeholder {
+    color: var(--color-ink-subtle);
+  }
+
+  .combobox-trigger {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    align-self: stretch;
+    width: 32px;
+    border: 0;
+    background: transparent;
+    color: var(--color-ink-muted);
+  }
+
+  .combobox-trigger:hover {
+    color: var(--color-ink);
+  }
+
+  .combobox-popup {
+    width: max(var(--anchor-width), 300px);
+  }
+
+  .combobox-option {
+    display: flex;
+    flex: 1;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .combobox-option small {
+    flex: none;
+    font-weight: 400;
+    color: var(--color-ink-muted);
+  }
+
+  .combobox-empty:not(:empty) {
+    padding: 10px;
+    font-size: var(--text-body-sm);
+    color: var(--color-ink-muted);
+  }
+
   .checkbox {
     appearance: none;
     flex: none;
@@ -1201,8 +1278,9 @@
     }
   }
 
-  [data-surface="workspace"] .field > label {
-    font-size: var(--text-14);
+  [data-surface="workspace"] :is(.field > label, .field-legend) {
+    font-size: var(--text-13);
+    font-weight: 500;
   }
 
   [data-surface="workspace"] .input {
@@ -1302,7 +1380,7 @@
   .stat-row,
   .kpi-bar {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     gap: 12px;
   }
 
@@ -1310,9 +1388,9 @@
   .kpi-bar > div {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
     min-width: 0;
-    padding: 16px;
+    padding: 12px 16px;
     border-radius: 10px;
     background: var(--color-surface);
     border: 1px solid var(--color-line);
@@ -1320,25 +1398,28 @@
 
   .stat-tile span,
   .kpi-bar > div > span {
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--color-ink);
+    overflow: hidden;
+    font-size: var(--text-11);
+    line-height: 1.5;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-ink-subtle);
   }
 
   .stat-tile b,
   .kpi-bar b {
-    font-size: 28px;
-    font-weight: 700;
-    line-height: 1.25;
-    letter-spacing: -0.02em;
+    font-size: var(--text-20);
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
     font-variant-numeric: tabular-nums;
-    color: var(--color-navy-900);
+    color: var(--color-ink);
     overflow-wrap: anywhere;
   }
 
   .stat-tile small {
-    font-size: 12px;
-    color: var(--color-ink-muted);
+    font-size: var(--text-11);
+    color: var(--color-ink-subtle);
   }
 
   .pagination {
@@ -1605,18 +1686,6 @@
     color: var(--color-ink-muted);
   }
 
-  .section-count {
-    min-width: 26px;
-    padding: 1px 8px;
-    border-radius: var(--radius-control);
-    background: var(--color-workspace-fill);
-    font-size: var(--text-12-5);
-    font-weight: 600;
-    line-height: 1.6;
-    text-align: center;
-    color: var(--color-ink-muted);
-  }
-
   .section-actions {
     display: flex;
     gap: 8px;
@@ -1769,14 +1838,6 @@
     margin-left: auto;
   }
 
-  .panel-toolbar-count {
-    padding-inline: 4px;
-    font-size: var(--text-13-5);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    color: var(--color-ink-muted);
-  }
-
   .panel-toolbar-hint {
     flex-basis: 100%;
     font-size: var(--text-13-5);
@@ -1819,20 +1880,31 @@
     color: var(--color-ink-muted);
   }
 
-  /* Label beside value, so a record's facts read down one line. */
-  .fact-list {
+  /* Label above value; three short facts to a row, long ones take the full width. */
+  .fact-grid {
     display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: 6px 16px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 20px;
     align-content: start;
-    font-size: var(--text-14);
+    font-size: var(--text-13);
   }
 
-  .fact-list > div {
-    display: contents;
+  .fact-grid .is-wide {
+    grid-column: 1 / -1;
   }
 
-  .fact-list dt {
+  .fact-grid dt {
+    font-size: var(--text-12);
+    color: var(--color-ink-subtle);
+  }
+
+  .fact-grid dd {
+    line-height: 1.45;
+  }
+
+  .fact-grid small {
+    display: block;
+    font-size: var(--text-12);
     color: var(--color-ink-muted);
   }
 
@@ -1904,6 +1976,10 @@
     flex-direction: column;
     gap: 14px;
     min-width: 0;
+  }
+
+  .form-section + .form-section {
+    margin-top: 10px;
   }
 
   .form-section > legend {
@@ -2082,8 +2158,10 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .recipe-line b {
-    font-weight: 600;
+  .recipe-line-error {
+    grid-column: 1 / -1;
+    font-size: var(--text-12-5);
+    color: var(--color-error);
   }
 
   .recipe-quantity {
@@ -2103,37 +2181,55 @@
     color: var(--color-ink-muted);
   }
 
-  .price-breakdown {
+  .formula-row {
     display: grid;
-    gap: 6px;
-    padding: 12px 14px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 40px;
+    padding: 14px 16px;
+    border: 1px solid var(--color-line);
     border-radius: var(--radius-card);
-    background: var(--color-workspace-canvas);
+    background: var(--color-surface);
   }
 
-  .price-breakdown div {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    font-size: var(--text-13-5);
+  .formula-row > div {
+    position: relative;
+    min-width: 0;
   }
 
-  .price-breakdown dt {
+  .formula-row > div + div::before {
+    content: "÷" / "chia cho";
+    position: absolute;
+    top: 20px;
+    left: -27px;
+    font-size: var(--text-18);
+    color: var(--color-ink-subtle);
+  }
+
+  .formula-row > .is-result::before {
+    content: "=" / "bằng";
+  }
+
+  .formula-row dt {
+    font-size: var(--text-12);
     color: var(--color-ink-muted);
   }
 
-  .price-breakdown dd {
-    font-variant-numeric: tabular-nums;
-  }
-
-  .price-breakdown .is-strong {
-    padding-top: 6px;
-    border-top: 1px solid var(--color-line);
+  .formula-row dd {
+    margin: 0;
+    font-size: var(--text-18);
     font-weight: 600;
+    line-height: 1.4;
+    color: var(--color-ink);
   }
 
-  .price-breakdown .is-strong dt {
-    color: var(--color-ink);
+  .formula-row .formula-note {
+    font-size: var(--text-12);
+    font-weight: 400;
+    color: var(--color-ink-muted);
+  }
+
+  .formula-row .formula-note .btn {
+    margin-top: 6px;
   }
 
   @media (max-width: 640px) {
@@ -2145,7 +2241,7 @@
       display: none;
     }
 
-    .recipe-line > .select-trigger {
+    .recipe-line > .combobox {
       grid-column: 1 / 3;
     }
 

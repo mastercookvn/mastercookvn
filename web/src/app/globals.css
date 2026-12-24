@@ -17,6 +17,7 @@
 @import "../features/reports/reports.css";
 @import "../features/settings/settings.css";
 @import "../features/equipment/equipment.css";
+@import "../features/ingredients/ingredients.css";
 @import "../components/layout/workspace/workspace-theme.css";
 @import "../components/motion/motion.css";
 

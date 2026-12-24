@@ -1,0 +1,91 @@
+@layer components {
+  .food-cost-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 12px 16px;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    list-style: none;
+  }
+
+  .food-cost-steps li {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    color: var(--color-ink-subtle);
+  }
+
+  .food-cost-steps b {
+    display: block;
+    font-size: var(--text-13);
+    font-weight: 500;
+    line-height: 1.4;
+  }
+
+  .food-cost-steps small {
+    font-size: var(--text-12);
+  }
+
+  .food-cost-steps a {
+    color: var(--color-primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .food-cost-step-mark {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 50%;
+    font-size: var(--text-11);
+    font-weight: 600;
+  }
+
+  .food-cost-steps .is-done .food-cost-step-mark {
+    border-color: transparent;
+    background: var(--color-good-soft);
+    color: var(--color-good-ink);
+  }
+
+  .food-cost-steps [aria-current="step"] {
+    color: var(--color-ink);
+  }
+
+  .food-cost-steps [aria-current="step"] b {
+    font-weight: 600;
+  }
+
+  .food-cost-steps [aria-current="step"] .food-cost-step-mark {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: #fff;
+  }
+
+  .target-food-cost {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 12px 28px;
+    align-items: center;
+  }
+
+  .target-food-cost-values {
+    display: flex;
+    gap: 28px;
+  }
+
+  .target-food-cost-values dt {
+    font-size: var(--text-12);
+    color: var(--color-ink-subtle);
+  }
+
+  .target-food-cost-values dd {
+    font-size: var(--text-18);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+}

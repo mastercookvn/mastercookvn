@@ -4,11 +4,10 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
-import { MoneyRow } from "@/components/ui/MoneyRow";
 import { ROUTES } from "@/constants/routes";
 import { useBusinessSettings } from "@/hooks/useBusinessSettings";
 import { ORDER_STATUS } from "@/constants/statuses";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, formatNumber } from "@/lib/format";
 
 import { useAcceptanceChecks } from "@/features/orders/lib/acceptance";
 import {
@@ -42,37 +41,40 @@ function Rail({ order }: { order: WorkspaceOrder }) {
 
   return (
     <aside className="card l-stack gap-2">
-      <h2 className="card-title card-title-flush">
-        {pending ? "Quyết định nhận đơn" : "Tóm tắt đơn"}
-      </h2>
-      {pending ? (
-        <>
-          <AcceptanceCondition
-            label="Khảo sát"
-            tone={allSurveyed ? "good" : "wait"}
-            note={`${checks.surveyed}/${checks.mealCount} bữa`}
-          />
-          <AcceptanceCondition
-            label="Dụng cụ"
-            {...capacityResult(checks.checked, checks.equipmentShort)}
-          />
-          <AcceptanceCondition
-            label="Nhân sự"
-            {...capacityResult(checks.checked, checks.staffShort)}
-          />
-        </>
-      ) : null}
-      <div className="check-row">
-        <span>
-          Khoảng cách xa nhất
-          <br />
-          <small className="text-soft">
-            Tham khảo {settings.referenceRadiusKm} km
-          </small>
-        </span>
-        <span className="tabular-nums">{checks.farthest} km</span>
+      <div className="acceptance-total">
+        <h2>Tổng đơn</h2>
+        <b>{formatMoney(order.total)}</b>
+        <small>Đã gồm thuế</small>
       </div>
-      <MoneyRow label="Tổng đơn" value={formatMoney(order.total)} total />
+      <div>
+        {pending ? (
+          <>
+            <AcceptanceCondition
+              label="Khảo sát"
+              tone={allSurveyed ? "good" : "wait"}
+              note={`${checks.surveyed}/${checks.mealCount} bữa`}
+            />
+            <AcceptanceCondition
+              label="Dụng cụ"
+              {...capacityResult(checks.checked, checks.equipmentShort)}
+            />
+            <AcceptanceCondition
+              label="Nhân sự"
+              {...capacityResult(checks.checked, checks.staffShort)}
+            />
+          </>
+        ) : null}
+        <div className="check-row">
+          <span>Bữa xa nhất</span>
+          <span>
+            {formatNumber(checks.farthest)} km
+            <small className="text-soft">
+              {" "}
+              / tham khảo {settings.referenceRadiusKm} km
+            </small>
+          </span>
+        </div>
+      </div>
       {pending ? (
         <>
           <Button
@@ -86,8 +88,7 @@ function Rail({ order }: { order: WorkspaceOrder }) {
             Từ chối đơn
           </Button>
           <p className="text-small text-soft">
-            Nhận toàn đơn, không nhận một phần. Cần trao đổi thêm thì giữ đơn ở
-            trạng thái chờ.
+            Nhận toàn đơn, không nhận một phần.
           </p>
         </>
       ) : null}

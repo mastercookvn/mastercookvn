@@ -12,7 +12,7 @@ describe("FoodCostLineChart", () => {
     const { container } = render(
       <FoodCostLineChart
         months={[0, 0.2, 0.9, 1.2].map((foodCost, index) => ({
-          month: `${index + 1}/2026`,
+          month: `0${index + 1}/2026`,
           foodCost,
           dishRevenue: 100000,
           consumptionCost: 0,

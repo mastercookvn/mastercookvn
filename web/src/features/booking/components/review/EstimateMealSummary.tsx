@@ -63,7 +63,7 @@ export function EstimateMealSummary({
         <div>
           <dt>Giờ và số bàn</dt>
           <dd>
-            {meal.startTime}–{meal.endTime} · {meal.servingTables} bàn ăn
+            {meal.startTime}–{meal.endTime}, {meal.servingTables} bàn ăn
             <small>{tableSetupLabel(meal.setupTables)}</small>
           </dd>
         </div>

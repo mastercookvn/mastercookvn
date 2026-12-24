@@ -97,9 +97,7 @@ export function MenuSetForm({
         {...register("description")}
       />
       <div className="l-stack gap-2">
-        <span className="field-legend">
-          Món trong set ({dishIds.length} đã chọn)
-        </span>
+        <span className="field-legend">Món trong set</span>
         <Controller
           control={control}
           name="dishIds"

@@ -54,21 +54,12 @@ function MenuCatalog({
       ...set.dishes.map((dish) => dish.name),
     ])
   );
-  const searching = Boolean(query.trim());
-  const count = (total: number) => (searching ? ` · ${total}` : "");
-  const categoryCounts = new Map<string, number>();
-  for (const dish of dishes) {
-    categoryCounts.set(
-      dish.categoryId,
-      (categoryCounts.get(dish.categoryId) ?? 0) + 1
-    );
-  }
 
   return (
     <Tabs
       items={[
-        { value: MENU_TAB.Dishes, label: `Món ăn${count(dishes.length)}` },
-        { value: MENU_TAB.Sets, label: `Set thực đơn${count(sets.length)}` },
+        { value: MENU_TAB.Dishes, label: "Món ăn" },
+        { value: MENU_TAB.Sets, label: "Set thực đơn" },
       ]}
       headerClassName="menu-tabs-head"
       header={
@@ -85,7 +76,6 @@ function MenuCatalog({
             <DishCategoryFilter
               categories={categories}
               activeId={activeCategory?.id ?? null}
-              counts={categoryCounts}
               onChange={setCategoryValue}
             />
           ) : null}

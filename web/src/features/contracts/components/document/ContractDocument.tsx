@@ -174,7 +174,7 @@ export function ContractDocument({ view }: { view: ContractView }) {
                       <th>Thời gian</th>
                       <td>
                         {formatInstantTime(meal.startsAt)}–
-                        {formatInstantTime(meal.endsAt)} · {meal.eventType}
+                        {formatInstantTime(meal.endsAt)}, {meal.eventType}
                       </td>
                     </tr>
                     <tr>

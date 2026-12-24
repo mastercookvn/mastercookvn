@@ -65,10 +65,7 @@ export function MealListPanel({ roles }: { roles: Role[] }) {
       filters={
         <FilterSelect
           label="Lọc theo trạng thái bữa"
-          options={options.map((option) => ({
-            ...option,
-            count: meals.filter((meal) => keeps(option.value, meal)).length,
-          }))}
+          options={options}
           value={filter}
           onChange={setFilter}
         />

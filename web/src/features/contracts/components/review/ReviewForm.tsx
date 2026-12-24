@@ -60,7 +60,7 @@ export function ReviewForm({
       }}
     >
       <h3 className="card-title card-title-flush">
-        {onBehalf ? "Ghi đánh giá của khách" : "Bữa tiệc thế nào?"} ·{" "}
+        {onBehalf ? "Ghi đánh giá của khách" : "Đánh giá bữa tiệc"}:{" "}
         {mealLabel(meal)}
       </h3>
       <p className="text-small text-soft">

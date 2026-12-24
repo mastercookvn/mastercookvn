@@ -41,8 +41,7 @@ export function MenuSetDetailsDialog({
               </BaseDialog.Title>
               <BaseDialog.Description className="text-small text-soft">
                 {formatMoney(set.price)} / bàn{" "}
-                {BUSINESS_RULES.guestsPerStandardTable} người ·{" "}
-                {set.dishes.length} món
+                {BUSINESS_RULES.guestsPerStandardTable} người
               </BaseDialog.Description>
             </div>
             <BaseDialog.Close className="dialog-close" aria-label="Đóng">

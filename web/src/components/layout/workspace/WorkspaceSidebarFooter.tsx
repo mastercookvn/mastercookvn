@@ -26,7 +26,7 @@ export async function WorkspaceSidebarFooter() {
           <span className="workspace-label">Xem trang bán hàng</span>
         </Link>
       </nav>
-      <div className="workspace-user" title={`${name} · ${roles}`}>
+      <div className="workspace-user" title={`${name}, ${roles}`}>
         <span className="workspace-avatar" aria-hidden="true">
           {initials}
         </span>

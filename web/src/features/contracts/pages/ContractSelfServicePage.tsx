@@ -87,7 +87,6 @@ export function ContractSelfServicePage({ number }: { number: string }) {
             Hợp đồng tiệc
           </Reveal>
           <p className="l-row text-soft gap-2">
-            {view.meals.length} bữa ·{" "}
             {view.meals
               .map((meal) => formatInstantDate(meal.startsAt))
               .join(", ")}

@@ -29,6 +29,7 @@ import {
 import { MonthSwitcher, useInventoryMonth } from "../period/MonthSwitcher";
 import { PeriodStatusBadge } from "../period/PeriodStatusBadge";
 import { ClosePeriodDialog } from "./ClosePeriodDialog";
+import { FoodCostSteps } from "./FoodCostSteps";
 import { PeriodKpis } from "./PeriodKpis";
 import { PeriodValuationTable } from "./PeriodValuationTable";
 import { ReasonDialog } from "./ReasonDialog";
@@ -78,6 +79,10 @@ function ClosingOfMonth({
           workspace={workspace}
           onMonthChange={onMonthChange}
           isManager={roles.includes(ROLE.BranchManager)}
+          canCount={
+            roles.includes(ROLE.BranchManager) ||
+            roles.includes(ROLE.Storekeeper)
+          }
           reload={reload}
         />
       )}
@@ -89,11 +94,13 @@ function PeriodClosing({
   workspace,
   onMonthChange,
   isManager,
+  canCount,
   reload,
 }: {
   workspace: PeriodWorkspace;
   onMonthChange: (month: string) => void;
   isManager: boolean;
+  canCount: boolean;
   reload: () => void;
 }) {
   const { month, period, lines } = workspace;
@@ -163,7 +170,6 @@ function PeriodClosing({
   return (
     <>
       <PanelToolbar
-        hint="Đơn giá tồn bình quân tháng; chi phí tiêu thụ = đầu + nhập − cuối."
         actions={
           <>
             <ExportButton
@@ -219,14 +225,22 @@ function PeriodClosing({
       </PanelToolbar>
 
       {error ? <Alert tone="error">{error}</Alert> : null}
-      {!awaitingClose && !closed ? (
-        <Alert tone="wait">
-          Thủ kho chưa nộp kiểm kê tháng {formatMonth(month)}. Kỳ chỉ chốt được
-          khi đã ở trạng thái Chờ chốt.
-        </Alert>
+      <FoodCostSteps
+        month={month}
+        status={period?.status}
+        canCount={canCount}
+      />
+      <PeriodKpis period={period} />
+      {closed ? (
+        isManager ? (
+          <TargetFoodCostSuggestion month={month} />
+        ) : (
+          <Alert tone="info">
+            Quản lý cơ sở quyết định có dùng food cost thực tế này làm mục tiêu
+            hay không.
+          </Alert>
+        )
       ) : null}
-
-      <PeriodKpis period={period} announceUnclosed={awaitingClose} />
       {lines.length === 0 ? (
         <EmptyState>Tháng {formatMonth(month)} chưa có nguyên liệu.</EmptyState>
       ) : (
@@ -235,16 +249,6 @@ function PeriodClosing({
           totalConsumption={closed ? period?.consumptionCost : undefined}
         />
       )}
-      {closed ? (
-        isManager ? (
-          <TargetFoodCostSuggestion month={month} />
-        ) : (
-          <Alert tone="info">
-            Đã chốt. Quản lý cơ sở quyết định có dùng food cost thực tế làm mục
-            tiêu tháng sau hay không; hệ thống không tự ghi đè mục tiêu.
-          </Alert>
-        )
-      ) : null}
 
       <ClosePeriodDialog
         month={month}

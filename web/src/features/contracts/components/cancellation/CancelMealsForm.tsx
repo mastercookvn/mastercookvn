@@ -137,7 +137,7 @@ export function CancelMealsForm({
               )
             }
           >
-            {mealLabel(meal)} · {formatMoney(meal.price.total)}
+            {mealLabel(meal)}: {formatMoney(meal.price.total)}
           </CheckboxLabel>
         ))}
         {meals.length > 1 ? (

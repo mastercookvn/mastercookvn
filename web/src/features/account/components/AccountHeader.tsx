@@ -11,7 +11,7 @@ export function AccountHeader({
         Tài khoản của tôi
       </Reveal>
       <p className="text-soft">
-        {customer.name} · {customer.phone}
+        {customer.name}, {customer.phone}
       </p>
     </div>
   );

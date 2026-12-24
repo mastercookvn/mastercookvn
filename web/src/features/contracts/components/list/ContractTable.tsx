@@ -57,10 +57,6 @@ export function ContractTable() {
               option === ALL_CONTRACTS
                 ? "Tất cả trạng thái"
                 : CONTRACT_STATUS_META[option].label,
-            count:
-              option === ALL_CONTRACTS
-                ? contracts.length
-                : contracts.filter((row) => row.status === option).length,
           }))}
           value={filter}
           onChange={setFilter}

@@ -39,11 +39,14 @@ export type ReportRange = {
   /** yyyy-MM, both months included. */
   fromMonth: string;
   toMonth: string;
-  eventType?: string;
 };
 
 const monthLabel = (month: string) =>
   `${month.slice(5, 7)}/${month.slice(0, 4)}`;
+
+/** "01/2026" as "1/26", so a year of months fits under a chart. */
+export const shortMonth = (month: string) =>
+  `${Number(month.slice(0, 2))}/${month.slice(-2)}`;
 
 const lastDayOf = (month: string) => {
   const [year, number] = month.split("-").map(Number);
@@ -56,7 +59,6 @@ const sum = (values: number[]) =>
 export async function loadRevenueReport({
   fromMonth,
   toMonth,
-  eventType,
 }: ReportRange): Promise<RevenueReport> {
   const from = `${fromMonth}-01`;
   const to = lastDayOf(toMonth);
@@ -65,13 +67,12 @@ export async function loadRevenueReport({
       from,
       to,
       groupBy: "MONTH",
-      eventType,
       size: MAX_PAGE_SIZE,
     }),
     fetchAllPages((page) =>
       getFoodCostReport({ fromMonth, toMonth, page, size: MAX_PAGE_SIZE })
     ),
-    getBookingStatistics({ from, to, eventType }),
+    getBookingStatistics({ from, to }),
   ]);
   const closed = costs.filter((row) => row.actualFoodCost !== undefined);
   const costOf = new Map(

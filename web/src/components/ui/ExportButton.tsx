@@ -31,7 +31,7 @@ export function ExportButton({
         const fileName = excelFileName(`${title} (xuất ngày ${today})`);
         downloadExcel(fileName, {
           title,
-          subtitle: `Ngày xuất: ${today} · ${rows.length} dòng`,
+          subtitle: `Ngày xuất: ${today}`,
           columns,
           rows,
         });

@@ -21,11 +21,13 @@ export function OrderCard({
           </span>
           {order.badge}
         </div>
-        <p className="order-card-title">{order.mealNames.join(" · ")}</p>
+        <p className="order-card-title">{order.mealNames.join(", ")}</p>
         <p className="text-soft text-small">
-          {order.mealNames.length} bữa · {order.dates.join(", ")}
-          {order.note ? ` · ${order.note}` : null}
+          Ngày tiệc: {order.dates.join(", ")}
         </p>
+        {order.note ? (
+          <p className="text-soft text-small">{order.note}</p>
+        ) : null}
         <div className="l-between">
           <span className="price text-body">{formatMoney(order.total)}</span>
           <div className="l-row gap-2">{actions}</div>

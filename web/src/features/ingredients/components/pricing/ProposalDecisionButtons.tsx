@@ -41,7 +41,7 @@ export function ProposalDecisionButtons({
         {PRICE_PROPOSAL_DECISION_LABEL[line.decision]}
         {line.decision === PRICE_PROPOSAL_DECISION.Skipped
           ? ""
-          : ` · ${formatMoney(line.selectedPrice ?? 0)}`}
+          : `: ${formatMoney(line.selectedPrice ?? 0)}`}
       </Badge>
     );
   }

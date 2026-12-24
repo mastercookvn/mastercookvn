@@ -173,7 +173,7 @@ function StaffingEditor({
     .filter((member) => member.active)
     .map((member) => ({
       value: member.phone,
-      label: `${member.name} · ${STAFF_POSITION_LABEL[member.position]}`,
+      label: `${member.name}, ${STAFF_POSITION_LABEL[member.position]}`,
     }));
 
   const update = (index: number, patch: Partial<DraftRow>) =>

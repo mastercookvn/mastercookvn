@@ -3,8 +3,8 @@
 import { Card } from "@/components/ui/Card";
 import { CardTitle } from "@/components/ui/CardTitle";
 import { useBusinessSettings } from "@/hooks/useBusinessSettings";
-import { formatPercent } from "@/lib/format";
-import type { MonthlyRevenue } from "../../lib/revenueReport";
+import { formatPercent, formatRate } from "@/lib/format";
+import { shortMonth, type MonthlyRevenue } from "../../lib/revenueReport";
 
 const WIDTH = 460;
 const HEIGHT = 180;
@@ -41,7 +41,7 @@ export function FoodCostLineChart({
   return (
     <Card>
       <CardTitle>
-        Food cost thực tế theo tháng so với mục tiêu {formatPercent(target, 0)}
+        Food cost thực tế theo tháng (nét đứt: mục tiêu {formatRate(target)})
       </CardTitle>
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
@@ -57,9 +57,6 @@ export function FoodCostLineChart({
           stroke={AXIS}
           strokeDasharray="4 4"
         />
-        <text x="36" y={y(target) + 15} fontSize="11" fill={AXIS}>
-          Mục tiêu {formatPercent(target, 0)}
-        </text>
         <polyline points={points} fill="none" stroke={LINE} strokeWidth="2" />
         {months.map((row, index) => (
           <g key={row.month}>
@@ -79,7 +76,7 @@ export function FoodCostLineChart({
               fontSize="11"
               fill="var(--color-ink)"
             >
-              {formatPercent(row.foodCost)}
+              {formatRate(row.foodCost)}
             </text>
             <text
               x={x(index, months.length)}
@@ -88,7 +85,7 @@ export function FoodCostLineChart({
               fontSize="11"
               fill={AXIS}
             >
-              {row.month}
+              {shortMonth(row.month)}
             </text>
           </g>
         ))}

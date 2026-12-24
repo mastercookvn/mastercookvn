@@ -107,7 +107,7 @@ const FIELD_LABEL: Record<string, string> = {
   unitPrice: "Đơn giá",
 };
 
-/** "meals[0].servingTables" becomes "Bữa 1 · Số bàn ăn". */
+/** "meals[0].servingTables" becomes "Bữa 1, Số bàn ăn". */
 export function fieldLabel(path: string): string {
   return path
     .split(".")
@@ -118,7 +118,7 @@ export function fieldLabel(path: string): string {
       }
       return FIELD_LABEL[name] ?? ITEM_LABEL[name] ?? part;
     })
-    .join(" · ");
+    .join(", ");
 }
 
 /** Default messages of Spring's validator, which has no Vietnamese bundle. */

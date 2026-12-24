@@ -44,10 +44,7 @@ export function MenuSetCard({
           <HighlightText text={set.name} query={query} />
         </h3>
         <div className="set-card-price">{formatMoney(set.price)}</div>
-        <small>
-          Bàn {BUSINESS_RULES.guestsPerStandardTable} người ·{" "}
-          {set.dishes.length} món
-        </small>
+        <small>Bàn {BUSINESS_RULES.guestsPerStandardTable} người</small>
       </Reveal>
       <Reveal
         variant="up"

@@ -106,7 +106,7 @@ export function StaffTable() {
         title={editing ? `Hồ sơ: ${editing.name}` : "Thêm nhân viên"}
         description={
           editing
-            ? `${STAFF_POSITION_LABEL[editing.position]} · ${STAFF_TYPE_LABEL[editing.type]}${editing.hasAccount ? " · Có tài khoản đăng nhập" : ""}`
+            ? `${STAFF_POSITION_LABEL[editing.position]}, ${STAFF_TYPE_LABEL[editing.type]}${editing.hasAccount ? ", có tài khoản đăng nhập" : ""}`
             : undefined
         }
         size={DRAWER_SIZE.Large}

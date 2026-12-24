@@ -45,7 +45,7 @@ export function AdminOverviewPanel({ number }: { number: string }) {
   return (
     <div className="l-grid l-grid-decision">
       <div className="l-stack">
-        <PanelHeader title="Các bữa trong hợp đồng" count={view.meals.length} />
+        <PanelHeader title="Các bữa trong hợp đồng" />
         <DataTable
           searchable={false}
           columns={[
@@ -60,7 +60,7 @@ export function AdminOverviewPanel({ number }: { number: string }) {
               {mealLabel(meal)}
               <small>
                 {formatInstantTime(meal.startsAt)}–
-                {formatInstantTime(meal.endsAt)} · {meal.address}
+                {formatInstantTime(meal.endsAt)}, {meal.address}
               </small>
             </span>,
             meal.servingTables,
@@ -70,7 +70,7 @@ export function AdminOverviewPanel({ number }: { number: string }) {
           ])}
         />
 
-        <PanelHeader title="Giao dịch" count={view.transactions.length} />
+        <PanelHeader title="Giao dịch" />
         <TransactionTable
           transactions={view.transactions}
           meals={view.meals}
@@ -79,7 +79,7 @@ export function AdminOverviewPanel({ number }: { number: string }) {
 
         {view.cancellations.length ? (
           <>
-            <PanelHeader title="Bữa đã hủy" count={view.cancellations.length} />
+            <PanelHeader title="Bữa đã hủy" />
             <DataTable
               searchable={false}
               columns={[

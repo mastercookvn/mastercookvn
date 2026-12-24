@@ -22,6 +22,10 @@ export function formatDecimal(value: number): string {
   return String(value).replace(".", ",");
 }
 
+/** At most one decimal, so a set target reads "35%" and a measured one "31,2%". */
+export const formatRate = (ratio: number) =>
+  `${formatDecimal(Math.round(ratio * 1000) / 10)}%`;
+
 export const WEEKDAY_NAMES = [
   "Chủ nhật",
   "Thứ hai",

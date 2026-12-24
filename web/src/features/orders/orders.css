@@ -6,10 +6,69 @@
     width: auto;
   }
 
-  .order-meal-facts {
+  .order-meal {
     display: grid;
-    grid-template-columns: minmax(0, 1.5fr) minmax(240px, 1fr);
-    gap: 28px;
+    grid-template-columns: minmax(0, 1fr) 250px;
+    gap: 14px 24px;
+  }
+
+  .order-meal-head {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .order-meal-price {
+    align-self: start;
+    padding: 10px 14px;
+    border-radius: var(--radius-control);
+    background: var(--color-workspace-hover);
+  }
+
+  [data-surface="workspace"] .order-meal-price .money-row {
+    padding: 2px 0;
+    font-size: var(--text-12-5);
+  }
+
+  [data-surface="workspace"] .order-meal-price .money-row.is-total {
+    padding-top: 6px;
+    font-size: var(--text-14);
+  }
+
+  .acceptance-total {
+    display: grid;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--color-workspace-line-soft);
+  }
+
+  .acceptance-total h2,
+  .acceptance-total small {
+    font-size: var(--text-12);
+    font-weight: 400;
+    color: var(--color-ink-muted);
+  }
+
+  .acceptance-total b {
+    font-size: var(--text-20);
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--color-ink);
+  }
+
+  .survey-address {
+    display: block;
+    font-size: var(--text-12-5);
+    font-weight: 400;
+    color: var(--color-ink-muted);
+  }
+
+  .survey-fee {
+    display: flex;
+    align-items: center;
+    min-height: 42px;
+    font-size: var(--text-14);
   }
 
   .order-date-filter {

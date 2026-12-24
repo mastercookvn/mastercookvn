@@ -28,15 +28,10 @@ export function WorkQueue() {
             ({ block }) => BLOCKS[block].group === group.id
           );
           const total = groupBlocks.reduce((sum, item) => sum + item.count, 0);
-          const details = groupBlocks
-            .filter(({ count }) => count > 0)
-            .map(({ block, count }) => `${count} ${BLOCKS[block].shortLabel}`)
-            .join(" · ");
           return {
             ...group,
             visible: groupBlocks.length > 0,
             total,
-            details,
           };
         }).filter((group) => group.visible);
 
@@ -78,10 +73,7 @@ export function WorkQueue() {
                       }
                     >
                       <b className="work-summary-count">{group.total}</b>
-                      <span className="work-summary-text">
-                        <span>{group.label}</span>
-                        <small>{group.details || "Không có việc tồn"}</small>
-                      </span>
+                      <span className="work-summary-text">{group.label}</span>
                     </button>
                   );
                 })}

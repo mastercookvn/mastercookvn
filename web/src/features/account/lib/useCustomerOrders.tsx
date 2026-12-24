@@ -103,9 +103,9 @@ function toCustomerOrder(state: DemoState, order: Order): CustomerOrder {
           : ORDER_GROUP.Done,
       badge: <StatusBadge domain="order" status={order.status} />,
       note: rejected
-        ? `${submitted} · Rất tiếc, chúng tôi không nhận được tiệc này${order.rejectionReason ? `: ${order.rejectionReason}` : ""}`
+        ? `${submitted}. Rất tiếc, chúng tôi không nhận được tiệc này${order.rejectionReason ? `: ${order.rejectionReason}` : ""}`
         : order.status === ORDER_STATUS.Pending
-          ? `${submitted} · Chúng tôi sẽ gọi để trao đổi thêm`
+          ? `${submitted}. Chúng tôi sẽ gọi để trao đổi thêm`
           : submitted,
       accent: "var(--color-wait)",
       actions:

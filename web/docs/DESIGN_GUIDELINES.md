@@ -21,11 +21,11 @@ Mục tiêu: giao diện sang trọng, thanh lịch của một dịch vụ ti�
 
 Trang khách: tiêu đề lớn dùng 600, nhãn và nút dùng 600, nội dung dùng 400. Không dùng 300 vì chữ nhợt, khó đọc. Khác với mục 2.4 của prototype theo yêu cầu đã chốt.
 
-Trang quản trị: tiêu đề thì đậm, nội dung thì không. Tên trang và số KPI 700; tiêu đề thẻ, tiêu đề cột, nhãn trường và dòng tổng tiền 600; nút, tab và menu 500; mọi nội dung còn lại 400, kể cả cột đầu của bảng, mã đơn, số tiền và nhãn trạng thái. Không dùng 800.
+Trang quản trị: tiêu đề thì đậm, nội dung thì không. Tên trang 700; tiêu đề thẻ, tiêu đề cột, số KPI và dòng tổng tiền 600; nút, tab, menu và nhãn trường 500; mọi nội dung còn lại 400, kể cả cột đầu của bảng, mã đơn, số tiền và nhãn trạng thái. Không dùng 800.
 
 ## Thang chữ trang quản trị
 
-Nội dung 17 px, bảng 16,5 px, tiêu đề cột 15 px, chữ phụ 14 đến 15,5 px, nhãn trạng thái 15 px, tiêu đề thẻ 19 px, tiêu đề trang và số KPI 28 px. Sidebar rộng 248 px. Bố cục dày: nội dung trải hết chiều ngang, khoảng cách giữa các khối 10 đến 12 px.
+Nội dung 17 px, bảng 16,5 px, tiêu đề cột 15 px, chữ phụ 14 đến 15,5 px, nhãn trạng thái 15 px, tiêu đề thẻ 19 px, tiêu đề trang 28 px. Thẻ KPI: nhãn 13 px một dòng, màu nhạt, số 22 px. Sidebar rộng 248 px. Bố cục dày: nội dung trải hết chiều ngang, khoảng cách giữa các khối 10 đến 12 px.
 
 Thang này được khai báo trong `[data-surface="workspace"]` ở `globals.css` bằng cách đặt lại các token `--text-*` và `--space-*`. Vì vậy trong trang quản trị, tên token không còn trùng số px (`--text-14` là 16 px). Muốn chỉnh cỡ chữ thì sửa tại đó, không viết px trực tiếp.
 
@@ -35,6 +35,11 @@ Nhãn trạng thái chỉ dùng màu nền và màu chữ, không có chấm tr�
 
 - Tên trang nằm trên thanh đầu trang, không lặp lại trong nội dung. Chỉ trang chi tiết (đơn, hợp đồng, bữa) có tiêu đề riêng kèm trạng thái.
 - Mỗi tab mở đầu bằng một hàng công cụ: tìm kiếm và bộ lọc bên trái, xuất file rồi nút chính bên phải. Mỗi hàng chỉ một nút chính.
+- Bộ lọc trạng thái chỉ ghi tên trạng thái, không kèm số lượng hay dấu chấm.
+- Không có dòng thống kê gộp kiểu "4 tiệc · 64 bàn", không đếm cạnh tiêu đề, tab hay ô tìm. Số liệu chỉ nằm trong thẻ có nhãn riêng. Không nối chữ bằng dấu chấm giữa "·"; dùng dấu phẩy, dấu hai chấm hoặc xuống dòng.
+- Thông tin của một bản ghi dùng `.fact-grid`: nhãn nhỏ ở trên, giá trị ở dưới, không nối các ý bằng dấu chấm giữa.
+- Phép tính cần người dùng hiểu (giá gợi ý, food cost) dùng `FormulaRow`: số bị chia ÷ số chia = kết quả.
+- Lịch tiệc xem theo tuần dùng cùng khung lưới với lịch tháng: cột là ngày, hàng là Sáng (trước 12:00) và Chiều (từ 12:00, gồm cả tối), xếp theo giờ bắt đầu.
 - Trang chi tiết đặt thông tin bên trái, việc cần quyết định bên phải.
 - Biểu mẫu dài dùng thanh lưu dính ở đáy màn hình.
 - Màu cam cho việc còn thiếu hoặc đang chờ, xanh lá cho việc đã đủ, đỏ cho hỏng hoặc hết hạn.
@@ -45,7 +50,7 @@ Nhãn trạng thái chỉ dùng màu nền và màu chữ, không có chấm tr�
 | ----------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | Màu         | Token trong `globals.css`                                                                                  | Theo mục 2.3 và 2.8. Đã xoá bảng màu mặc định của Tailwind. Vùng quản lý ghi đè token dưới `[data-surface="workspace"]`.                     |
 | Cỡ chữ      | Trang khách: thang ngữ nghĩa `--text-caption` … `--text-hero`; trang quản trị: token theo px (`text-14-5`) | Mỗi cỡ ngữ nghĩa đi kèm `--line-height`. Khoảng cách dùng `--space-1` đến `--space-9`. Khi thêm cỡ mới, cập nhật cả `src/lib/utils.ts`.      |
-| Font        | Trang khách: Geist, và Merriweather (trục `opsz`) cho tiêu đề `h1`–`h3`. Trang quản trị: Be Vietnam Pro    | Be Vietnam Pro nạp ở `components/layout/workspace/workspaceFont.ts`.                                                                         |
+| Font        | Trang khách: Geist, và Merriweather (trục `opsz`) cho tiêu đề `h1`–`h3`. Trang quản trị: Google Sans       | Google Sans nạp ở `components/layout/workspace/workspaceFont.ts`.                                                                            |
 | Icon        | 50 icon tự vẽ trong `@/components/icons`                                                                   | Mỗi icon một file. ESLint chặn các thư viện icon.                                                                                            |
 | Logo        | `Logo`, `LogoMark` trong `components/brand`                                                                | Nhận `tone` light hoặc dark.                                                                                                                 |
 | Kiểu dáng   | CSS đặt cạnh chức năng và tiện ích Tailwind                                                                | `features/<chức năng>/<chức năng>.css`, `components/ui/ui.css`. `globals.css` import tất cả.                                                 |

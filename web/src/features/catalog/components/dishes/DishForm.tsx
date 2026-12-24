@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
+import { FormulaRow } from "@/components/ui/FormulaRow";
 import { ImageUploadField } from "@/components/ui/ImageUploadField";
 import { useMediaSrc } from "@/components/ui/MediaImage";
 import { SelectField } from "@/components/ui/SelectField";
@@ -17,7 +18,7 @@ import {
   formatAmountText,
   formatMoney,
   formatNumber,
-  formatPercent,
+  formatRate,
 } from "@/lib/format";
 import { recipeCost, suggestedDishPrice } from "@/lib/pricing";
 import {
@@ -30,7 +31,13 @@ import { type CatalogDish } from "@/models/catalog";
 import { readDemoState, useDemoState } from "@/lib/demoStore";
 import { saveDish } from "@/lib/remote/catalog";
 
-import { parseRecipe, RecipeTable, type DraftRecipeLine } from "./RecipeTable";
+import {
+  draftRecipeLine,
+  parseRecipe,
+  recipeLineError,
+  type DraftRecipeLine,
+} from "../../lib/recipeDraft";
+import { RecipeTable } from "./RecipeTable";
 import { BUSINESS_RULES } from "@/constants/settings";
 import { useBusinessSettings } from "@/hooks/useBusinessSettings";
 
@@ -77,17 +84,28 @@ export function DishForm({
   const [upload, setUpload] = useState<string | null | undefined>(undefined);
   const image = upload === undefined ? savedImage : upload;
   const ingredients = useDemoState((state) => state.ingredients);
-  const [recipe, setRecipe] = useState<DraftRecipeLine[]>(() =>
-    (dish ? (readDemoState().recipes[dish.id] ?? []) : []).map((line) => ({
-      ingredient: line.ingredient,
-      quantity: String(line.quantity).replace(".", ","),
-    }))
-  );
+  const [recipe, setRecipe] = useState<DraftRecipeLine[]>(() => {
+    const saved = dish ? (readDemoState().recipes[dish.id] ?? []) : [];
+    return saved.length > 0
+      ? saved.map((line) =>
+          draftRecipeLine(
+            line.ingredient,
+            String(line.quantity).replace(".", ",")
+          )
+        )
+      : [draftRecipeLine()];
+  });
+  const [showRecipeErrors, setShowRecipeErrors] = useState(false);
   const parsedRecipe = parseRecipe(recipe);
   const cost = recipeCost(parsedRecipe, ingredients);
   const suggested = suggestedDishPrice(cost, settings);
-  const target = settings.targetFoodCost;
+  const priceGap = price - suggested;
   const save = handleSubmit(async (values) => {
+    if (recipe.some(recipeLineError)) {
+      setShowRecipeErrors(true);
+      showToast("Định lượng còn dòng nhập dở.", "error");
+      return;
+    }
     const keep = upload === undefined;
     const outcome = await saveDish(
       dish?.id ?? null,
@@ -153,49 +171,64 @@ export function DishForm({
         <RecipeTable
           lines={recipe}
           ingredients={ingredients}
+          showErrors={showRecipeErrors}
           onChange={setRecipe}
         />
-        <dl className="price-breakdown">
-          <div>
-            <dt>Chi phí nguyên liệu ước tính (giá hiện hành)</dt>
-            <dd>{formatMoney(cost)}</dd>
-          </div>
-          <div>
-            <dt>Food cost mục tiêu chung</dt>
-            <dd>{formatPercent(target, 0)}</dd>
-          </div>
-          <div className="is-strong">
-            <dt>Giá gợi ý = chi phí / {formatPercent(target, 0)}</dt>
-            <dd>{cost > 0 ? formatMoney(suggested) : "Nhập định lượng"}</dd>
-          </div>
-        </dl>
       </fieldset>
-      <TextField
-        id="dish-price"
-        label="Giá bán (đ / bàn chuẩn)"
-        inputMode="numeric"
-        {...register("price", {
-          onChange: (event) =>
-            setValue("price", formatAmountText(event.target.value)),
-        })}
-        error={errors.price?.message}
-        hint="Quản lý chấp nhận giá gợi ý hoặc nhập giá khác. Hợp đồng đã chốt giữ giá cũ."
-      />
-      {cost > 0 ? (
-        <div className="l-row gap-2">
-          <Button
-            size="sm"
-            disabled={price === suggested}
-            onClick={() =>
-              setValue("price", formatNumber(suggested), {
-                shouldValidate: true,
-              })
-            }
-          >
-            Dùng giá gợi ý {formatMoney(suggested)}
-          </Button>
-        </div>
-      ) : null}
+      <fieldset className="form-section">
+        <legend>Giá bán</legend>
+        <FormulaRow
+          dividend={{
+            label: "Chi phí nguyên liệu",
+            value: formatMoney(cost),
+            note: "1 bàn, theo giá hiện hành",
+          }}
+          divisor={{
+            label: "Food cost mục tiêu",
+            value: formatRate(settings.targetFoodCost),
+            note: "Chung cho mọi món",
+          }}
+          result={{
+            label: "Giá gợi ý",
+            value: cost > 0 ? formatMoney(suggested) : "—",
+            note:
+              cost > 0 ? (
+                <Button
+                  size="sm"
+                  disabled={price === suggested}
+                  onClick={() =>
+                    setValue("price", formatNumber(suggested), {
+                      shouldValidate: true,
+                      shouldDirty: true,
+                    })
+                  }
+                >
+                  {price === suggested ? "Đang dùng giá này" : "Dùng giá này"}
+                </Button>
+              ) : (
+                "Nhập định lượng để tính"
+              ),
+          }}
+        />
+        <TextField
+          id="dish-price"
+          label="Giá bán (đ / bàn chuẩn)"
+          inputMode="numeric"
+          {...register("price", {
+            onChange: (event) =>
+              setValue("price", formatAmountText(event.target.value)),
+          })}
+          error={errors.price?.message}
+          hint={[
+            cost > 0 && price > 0 && priceGap !== 0
+              ? `${priceGap > 0 ? "Cao" : "Thấp"} hơn giá gợi ý ${formatMoney(Math.abs(priceGap))}.`
+              : null,
+            "Hợp đồng đã chốt giữ giá cũ.",
+          ]
+            .filter(Boolean)
+            .join(" ")}
+        />
+      </fieldset>
     </form>
   );
 }

@@ -120,7 +120,7 @@ function SettingsEditor({
                 key={field.key}
                 id={`setting-${field.key}`}
                 label={
-                  field.code ? `${field.code} · ${field.label}` : field.label
+                  field.code ? `${field.code}: ${field.label}` : field.label
                 }
                 type="number"
                 inputMode={field.unit === "count" ? "numeric" : "decimal"}
@@ -136,7 +136,7 @@ function SettingsEditor({
 
         <section className="card l-stack">
           <h3 className="card-title card-title-flush">
-            TS14 · Bậc hoàn cọc khi hủy
+            TS14: Bậc hoàn cọc khi hủy
           </h3>
           <p className="text-small text-soft">
             Hủy khi còn ít nhất số ngày của bậc thì hoàn tỷ lệ của bậc đó trên

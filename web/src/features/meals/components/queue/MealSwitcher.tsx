@@ -28,7 +28,7 @@ export function MealSwitcher({
       value={currentId}
       options={meals.map((meal) => ({
         value: meal.id,
-        label: `${formatInstantDate(meal.startsAt)} · ${meal.name || meal.eventType} · ${MEAL_STATUS_META[meal.status].label}`,
+        label: `${formatInstantDate(meal.startsAt)}, ${meal.name || meal.eventType} (${MEAL_STATUS_META[meal.status].label})`,
       }))}
       onValueChange={(id) => {
         const meal = meals.find((item) => item.id === id);

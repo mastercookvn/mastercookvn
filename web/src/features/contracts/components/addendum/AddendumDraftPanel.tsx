@@ -179,7 +179,7 @@ export function AddendumDraftPanel({ number }: { number: string }) {
                     )
                     .map((dish) => ({
                       value: dish.id,
-                      label: `${dish.name} · ${formatMoney(dish.price)}`,
+                      label: `${dish.name}: ${formatMoney(dish.price)}`,
                     })),
                 ]}
                 value={dishIn}
@@ -250,9 +250,7 @@ export function AddendumDraftPanel({ number }: { number: string }) {
         </EmptyState>
       )}
 
-      {open.length ? (
-        <PanelHeader title="Phụ lục đang chờ" count={open.length} />
-      ) : null}
+      {open.length ? <PanelHeader title="Phụ lục đang chờ" /> : null}
       <div className="page-stack">
         {openPages.pageItems.map((addendum) => {
           const target = view.meals.find((item) => item.id === addendum.mealId);
@@ -261,8 +259,8 @@ export function AddendumDraftPanel({ number }: { number: string }) {
               <section className="card l-stack">
                 <div className="l-between">
                   <h3 className="card-title card-title-flush">
-                    Phụ lục {addendum.number} ·{" "}
-                    {target ? mealLabel(target) : ""}
+                    Phụ lục {addendum.number}
+                    {target ? `: ${mealLabel(target)}` : ""}
                   </h3>
                   <StatusBadge domain="addendum" status={addendum.status} />
                 </div>

@@ -5,10 +5,9 @@ import { Select } from "./Select";
 export type FilterOption<Value extends string> = {
   value: Value;
   label: string;
-  count: number;
 };
 
-/** Status filter of a list; every choice shows how many rows it keeps. */
+/** Status filter of a list. */
 export function FilterSelect<Value extends string>({
   label,
   options,
@@ -24,10 +23,7 @@ export function FilterSelect<Value extends string>({
     <Select
       aria-label={label}
       className="filter-select"
-      options={options.map((option) => ({
-        value: option.value,
-        label: `${option.label} · ${option.count}`,
-      }))}
+      options={options}
       value={value}
       onValueChange={(next) => onChange(next as Value)}
     />

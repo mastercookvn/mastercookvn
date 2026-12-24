@@ -20,7 +20,7 @@ const rejected = new ApiError(
 describe("apiErrorMessage", () => {
   it("names each rejected field in Vietnamese", () => {
     expect(apiErrorMessage(rejected)).toBe(
-      "Dữ liệu đầu vào không hợp lệ.\n• Bữa 1 · Số bàn ăn: phải lớn hơn 0"
+      "Dữ liệu đầu vào không hợp lệ.\n• Bữa 1, Số bàn ăn: phải lớn hơn 0"
     );
   });
 

@@ -112,11 +112,6 @@ export function DataTable({
             </label>
           ) : null}
           {filters}
-          {needle || filters || actions ? (
-            <span className="panel-toolbar-count">
-              {needle ? `${visible.length} / ${rows.length}` : rows.length} dòng
-            </span>
-          ) : null}
         </PanelToolbar>
       ) : null}
       {notice}

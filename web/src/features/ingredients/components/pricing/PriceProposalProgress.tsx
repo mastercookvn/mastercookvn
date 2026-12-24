@@ -7,10 +7,10 @@ export function PriceProposalProgress({
 }: {
   lines: PriceProposalLineView[];
 }) {
-  const done = lines.filter((line) => line.decision).length;
+  const done = lines.every((line) => line.decision);
   return (
-    <Badge tone={done === lines.length ? "good" : "wait"}>
-      {done}/{lines.length} dòng đã xử lý
+    <Badge tone={done ? "good" : "wait"}>
+      {done ? "Đã xử lý hết" : "Chưa xử lý hết"}
     </Badge>
   );
 }

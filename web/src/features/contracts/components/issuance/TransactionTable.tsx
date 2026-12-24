@@ -48,7 +48,7 @@ export function TransactionTable({
             <small>
               {[PAYMENT_METHOD_LABEL[transaction.method], transaction.reference]
                 .filter(Boolean)
-                .join(" · ")}
+                .join(", ")}
             </small>
           </span>,
           `${transaction.kind === PAYMENT_KIND.Refund ? "−" : ""}${formatMoney(transaction.amount)}`,

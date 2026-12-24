@@ -1,12 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 
 import { ChevronIcon } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
 import { useToday } from "@/hooks/useToday";
-import { formatLunarLong, formatLunarShort, solarToLunar } from "@/lib/lunar";
+import { formatLunarLong, solarToLunar } from "@/lib/lunar";
 import { ROUTES } from "@/constants/routes";
 import { MEAL_STATUS } from "@/constants/statuses";
 import { formatInstantTime } from "@/lib/backend/rules";
@@ -14,8 +13,21 @@ import type { Meal } from "@/lib/backend/types";
 import { useDemoState } from "@/lib/demoStore";
 import { type CalendarEvent } from "@/models/calendar";
 
+import {
+  addDays,
+  DAYS_PER_WEEK,
+  eventsOn,
+  isLunarMark,
+  isoDate,
+  lunarLabel,
+  nearestEvent,
+  shortDate,
+  startOfWeek,
+  WEEKDAYS,
+} from "../../lib/calendarDates";
 import { CalendarEventChip } from "./CalendarEventChip";
 import { LunarDateFinder } from "./LunarDateFinder";
+import { WeekCalendar } from "./WeekCalendar";
 
 export const CALENDAR_VIEW = {
   Week: "week",
@@ -23,41 +35,12 @@ export const CALENDAR_VIEW = {
 } as const;
 export type CalendarView = (typeof CALENDAR_VIEW)[keyof typeof CALENDAR_VIEW];
 
-const WEEKDAYS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
-const WEEKDAY_NAMES = [
-  "Thứ hai",
-  "Thứ ba",
-  "Thứ tư",
-  "Thứ năm",
-  "Thứ sáu",
-  "Thứ bảy",
-  "Chủ nhật",
-];
 const LEGEND = [
   { tone: "wait", label: "Chờ khảo sát" },
   { tone: "info", label: "Đã khảo sát" },
   { tone: "good", label: "Đã xác nhận" },
 ] as const;
-const DAYS_PER_WEEK = 7;
 const MONTH_CELLS = 42;
-
-const addDays = (date: Date, days: number) =>
-  new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
-
-const mondayIndex = (date: Date) => (date.getDay() + 6) % 7;
-
-const startOfWeek = (date: Date) => addDays(date, -mondayIndex(date));
-
-const isoDate = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-
-const shortDate = (date: Date) =>
-  `${String(date.getDate()).padStart(2, "0")}/${String(date.getMonth() + 1).padStart(2, "0")}`;
-
-const eventsOn = (events: CalendarEvent[], date: Date): CalendarEvent[] =>
-  events
-    .filter((event) => event.date === isoDate(date))
-    .sort((first, second) => first.time.localeCompare(second.time));
 
 /** Every meal the API returned, coloured by how far along it is. */
 function useCalendarEvents(): CalendarEvent[] {
@@ -75,8 +58,10 @@ function useCalendarEvents(): CalendarEvent[] {
   return meals
     .filter((meal) => meal.status !== MEAL_STATUS.Cancelled)
     .map((meal) => ({
+      id: meal.id,
       date: meal.startsAt.slice(0, 10),
       time: formatInstantTime(meal.startsAt),
+      endTime: formatInstantTime(meal.endsAt),
       title: meal.name || meal.eventType,
       tables: meal.servingTables,
       address: meal.address,
@@ -89,17 +74,6 @@ function useCalendarEvents(): CalendarEvent[] {
       href: hrefOf(meal),
     }));
 }
-
-/** Day 1 shows the month too, as printed Vietnamese calendars do. */
-const lunarLabel = (date: Date) => {
-  const lunar = solarToLunar(date);
-  return lunar.day === 1 ? formatLunarShort(lunar) : String(lunar.day);
-};
-
-const isLunarMark = (date: Date) => {
-  const { day } = solarToLunar(date);
-  return day === 1 || day === 15;
-};
 
 export function MealCalendar() {
   const today = useToday();
@@ -134,10 +108,10 @@ function CalendarMonths({ today }: { today: Date }) {
         : new Date(anchor.getFullYear(), anchor.getMonth() + step, 1)
     );
 
-  const weekEventCount = weekDays.reduce(
-    (count, day) => count + eventsOn(allEvents, day).length,
-    0
-  );
+  const weekEvents = weekDays.flatMap((day) => eventsOn(allEvents, day));
+  const nearest = weekEvents.length
+    ? undefined
+    : nearestEvent(allEvents, weekStart);
 
   return (
     <section className="l-stack gap-3">
@@ -165,12 +139,17 @@ function CalendarMonths({ today }: { today: Date }) {
           <h2 className="calendar-title" aria-live="polite">
             {title}
           </h2>
-          {view === CALENDAR_VIEW.Week ? (
-            <span className="text-small text-soft">
-              {weekEventCount > 0
-                ? `${weekEventCount} tiệc trong tuần`
-                : "Tuần này chưa có tiệc"}
-            </span>
+          {view === CALENDAR_VIEW.Week && weekEvents.length === 0 ? (
+            <span className="text-small text-soft">Chưa có tiệc</span>
+          ) : null}
+          {view === CALENDAR_VIEW.Week && nearest ? (
+            <Button
+              size="sm"
+              variant="text"
+              onClick={() => setAnchor(new Date(`${nearest.date}T00:00`))}
+            >
+              Đến tiệc gần nhất, {shortDate(new Date(`${nearest.date}T00:00`))}
+            </Button>
           ) : null}
         </div>
         <div className="l-row gap-2">
@@ -211,58 +190,7 @@ function CalendarMonths({ today }: { today: Date }) {
       ) : null}
 
       {view === CALENDAR_VIEW.Week ? (
-        <>
-          <div className="calendar-week">
-            {weekDays.map((day, index) => {
-              const events = eventsOn(allEvents, day);
-              const isToday = isoDate(day) === isoDate(today);
-              return (
-                <div
-                  key={isoDate(day)}
-                  className={`calendar-week-day ${isToday ? "is-today" : ""}`}
-                >
-                  <div className="calendar-week-head">
-                    <span>{WEEKDAY_NAMES[index]}</span>
-                    <b>{shortDate(day)}</b>
-                    <small
-                      className={
-                        isLunarMark(day)
-                          ? "calendar-lunar is-mark"
-                          : "calendar-lunar"
-                      }
-                      title={formatLunarLong(solarToLunar(day))}
-                    >
-                      {lunarLabel(day)} ÂL
-                      {isToday ? " · Hôm nay" : null}
-                    </small>
-                  </div>
-                  <div className="calendar-week-events">
-                    {events.length === 0 ? (
-                      <span className="calendar-week-empty">Trống</span>
-                    ) : (
-                      events.map((event) => (
-                        <Link
-                          key={`${event.date}-${event.time}-${event.title}`}
-                          href={event.href}
-                          className={`calendar-week-event tone-${event.tone}`}
-                        >
-                          <span className="calendar-event-time">
-                            <i className="calendar-dot" aria-hidden="true" />
-                            {event.time}
-                          </span>
-                          <b>{event.title}</b>
-                          <small>
-                            {event.tables} bàn · {event.address}
-                          </small>
-                        </Link>
-                      ))
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </>
+        <WeekCalendar days={weekDays} events={allEvents} today={today} />
       ) : (
         <div className="calendar-scroll">
           <div className="calendar">
@@ -304,7 +232,7 @@ function CalendarMonths({ today }: { today: Date }) {
                   </div>
                   {eventsOn(allEvents, day).map((event) => (
                     <CalendarEventChip
-                      key={`${event.time}-${event.title}`}
+                      key={event.id}
                       time={event.time}
                       title={event.title}
                       tone={event.tone}

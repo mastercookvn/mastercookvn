@@ -42,7 +42,7 @@ export function searchRecords(
     .map((order) => ({
       href: ROUTES.workspaceOrder(order.code),
       title: `Đơn ${order.code}`,
-      detail: `${order.customerName} · ${order.customerPhone}`,
+      detail: `${order.customerName}, ${order.customerPhone}`,
       status: ORDER_STATUS_META[order.status].label,
     }));
 
@@ -63,7 +63,7 @@ export function searchRecords(
       title: `Hợp đồng ${contract.number}`,
       detail: [order?.customerName, order?.customerPhone]
         .filter(Boolean)
-        .join(" · "),
+        .join(", "),
       status: CONTRACT_STATUS_META[contract.status].label,
     }));
 

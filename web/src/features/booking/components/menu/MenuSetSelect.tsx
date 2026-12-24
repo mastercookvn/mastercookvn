@@ -57,8 +57,7 @@ export function MenuSetSelect({
             <span className="set-choice-text">
               <b>{set.name}</b>
               <small>
-                {set.dishIds.length} món
-                {stopped ? " · tạm ngưng" : ""}
+                {stopped ? "Tạm ngưng" : `${set.dishIds.length} món`}
               </small>
             </span>
             <span className="set-choice-price tabular-nums">

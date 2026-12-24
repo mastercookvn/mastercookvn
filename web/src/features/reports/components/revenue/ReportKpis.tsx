@@ -27,7 +27,7 @@ export function ReportKpis({ report }: { report: RevenueReport }) {
             ? undefined
             : `${report.averageRating.toLocaleString("vi-VN")} / 5`
         }
-        label="Điểm đánh giá trung bình"
+        label="Điểm đánh giá"
       />
     </div>
   );
