@@ -7,7 +7,6 @@ import { ApiResourceGate } from "@/components/ui/ApiResourceGate";
 import { Badge } from "@/components/ui/Badge";
 import { DataTable } from "@/components/ui/DataTable";
 import { Drawer } from "@/components/ui/Drawer";
-import { PanelHeader } from "@/components/ui/PanelHeader";
 import { RowMenu } from "@/components/ui/RowMenu";
 import { useToast } from "@/components/ui/Toast";
 import { CUSTOMER_ROLE, ROLE, ROLE_LABEL } from "@/constants/roles";
@@ -99,16 +98,12 @@ function AccountPanel({
 
   return (
     <>
-      <PanelHeader
-        title="Tài khoản và phân quyền"
-        count={internalAccounts.length}
+      <DataTable
         actions={
           <AddButton onClick={() => setDrawer({ mode: DRAWER_MODE.Create })}>
             Thêm tài khoản
           </AddButton>
         }
-      />
-      <DataTable
         label="Danh sách tài khoản nội bộ"
         searchPlaceholder="Tìm theo tên, SĐT, vai trò"
         columns={["Họ tên", "SĐT", "Vai trò", "Trạng thái", ""]}

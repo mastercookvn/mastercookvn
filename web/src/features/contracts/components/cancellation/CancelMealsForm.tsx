@@ -140,13 +140,16 @@ export function CancelMealsForm({
             {mealLabel(meal)} · {formatMoney(meal.price.total)}
           </CheckboxLabel>
         ))}
-        <Button
-          size="sm"
-          variant="text"
-          onClick={() => select(meals.map((meal) => meal.id))}
-        >
-          Chọn tất cả bữa còn lại
-        </Button>
+        {meals.length > 1 ? (
+          <Button
+            size="sm"
+            variant="text"
+            className="self-start"
+            onClick={() => select(meals.map((meal) => meal.id))}
+          >
+            Chọn tất cả bữa còn lại
+          </Button>
+        ) : null}
         {staff ? (
           <SegmentedControl
             label="Trường hợp"

@@ -21,7 +21,7 @@ Mục tiêu: giao diện sang trọng, thanh lịch của một dịch vụ ti�
 
 Trang khách: tiêu đề lớn dùng 600, nhãn và nút dùng 600, nội dung dùng 400. Không dùng 300 vì chữ nhợt, khó đọc. Khác với mục 2.4 của prototype theo yêu cầu đã chốt.
 
-Trang quản trị chỉ đậm ở chỗ cần tìm trước: nội dung, ô nhập và ô bảng 400; nút, nhãn, menu và cột đầu của bảng 500; tiêu đề trang, tiêu đề thẻ, tiêu đề cột và mục đang chọn 600; số KPI và dòng tổng tiền 700. Không dùng 800.
+Trang quản trị: tiêu đề thì đậm, nội dung thì không. Tên trang và số KPI 700; tiêu đề thẻ, tiêu đề cột, nhãn trường và dòng tổng tiền 600; nút, tab và menu 500; mọi nội dung còn lại 400, kể cả cột đầu của bảng, mã đơn, số tiền và nhãn trạng thái. Không dùng 800.
 
 ## Thang chữ trang quản trị
 
@@ -30,6 +30,14 @@ Nội dung 17 px, bảng 16,5 px, tiêu đề cột 15 px, chữ phụ 14 đến
 Thang này được khai báo trong `[data-surface="workspace"]` ở `globals.css` bằng cách đặt lại các token `--text-*` và `--space-*`. Vì vậy trong trang quản trị, tên token không còn trùng số px (`--text-14` là 16 px). Muốn chỉnh cỡ chữ thì sửa tại đó, không viết px trực tiếp.
 
 Nhãn trạng thái chỉ dùng màu nền và màu chữ, không có chấm tròn. Hai điểm này khác mục 2.6 và 2.8 của prototype theo yêu cầu đã chốt.
+
+## Bố cục trang quản trị
+
+- Tên trang nằm trên thanh đầu trang, không lặp lại trong nội dung. Chỉ trang chi tiết (đơn, hợp đồng, bữa) có tiêu đề riêng kèm trạng thái.
+- Mỗi tab mở đầu bằng một hàng công cụ: tìm kiếm và bộ lọc bên trái, xuất file rồi nút chính bên phải. Mỗi hàng chỉ một nút chính.
+- Trang chi tiết đặt thông tin bên trái, việc cần quyết định bên phải.
+- Biểu mẫu dài dùng thanh lưu dính ở đáy màn hình.
+- Màu cam cho việc còn thiếu hoặc đang chờ, xanh lá cho việc đã đủ, đỏ cho hỏng hoặc hết hạn.
 
 ## Hệ thống đã cài
 

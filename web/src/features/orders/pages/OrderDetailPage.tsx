@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { WorkspaceTabs } from "@/components/layout/workspace/WorkspaceTabs";
+import { RemoteDataGate } from "@/components/ui/RemoteDataGate";
 
 import { AcceptanceRail } from "../components/acceptance/AcceptanceRail";
 import { CapacityCheck } from "../components/capacity/CapacityCheck";
@@ -10,17 +11,17 @@ import { SiteSurveyForm } from "../components/survey/SiteSurveyForm";
 
 export function OrderDetailPage({ code }: { code: string }) {
   const withRail = (panel: ReactNode) => (
-    <div className="l-grid l-grid-decision">
-      <div className="l-stack">{panel}</div>
-      <AcceptanceRail code={code} />
-    </div>
+    <RemoteDataGate>
+      <div className="l-grid l-grid-decision">
+        <div className="l-stack">{panel}</div>
+        <AcceptanceRail code={code} />
+      </div>
+    </RemoteDataGate>
   );
 
   return (
     <WorkspaceTabs
       screen="orderDetail"
-      showTitle={false}
-      headerGap="gap-3.5"
       header={<OrderHeader code={code} />}
       panels={{
         meals: withRail(<OrderMealsPanel code={code} />),

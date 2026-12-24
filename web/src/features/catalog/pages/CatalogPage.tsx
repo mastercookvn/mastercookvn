@@ -1,4 +1,5 @@
 import { WorkspaceTabs } from "@/components/layout/workspace/WorkspaceTabs";
+import { RemoteDataGate } from "@/components/ui/RemoteDataGate";
 
 import { DishesPanel } from "../components/dishes/DishesPanel";
 import { ServiceTable } from "../components/services/ServiceTable";
@@ -9,9 +10,21 @@ export function CatalogPage() {
     <WorkspaceTabs
       screen="catalog"
       panels={{
-        dishes: <DishesPanel />,
-        sets: <MenuSetTable />,
-        services: <ServiceTable />,
+        dishes: (
+          <RemoteDataGate>
+            <DishesPanel />
+          </RemoteDataGate>
+        ),
+        sets: (
+          <RemoteDataGate>
+            <MenuSetTable />
+          </RemoteDataGate>
+        ),
+        services: (
+          <RemoteDataGate>
+            <ServiceTable />
+          </RemoteDataGate>
+        ),
       }}
     />
   );

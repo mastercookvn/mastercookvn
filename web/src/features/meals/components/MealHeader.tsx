@@ -18,20 +18,22 @@ export function MealHeader({ id, roles }: { id: string; roles: Role[] }) {
   if (!meal) {
     return loaded ? (
       <EmptyState>Không tìm thấy bữa này trong danh sách vận hành.</EmptyState>
-    ) : null;
+    ) : (
+      <PageHeader title="Đang tải bữa tiệc…" />
+    );
   }
 
   return (
     <PageHeader
-      screen="meals"
+      title={meal.name || meal.eventType}
+      status={<StatusBadge domain="meal" status={meal.status} />}
       meta={
         <>
-          <StatusBadge domain="meal" status={meal.status} />
           <span>
-            {meal.name || meal.eventType} · {formatInstantDate(meal.startsAt)} ·{" "}
-            {formatInstantTime(meal.startsAt)}–{formatInstantTime(meal.endsAt)}{" "}
-            · {meal.servingTables} bàn
+            {formatInstantDate(meal.startsAt)},{" "}
+            {formatInstantTime(meal.startsAt)}–{formatInstantTime(meal.endsAt)}
           </span>
+          <span>{meal.servingTables} bàn ăn</span>
           <span>{meal.address}</span>
         </>
       }

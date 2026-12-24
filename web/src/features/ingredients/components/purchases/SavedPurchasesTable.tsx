@@ -1,8 +1,9 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { Badge } from "@/components/ui/Badge";
 import { DataTable } from "@/components/ui/DataTable";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { num } from "@/components/ui/tableColumns";
 import { formatDayMonthYear, formatMoney } from "@/lib/format";
 
@@ -10,19 +11,27 @@ import type { IngredientPurchaseView } from "../../lib/useInventory";
 
 export function SavedPurchasesTable({
   purchases,
+  filters,
+  actions,
   emptyText,
   selectedId,
   onSelect,
 }: {
   purchases: IngredientPurchaseView[];
+  filters: ReactNode;
+  actions: ReactNode;
   emptyText: string;
   selectedId: string | null;
   onSelect: (purchaseId: string) => void;
 }) {
-  if (purchases.length === 0) return <EmptyState>{emptyText}</EmptyState>;
-
   return (
     <DataTable
+      label="Phiếu nhập nguyên liệu"
+      searchPlaceholder="Tìm mã phiếu, nhà cung cấp"
+      hint="Phiếu nhập không gắn với bữa tiệc. Tháng đã chốt không ghi hoặc sửa phiếu được."
+      filters={filters}
+      actions={actions}
+      emptyText={emptyText}
       columns={[
         "Mã phiếu",
         "Ngày",

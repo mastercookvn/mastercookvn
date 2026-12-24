@@ -9,7 +9,8 @@ type FieldUnit = "percent" | "count" | "decimal";
 
 export type SettingField = {
   key: NumericKey;
-  code: string;
+  /** TS number in the spec; food cost and tax have none. */
+  code?: string;
   label: string;
   unit: FieldUnit;
   /** Lowest allowed value in the unit the manager types. */
@@ -29,7 +30,6 @@ export const SETTING_SECTIONS: SettingSection[] = [
     fields: [
       {
         key: "targetFoodCost",
-        code: "Food cost",
         label: "Food cost mục tiêu (%)",
         unit: "percent",
         min: 0,
@@ -39,7 +39,6 @@ export const SETTING_SECTIONS: SettingSection[] = [
       },
       {
         key: "taxRate",
-        code: "Thuế",
         label: "Thuế suất (%)",
         unit: "percent",
         min: 0,

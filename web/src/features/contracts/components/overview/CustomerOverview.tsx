@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 
+import { usePagination } from "@/hooks/usePagination";
+import { PAGE_SIZE } from "@/constants/pagination";
+import { Pagination } from "@/components/ui/Pagination";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -23,12 +26,20 @@ export function CustomerOverview({ view }: { view: ContractView }) {
   const awaiting =
     view.contract.status === CONTRACT_STATUS.AwaitingConfirmationAndDeposit;
 
+  const { offset, pageItems, pagination } = usePagination(
+    view.meals,
+    PAGE_SIZE.MealCards
+  );
+
   return (
     <div className="l-grid l-grid-main items-start">
-      <div className="l-stack gap-4">
-        {view.meals.map((meal, index) => (
-          <MealSummaryCard key={meal.id} meal={meal} index={index} />
-        ))}
+      <div>
+        <div className="l-stack gap-4">
+          {pageItems.map((meal, index) => (
+            <MealSummaryCard key={meal.id} meal={meal} index={offset + index} />
+          ))}
+        </div>
+        <Pagination {...pagination} label="Phân trang bữa tiệc" />
       </div>
       <aside className="l-stack sticky-side gap-4">
         {awaiting ? (

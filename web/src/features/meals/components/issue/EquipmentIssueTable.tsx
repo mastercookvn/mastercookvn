@@ -84,61 +84,61 @@ function IssueDraft({
 
   return (
     <>
-      <div className="l-between">
-        <p className="text-soft text-small">
-          Theo số đã giữ khi nhận đơn: {meal.servingTables} bàn ăn,{" "}
-          {meal.setupTables} bàn bố trí.
-        </p>
-        <div className="l-row gap-2">
-          <ExportButton
-            title={`Phiếu xuất dụng cụ - bữa ${formatInstantDate(meal.startsAt)}`}
-            columns={[
-              "Tên dụng cụ",
-              "Số lượng cần",
-              "Số sẵn sàng",
-              "Số thực xuất",
-            ]}
-            rows={equipment.map((item, index) => [
-              item.name,
-              needed[index],
-              item.ready,
-              quantities[index],
-            ])}
-          />
-          <Button onClick={() => setQuantities(needed)}>
-            Đặt lại theo số giữ
-          </Button>
-          <Button
-            variant="primary"
-            disabled={hasProblem || emptyIssue}
-            title={
-              hasProblem
-                ? "Có dòng vượt số sẵn sàng"
-                : emptyIssue
-                  ? "Chọn ít nhất một dụng cụ cần xuất"
-                  : undefined
-            }
-            onClick={async () => {
-              const outcome = await issueMealEquipment(
-                meal.id,
-                equipment.map((item, index) => ({
-                  equipmentName: item.name,
-                  quantity: quantities[index],
-                }))
-              );
-              showToast(
-                outcome.ok
-                  ? "Đã xuất. Sẵn sàng giảm, đang sử dụng tăng."
-                  : outcome.errors[0],
-                outcome.ok ? "success" : "error"
-              );
-            }}
-          >
-            Xác nhận xuất
-          </Button>
-        </div>
-      </div>
       <DataTable
+        label="Phiếu xuất dụng cụ"
+        searchPlaceholder="Tìm theo tên dụng cụ"
+        hint={`Theo số đã giữ khi nhận đơn: ${meal.servingTables} bàn ăn, ${meal.setupTables} bàn bố trí.`}
+        actions={
+          <>
+            <ExportButton
+              title={`Phiếu xuất dụng cụ - bữa ${formatInstantDate(meal.startsAt)}`}
+              columns={[
+                "Tên dụng cụ",
+                "Số lượng cần",
+                "Số sẵn sàng",
+                "Số thực xuất",
+              ]}
+              rows={equipment.map((item, index) => [
+                item.name,
+                needed[index],
+                item.ready,
+                quantities[index],
+              ])}
+            />
+            <Button onClick={() => setQuantities(needed)}>
+              Đặt lại theo số giữ
+            </Button>
+            <Button
+              variant="primary"
+              disabled={hasProblem || emptyIssue}
+              title={
+                hasProblem
+                  ? "Có dòng vượt số sẵn sàng"
+                  : emptyIssue
+                    ? "Chọn ít nhất một dụng cụ cần xuất"
+                    : undefined
+              }
+              onClick={async () => {
+                const outcome = await issueMealEquipment(
+                  meal.id,
+                  equipment.map((item, index) => ({
+                    equipmentName: item.name,
+                    quantity: quantities[index],
+                  }))
+                );
+                showToast(
+                  outcome.ok
+                    ? "Đã xuất. Sẵn sàng giảm, đang sử dụng tăng."
+                    : outcome.errors[0],
+                  outcome.ok ? "success" : "error"
+                );
+              }}
+            >
+              Xác nhận xuất
+            </Button>
+          </>
+        }
+        rowProblems={overReady}
         columns={["Dụng cụ", num("Cần"), num("Sẵn sàng"), num("Thực xuất")]}
         rows={equipment.map((item, index) => [
           item.name,

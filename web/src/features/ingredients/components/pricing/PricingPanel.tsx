@@ -6,11 +6,13 @@ import { Alert } from "@/components/ui/Alert";
 import { ApiResourceGate } from "@/components/ui/ApiResourceGate";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { PanelHeader } from "@/components/ui/PanelHeader";
+import { PanelToolbar } from "@/components/ui/PanelToolbar";
 import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toast";
 import { apiErrorMessage } from "@/lib/api/error";
 import { ensureCurrentPriceProposalBatch } from "@/lib/api/inventory";
+
+import { formatDayMonthYear } from "@/lib/format";
 
 import { formatMonth } from "../../lib/inventoryMonth";
 import {
@@ -64,28 +66,31 @@ function PricingView({
 
   return (
     <>
-      <PanelHeader
-        title={TITLE}
-        subtitle="Giá đề xuất là bình quân trọng số các lần nhập trước đầu tháng. Giá bán món không tự đổi."
-        actions={
-          <>
-            {batches.length > 1 && selected ? (
-              <Select
-                aria-label="Đợt đề xuất"
-                value={selected.id ?? ""}
-                options={batches.map((batch) => ({
-                  value: batch.id ?? "",
-                  label: `Tháng ${formatMonth(batch.month ?? "")}`,
-                }))}
-                onValueChange={setSelectedId}
-              />
-            ) : null}
-            <Button disabled={opening} onClick={() => void openCurrent()}>
-              Mở đợt tháng này
-            </Button>
-          </>
+      <PanelToolbar
+        hint={
+          selected
+            ? `Bình quân trọng số các phiếu nhập từ ${formatDayMonthYear(new Date(selected.fromDate ?? ""))} đến trước ${formatDayMonthYear(new Date(selected.toDate ?? ""))}. Giá bán món không tự đổi.`
+            : undefined
         }
-      />
+        actions={
+          <Button disabled={opening} onClick={() => void openCurrent()}>
+            Mở đợt tháng này
+          </Button>
+        }
+      >
+        {selected ? (
+          <Select
+            aria-label="Đợt đề xuất"
+            className="filter-select"
+            value={selected.id ?? ""}
+            options={batches.map((batch) => ({
+              value: batch.id ?? "",
+              label: `Đợt tháng ${formatMonth(batch.month ?? "")}`,
+            }))}
+            onValueChange={setSelectedId}
+          />
+        ) : null}
+      </PanelToolbar>
       {error ? <Alert tone="error">{error}</Alert> : null}
       {selected ? (
         <BatchProposals key={selected.id} batch={selected} onDecided={reload} />

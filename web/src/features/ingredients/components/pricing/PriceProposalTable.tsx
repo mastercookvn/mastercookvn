@@ -1,9 +1,11 @@
+import { unitName } from "@/constants/inventory";
 import { Button } from "@/components/ui/Button";
 import { DataTable } from "@/components/ui/DataTable";
 import { num } from "@/components/ui/tableColumns";
 import { formatMoney, formatPercent } from "@/lib/format";
 
 import type { PriceProposalLineView } from "../../lib/useInventory";
+import { PriceProposalProgress } from "./PriceProposalProgress";
 import { ProposalDecisionButtons } from "./ProposalDecisionButtons";
 
 export function PriceProposalTable({
@@ -19,6 +21,8 @@ export function PriceProposalTable({
 }) {
   return (
     <DataTable
+      searchPlaceholder="Tìm theo tên nguyên liệu"
+      filters={<PriceProposalProgress lines={lines} />}
       columns={[
         "Nguyên liệu",
         num("Giá hiện hành"),
@@ -34,7 +38,7 @@ export function PriceProposalTable({
         return [
           <>
             {line.ingredientName}{" "}
-            <span className="text-soft">/{line.standardUnit}</span>
+            <span className="text-soft"> / {unitName(line.standardUnit)}</span>
           </>,
           formatMoney(previous),
           formatMoney(proposed),

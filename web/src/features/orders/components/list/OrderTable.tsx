@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { DataTable } from "@/components/ui/DataTable";
 import { num } from "@/components/ui/tableColumns";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -6,10 +8,26 @@ import { formatMoney } from "@/lib/format";
 import { ORDER_CHANNEL_LABEL } from "@/constants/orders";
 import { type OrderRow } from "@/models/orders";
 
-export function OrderTable({ orders }: { orders: OrderRow[] }) {
+export function OrderTable({
+  orders,
+  filters,
+  actions,
+  resetKey,
+}: {
+  orders: OrderRow[];
+  filters: ReactNode;
+  actions: ReactNode;
+  resetKey: string;
+}) {
   return (
     <DataTable
+      label="Danh sách đơn đặt tiệc"
       alwaysShowSearch
+      searchPlaceholder="Tìm mã đơn, khách, số điện thoại"
+      emptyText="Không có đơn nào khớp bộ lọc."
+      filters={filters}
+      actions={actions}
+      resetKey={resetKey}
       columns={[
         "Mã đơn",
         "Khách",
@@ -21,9 +39,7 @@ export function OrderTable({ orders }: { orders: OrderRow[] }) {
         "Trạng thái",
       ]}
       rows={orders.map((order) => [
-        <span key="code" className="font-medium">
-          {order.code}
-        </span>,
+        <span key="code">{order.code}</span>,
         order.customer,
         <span key="phone" className="text-soft">
           {order.phone}

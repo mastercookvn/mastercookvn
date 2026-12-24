@@ -14,11 +14,13 @@ import { useDemoState } from "@/lib/demoStore";
 
 export function DishTable({
   dishes,
+  actions,
   selectedId,
   onSelect,
   renderActions,
 }: {
   dishes: CatalogDish[];
+  actions: ReactNode;
   selectedId: string;
   onSelect: (id: string) => void;
   renderActions: (dish: CatalogDish) => ReactNode;
@@ -31,6 +33,9 @@ export function DishTable({
 
   return (
     <DataTable
+      label="Món và định lượng"
+      searchPlaceholder="Tìm theo tên món, loại món"
+      actions={actions}
       columns={[
         "Món",
         "Loại",

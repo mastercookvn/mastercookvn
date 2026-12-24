@@ -1,9 +1,17 @@
 import { Suspense } from "react";
 
-import { SearchIcon } from "@/components/icons";
+import { canViewScreen } from "@/constants/permissions";
+import { getStaffRoles } from "@/lib/auth";
 
 import { WorkspaceBreadcrumb } from "./WorkspaceBreadcrumb";
 import { WorkspaceMenuButton } from "./WorkspaceMenuButton";
+import { WorkspaceSearch } from "./WorkspaceSearch";
+
+/** Orders and contracts are the only records the search finds, so other roles do not see it. */
+async function RecordSearch() {
+  const roles = await getStaffRoles();
+  return canViewScreen("orders", roles) ? <WorkspaceSearch /> : null;
+}
 
 export function WorkspaceTopbar() {
   return (
@@ -14,16 +22,9 @@ export function WorkspaceTopbar() {
           <WorkspaceBreadcrumb />
         </Suspense>
       </div>
-      <div className="workspace-search">
-        <SearchIcon size={15} />
-        <input
-          id="global-search"
-          type="text"
-          className="input"
-          placeholder="Tìm mã đơn, hợp đồng, SĐT khách"
-          aria-label="Tìm kiếm"
-        />
-      </div>
+      <Suspense fallback={null}>
+        <RecordSearch />
+      </Suspense>
     </header>
   );
 }

@@ -5,7 +5,6 @@ import { useWatch } from "react-hook-form";
 import { CheckIcon, LockIcon, ShieldIcon } from "@/components/icons";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
-import { PanelHeader } from "@/components/ui/PanelHeader";
 import { PasswordField } from "@/components/ui/PasswordField";
 import { ROUTES } from "@/constants/routes";
 import { PASSWORD_MIN_LENGTH } from "@/features/auth/schemas";
@@ -58,7 +57,6 @@ export function ChangePasswordForm({
 
   return (
     <>
-      <PanelHeader title="Mật khẩu và đăng nhập" />
       <div className="password-layout">
         <form className="card l-stack" noValidate onSubmit={onSubmit}>
           <h3 className="card-title card-title-flush with-icon">

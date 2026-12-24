@@ -5,9 +5,9 @@ import { useState } from "react";
 import { AddButton } from "@/components/ui/AddButton";
 import { Drawer, DRAWER_SIZE } from "@/components/ui/Drawer";
 import { ExportButton } from "@/components/ui/ExportButton";
-import { PanelHeader } from "@/components/ui/PanelHeader";
+import { FilterSelect } from "@/components/ui/FilterSelect";
 import { ORDER_STATUS_META } from "@/constants/labels";
-import { ORDER_STATUS } from "@/constants/statuses";
+import { ORDER_STATUS, type OrderStatus } from "@/constants/statuses";
 import { useWorkspaceOrders } from "@/features/orders/lib/useOrders";
 import { toIsoDate } from "@/lib/format";
 import { ORDER_CHANNEL_LABEL } from "@/constants/orders";
@@ -15,11 +15,14 @@ import { ORDER_CHANNEL_LABEL } from "@/constants/orders";
 import { OnBehalfOrderForm } from "../on-behalf/OnBehalfOrderForm";
 
 import { OrderDateFilter, type DateRange } from "./OrderDateFilter";
-import { OrderStatusSegments, type OrderFilter } from "./OrderStatusSegments";
 import { OrderTable } from "./OrderTable";
 
+const ALL_ORDERS = "ALL";
+
+type OrderFilter = OrderStatus | typeof ALL_ORDERS;
+
 const FILTERS: OrderFilter[] = [
-  "ALL",
+  ALL_ORDERS,
   ORDER_STATUS.Pending,
   ORDER_STATUS.Accepted,
   ORDER_STATUS.Rejected,
@@ -30,7 +33,7 @@ const FILTERS: OrderFilter[] = [
 const FORM_ID = "on-behalf-order-form";
 
 export function OrderListPanel({ canCreate }: { canCreate: boolean }) {
-  const [filter, setFilter] = useState<OrderFilter>("ALL");
+  const [filter, setFilter] = useState<OrderFilter>(ALL_ORDERS);
   const [adding, setAdding] = useState(false);
 
   const [range, setRange] = useState<DateRange>({ from: "", to: "" });
@@ -46,24 +49,37 @@ export function OrderListPanel({ canCreate }: { canCreate: boolean }) {
         return (!from || day >= from) && (!to || day <= to);
       })
   );
-  const counts = Object.fromEntries(
-    FILTERS.map((option) => [
-      option,
-      option === "ALL"
-        ? inRange.length
-        : inRange.filter((order) => order.status === option).length,
-    ])
-  );
   const visible =
-    filter === "ALL"
+    filter === ALL_ORDERS
       ? inRange
       : inRange.filter((order) => order.status === filter);
 
   return (
     <>
-      <PanelHeader
-        title="Tất cả đơn"
-        count={orders.length}
+      <OrderTable
+        orders={visible}
+        resetKey={`${filter}|${range.from}|${range.to}`}
+        filters={
+          <>
+            <FilterSelect
+              label="Lọc theo trạng thái đơn"
+              options={FILTERS.map((option) => ({
+                value: option,
+                label:
+                  option === ALL_ORDERS
+                    ? "Tất cả trạng thái"
+                    : ORDER_STATUS_META[option].label,
+                count:
+                  option === ALL_ORDERS
+                    ? inRange.length
+                    : inRange.filter((order) => order.status === option).length,
+              }))}
+              value={filter}
+              onChange={setFilter}
+            />
+            <OrderDateFilter range={range} onChange={setRange} />
+          </>
+        }
         actions={
           <>
             <ExportButton
@@ -97,18 +113,6 @@ export function OrderListPanel({ canCreate }: { canCreate: boolean }) {
           </>
         }
       />
-      <div className="order-list">
-        <div className="order-filters">
-          <OrderStatusSegments
-            options={FILTERS}
-            active={filter}
-            counts={counts}
-            onChange={setFilter}
-          />
-          <OrderDateFilter range={range} onChange={setRange} />
-        </div>
-        <OrderTable orders={visible} />
-      </div>
       <Drawer
         open={adding}
         onOpenChange={setAdding}

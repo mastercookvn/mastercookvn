@@ -9,22 +9,18 @@ import {
 import { getStaffRoles } from "@/lib/auth";
 
 import { NoPermissionState } from "./NoPermissionState";
-import { PageHeader } from "./PageHeader";
 
 /** Hidden tabs never reach the browser. The API still checks permissions. */
 export async function WorkspaceTabs({
   screen,
   panels,
-  showTitle = true,
   header,
-  headerGap = "gap-2",
   only,
 }: {
   screen: WorkspaceScreenKey;
   panels: Record<string, ReactNode>;
-  showTitle?: boolean;
+  /** Record pages only: list pages are named in the topbar. */
   header?: ReactNode;
-  headerGap?: string;
   /** Tabs that apply to this record's stage; role filtering still applies. */
   only?: readonly string[];
 }) {
@@ -37,17 +33,10 @@ export async function WorkspaceTabs({
     return <NoPermissionState roles={roles} />;
   }
 
-  const title = (
-    <>
-      {showTitle ? <PageHeader screen={screen} /> : null}
-      {header}
-    </>
-  );
-
   if (tabs.length === 1) {
     return (
       <>
-        <div className={`l-stack ${headerGap}`}>{title}</div>
+        {header}
         <div className="workspace-panel">{panels[tabs[0].value]}</div>
       </>
     );
@@ -60,8 +49,8 @@ export async function WorkspaceTabs({
       panels={Object.fromEntries(
         tabs.map((tab) => [tab.value, panels[tab.value]])
       )}
-      headerClassName={`l-stack ${headerGap}`}
-      header={title}
+      headerClassName="l-stack gap-2"
+      header={header}
     />
   );
 }

@@ -3,8 +3,12 @@
 import { isValidElement, useState, type ReactNode } from "react";
 
 import { SearchIcon } from "@/components/icons";
+import { PAGE_SIZE } from "@/constants/pagination";
+import { usePagination } from "@/hooks/usePagination";
 
 import { DataTableRow, type RowAction } from "./DataTableRow";
+import { Pagination } from "./Pagination";
+import { PanelToolbar } from "./PanelToolbar";
 import type { Column } from "./tableColumns";
 import { foldText } from "@/lib/search";
 
@@ -15,13 +19,25 @@ type DataTableProps = {
   columns: (ReactNode | Column)[];
   rows: ReactNode[][];
   rowActions?: (RowAction | undefined)[];
+  /** Marks rows whose input has to be corrected. */
+  rowProblems?: boolean[];
   /** Complete <td> cells. */
   foot?: ReactNode;
   searchPlaceholder?: string;
   searchable?: boolean;
   alwaysShowSearch?: boolean;
+  /** Controls beside the search box that narrow the list. */
+  filters?: ReactNode;
+  /** Buttons at the right end of the toolbar, the primary one last. */
+  actions?: ReactNode;
+  /** Goes back to the first page when it changes, such as the chosen filter. */
+  resetKey?: string;
+  /** One line under the toolbar. */
+  hint?: string;
+  /** Alerts about the whole list, between the toolbar and the table. */
+  notice?: ReactNode;
   /** Shown when there is no record at all. */
-  emptyText?: string;
+  emptyText?: ReactNode;
   /** Names the scrollable region for screen readers. */
   label?: string;
 };
@@ -44,10 +60,16 @@ export function DataTable({
   columns,
   rows,
   rowActions,
+  rowProblems,
   foot,
   searchPlaceholder = "Tìm trong danh sách",
   searchable = true,
   alwaysShowSearch = false,
+  filters,
+  actions,
+  hint,
+  notice,
+  resetKey,
   emptyText = "Chưa có dữ liệu.",
   label = "Bảng dữ liệu",
 }: DataTableProps) {
@@ -64,29 +86,40 @@ export function DataTable({
     .filter(
       ({ cells }) => needle === "" || foldText(nodeText(cells)).includes(needle)
     );
+  const { pageItems, pagination } = usePagination(
+    visible,
+    PAGE_SIZE.TableRows,
+    {
+      resetKey: `${resetKey ?? ""}|${needle}`,
+    }
+  );
 
   return (
     <div className="data-table">
-      {showSearch ? (
-        <div className="table-search">
-          <label className="table-search-box">
-            <SearchIcon size={16} />
-            <input
-              type="search"
-              className="input"
-              placeholder={searchPlaceholder}
-              aria-label={searchPlaceholder}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </label>
-          {needle ? (
-            <span className="text-small text-soft">
-              {visible.length} / {rows.length} dòng
+      {showSearch || filters || actions ? (
+        <PanelToolbar actions={actions} hint={hint}>
+          {showSearch ? (
+            <label className="table-search-box">
+              <SearchIcon size={16} />
+              <input
+                type="search"
+                className="input"
+                placeholder={searchPlaceholder}
+                aria-label={searchPlaceholder}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </label>
+          ) : null}
+          {filters}
+          {needle || filters || actions ? (
+            <span className="panel-toolbar-count">
+              {needle ? `${visible.length} / ${rows.length}` : rows.length} dòng
             </span>
           ) : null}
-        </div>
+        </PanelToolbar>
       ) : null}
+      {notice}
       <div
         className="table-frame"
         role="region"
@@ -107,7 +140,7 @@ export function DataTable({
             </tr>
           </thead>
           <tbody>
-            {visible.map(({ cells, index: rowIndex }) => (
+            {pageItems.map(({ cells, index: rowIndex }) => (
               <DataTableRow key={rowIndex} action={rowActions?.[rowIndex]}>
                 {cells.map((cell, cellIndex) => (
                   <td
@@ -143,6 +176,13 @@ export function DataTable({
           ) : null}
         </table>
       </div>
+      <Pagination
+        {...pagination}
+        label={`Phân trang: ${label}`}
+        problems={visible.flatMap(({ index }, position) =>
+          rowProblems?.[index] ? [position] : []
+        )}
+      />
     </div>
   );
 }

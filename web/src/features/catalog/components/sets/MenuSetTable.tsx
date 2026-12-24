@@ -6,7 +6,6 @@ import { AddButton } from "@/components/ui/AddButton";
 import { Badge } from "@/components/ui/Badge";
 import { DataTable } from "@/components/ui/DataTable";
 import { Drawer } from "@/components/ui/Drawer";
-import { PanelHeader } from "@/components/ui/PanelHeader";
 import { RowMenu } from "@/components/ui/RowMenu";
 import { num } from "@/components/ui/tableColumns";
 import { useToast } from "@/components/ui/Toast";
@@ -49,16 +48,14 @@ export function MenuSetTable() {
 
   return (
     <>
-      <PanelHeader
-        title="Set thực đơn"
-        count={menuSets.length}
+      <DataTable
+        label="Set thực đơn"
+        searchPlaceholder="Tìm theo tên set, tên món"
         actions={
           <AddButton onClick={() => setEditingId(NEW_SET)}>
             Thêm set thực đơn
           </AddButton>
         }
-      />
-      <DataTable
         columns={[
           "Set",
           "Số món",
@@ -72,7 +69,7 @@ export function MenuSetTable() {
           selected: set.id === editingId,
         }))}
         rows={menuSets.map((set) => [
-          <b key="name">{set.name}</b>,
+          set.name,
           set.dishIds.length,
           <span key="dishes" className="text-small text-soft">
             {dishesOf(set.dishIds)

@@ -2,14 +2,13 @@
 
 import { useState } from "react";
 
+import { unitName } from "@/constants/inventory";
 import { AddButton } from "@/components/ui/AddButton";
 import { ApiResourceGate } from "@/components/ui/ApiResourceGate";
 import { Badge } from "@/components/ui/Badge";
 import { DataTable } from "@/components/ui/DataTable";
 import { Drawer } from "@/components/ui/Drawer";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { ExportButton } from "@/components/ui/ExportButton";
-import { PanelHeader } from "@/components/ui/PanelHeader";
 import { RowMenu } from "@/components/ui/RowMenu";
 import { num } from "@/components/ui/tableColumns";
 import { useToast } from "@/components/ui/Toast";
@@ -69,9 +68,10 @@ function IngredientCatalog({
 
   return (
     <>
-      <PanelHeader
-        title={TITLE}
-        count={ingredients.length}
+      <DataTable
+        label="Danh mục nguyên liệu"
+        searchPlaceholder="Tìm theo tên nguyên liệu"
+        emptyText="Chưa có nguyên liệu. Thêm nguyên liệu để dùng trong định lượng món và phiếu nhập."
         actions={
           <>
             <ExportButton
@@ -84,7 +84,7 @@ function IngredientCatalog({
               ]}
               rows={ingredients.map((row) => [
                 row.name ?? "",
-                row.standardUnit ?? "",
+                unitName(row.standardUnit),
                 row.currentPrice ?? 0,
                 row.active ? "Đang dùng" : "Ngừng dùng",
               ])}
@@ -94,55 +94,46 @@ function IngredientCatalog({
             </AddButton>
           </>
         }
+        columns={[
+          "Nguyên liệu",
+          "Đơn vị chuẩn",
+          num("Giá hiện hành"),
+          "Trạng thái",
+          "",
+        ]}
+        rowActions={ingredients.map((row) => ({
+          onSelect: () => setEditingId(row.id ?? null),
+          selected: row.id === editingId,
+        }))}
+        rows={ingredients.map((row) => [
+          row.name ?? "",
+          unitName(row.standardUnit),
+          formatMoney(row.currentPrice ?? 0),
+          row.active ? (
+            <Badge key="status" tone="good">
+              Đang dùng
+            </Badge>
+          ) : (
+            <Badge key="status" tone="error">
+              Ngừng dùng
+            </Badge>
+          ),
+          <RowMenu
+            key="actions"
+            label={`Thao tác với ${row.name}`}
+            items={[
+              {
+                label: "Sửa tên, đơn vị, giá",
+                onSelect: () => setEditingId(row.id ?? null),
+              },
+              {
+                label: row.active ? "Ngừng dùng" : "Dùng lại",
+                onSelect: () => void setActive(row, !row.active),
+              },
+            ]}
+          />,
+        ])}
       />
-      {ingredients.length === 0 ? (
-        <EmptyState>
-          Chưa có nguyên liệu. Thêm nguyên liệu để dùng trong định lượng món và
-          phiếu nhập.
-        </EmptyState>
-      ) : (
-        <DataTable
-          columns={[
-            "Nguyên liệu",
-            "Đơn vị chuẩn",
-            num("Giá hiện hành"),
-            "Trạng thái",
-            "",
-          ]}
-          rowActions={ingredients.map((row) => ({
-            onSelect: () => setEditingId(row.id ?? null),
-            selected: row.id === editingId,
-          }))}
-          rows={ingredients.map((row) => [
-            row.name ?? "",
-            row.standardUnit ?? "",
-            formatMoney(row.currentPrice ?? 0),
-            row.active ? (
-              <Badge key="status" tone="good">
-                Đang dùng
-              </Badge>
-            ) : (
-              <Badge key="status" tone="error">
-                Ngừng dùng
-              </Badge>
-            ),
-            <RowMenu
-              key="actions"
-              label={`Thao tác với ${row.name}`}
-              items={[
-                {
-                  label: "Sửa tên, đơn vị, giá",
-                  onSelect: () => setEditingId(row.id ?? null),
-                },
-                {
-                  label: row.active ? "Ngừng dùng" : "Dùng lại",
-                  onSelect: () => void setActive(row, !row.active),
-                },
-              ]}
-            />,
-          ])}
-        />
-      )}
       <Drawer
         open={editingId !== null}
         onOpenChange={(open) => {

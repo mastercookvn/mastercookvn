@@ -1,5 +1,9 @@
 "use client";
 
+import { usePagination } from "@/hooks/usePagination";
+import { PAGE_SIZE } from "@/constants/pagination";
+import { Pagination } from "@/components/ui/Pagination";
+import { unitName } from "@/constants/inventory";
 import { CloseIcon, PlusIcon } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
@@ -36,6 +40,10 @@ export function RecipeTable({
     ingredients.find(
       (ingredient) => !lines.some((line) => line.ingredient === ingredient.name)
     ) ?? ingredients[0];
+  const { offset, pageItems, pagination } = usePagination(
+    lines,
+    PAGE_SIZE.EntryLines
+  );
 
   return (
     <div className="l-stack gap-2">
@@ -47,7 +55,8 @@ export function RecipeTable({
           <span className="is-num">Chi phí</span>
           <span />
         </div>
-        {lines.map((line, index) => {
+        {pageItems.map((line, position) => {
+          const index = offset + position;
           const ingredient = priceOf(line.ingredient);
           const quantity = Number(line.quantity.replace(",", ".")) || 0;
           return (
@@ -69,7 +78,7 @@ export function RecipeTable({
                     update(index, { quantity: event.target.value })
                   }
                 />
-                <span>{ingredient?.unit}</span>
+                <span>{unitName(ingredient?.unit)}</span>
               </label>
               <span className="is-num text-soft">
                 {ingredient ? formatMoney(ingredient.price) : "Chưa có giá"}
@@ -89,13 +98,20 @@ export function RecipeTable({
           );
         })}
       </div>
+      <Pagination {...pagination} label="Phân trang định lượng" />
       <Button
         size="sm"
         className="self-start"
         disabled={ingredients.length === 0}
-        onClick={() =>
-          onChange([...lines, { ingredient: unused?.name ?? "", quantity: "" }])
-        }
+        onClick={() => {
+          onChange([
+            ...lines,
+            { ingredient: unused?.name ?? "", quantity: "" },
+          ]);
+          pagination.onPageChange(
+            Math.floor(lines.length / PAGE_SIZE.EntryLines)
+          );
+        }}
       >
         <PlusIcon size={16} />
         Thêm nguyên liệu

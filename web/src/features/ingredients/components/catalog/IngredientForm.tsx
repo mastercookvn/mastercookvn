@@ -9,7 +9,7 @@ import { Alert } from "@/components/ui/Alert";
 import { SelectField } from "@/components/ui/SelectField";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
-import { INGREDIENT_UNITS } from "@/constants/inventory";
+import { INGREDIENT_UNITS, unitName } from "@/constants/inventory";
 import { createIngredient, updateIngredient } from "@/lib/api/catalog";
 import { apiErrorMessage } from "@/lib/api/error";
 import { formatAmountText, formatNumber } from "@/lib/format";
@@ -115,7 +115,7 @@ export function IngredientForm({
         <SelectField
           id="ingredient-unit"
           label="Đơn vị chuẩn"
-          options={units}
+          options={units.map((value) => ({ value, label: unitName(value) }))}
           value={unit}
           onValueChange={setUnit}
           hint={

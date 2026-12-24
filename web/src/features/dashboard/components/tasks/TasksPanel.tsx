@@ -1,5 +1,5 @@
-import { PanelHeader } from "@/components/ui/PanelHeader";
 import { EQUIPMENT_STOCK_READER_ROLES } from "@/constants/permissions";
+import { RemoteDataGate } from "@/components/ui/RemoteDataGate";
 import { hasAnyRole } from "@/constants/roles";
 import { getStaffRoles } from "@/lib/auth";
 
@@ -11,17 +11,16 @@ export async function TasksPanel() {
   const roles = await getStaffRoles();
 
   return (
-    <>
-      <PanelHeader title="Việc cần xử lý" />
-      <div className="dashboard-home">
-        <WorkQueue />
-        <div className="l-stack dashboard-side">
-          <UpcomingMealList />
-          {hasAnyRole(roles, EQUIPMENT_STOCK_READER_ROLES) ? (
-            <StockAlertList />
-          ) : null}
-        </div>
+    <div className="dashboard-home">
+      <WorkQueue />
+      <div className="l-stack dashboard-side">
+        <RemoteDataGate>
+          <UpcomingMealList roles={roles} />
+        </RemoteDataGate>
+        {hasAnyRole(roles, EQUIPMENT_STOCK_READER_ROLES) ? (
+          <StockAlertList />
+        ) : null}
       </div>
-    </>
+    </div>
   );
 }

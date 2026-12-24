@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 
+import { usePagination } from "@/hooks/usePagination";
+import { PAGE_SIZE } from "@/constants/pagination";
+import { Pagination } from "@/components/ui/Pagination";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SearchField } from "@/components/ui/SearchField";
@@ -34,6 +37,9 @@ export function OrderList({ phone }: { phone: string }) {
     (order) =>
       (filter === ALL || order.group === filter) && matchesOrder(order, query)
   );
+  const { pageItems, pagination } = usePagination(shown, PAGE_SIZE.OrderCards, {
+    resetKey: `${filter}:${query}`,
+  });
 
   return (
     <>
@@ -73,10 +79,13 @@ export function OrderList({ phone }: { phone: string }) {
           <ButtonLink href={ROUTES.booking}>Đặt tiệc mới</ButtonLink>
         </EmptyState>
       ) : (
-        <div className="l-stack">
-          {shown.map((order) => (
-            <OrderCard key={order.orderCode} order={order} />
-          ))}
+        <div>
+          <div className="l-stack">
+            {pageItems.map((order) => (
+              <OrderCard key={order.orderCode} order={order} />
+            ))}
+          </div>
+          <Pagination {...pagination} label="Phân trang đơn của bạn" />
         </div>
       )}
     </>

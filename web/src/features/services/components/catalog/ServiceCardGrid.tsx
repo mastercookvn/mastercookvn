@@ -2,6 +2,11 @@
 
 import { Suspense } from "react";
 
+import { usePagination } from "@/hooks/usePagination";
+import { PAGE_SIZE } from "@/constants/pagination";
+import { Pagination } from "@/components/ui/Pagination";
+import { useSpotlightTarget } from "@/hooks/useSpotlightTarget";
+import { SITE_ANCHOR } from "@/constants/siteAnchors";
 import { ApiErrorState } from "@/components/ui/ApiErrorState";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -35,6 +40,18 @@ function ServiceCatalog({
     matchesSearch(query, [service.name, service.description, service.unit])
   );
 
+  const target = useSpotlightTarget();
+  const { pageItems, pagination } = usePagination(
+    matching,
+    PAGE_SIZE.ServiceCards,
+    {
+      resetKey: query,
+      focusIndex: matching.findIndex(
+        (service) => SITE_ANCHOR.service(service.id) === target
+      ),
+    }
+  );
+
   if (!services.length) {
     return <EmptyState>Chưa có dịch vụ nào.</EmptyState>;
   }
@@ -50,15 +67,18 @@ function ServiceCatalog({
         onChange={(next) => onQueryChange?.(next)}
       />
       {matching.length ? (
-        <div className="l-grid l-grid-4">
-          {matching.map((service, index) => (
-            <ServiceCard
-              key={service.id}
-              service={service}
-              query={query}
-              index={index}
-            />
-          ))}
+        <div>
+          <div className="l-grid l-grid-4">
+            {pageItems.map((service, index) => (
+              <ServiceCard
+                key={service.id}
+                service={service}
+                query={query}
+                index={index}
+              />
+            ))}
+          </div>
+          <Pagination {...pagination} label="Phân trang dịch vụ" />
         </div>
       ) : (
         <EmptyState className="search-empty">

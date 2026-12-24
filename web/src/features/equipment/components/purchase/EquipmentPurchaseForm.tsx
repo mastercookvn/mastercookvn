@@ -5,6 +5,9 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
+import { usePagination } from "@/hooks/usePagination";
+import { PAGE_SIZE } from "@/constants/pagination";
+import { Pagination } from "@/components/ui/Pagination";
 import { CloseIcon, PlusIcon } from "@/components/icons";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -138,6 +141,11 @@ export function EquipmentPurchaseForm({
     }
   });
 
+  const { offset, pageItems, pagination } = usePagination(
+    lines,
+    PAGE_SIZE.EntryLines
+  );
+
   return (
     <form id={formId} className="l-stack" noValidate onSubmit={save}>
       {submitError ? <Alert tone="error">{submitError}</Alert> : null}
@@ -186,7 +194,8 @@ export function EquipmentPurchaseForm({
             <span className="is-num">Thành tiền</span>
             <span />
           </div>
-          {lines.map((line, index) => {
+          {pageItems.map((line, position) => {
+            const index = offset + position;
             const item = itemOf(line.equipmentTypeId);
             const duplicate =
               lines.findIndex(
@@ -275,10 +284,22 @@ export function EquipmentPurchaseForm({
             );
           })}
         </div>
+        <Pagination
+          {...pagination}
+          label="Phân trang dòng dụng cụ"
+          problems={parsed.flatMap((line, index) =>
+            line.quantity <= 0 || line.unitPrice <= 0 ? [index] : []
+          )}
+        />
         <div className="l-between">
           <Button
             disabled={lines.length >= stock.length}
-            onClick={() => setLines([...lines, lineFor(firstUnused(lines))])}
+            onClick={() => {
+              setLines([...lines, lineFor(firstUnused(lines))]);
+              pagination.onPageChange(
+                Math.floor(lines.length / PAGE_SIZE.EntryLines)
+              );
+            }}
           >
             <PlusIcon size={18} />
             Thêm dòng

@@ -1,5 +1,10 @@
 "use client";
 
+import { usePagination } from "@/hooks/usePagination";
+import { PAGE_SIZE } from "@/constants/pagination";
+import { Pagination } from "@/components/ui/Pagination";
+import { useSpotlightTarget } from "@/hooks/useSpotlightTarget";
+import { SITE_ANCHOR } from "@/constants/siteAnchors";
 import { EmptyState } from "@/components/ui/EmptyState";
 
 import type {
@@ -23,6 +28,18 @@ export function MenuSetGrid({
   query?: string;
   onClearQuery?: () => void;
 }) {
+  const target = useSpotlightTarget();
+  const { pageItems, pagination } = usePagination(
+    sets,
+    PAGE_SIZE.MenuSetCards,
+    {
+      resetKey: query,
+      focusIndex: sets.findIndex(
+        (set) => SITE_ANCHOR.menuSet(set.id) === target
+      ),
+    }
+  );
+
   if (!sets.length) {
     return query.trim() && onClearQuery ? (
       <SearchEmptyState query={query} what="set" onClear={onClearQuery} />
@@ -32,16 +49,19 @@ export function MenuSetGrid({
   }
 
   return (
-    <div className="l-grid l-grid-3">
-      {sets.map((set, index) => (
-        <MenuSetCard
-          key={set.id}
-          set={set}
-          categories={categories}
-          query={query}
-          index={index}
-        />
-      ))}
+    <div>
+      <div className="l-grid l-grid-3">
+        {pageItems.map((set, index) => (
+          <MenuSetCard
+            key={set.id}
+            set={set}
+            categories={categories}
+            query={query}
+            index={index}
+          />
+        ))}
+      </div>
+      <Pagination {...pagination} label="Phân trang set thực đơn" />
     </div>
   );
 }

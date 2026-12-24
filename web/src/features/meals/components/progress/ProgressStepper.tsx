@@ -1,5 +1,6 @@
 "use client";
 
+import { CheckIcon } from "@/components/icons";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -49,95 +50,103 @@ export function ProgressStepper({ id }: { id: string }) {
   const active = contract?.status === CONTRACT_STATUS.Active;
 
   return (
-    <div className="l-grid l-grid-2 items-start">
-      <section className="card l-stack gap-2">
-        <h3 className="card-title card-title-flush">Trước khi chuyển bước</h3>
-        {STAFF_POSITIONS.filter((position) => planned[position] > 0).map(
-          (position) => {
-            const count = assigned.filter(
-              (assignment) => assignment.position === position
-            ).length;
-            return (
-              <div key={position} className="check-row">
-                <span>
-                  {STAFF_POSITION_LABEL[position]} {count} / {planned[position]}{" "}
-                  người
-                </span>
-                {count >= planned[position] ? (
-                  <Badge tone="good">Đủ</Badge>
-                ) : (
-                  <Badge tone="wait">Thiếu {planned[position] - count}</Badge>
-                )}
-              </div>
-            );
-          }
-        )}
-        <div className="check-row">
-          <span>Phiếu xuất dụng cụ</span>
-          {issue?.status === EQUIPMENT_ISSUE_STATUS.Issued ||
-          issue?.status === EQUIPMENT_ISSUE_STATUS.Counted ? (
-            <Badge tone="good">Đã xuất</Badge>
-          ) : (
-            <Badge tone="wait">Chưa xuất</Badge>
-          )}
-        </div>
-        {!active ? (
-          <Alert tone="wait">
-            Hợp đồng chưa có hiệu lực hoặc đã kết thúc nên không chuyển bước
-            được.
-          </Alert>
-        ) : null}
-        {action ? (
-          <Button
-            variant="primary"
-            size="lg"
-            disabled={!active}
-            onClick={async () => {
-              const outcome = await advanceMealProgress(meal.id);
-              showToast(
-                outcome.ok ? "Đã chuyển bước" : outcome.errors[0],
-                outcome.ok ? "success" : "error"
-              );
-            }}
+    <>
+      <ol className="meal-steps" aria-label="Tiến độ bữa tiệc">
+        {MEAL_PROGRESS.map((status, index) => (
+          <li
+            key={status}
+            aria-current={index === stage ? "step" : undefined}
+            className={index < stage ? "is-done" : undefined}
           >
-            {action}
-          </Button>
-        ) : (
-          <p className="text-soft text-small">
-            Bước tiếp theo do thủ kho kiểm đếm hoặc kế toán quyết toán.
-          </p>
-        )}
-        <p className="text-small text-soft">
-          Không nhảy bước, không lùi trạng thái.
-          {meal.status === MEAL_STATUS.Serving &&
-          issue?.status !== EQUIPMENT_ISSUE_STATUS.Issued
-            ? " Bữa không xuất dụng cụ nên kết thúc sẽ chuyển thẳng sang chờ quyết toán."
-            : ""}
-        </p>
-      </section>
-      <section className="card l-stack gap-2">
-        <h3 className="card-title card-title-flush">Tiến độ</h3>
-        <ol className="l-stack gap-1">
-          {MEAL_PROGRESS.map((status, index) => (
-            <li key={status} className="check-row">
-              <span className={index > stage ? "text-soft" : undefined}>
-                {MEAL_STATUS_META[status].label}
-              </span>
-              {index < stage ? (
-                <Badge tone="good">Xong</Badge>
-              ) : index === stage ? (
-                <Badge tone="info">Hiện tại</Badge>
-              ) : null}
-            </li>
-          ))}
-        </ol>
-        {meal.statusUpdatedAt ? (
-          <p className="text-small text-soft">
-            Cập nhật {formatInstant(meal.statusUpdatedAt)}
-            {meal.statusUpdatedBy ? ` bởi ${meal.statusUpdatedBy}` : ""}
-          </p>
-        ) : null}
-      </section>
-    </div>
+            <span className="meal-step-mark" aria-hidden="true">
+              {index < stage ? <CheckIcon size={14} /> : index + 1}
+            </span>
+            {MEAL_STATUS_META[status].label}
+            {index < stage ? <span className="sr-only"> (xong)</span> : null}
+          </li>
+        ))}
+      </ol>
+
+      <div className="l-grid l-grid-decision">
+        <section className="card l-stack gap-2">
+          <h2 className="card-title card-title-flush">Chuẩn bị cho bữa</h2>
+          {STAFF_POSITIONS.filter((position) => planned[position] > 0).map(
+            (position) => {
+              const count = assigned.filter(
+                (assignment) => assignment.position === position
+              ).length;
+              return (
+                <div key={position} className="check-row">
+                  <span>
+                    {STAFF_POSITION_LABEL[position]} {count} /{" "}
+                    {planned[position]} người
+                  </span>
+                  {count >= planned[position] ? (
+                    <Badge tone="good">Đủ</Badge>
+                  ) : (
+                    <Badge tone="wait">Thiếu {planned[position] - count}</Badge>
+                  )}
+                </div>
+              );
+            }
+          )}
+          <div className="check-row">
+            <span>Phiếu xuất dụng cụ</span>
+            {issue?.status === EQUIPMENT_ISSUE_STATUS.Issued ||
+            issue?.status === EQUIPMENT_ISSUE_STATUS.Counted ? (
+              <Badge tone="good">Đã xuất</Badge>
+            ) : (
+              <Badge tone="wait">Chưa xuất</Badge>
+            )}
+          </div>
+        </section>
+
+        <aside className="card l-stack gap-2">
+          <h2 className="card-title card-title-flush">Bước tiếp theo</h2>
+          {!active ? (
+            <Alert tone="wait">
+              Hợp đồng chưa có hiệu lực hoặc đã kết thúc nên không chuyển bước
+              được.
+            </Alert>
+          ) : null}
+          {action ? (
+            <>
+              <Button
+                variant="primary"
+                disabled={!active}
+                onClick={async () => {
+                  const outcome = await advanceMealProgress(meal.id);
+                  showToast(
+                    outcome.ok ? "Đã chuyển bước" : outcome.errors[0],
+                    outcome.ok ? "success" : "error"
+                  );
+                }}
+              >
+                {action}
+              </Button>
+              <p className="text-small text-soft">
+                Không nhảy bước, không lùi trạng thái.
+                {meal.status === MEAL_STATUS.Serving &&
+                issue?.status !== EQUIPMENT_ISSUE_STATUS.Issued
+                  ? " Bữa không xuất dụng cụ nên kết thúc sẽ chuyển thẳng sang chờ quyết toán."
+                  : ""}
+              </p>
+            </>
+          ) : (
+            <p className="text-soft text-small">
+              {meal.status === MEAL_STATUS.Completed
+                ? "Bữa đã hoàn tất."
+                : "Bước tiếp theo do thủ kho kiểm đếm hoặc kế toán quyết toán."}
+            </p>
+          )}
+          {meal.statusUpdatedAt ? (
+            <p className="text-small text-soft">
+              Cập nhật {formatInstant(meal.statusUpdatedAt)}
+              {meal.statusUpdatedBy ? ` bởi ${meal.statusUpdatedBy}` : ""}
+            </p>
+          ) : null}
+        </aside>
+      </div>
+    </>
   );
 }

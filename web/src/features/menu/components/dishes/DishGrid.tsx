@@ -1,5 +1,10 @@
 "use client";
 
+import { usePagination } from "@/hooks/usePagination";
+import { PAGE_SIZE } from "@/constants/pagination";
+import { Pagination } from "@/components/ui/Pagination";
+import { useSpotlightTarget } from "@/hooks/useSpotlightTarget";
+import { SITE_ANCHOR } from "@/constants/siteAnchors";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 
@@ -33,19 +38,29 @@ export function DishGrid({
     (dish) => !category || dish.categoryId === category.id
   );
   const searching = Boolean(query.trim());
+  const target = useSpotlightTarget();
+  const { pageItems, pagination } = usePagination(dishes, PAGE_SIZE.DishCards, {
+    resetKey: `${categoryId ?? ""}:${query}`,
+    focusIndex: dishes.findIndex(
+      (dish) => SITE_ANCHOR.dish(dish.id) === target
+    ),
+  });
   return (
     <>
       {dishes.length ? (
-        <div className="dish-grid">
-          {dishes.map((dish, index) => (
-            <DishCard
-              key={dish.id}
-              dish={dish}
-              query={query}
-              index={index % 4}
-            />
-          ))}
-        </div>
+        <>
+          <div className="dish-grid">
+            {pageItems.map((dish, index) => (
+              <DishCard
+                key={dish.id}
+                dish={dish}
+                query={query}
+                index={index % 4}
+              />
+            ))}
+          </div>
+          <Pagination {...pagination} label="Phân trang món" />
+        </>
       ) : searching && category && matchingDishes.length ? (
         <EmptyState className="search-empty">
           <p>

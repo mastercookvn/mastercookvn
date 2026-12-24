@@ -12,7 +12,6 @@ import {
   type PriceProposalBatchView,
 } from "../../lib/useInventory";
 import { AffectedDishesTable } from "./AffectedDishesTable";
-import { PriceProposalProgress } from "./PriceProposalProgress";
 import { PriceProposalTable } from "./PriceProposalTable";
 
 export function BatchProposals({
@@ -38,17 +37,6 @@ export function BatchProposals({
         );
         return (
           <>
-            <div className="l-between">
-              <div className="l-stack gap-0.5">
-                <h3 className="card-title card-title-flush">
-                  Đợt tháng {formatMonth(batch.month ?? "")}
-                </h3>
-                <p className="text-small text-soft">
-                  Tính từ phiếu nhập {purchaseWindow}
-                </p>
-              </div>
-              <PriceProposalProgress lines={lines} />
-            </div>
             {lines.length === 0 ? (
               <EmptyState>
                 Không nguyên liệu nào có phiếu nhập {purchaseWindow} nên giữ

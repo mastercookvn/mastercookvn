@@ -2,11 +2,14 @@
 
 import { useState } from "react";
 
+import { usePagination } from "@/hooks/usePagination";
+import { PAGE_SIZE } from "@/constants/pagination";
+import { Pagination } from "@/components/ui/Pagination";
 import { CloseIcon, PlusIcon } from "@/components/icons";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { PanelHeader } from "@/components/ui/PanelHeader";
+import { PanelToolbar } from "@/components/ui/PanelToolbar";
 import { Select } from "@/components/ui/Select";
 import { TimeSelect } from "@/components/ui/TimeSelect";
 import { useToast } from "@/components/ui/Toast";
@@ -191,11 +194,11 @@ function StaffingEditor({
     );
   };
 
+  const planPages = usePagination(draft, PAGE_SIZE.EntryLines);
+
   return (
     <>
-      <PanelHeader
-        title="Phân công nhân sự"
-        count={draft.length}
+      <PanelToolbar
         actions={
           <Button
             onClick={() => {
@@ -207,7 +210,14 @@ function StaffingEditor({
             Đề xuất lại
           </Button>
         }
-      />
+      >
+        <p className="panel-toolbar-hint">
+          {meal.setupTables} bàn bố trí, {meal.servingTables} bàn ăn. Có mặt
+          trước giờ tiệc ít nhất {settings.staffArrivalBeforeHours} giờ, tối đa{" "}
+          {settings.maximumWorkingHoursPerDay} giờ một ngày, nghỉ ít nhất{" "}
+          {settings.minimumRestHoursBetweenShifts} giờ giữa hai ca.
+        </p>
+      </PanelToolbar>
 
       <ul className="staffing-demand">
         {STAFF_POSITIONS.map((position) => {
@@ -231,13 +241,6 @@ function StaffingEditor({
           );
         })}
       </ul>
-      <p className="text-small text-soft">
-        {meal.setupTables} bàn bố trí, {meal.servingTables} bàn ăn. Có mặt trước
-        giờ tiệc ít nhất {settings.staffArrivalBeforeHours} giờ, tối đa{" "}
-        {settings.maximumWorkingHoursPerDay} giờ một ngày, nghỉ ít nhất{" "}
-        {settings.minimumRestHoursBetweenShifts} giờ giữa hai ca.
-      </p>
-
       {isProposal ? (
         <Alert tone="info">
           Đây là bản đề xuất, chưa lưu. Đổi người, giờ hoặc nhiệm vụ nếu cần rồi
@@ -255,7 +258,8 @@ function StaffingEditor({
           <span />
         </div>
         <ol>
-          {draft.map((row, index) => {
+          {planPages.pageItems.map((row, position) => {
+            const index = planPages.offset + position;
             const profile = state.staff.find(
               (member) => member.phone === row.staffPhone
             );
@@ -320,10 +324,14 @@ function StaffingEditor({
             );
           })}
         </ol>
+        <Pagination {...planPages.pagination} label="Phân trang phân công" />
         <div>
           <Button
             size="sm"
-            onClick={() =>
+            onClick={() => {
+              planPages.pagination.onPageChange(
+                Math.floor(draft.length / PAGE_SIZE.EntryLines)
+              );
               setDraft([
                 ...draft,
                 {
@@ -335,8 +343,8 @@ function StaffingEditor({
                     formatInstantTime(staffWindow(meal, settings).startsAt),
                   to: draft.at(-1)?.to ?? formatInstantTime(meal.endsAt),
                 },
-              ])
-            }
+              ]);
+            }}
           >
             <PlusIcon size={16} />
             Thêm người

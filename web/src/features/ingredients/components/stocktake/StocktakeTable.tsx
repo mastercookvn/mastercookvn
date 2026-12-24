@@ -2,13 +2,12 @@
 
 import { Suspense, useState } from "react";
 
+import { unitName } from "@/constants/inventory";
 import { Alert } from "@/components/ui/Alert";
 import { ApiResourceGate } from "@/components/ui/ApiResourceGate";
 import { Button } from "@/components/ui/Button";
 import { DataTable } from "@/components/ui/DataTable";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { ExportButton } from "@/components/ui/ExportButton";
-import { PanelHeader } from "@/components/ui/PanelHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { num } from "@/components/ui/tableColumns";
 import { useToast } from "@/components/ui/Toast";
@@ -36,6 +35,9 @@ import { OpeningStockCard } from "./OpeningStockCard";
 const TITLE = "Kiểm kê nguyên liệu";
 
 type CountDraft = { quantity: string; notes: string };
+
+/** Names enough to start with; the rest show as "Chưa đếm". */
+const NAMED_MISSING = 5;
 
 export function StocktakeTable() {
   return (
@@ -132,8 +134,12 @@ function PeriodStocktake({
       return;
     }
     if (submit && counted.length < lines.length) {
+      const missing = lines.filter((line) => !counted.includes(line));
       setError(
-        `Còn ${lines.length - counted.length} nguyên liệu chưa nhập lượng thực tế.`
+        `Còn ${missing.length} nguyên liệu chưa nhập lượng thực tế: ${missing
+          .slice(0, NAMED_MISSING)
+          .map((line) => line.ingredientName)
+          .join(", ")}${missing.length > NAMED_MISSING ? "…" : "."}`
       );
       return;
     }
@@ -161,139 +167,133 @@ function PeriodStocktake({
   };
 
   return (
-    <>
-      <PanelHeader
-        title={TITLE}
-        subtitle="Nhập lượng tồn thực tế cuối tháng. Lượng cuối không vượt tồn đầu cộng lượng nhập."
-        actions={
+    <DataTable
+      label="Kiểm kê nguyên liệu"
+      searchPlaceholder="Tìm theo tên nguyên liệu"
+      filters={
+        <>
+          <MonthSwitcher month={month} onChange={onMonthChange} />
+          <PeriodStatusBadge period={period} />
+        </>
+      }
+      hint="Nhập lượng tồn thực tế cuối tháng. Lượng cuối không vượt tồn đầu cộng lượng nhập."
+      actions={
+        <>
+          <ExportButton
+            title={`Bảng kiểm kê nguyên liệu tháng ${formatMonth(month)}`}
+            columns={[
+              "Nguyên liệu",
+              "Đơn vị",
+              "Tồn đầu kỳ",
+              "Tổng nhập",
+              "Tồn tối đa",
+              "Lượng đếm thực tế",
+              "Ghi chú",
+            ]}
+            rows={lines.map((line) => [
+              line.ingredientName ?? "",
+              unitName(line.standardUnit),
+              line.openingQuantity ?? "",
+              line.purchasedQuantity ?? 0,
+              maxQuantity(line),
+              draftOf(line).quantity,
+              draftOf(line).notes,
+            ])}
+          />
+          {editable && lines.length > 0 ? (
+            <>
+              <Button disabled={saving} onClick={() => void save(false)}>
+                Lưu tạm
+              </Button>
+              <Button
+                variant="primary"
+                disabled={saving}
+                onClick={() => void save(true)}
+              >
+                Gửi kế toán chốt
+              </Button>
+            </>
+          ) : null}
+        </>
+      }
+      notice={
+        <>
+          {error ? <Alert tone="error">{error}</Alert> : null}
+          {closed ? (
+            <Alert tone="info">
+              Kỳ đã chốt, kiểm kê bị khóa. Cần sửa thì kế toán mở lại kỳ ở tab
+              Chốt kỳ.
+            </Alert>
+          ) : !openingKnown ? (
+            <Alert tone="wait">
+              Kỳ tháng {formatMonth(previousMonth(month))} chưa chốt nên chưa có
+              tồn đầu kỳ. Kiểm kê tháng {formatMonth(month)} sau khi kế toán
+              chốt tháng trước.
+            </Alert>
+          ) : null}
+          {firstPeriod && !closed ? (
+            <OpeningStockCard month={month} lines={lines} onSaved={reload} />
+          ) : null}
+        </>
+      }
+      emptyText={`Chưa có nguyên liệu đang dùng nào để kiểm kê trong tháng ${formatMonth(month)}.`}
+      rowProblems={lines.map((line) => problemOf(line) !== null)}
+      columns={[
+        "Nguyên liệu",
+        num("Tồn đầu"),
+        num("Tổng nhập"),
+        num("Tối đa"),
+        num("Lượng thực tế"),
+        "Ghi chú",
+      ]}
+      rows={lines.map((line) => {
+        const problem = problemOf(line);
+        const draft = draftOf(line);
+        return [
           <>
-            <MonthSwitcher month={month} onChange={onMonthChange} />
-            <PeriodStatusBadge period={period} />
-            <ExportButton
-              title={`Bảng kiểm kê nguyên liệu tháng ${formatMonth(month)}`}
-              columns={[
-                "Nguyên liệu",
-                "Đơn vị",
-                "Tồn đầu kỳ",
-                "Tổng nhập",
-                "Tồn tối đa",
-                "Lượng đếm thực tế",
-                "Ghi chú",
-              ]}
-              rows={lines.map((line) => [
-                line.ingredientName ?? "",
-                line.standardUnit ?? "",
-                line.openingQuantity ?? "",
-                line.purchasedQuantity ?? 0,
-                maxQuantity(line),
-                draftOf(line).quantity,
-                draftOf(line).notes,
-              ])}
+            {line.ingredientName}{" "}
+            <span className="text-soft">({unitName(line.standardUnit)})</span>
+          </>,
+          isKnown(line.openingQuantity)
+            ? formatDecimal(line.openingQuantity)
+            : "Chưa có",
+          formatDecimal(line.purchasedQuantity ?? 0),
+          isKnown(line.openingQuantity) ? formatDecimal(maxQuantity(line)) : "",
+          editable ? (
+            <div key="count" className="l-stack gap-0.5">
+              <input
+                inputMode="decimal"
+                className={problem ? "input-cell has-error" : "input-cell"}
+                value={draft.quantity}
+                placeholder="Chưa đếm"
+                aria-label={`Lượng thực tế ${line.ingredientName}`}
+                onChange={(event) =>
+                  update(line, { quantity: event.target.value })
+                }
+              />
+              {problem ? (
+                <small className="field-error">{problem}</small>
+              ) : null}
+            </div>
+          ) : (
+            draft.quantity || "Chưa đếm"
+          ),
+          editable ? (
+            <input
+              key="notes"
+              className="input-cell is-text"
+              value={draft.notes}
+              maxLength={2000}
+              aria-label={`Ghi chú ${line.ingredientName}`}
+              onChange={(event) => update(line, { notes: event.target.value })}
             />
-            {editable && lines.length > 0 ? (
-              <>
-                <Button disabled={saving} onClick={() => void save(false)}>
-                  Lưu tạm
-                </Button>
-                <Button
-                  variant="primary"
-                  disabled={saving}
-                  onClick={() => void save(true)}
-                >
-                  Gửi kế toán chốt
-                </Button>
-              </>
-            ) : null}
-          </>
-        }
-      />
-
-      {error ? <Alert tone="error">{error}</Alert> : null}
-      {closed ? (
-        <Alert tone="info">
-          Kỳ đã chốt, kiểm kê bị khóa. Cần sửa thì kế toán mở lại kỳ ở tab Chốt
-          kỳ.
-        </Alert>
-      ) : !openingKnown ? (
-        <Alert tone="wait">
-          Kỳ tháng {formatMonth(previousMonth(month))} chưa chốt nên chưa có tồn
-          đầu kỳ. Kiểm kê tháng {formatMonth(month)} sau khi kế toán chốt tháng
-          trước.
-        </Alert>
-      ) : null}
-      {firstPeriod && !closed ? (
-        <OpeningStockCard month={month} lines={lines} onSaved={reload} />
-      ) : null}
-
-      {lines.length === 0 ? (
-        <EmptyState>
-          Chưa có nguyên liệu đang dùng nào để kiểm kê trong tháng{" "}
-          {formatMonth(month)}.
-        </EmptyState>
-      ) : (
-        <DataTable
-          columns={[
-            "Nguyên liệu",
-            num("Tồn đầu"),
-            num("Tổng nhập"),
-            num("Tối đa"),
-            num("Lượng thực tế"),
-            "Ghi chú",
-          ]}
-          rows={lines.map((line) => {
-            const problem = problemOf(line);
-            const draft = draftOf(line);
-            return [
-              <>
-                {line.ingredientName}{" "}
-                <span className="text-soft">({line.standardUnit})</span>
-              </>,
-              isKnown(line.openingQuantity)
-                ? formatDecimal(line.openingQuantity)
-                : "Chưa có",
-              formatDecimal(line.purchasedQuantity ?? 0),
-              isKnown(line.openingQuantity)
-                ? formatDecimal(maxQuantity(line))
-                : "",
-              editable ? (
-                <div key="count" className="l-stack gap-0.5">
-                  <input
-                    inputMode="decimal"
-                    className={problem ? "input-cell has-error" : "input-cell"}
-                    value={draft.quantity}
-                    placeholder="Chưa đếm"
-                    aria-label={`Lượng thực tế ${line.ingredientName}`}
-                    onChange={(event) =>
-                      update(line, { quantity: event.target.value })
-                    }
-                  />
-                  {problem ? (
-                    <small className="field-error">{problem}</small>
-                  ) : null}
-                </div>
-              ) : (
-                draft.quantity || "Chưa đếm"
-              ),
-              editable ? (
-                <input
-                  key="notes"
-                  className="input-cell"
-                  value={draft.notes}
-                  maxLength={2000}
-                  aria-label={`Ghi chú ${line.ingredientName}`}
-                  onChange={(event) =>
-                    update(line, { notes: event.target.value })
-                  }
-                />
-              ) : (
-                <span key="notes" className="text-small text-soft">
-                  {draft.notes}
-                </span>
-              ),
-            ];
-          })}
-        />
-      )}
-    </>
+          ) : (
+            <span key="notes" className="text-small text-soft">
+              {draft.notes}
+            </span>
+          ),
+        ];
+      })}
+    />
   );
 }

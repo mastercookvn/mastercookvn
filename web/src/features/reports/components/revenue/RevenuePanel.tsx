@@ -5,7 +5,7 @@ import { useCallback, useState } from "react";
 import { ApiResourceGate } from "@/components/ui/ApiResourceGate";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ExportButton } from "@/components/ui/ExportButton";
-import { PanelHeader } from "@/components/ui/PanelHeader";
+import { PanelToolbar } from "@/components/ui/PanelToolbar";
 import { RESOURCE_STATUS, useApiResource } from "@/hooks/useApiResource";
 
 import {
@@ -39,8 +39,7 @@ export function RevenuePanel() {
 
   return (
     <>
-      <PanelHeader
-        title="Doanh thu và food cost"
+      <PanelToolbar
         actions={
           report ? (
             <ExportButton
@@ -64,8 +63,9 @@ export function RevenuePanel() {
             />
           ) : null
         }
-      />
-      <ReportFilters range={range} onChange={setRange} />
+      >
+        <ReportFilters range={range} onChange={setRange} />
+      </PanelToolbar>
       <ApiResourceGate title="Số liệu trong kỳ" state={state} onRetry={reload}>
         {(data) =>
           data.months.length ? (

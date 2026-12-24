@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { unitName } from "@/constants/inventory";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { DataTable } from "@/components/ui/DataTable";
@@ -104,6 +105,9 @@ export function OpeningStockCard({
       </p>
       {error ? <Alert tone="error">{error}</Alert> : null}
       <DataTable
+        rowProblems={lines.map(
+          (line) => parseQuantity(draftOf(line).quantity) === null
+        )}
         searchable={false}
         columns={[
           "Nguyên liệu",
@@ -117,7 +121,7 @@ export function OpeningStockCard({
           return [
             <>
               {line.ingredientName}{" "}
-              <span className="text-soft">({line.standardUnit})</span>
+              <span className="text-soft">({unitName(line.standardUnit)})</span>
             </>,
             <input
               key="quantity"

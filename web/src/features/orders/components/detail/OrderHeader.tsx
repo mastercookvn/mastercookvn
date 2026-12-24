@@ -16,7 +16,6 @@ export function OrderHeader({ code }: { code: string }) {
   if (!order) {
     return (
       <PageHeader
-        screen="orderDetail"
         title={loaded ? `Không tìm thấy đơn ${code}` : `Đơn ${code}`}
       />
     );
@@ -24,21 +23,14 @@ export function OrderHeader({ code }: { code: string }) {
 
   return (
     <PageHeader
-      screen="orderDetail"
       title={`Đơn ${order.code}`}
+      status={<StatusBadge domain="order" status={order.status} />}
       meta={
         <>
-          <StatusBadge domain="order" status={order.status} />
-          <span>
-            {[
-              order.customer,
-              order.phone,
-              `Kênh ${ORDER_CHANNEL_LABEL[order.channel].toLowerCase()}`,
-              `Tạo ${formatInstant(order.order.createdAt)}`,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </span>
+          <span>{order.customer}</span>
+          <span>{order.phone}</span>
+          <span>Kênh {ORDER_CHANNEL_LABEL[order.channel].toLowerCase()}</span>
+          <span>Tạo {formatInstant(order.order.createdAt)}</span>
         </>
       }
     />

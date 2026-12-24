@@ -6,6 +6,7 @@ import type { MonthlyRevenue } from "../../lib/revenueReport";
 export function RevenueTable({ months }: { months: MonthlyRevenue[] }) {
   return (
     <DataTable
+      searchable={false}
       columns={[
         "Tháng",
         num("Doanh thu món"),

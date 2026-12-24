@@ -11,7 +11,11 @@ export function OrderDateFilter({
   onChange: (range: DateRange) => void;
 }) {
   return (
-    <div className="filter-bar" role="group" aria-label="Lọc theo ngày tiệc">
+    <div
+      className="order-date-filter"
+      role="group"
+      aria-label="Lọc theo ngày tiệc"
+    >
       <EventDatePicker
         id="orders-from"
         filterLabel="Từ ngày"

@@ -3,7 +3,6 @@
 import { ApiResourceGate } from "@/components/ui/ApiResourceGate";
 import { Badge } from "@/components/ui/Badge";
 import { DataTable } from "@/components/ui/DataTable";
-import { PanelHeader } from "@/components/ui/PanelHeader";
 import { num } from "@/components/ui/tableColumns";
 import { formatNumber } from "@/lib/format";
 
@@ -16,8 +15,9 @@ export function StockTable() {
     <ApiResourceGate title="Tồn kho dụng cụ" state={state} onRetry={reload}>
       {(stock) => (
         <>
-          <PanelHeader title="Tồn kho dụng cụ" count={stock.length} />
           <DataTable
+            label="Tồn kho dụng cụ"
+            searchPlaceholder="Tìm theo tên dụng cụ"
             columns={[
               "Dụng cụ",
               num("Sở hữu"),

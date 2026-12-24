@@ -6,7 +6,6 @@ import { ApiResourceGate } from "@/components/ui/ApiResourceGate";
 import { CheckboxLabel } from "@/components/ui/CheckboxLabel";
 import { DataTable } from "@/components/ui/DataTable";
 import { ExportButton } from "@/components/ui/ExportButton";
-import { PanelHeader } from "@/components/ui/PanelHeader";
 import { num } from "@/components/ui/tableColumns";
 import { RESOURCE_STATUS, useApiResource } from "@/hooks/useApiResource";
 import { fetchAllPages, MAX_PAGE_SIZE } from "@/lib/api/pages";
@@ -58,42 +57,42 @@ export function EquipmentReportTable() {
 
   return (
     <>
-      <PanelHeader
-        title="Báo cáo dụng cụ từ đầu năm"
-        actions={
-          <>
-            <CheckboxLabel
-              checked={belowMinimum}
-              onChange={(event) => setBelowMinimum(event.target.checked)}
-            >
-              Chỉ loại dưới ngưỡng
-            </CheckboxLabel>
-            <ExportButton
-              title="Báo cáo dụng cụ"
-              columns={[
-                "Tên dụng cụ",
-                "Số sở hữu",
-                "Số sẵn sàng",
-                "Số đang dùng",
-                "Số đang hư",
-                "Tồn tối thiểu",
-                "Số nhập mua",
-                "Số hư trong kỳ",
-                "Số mất",
-                "Tiền bồi thường (đồng)",
-              ]}
-              rows={rows.map((row) => [
-                row.name,
-                ...row.counts,
-                row.compensation,
-              ])}
-            />
-          </>
-        }
-      />
       <ApiResourceGate title="Dụng cụ" state={state} onRetry={reload}>
         {() => (
           <DataTable
+            label="Báo cáo dụng cụ từ đầu năm"
+            searchPlaceholder="Tìm theo tên dụng cụ"
+            hint="Số liệu cộng dồn từ đầu năm đến hôm nay."
+            filters={
+              <CheckboxLabel
+                checked={belowMinimum}
+                onChange={(event) => setBelowMinimum(event.target.checked)}
+              >
+                Chỉ loại dưới ngưỡng
+              </CheckboxLabel>
+            }
+            actions={
+              <ExportButton
+                title="Báo cáo dụng cụ"
+                columns={[
+                  "Tên dụng cụ",
+                  "Số sở hữu",
+                  "Số sẵn sàng",
+                  "Số đang dùng",
+                  "Số đang hư",
+                  "Tồn tối thiểu",
+                  "Số nhập mua",
+                  "Số hư trong kỳ",
+                  "Số mất",
+                  "Tiền bồi thường (đồng)",
+                ]}
+                rows={rows.map((row) => [
+                  row.name,
+                  ...row.counts,
+                  row.compensation,
+                ])}
+              />
+            }
             columns={["Dụng cụ", ...COLUMNS.map(num), num("Bồi thường")]}
             rows={rows.map((row) => [
               row.name,

@@ -4,13 +4,13 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { ChevronIcon } from "@/components/icons";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { useToday } from "@/hooks/useToday";
 import { formatLunarLong, formatLunarShort, solarToLunar } from "@/lib/lunar";
 import { ROUTES } from "@/constants/routes";
 import { MEAL_STATUS } from "@/constants/statuses";
 import { formatInstantTime } from "@/lib/backend/rules";
+import type { Meal } from "@/lib/backend/types";
 import { useDemoState } from "@/lib/demoStore";
 import { type CalendarEvent } from "@/models/calendar";
 
@@ -33,6 +33,11 @@ const WEEKDAY_NAMES = [
   "Thứ bảy",
   "Chủ nhật",
 ];
+const LEGEND = [
+  { tone: "wait", label: "Chờ khảo sát" },
+  { tone: "info", label: "Đã khảo sát" },
+  { tone: "good", label: "Đã xác nhận" },
+] as const;
 const DAYS_PER_WEEK = 7;
 const MONTH_CELLS = 42;
 
@@ -57,6 +62,16 @@ const eventsOn = (events: CalendarEvent[], date: Date): CalendarEvent[] =>
 /** Every meal the API returned, coloured by how far along it is. */
 function useCalendarEvents(): CalendarEvent[] {
   const meals = useDemoState((state) => state.meals);
+  const orders = useDemoState((state) => state.orders);
+  const contracts = useDemoState((state) => state.contracts);
+  /** A meal has an operations page only once its order is under contract. */
+  const hrefOf = (meal: Meal) => {
+    const order = orders.find((item) => item.id === meal.orderId);
+    const contracted = contracts.some((item) => item.orderId === meal.orderId);
+    return order && (!contracted || meal.status === MEAL_STATUS.Planned)
+      ? ROUTES.workspaceOrder(order.code)
+      : ROUTES.workspaceMeal(meal.id);
+  };
   return meals
     .filter((meal) => meal.status !== MEAL_STATUS.Cancelled)
     .map((meal) => ({
@@ -71,7 +86,7 @@ function useCalendarEvents(): CalendarEvent[] {
           : meal.survey
             ? "info"
             : "wait",
-      href: ROUTES.workspaceMeal(meal.id),
+      href: hrefOf(meal),
     }));
 }
 
@@ -150,6 +165,13 @@ function CalendarMonths({ today }: { today: Date }) {
           <h2 className="calendar-title" aria-live="polite">
             {title}
           </h2>
+          {view === CALENDAR_VIEW.Week ? (
+            <span className="text-small text-soft">
+              {weekEventCount > 0
+                ? `${weekEventCount} tiệc trong tuần`
+                : "Tuần này chưa có tiệc"}
+            </span>
+          ) : null}
         </div>
         <div className="l-row gap-2">
           <Button
@@ -200,10 +222,7 @@ function CalendarMonths({ today }: { today: Date }) {
                   className={`calendar-week-day ${isToday ? "is-today" : ""}`}
                 >
                   <div className="calendar-week-head">
-                    <span>
-                      {WEEKDAY_NAMES[index]}
-                      {isToday ? " · Hôm nay" : ""}
-                    </span>
+                    <span>{WEEKDAY_NAMES[index]}</span>
                     <b>{shortDate(day)}</b>
                     <small
                       className={
@@ -214,6 +233,7 @@ function CalendarMonths({ today }: { today: Date }) {
                       title={formatLunarLong(solarToLunar(day))}
                     >
                       {lunarLabel(day)} ÂL
+                      {isToday ? " · Hôm nay" : null}
                     </small>
                   </div>
                   <div className="calendar-week-events">
@@ -242,11 +262,6 @@ function CalendarMonths({ today }: { today: Date }) {
               );
             })}
           </div>
-          <p className="text-small text-soft">
-            {weekEventCount > 0
-              ? `${weekEventCount} lịch trong tuần`
-              : "Tuần này chưa có tiệc"}
-          </p>
         </>
       ) : (
         <div className="calendar-scroll">
@@ -303,11 +318,14 @@ function CalendarMonths({ today }: { today: Date }) {
         </div>
       )}
 
-      <div className="l-row gap-4">
-        <Badge tone="good">Đã xác nhận</Badge>
-        <Badge tone="wait">Chờ xử lý</Badge>
-        <Badge tone="info">Khảo sát</Badge>
-      </div>
+      <ul className="calendar-legend" aria-label="Màu trạng thái">
+        {LEGEND.map(({ tone, label }) => (
+          <li key={tone} className={`tone-${tone}`}>
+            <i className="calendar-dot" aria-hidden="true" />
+            {label}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

@@ -1,5 +1,9 @@
 "use client";
 
+import { usePagination } from "@/hooks/usePagination";
+import { PAGE_SIZE } from "@/constants/pagination";
+import { Pagination } from "@/components/ui/Pagination";
+import { unitName } from "@/constants/inventory";
 import { CloseIcon, PlusIcon } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
@@ -62,6 +66,10 @@ export function PurchaseLinesTable({
     };
   };
   const total = lines.reduce((sum, line) => sum + lineAmount(line), 0);
+  const { offset, pageItems, pagination } = usePagination(
+    lines,
+    PAGE_SIZE.EntryLines
+  );
 
   return (
     <section className="card l-stack">
@@ -75,7 +83,8 @@ export function PurchaseLinesTable({
           <span className="is-num">Thành tiền</span>
           <span />
         </div>
-        {lines.map((line, index) => {
+        {pageItems.map((line, position) => {
+          const index = offset + position;
           const option = optionOf(line.ingredientId);
           const parsed = parseLine(line);
           const duplicate =
@@ -110,7 +119,7 @@ export function PurchaseLinesTable({
                 ) : (
                   <small className="text-soft">
                     Giá hiện hành {formatMoney(option.currentPrice)} /{" "}
-                    {option.standardUnit}{" "}
+                    {unitName(option.standardUnit)}{" "}
                     {parsed.unitPrice === null ? null : (
                       <PriceDeviationFlag
                         price={parsed.unitPrice}
@@ -121,10 +130,10 @@ export function PurchaseLinesTable({
                 )}
               </div>
               <span className="purchase-line-field">
-                {option?.standardUnit}
+                {unitName(option?.standardUnit)}
               </span>
               <label className="purchase-line-field">
-                <span>Lượng ({option?.standardUnit})</span>
+                <span>Lượng ({unitName(option?.standardUnit)})</span>
                 <input
                   inputMode="decimal"
                   className={
@@ -173,10 +182,23 @@ export function PurchaseLinesTable({
           );
         })}
       </div>
+      <Pagination
+        {...pagination}
+        label="Phân trang dòng nguyên liệu"
+        problems={lines.flatMap((line, index) => {
+          const { quantity, unitPrice } = parseLine(line);
+          return !quantity || quantity < 0 || unitPrice === null ? [index] : [];
+        })}
+      />
       <div className="l-between">
         <Button
           disabled={lines.length >= options.length}
-          onClick={() => onChange([...lines, blankLine()])}
+          onClick={() => {
+            onChange([...lines, blankLine()]);
+            pagination.onPageChange(
+              Math.floor(lines.length / PAGE_SIZE.EntryLines)
+            );
+          }}
         >
           <PlusIcon size={18} />
           Thêm dòng

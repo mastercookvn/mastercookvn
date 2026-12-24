@@ -10,7 +10,6 @@ import { type Service } from "@/models/catalog";
 import { DataTable } from "@/components/ui/DataTable";
 import { num } from "@/components/ui/tableColumns";
 import { Drawer } from "@/components/ui/Drawer";
-import { PanelHeader } from "@/components/ui/PanelHeader";
 import { formatMoney } from "@/lib/format";
 import { useDemoState } from "@/lib/demoStore";
 import { saveService } from "@/lib/remote/catalog";
@@ -46,16 +45,13 @@ export function ServiceTable() {
 
   return (
     <>
-      <PanelHeader
-        title="Dịch vụ"
-        count={services.length}
+      <DataTable
+        label="Dịch vụ"
         actions={
           <AddButton onClick={() => setEditingId(NEW_SERVICE_ID)}>
             Thêm dịch vụ
           </AddButton>
         }
-      />
-      <DataTable
         alwaysShowSearch
         searchPlaceholder="Tìm theo tên, mô tả, đơn vị"
         columns={[

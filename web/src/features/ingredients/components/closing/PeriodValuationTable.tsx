@@ -1,3 +1,4 @@
+import { unitName } from "@/constants/inventory";
 import { DataTable } from "@/components/ui/DataTable";
 import { num } from "@/components/ui/tableColumns";
 import { formatDecimal, formatMoney } from "@/lib/format";
@@ -19,6 +20,8 @@ export function PeriodValuationTable({
 }) {
   return (
     <DataTable
+      label="Giá trị nguyên liệu trong kỳ"
+      searchPlaceholder="Tìm theo tên nguyên liệu"
       columns={[
         "Nguyên liệu",
         num("Giá trị đầu"),
@@ -34,7 +37,7 @@ export function PeriodValuationTable({
         formatMoney(line.purchasedValue ?? 0),
         money(line.averageUnitPrice),
         isKnown(line.actualClosingQuantity)
-          ? `${formatDecimal(line.actualClosingQuantity)} ${line.standardUnit}`
+          ? `${formatDecimal(line.actualClosingQuantity)} ${unitName(line.standardUnit)}`
           : "Chưa đếm",
         money(line.closingValue),
         money(line.consumptionCost),

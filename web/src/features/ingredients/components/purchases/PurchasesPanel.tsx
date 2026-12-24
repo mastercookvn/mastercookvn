@@ -2,11 +2,11 @@
 
 import { Suspense, useState } from "react";
 
+import { unitName } from "@/constants/inventory";
 import { AddButton } from "@/components/ui/AddButton";
 import { ApiResourceGate } from "@/components/ui/ApiResourceGate";
 import { Drawer, DRAWER_SIZE } from "@/components/ui/Drawer";
 import { ExportButton } from "@/components/ui/ExportButton";
-import { PanelHeader } from "@/components/ui/PanelHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { formatDayMonthYear } from "@/lib/format";
 
@@ -81,13 +81,10 @@ function PurchasesView({
 
   return (
     <>
-      <PanelHeader
-        title={TITLE}
-        subtitle="Phiếu nhập không gắn với bữa tiệc. Tháng đã chốt không ghi hoặc sửa phiếu được."
-        count={purchases.length}
+      <SavedPurchasesTable
+        filters={<MonthSwitcher month={month} onChange={onMonthChange} />}
         actions={
           <>
-            <MonthSwitcher month={month} onChange={onMonthChange} />
             <ExportButton
               title={`Phiếu nhập nguyên liệu tháng ${formatMonth(month)}`}
               columns={[
@@ -109,7 +106,7 @@ function PurchasesView({
                   purchase.supplierPhone ?? "",
                   line.ingredientName ?? "",
                   line.quantity ?? 0,
-                  line.unitSnapshot ?? "",
+                  unitName(line.unitSnapshot),
                   line.unitPrice ?? 0,
                   line.amount ?? 0,
                 ])
@@ -123,8 +120,6 @@ function PurchasesView({
             </AddButton>
           </>
         }
-      />
-      <SavedPurchasesTable
         purchases={purchases}
         emptyText={
           ingredients.length === 0

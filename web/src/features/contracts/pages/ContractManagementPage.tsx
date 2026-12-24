@@ -1,4 +1,5 @@
 import { WorkspaceTabs } from "@/components/layout/workspace/WorkspaceTabs";
+import { RemoteDataGate } from "@/components/ui/RemoteDataGate";
 
 import { AddendumDraftPanel } from "../components/addendum/AddendumDraftPanel";
 import { CancelMealsForm } from "../components/cancellation/CancelMealsForm";
@@ -11,14 +12,33 @@ export function ContractManagementPage({ number }: { number: string }) {
   return (
     <WorkspaceTabs
       screen="contractDetail"
-      showTitle={false}
       header={<ContractSummaryBar number={number} />}
       panels={{
-        overview: <AdminOverviewPanel number={number} />,
-        payment: <RecordPaymentForm number={number} />,
-        addendum: <AddendumDraftPanel number={number} />,
-        cancel: <CancelMealsForm number={number} staff />,
-        settlement: <SettlementPanel number={number} />,
+        overview: (
+          <RemoteDataGate>
+            <AdminOverviewPanel number={number} />
+          </RemoteDataGate>
+        ),
+        payment: (
+          <RemoteDataGate>
+            <RecordPaymentForm number={number} />
+          </RemoteDataGate>
+        ),
+        addendum: (
+          <RemoteDataGate>
+            <AddendumDraftPanel number={number} />
+          </RemoteDataGate>
+        ),
+        cancel: (
+          <RemoteDataGate>
+            <CancelMealsForm number={number} staff />
+          </RemoteDataGate>
+        ),
+        settlement: (
+          <RemoteDataGate>
+            <SettlementPanel number={number} />
+          </RemoteDataGate>
+        ),
       }}
     />
   );

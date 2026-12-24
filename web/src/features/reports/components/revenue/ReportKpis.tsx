@@ -3,25 +3,28 @@ import { formatMoney, formatPercent } from "@/lib/format";
 
 import type { RevenueReport } from "../../lib/revenueReport";
 
+const NOT_CLOSED = "Chưa chốt";
+
 export function ReportKpis({ report }: { report: RevenueReport }) {
   return (
-    <div className="l-grid l-grid-4">
+    <div className="stat-row">
+      <StatTile value={formatMoney(report.dishRevenue)} label="Doanh thu món" />
       <StatTile
-        value={formatMoney(report.dishRevenue)}
-        label={`Doanh thu món ${report.period}`}
+        value={
+          report.foodCost === null ? undefined : formatPercent(report.foodCost)
+        }
+        hint={report.foodCost === null ? NOT_CLOSED : undefined}
+        label="Food cost thực tế"
       />
       <StatTile
-        value={report.foodCost === null ? "—" : formatPercent(report.foodCost)}
-        label={`Food cost thực tế ${report.period}`}
-      />
-      <StatTile
-        value={report.margin === null ? "—" : formatMoney(report.margin)}
-        label={`Lãi theo nguyên liệu ${report.period}`}
+        value={report.margin === null ? undefined : formatMoney(report.margin)}
+        hint={report.margin === null ? NOT_CLOSED : undefined}
+        label="Lãi theo nguyên liệu"
       />
       <StatTile
         value={
           report.averageRating === null
-            ? "—"
+            ? undefined
             : `${report.averageRating.toLocaleString("vi-VN")} / 5`
         }
         label="Điểm đánh giá trung bình"

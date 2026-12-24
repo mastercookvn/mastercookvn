@@ -51,6 +51,11 @@
       color 0.15s var(--ease-in-out-soft);
   }
 
+  [data-surface="workspace"] .segmented button {
+    flex: 1 0 auto;
+    white-space: nowrap;
+  }
+
   .segmented button:hover:not([aria-pressed="true"]) {
     background: var(--color-blue-50);
     color: var(--color-ink);
@@ -147,6 +152,21 @@
   .calendar-week-day.is-today .calendar-week-head span,
   .calendar-week-day.is-today .calendar-week-head b {
     color: var(--color-primary);
+  }
+
+  .calendar-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    font-size: var(--text-13-5);
+    color: var(--color-ink-muted);
+    list-style: none;
+  }
+
+  .calendar-legend li {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
   }
 
   .calendar-week-events {
@@ -408,16 +428,16 @@
     grid-column: 1 / -1;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 10px;
+    gap: 12px;
   }
 
   .work-summary-card {
     display: flex;
     align-items: center;
-    gap: 14px;
-    padding: 10px 14px;
+    gap: 12px;
+    padding: 16px;
     border: 1px solid var(--color-line);
-    border-radius: var(--radius-card);
+    border-radius: 10px;
     background: var(--color-surface);
     text-align: left;
     cursor: pointer;
@@ -434,7 +454,6 @@
   .work-summary-card.is-active {
     border-color: var(--color-primary);
     background: var(--color-blue-50);
-    box-shadow: inset 0 0 0 1px var(--color-primary);
   }
 
   .work-summary-card.is-empty {
@@ -443,9 +462,9 @@
 
   .work-summary-count {
     min-width: 40px;
-    font-size: var(--text-22);
+    font-size: 28px;
     font-weight: 700;
-    line-height: 1.2;
+    line-height: 1.25;
     text-align: center;
     font-variant-numeric: tabular-nums;
     color: var(--color-navy-900);
@@ -455,13 +474,13 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
-    font-size: var(--text-13-5);
+    font-size: 14px;
     font-weight: 500;
     color: var(--color-ink);
   }
 
   .work-summary-text small {
-    font-size: var(--text-12-5);
+    font-size: 12px;
     font-weight: 400;
     line-height: 1.35;
     color: var(--color-ink-muted);

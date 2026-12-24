@@ -1,5 +1,8 @@
 "use client";
 
+import { usePagination } from "@/hooks/usePagination";
+import { PAGE_SIZE } from "@/constants/pagination";
+import { Pagination } from "@/components/ui/Pagination";
 import { ClockIcon, DownloadIcon } from "@/components/icons";
 import { Reveal } from "@/components/motion/Reveal";
 import { Alert } from "@/components/ui/Alert";
@@ -38,6 +41,9 @@ function formatRemaining(ms: number) {
 export function ContractSelfServicePage({ number }: { number: string }) {
   const { loaded, state, view } = useContractView(number);
   const now = useNow();
+  const completed =
+    view?.meals.filter((meal) => meal.status === MEAL_STATUS.Completed) ?? [];
+  const reviews = usePagination(completed, PAGE_SIZE.ReviewCards);
   if (!view) {
     return (
       <div className="page">
@@ -49,10 +55,6 @@ export function ContractSelfServicePage({ number }: { number: string }) {
   const awaiting =
     contract.status === CONTRACT_STATUS.AwaitingConfirmationAndDeposit;
   const open = contract.status === CONTRACT_STATUS.Active || awaiting;
-  const completed = view.meals.filter(
-    (meal) => meal.status === MEAL_STATUS.Completed
-  );
-
   const tabs = [
     { value: "overview", label: "Tổng quan" },
     ...(awaiting ? [{ value: "payment", label: "Đặt cọc" }] : []),
@@ -128,17 +130,21 @@ export function ContractSelfServicePage({ number }: { number: string }) {
           addendum: <AddendumConfirmationPanel view={view} />,
           cancel: <CancelMealsForm number={number} staff={false} />,
           review: (
-            <div className="l-stack gap-4">
-              {completed.map((meal) => (
-                <ReviewForm
-                  key={meal.id}
-                  meal={meal}
-                  review={
-                    state.reviews.find((review) => review.mealId === meal.id) ??
-                    null
-                  }
-                />
-              ))}
+            <div>
+              <div className="l-stack gap-4">
+                {reviews.pageItems.map((meal) => (
+                  <ReviewForm
+                    key={meal.id}
+                    meal={meal}
+                    review={
+                      state.reviews.find(
+                        (review) => review.mealId === meal.id
+                      ) ?? null
+                    }
+                  />
+                ))}
+              </div>
+              <Pagination {...reviews.pagination} label="Phân trang đánh giá" />
             </div>
           ),
         }}

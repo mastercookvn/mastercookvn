@@ -3,14 +3,19 @@ import type { ReactNode } from "react";
 export function StatTile({
   value,
   label,
+  hint,
 }: {
-  value: ReactNode;
+  /** Absent shows a dash. */
+  value?: ReactNode;
   label: string;
+  /** Small grey line under the value, such as why there is none. */
+  hint?: string;
 }) {
   return (
     <div className="stat-tile">
-      <b>{value}</b>
       <span>{label}</span>
+      <b>{value ?? "—"}</b>
+      {hint ? <small>{hint}</small> : null}
     </div>
   );
 }

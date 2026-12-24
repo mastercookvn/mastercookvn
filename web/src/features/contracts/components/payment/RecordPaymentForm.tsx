@@ -4,7 +4,6 @@ import { useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
-import { PanelHeader } from "@/components/ui/PanelHeader";
 import { PhotoGalleryField } from "@/components/ui/PhotoGalleryField";
 import { SelectField } from "@/components/ui/SelectField";
 import { TextField } from "@/components/ui/TextField";
@@ -97,12 +96,7 @@ export function RecordPaymentForm({ number }: { number: string }) {
   const due = dues.find((item) => item.key === dueKey) ?? dues[0];
 
   if (!due) {
-    return (
-      <>
-        <PanelHeader title="Ghi nhận thu tiền" />
-        <Alert tone="good">Hợp đồng không còn khoản nào cần thu.</Alert>
-      </>
-    );
+    return <Alert tone="good">Hợp đồng không còn khoản nào cần thu.</Alert>;
   }
 
   const amount = amountText === null ? due.amount : parseAmount(amountText);
@@ -151,7 +145,6 @@ export function RecordPaymentForm({ number }: { number: string }) {
 
   return (
     <>
-      <PanelHeader title="Ghi nhận thu tiền" subtitle={contract.number} />
       <div className="l-grid l-grid-main">
         <section className="card l-stack">
           <SelectField

@@ -1,14 +1,13 @@
 "use client";
 
 import { CountInput } from "@/components/ui/CountInput";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { DataTable } from "@/components/ui/DataTable";
 import { ExportButton } from "@/components/ui/ExportButton";
-import { PanelHeader } from "@/components/ui/PanelHeader";
 import { TextareaField } from "@/components/ui/TextareaField";
 import { useToast } from "@/components/ui/Toast";
 import { num } from "@/components/ui/tableColumns";
@@ -61,14 +60,22 @@ const blankLines = (
 function CountTable({
   lines,
   onChange,
+  actions,
 }: {
   lines: CountLine[];
+  actions?: ReactNode;
   onChange?: (lines: CountLine[]) => void;
 }) {
   const settings = useBusinessSettings();
   return (
     <DataTable
+      label="Biên bản kiểm đếm"
       searchable={false}
+      actions={actions}
+      rowProblems={
+        onChange &&
+        lines.map((line) => countLineProblem(line, settings) !== null)
+      }
       columns={[
         "Dụng cụ",
         num("Đã xuất"),
@@ -146,7 +153,6 @@ export function CountPanel({ id }: { id: string }) {
     const total = countCompensation(report.lines);
     return (
       <>
-        <PanelHeader title="Biên bản kiểm đếm" subtitle={meal.name} />
         <Alert tone="good">
           Biên bản xác nhận lúc {formatInstant(report.confirmedAt)}
           {total > 0
@@ -188,9 +194,9 @@ function CountForm({ meal, initial }: { meal: Meal; initial: CountLine[] }) {
 
   return (
     <>
-      <PanelHeader
-        title="Biên bản kiểm đếm"
-        subtitle={meal.name}
+      <CountTable
+        lines={lines}
+        onChange={setLines}
         actions={
           <ExportButton
             title={`Biên bản kiểm đếm dụng cụ - bữa ${formatInstantDate(meal.startsAt)}`}
@@ -217,7 +223,6 @@ function CountForm({ meal, initial }: { meal: Meal; initial: CountLine[] }) {
           />
         }
       />
-      <CountTable lines={lines} onChange={setLines} />
       <p className="text-small text-soft">
         Hư và mất không quá{" "}
         {formatPercent(settings.compensationExemptLossRate, 0)} số xuất thì
@@ -225,7 +230,6 @@ function CountForm({ meal, initial }: { meal: Meal; initial: CountLine[] }) {
       </p>
 
       <section className="card l-stack">
-        <h3 className="card-title card-title-flush">Ghi chú</h3>
         <TextareaField
           id="count-note"
           label="Ghi chú"

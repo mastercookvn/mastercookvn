@@ -27,10 +27,10 @@ export function TransactionTable({
   return (
     <DataTable
       label="Giao dịch thu và hoàn"
+      emptyText="Chưa có giao dịch nào."
       columns={[
         "Thời điểm",
         "Khoản",
-        "Phương thức",
         num("Số tiền"),
         "Phân bổ theo bữa",
         "Trạng thái",
@@ -43,12 +43,14 @@ export function TransactionTable({
           Date.parse(transaction.expiresAt) <= now;
         return [
           formatInstant(transaction.occurredAt ?? transaction.createdAt),
-          <span key="purpose">
+          <span key="purpose" className="cell-stack">
             {PURPOSE_LABEL[transaction.purpose]}
-            <br />
-            <small className="text-soft">{transaction.reference}</small>
+            <small>
+              {[PAYMENT_METHOD_LABEL[transaction.method], transaction.reference]
+                .filter(Boolean)
+                .join(" · ")}
+            </small>
           </span>,
-          PAYMENT_METHOD_LABEL[transaction.method],
           `${transaction.kind === PAYMENT_KIND.Refund ? "−" : ""}${formatMoney(transaction.amount)}`,
           <small key="allocations" className="text-soft">
             {transaction.allocations

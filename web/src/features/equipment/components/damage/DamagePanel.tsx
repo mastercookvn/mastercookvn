@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/Button";
 import { DataTable } from "@/components/ui/DataTable";
 import { Drawer } from "@/components/ui/Drawer";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { PanelHeader } from "@/components/ui/PanelHeader";
 import { num } from "@/components/ui/tableColumns";
 import { formatNumber } from "@/lib/format";
 
@@ -48,7 +47,6 @@ function DamageList({
 
   return (
     <>
-      <PanelHeader title="Đồ hư cần xử lý" count={damaged.length} />
       {damaged.length === 0 ? (
         <EmptyState>Không còn dụng cụ hư cần xử lý.</EmptyState>
       ) : (

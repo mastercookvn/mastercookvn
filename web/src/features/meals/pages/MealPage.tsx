@@ -1,4 +1,5 @@
 import { WorkspaceTabs } from "@/components/layout/workspace/WorkspaceTabs";
+import { RemoteDataGate } from "@/components/ui/RemoteDataGate";
 import { getStaffRoles } from "@/lib/auth";
 
 import { CountPanel } from "../components/count/CountPanel";
@@ -13,13 +14,28 @@ export async function MealPage({ id }: { id: string }) {
   return (
     <WorkspaceTabs
       screen="meals"
-      showTitle={false}
       header={<MealHeader id={id} roles={roles} />}
       panels={{
-        progress: <ProgressStepper id={id} />,
-        staffing: <StaffingPanel id={id} />,
-        issue: <EquipmentIssueTable id={id} />,
-        count: <CountPanel id={id} />,
+        progress: (
+          <RemoteDataGate>
+            <ProgressStepper id={id} />
+          </RemoteDataGate>
+        ),
+        staffing: (
+          <RemoteDataGate>
+            <StaffingPanel id={id} />
+          </RemoteDataGate>
+        ),
+        issue: (
+          <RemoteDataGate>
+            <EquipmentIssueTable id={id} />
+          </RemoteDataGate>
+        ),
+        count: (
+          <RemoteDataGate>
+            <CountPanel id={id} />
+          </RemoteDataGate>
+        ),
       }}
     />
   );

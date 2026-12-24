@@ -3,7 +3,6 @@
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { DataTable } from "@/components/ui/DataTable";
 import { ExportButton } from "@/components/ui/ExportButton";
-import { PanelHeader } from "@/components/ui/PanelHeader";
 import { num } from "@/components/ui/tableColumns";
 import { ROUTES } from "@/constants/routes";
 import {
@@ -62,9 +61,9 @@ export function ReceivableQueueTable() {
 
   return (
     <>
-      <PanelHeader
-        title="Khoản cần thu"
-        count={rows.length}
+      <DataTable
+        label="Khoản cần thu"
+        emptyText="Không còn khoản nào cần thu."
         actions={
           <ExportButton
             title="Danh sách khoản cần thu"
@@ -84,13 +83,9 @@ export function ReceivableQueueTable() {
             ])}
           />
         }
-      />
-      <DataTable
         columns={["Hợp đồng", "Khách", "Khoản", num("Cần thu"), "Hạn", ""]}
         rows={rows.map((row) => [
-          <span key="number" className="font-medium">
-            {row.number}
-          </span>,
+          <span key="number">{row.number}</span>,
           row.customer,
           row.kind,
           formatMoney(row.amount),

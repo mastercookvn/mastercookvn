@@ -7,7 +7,6 @@ import { ApiResourceGate } from "@/components/ui/ApiResourceGate";
 import { Badge } from "@/components/ui/Badge";
 import { DataTable } from "@/components/ui/DataTable";
 import { Drawer } from "@/components/ui/Drawer";
-import { PanelHeader } from "@/components/ui/PanelHeader";
 import { RowMenu } from "@/components/ui/RowMenu";
 import { num } from "@/components/ui/tableColumns";
 import { useToast } from "@/components/ui/Toast";
@@ -78,9 +77,9 @@ function EquipmentCatalog({
 
   return (
     <>
-      <PanelHeader
-        title="Danh mục dụng cụ"
-        count={types.length}
+      <DataTable
+        label="Danh mục dụng cụ"
+        searchPlaceholder="Tìm theo tên dụng cụ"
         actions={
           canEdit ? (
             <AddButton onClick={() => setEditingId(NEW_EQUIPMENT)}>
@@ -88,8 +87,6 @@ function EquipmentCatalog({
             </AddButton>
           ) : null
         }
-      />
-      <DataTable
         columns={[
           "Dụng cụ",
           "Đơn vị",

@@ -6,7 +6,6 @@ import { AddButton } from "@/components/ui/AddButton";
 import { Button } from "@/components/ui/Button";
 import { Drawer, DRAWER_SIZE } from "@/components/ui/Drawer";
 import { ExportButton } from "@/components/ui/ExportButton";
-import { PanelHeader } from "@/components/ui/PanelHeader";
 import { useToast } from "@/components/ui/Toast";
 import { RowMenu } from "@/components/ui/RowMenu";
 import { useCategoryName } from "@/lib/catalog";
@@ -54,9 +53,7 @@ export function DishesPanel() {
 
   return (
     <>
-      <PanelHeader
-        title="Món và định lượng"
-        count={dishes.length}
+      <DishTable
         actions={
           <>
             <ExportButton
@@ -81,8 +78,6 @@ export function DishesPanel() {
             </AddButton>
           </>
         }
-      />
-      <DishTable
         dishes={dishes}
         selectedId={editingId ?? ""}
         onSelect={setEditingId}

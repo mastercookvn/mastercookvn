@@ -8,7 +8,6 @@ import { CloseIcon, PlusIcon } from "@/components/icons";
 import { Alert } from "@/components/ui/Alert";
 import { ApiResourceGate } from "@/components/ui/ApiResourceGate";
 import { Button } from "@/components/ui/Button";
-import { PanelHeader } from "@/components/ui/PanelHeader";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import {
@@ -103,8 +102,7 @@ function SettingsEditor({
   };
 
   return (
-    <form noValidate onSubmit={handleSubmit(save, invalid)}>
-      <PanelHeader title="Tham số nghiệp vụ" />
+    <form className="l-stack" noValidate onSubmit={handleSubmit(save, invalid)}>
       <p className="text-small text-soft">
         {record.effectiveAt
           ? `Cập nhật lần cuối lúc ${formatInstant(record.effectiveAt)}.`
@@ -121,7 +119,9 @@ function SettingsEditor({
               <TextField
                 key={field.key}
                 id={`setting-${field.key}`}
-                label={`${field.code} · ${field.label}`}
+                label={
+                  field.code ? `${field.code} · ${field.label}` : field.label
+                }
                 type="number"
                 inputMode={field.unit === "count" ? "numeric" : "decimal"}
                 step={field.unit === "count" ? 1 : "any"}
@@ -200,7 +200,7 @@ function SettingsEditor({
         </section>
       </div>
 
-      <div className="form-actions l-between">
+      <div className="form-savebar">
         <p className="text-small text-soft">
           Ngày lễ và phụ thu lễ dùng danh sách cố định, không sửa tại đây.
         </p>

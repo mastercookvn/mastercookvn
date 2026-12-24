@@ -1,7 +1,6 @@
 "use client";
 
 import { DataTable } from "@/components/ui/DataTable";
-import { PanelHeader } from "@/components/ui/PanelHeader";
 import { num } from "@/components/ui/tableColumns";
 import { CANCELLATION_REASON, MEAL_STATUS } from "@/constants/statuses";
 import { formatMoney } from "@/lib/format";
@@ -38,8 +37,9 @@ export function RefundQueueTable() {
 
   return (
     <>
-      <PanelHeader title="Khoản phải hoàn" count={rows.length} />
       <DataTable
+        label="Khoản phải hoàn"
+        emptyText="Không có khoản nào phải hoàn."
         columns={[
           "Hợp đồng",
           "Bữa",

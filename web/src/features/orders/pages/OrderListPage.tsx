@@ -1,4 +1,5 @@
 import { WorkspaceTabs } from "@/components/layout/workspace/WorkspaceTabs";
+import { RemoteDataGate } from "@/components/ui/RemoteDataGate";
 import { ORDER_ON_BEHALF_ROLES } from "@/constants/permissions";
 import { hasAnyRole } from "@/constants/roles";
 import { getStaffRoles } from "@/lib/auth";
@@ -13,9 +14,11 @@ export async function OrderListPage() {
       screen="orders"
       panels={{
         list: (
-          <OrderListPanel
-            canCreate={hasAnyRole(roles, ORDER_ON_BEHALF_ROLES)}
-          />
+          <RemoteDataGate>
+            <OrderListPanel
+              canCreate={hasAnyRole(roles, ORDER_ON_BEHALF_ROLES)}
+            />
+          </RemoteDataGate>
         ),
       }}
     />

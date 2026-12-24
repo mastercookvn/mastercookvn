@@ -1,5 +1,5 @@
 import { NoPermissionState } from "@/components/layout/workspace/NoPermissionState";
-import { PageHeader } from "@/components/layout/workspace/PageHeader";
+import { RemoteDataGate } from "@/components/ui/RemoteDataGate";
 import { canViewScreen } from "@/constants/permissions";
 import { getStaffRoles } from "@/lib/auth";
 
@@ -12,11 +12,10 @@ export async function StaffPage() {
   }
 
   return (
-    <>
-      <PageHeader screen="staff" />
-      <div className="workspace-panel">
+    <div className="workspace-panel">
+      <RemoteDataGate>
         <StaffTable />
-      </div>
-    </>
+      </RemoteDataGate>
+    </div>
   );
 }

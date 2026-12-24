@@ -1,5 +1,8 @@
 "use client";
 
+import { usePagination } from "@/hooks/usePagination";
+import { PAGE_SIZE } from "@/constants/pagination";
+import { Pagination } from "@/components/ui/Pagination";
 import { CountField } from "@/components/ui/CountInput";
 import { useCallback, useState } from "react";
 
@@ -92,12 +95,14 @@ export function AddendumDraftPanel({ number }: { number: string }) {
       ? JSON.stringify({ mealId: meal.id, input })
       : null;
   const previewState = useAddendumPreview(request);
+  const open =
+    view?.addenda.filter(
+      (addendum) =>
+        addendum.status === ADDENDUM_STATUS.Pending ||
+        addendum.status === ADDENDUM_STATUS.AwaitingExtraDeposit
+    ) ?? [];
+  const openPages = usePagination(open, PAGE_SIZE.MealCards);
   if (!view || !settings) return null;
-  const open = view.addenda.filter(
-    (addendum) =>
-      addendum.status === ADDENDUM_STATUS.Pending ||
-      addendum.status === ADDENDUM_STATUS.AwaitingExtraDeposit
-  );
   const preview =
     previewState.status === RESOURCE_STATUS.Ready ? previewState.data : null;
   const previewError =
@@ -116,10 +121,6 @@ export function AddendumDraftPanel({ number }: { number: string }) {
 
   return (
     <>
-      <PanelHeader
-        title="Sửa hợp đồng bằng phụ lục"
-        subtitle={view.contract.number}
-      />
       {meal ? (
         <div className="l-grid l-grid-2 items-start">
           <section className="card l-stack">
@@ -252,78 +253,82 @@ export function AddendumDraftPanel({ number }: { number: string }) {
       {open.length ? (
         <PanelHeader title="Phụ lục đang chờ" count={open.length} />
       ) : null}
-      {open.map((addendum) => {
-        const target = view.meals.find((item) => item.id === addendum.mealId);
-        return (
-          <div key={addendum.id} className="l-grid l-grid-2 items-start">
-            <section className="card l-stack">
-              <div className="l-between">
-                <h3 className="card-title card-title-flush">
-                  Phụ lục {addendum.number} · {target ? mealLabel(target) : ""}
-                </h3>
-                <StatusBadge domain="addendum" status={addendum.status} />
-              </div>
-              <BeforeAfterTable
-                before={addendum.before}
-                after={addendum.after}
-              />
-              <MoneyRow
-                label="Chênh lệch"
-                value={formatMoney(addendum.difference)}
-              />
-              <MoneyRow
-                label="Cọc thêm"
-                value={formatMoney(addendum.extraDeposit)}
-                total
-              />
-              {addendum.status === ADDENDUM_STATUS.AwaitingExtraDeposit ? (
-                <Alert tone="wait">
-                  Khách đã đồng ý. Thu cọc thêm ở tab Thu tiền hoặc qua QR của
-                  khách để áp dụng.
-                </Alert>
-              ) : null}
-              <div className="l-row justify-end">
-                <Button
-                  variant="danger"
-                  size="sm"
-                  onClick={async () => {
-                    const outcome = await dropAddendum(addendum.id);
+      <div className="page-stack">
+        {openPages.pageItems.map((addendum) => {
+          const target = view.meals.find((item) => item.id === addendum.mealId);
+          return (
+            <div key={addendum.id} className="l-grid l-grid-2 items-start">
+              <section className="card l-stack">
+                <div className="l-between">
+                  <h3 className="card-title card-title-flush">
+                    Phụ lục {addendum.number} ·{" "}
+                    {target ? mealLabel(target) : ""}
+                  </h3>
+                  <StatusBadge domain="addendum" status={addendum.status} />
+                </div>
+                <BeforeAfterTable
+                  before={addendum.before}
+                  after={addendum.after}
+                />
+                <MoneyRow
+                  label="Chênh lệch"
+                  value={formatMoney(addendum.difference)}
+                />
+                <MoneyRow
+                  label="Cọc thêm"
+                  value={formatMoney(addendum.extraDeposit)}
+                  total
+                />
+                {addendum.status === ADDENDUM_STATUS.AwaitingExtraDeposit ? (
+                  <Alert tone="wait">
+                    Khách đã đồng ý. Thu cọc thêm ở tab Thu tiền hoặc qua QR của
+                    khách để áp dụng.
+                  </Alert>
+                ) : null}
+                <div className="l-row justify-end">
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    onClick={async () => {
+                      const outcome = await dropAddendum(addendum.id);
+                      showToast(
+                        outcome.ok
+                          ? "Đã hủy phụ lục, bữa giữ nguyên"
+                          : outcome.errors[0],
+                        outcome.ok ? "info" : "error"
+                      );
+                    }}
+                  >
+                    Hủy phụ lục
+                  </Button>
+                </div>
+              </section>
+              {addendum.status === ADDENDUM_STATUS.Pending ? (
+                <PaperSignatureForm
+                  idPrefix={`addendum-${addendum.id}`}
+                  title="Khách ký phụ lục giấy"
+                  defaultSigner={view.order?.customerName ?? ""}
+                  onSubmit={async ({ signerName, attachments }) => {
+                    const outcome = await signAddendum(
+                      addendum.id,
+                      signerName,
+                      attachments
+                    );
                     showToast(
                       outcome.ok
-                        ? "Đã hủy phụ lục, bữa giữ nguyên"
+                        ? "Đã ghi nhận phụ lục đã ký"
                         : outcome.errors[0],
-                      outcome.ok ? "info" : "error"
+                      outcome.ok ? "success" : "error"
                     );
+                    return outcome.ok;
                   }}
-                >
-                  Hủy phụ lục
-                </Button>
-              </div>
-            </section>
-            {addendum.status === ADDENDUM_STATUS.Pending ? (
-              <PaperSignatureForm
-                idPrefix={`addendum-${addendum.id}`}
-                title="Khách ký phụ lục giấy"
-                defaultSigner={view.order?.customerName ?? ""}
-                onSubmit={async ({ signerName, attachments }) => {
-                  const outcome = await signAddendum(
-                    addendum.id,
-                    signerName,
-                    attachments
-                  );
-                  showToast(
-                    outcome.ok
-                      ? "Đã ghi nhận phụ lục đã ký"
-                      : outcome.errors[0],
-                    outcome.ok ? "success" : "error"
-                  );
-                  return outcome.ok;
-                }}
-              />
-            ) : null}
-          </div>
-        );
-      })}
+                />
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+      <Pagination {...openPages.pagination} label="Phân trang phụ lục" />
     </>
   );
 }

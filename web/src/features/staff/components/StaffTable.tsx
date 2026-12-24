@@ -10,7 +10,6 @@ import { type Staff } from "@/models/people";
 import { STAFF_POSITION_LABEL, STAFF_TYPE_LABEL } from "@/constants/staffing";
 import { DataTable } from "@/components/ui/DataTable";
 import { Drawer, DRAWER_SIZE } from "@/components/ui/Drawer";
-import { PanelHeader } from "@/components/ui/PanelHeader";
 import { useDemoState } from "@/lib/demoStore";
 import { saveStaffMember } from "@/lib/remote/catalog";
 
@@ -51,16 +50,13 @@ export function StaffTable() {
 
   return (
     <>
-      <PanelHeader
-        title="Hồ sơ nhân sự"
-        count={staff.length}
+      <DataTable
+        label="Hồ sơ nhân sự"
         actions={
           <AddButton onClick={() => setEditingPhone(NEW_STAFF)}>
             Thêm nhân viên
           </AddButton>
         }
-      />
-      <DataTable
         searchPlaceholder="Tìm theo tên, SĐT, vị trí"
         columns={["Nhân viên", "Vị trí", "Loại", "Trạng thái", ""]}
         rowActions={staff.map((member) => ({

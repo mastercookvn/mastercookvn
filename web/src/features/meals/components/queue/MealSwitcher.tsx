@@ -4,29 +4,13 @@ import { useRouter } from "next/navigation";
 
 import { Select } from "@/components/ui/Select";
 import { MEAL_STATUS_META } from "@/constants/labels";
-import { hasAnyRole, ROLE, type Role } from "@/constants/roles";
-import { ROUTES } from "@/constants/routes";
-import { MEAL_STATUS, type MealStatus } from "@/constants/statuses";
+import type { Role } from "@/constants/roles";
 import { formatInstantDate } from "@/lib/backend/rules";
 
+import { mealHref } from "../../lib/mealTab";
 import { useOperationMeals } from "../../lib/operationMeals";
 
-/** Opens the tab matching the meal stage and the viewer's role. */
-function tabForMeal(status: MealStatus, roles: Role[]) {
-  const storekeeper = hasAnyRole(roles, [ROLE.Storekeeper]);
-  if (
-    storekeeper &&
-    (status === MEAL_STATUS.AwaitingCount || status === MEAL_STATUS.Cancelled)
-  )
-    return "count";
-  if (storekeeper && status === MEAL_STATUS.Preparing) return "issue";
-  if (status === MEAL_STATUS.Confirmed && hasAnyRole(roles, [ROLE.HrManager]))
-    return "staffing";
-  return hasAnyRole(roles, [ROLE.Consultant, ROLE.Storekeeper])
-    ? "progress"
-    : "staffing";
-}
-
+/** Moves to another meal without going back to the list. */
 export function MealSwitcher({
   currentId,
   roles,
@@ -48,11 +32,7 @@ export function MealSwitcher({
       }))}
       onValueChange={(id) => {
         const meal = meals.find((item) => item.id === id);
-        router.push(
-          meal
-            ? `${ROUTES.workspaceMeal(id)}?tab=${tabForMeal(meal.status, roles)}`
-            : ROUTES.workspaceMeal(id)
-        );
+        if (meal) router.push(mealHref(meal, roles));
       }}
     />
   );

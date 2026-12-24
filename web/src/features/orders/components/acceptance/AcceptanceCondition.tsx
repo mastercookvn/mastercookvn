@@ -1,18 +1,19 @@
 import { Badge } from "@/components/ui/Badge";
+import type { BadgeTone } from "@/constants/labels";
 
 export function AcceptanceCondition({
   label,
-  ok,
+  tone,
   note,
 }: {
   label: string;
-  ok: boolean;
+  tone: BadgeTone;
   note: string;
 }) {
   return (
     <div className="check-row">
       <span>{label}</span>
-      <Badge tone={ok ? "good" : "error"}>{note}</Badge>
+      <Badge tone={tone}>{note}</Badge>
     </div>
   );
 }

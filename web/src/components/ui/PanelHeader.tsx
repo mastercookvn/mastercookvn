@@ -1,9 +1,6 @@
 import type { ReactNode } from "react";
 
-/**
- * First block of every workspace tab: what this section is, then its actions.
- * Put secondary actions (export, print) first and the AddButton last.
- */
+/** Heading of a second block inside a workspace tab; the first block uses the PanelToolbar. */
 export function PanelHeader({
   title,
   subtitle,

@@ -1,7 +1,8 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { DataTable } from "@/components/ui/DataTable";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { num } from "@/components/ui/tableColumns";
 import { formatDayMonthYear, formatMoney } from "@/lib/format";
 
@@ -9,26 +10,26 @@ import type { EquipmentPurchaseView } from "../../lib/useEquipment";
 
 export function SavedEquipmentPurchases({
   purchases,
+  actions,
 }: {
   purchases: EquipmentPurchaseView[];
+  actions: ReactNode;
 }) {
-  if (purchases.length === 0) {
-    return (
-      <EmptyState>
-        Chưa có phiếu nhập dụng cụ. Bấm “Tạo phiếu nhập” để ghi phiếu đầu tiên.
-      </EmptyState>
-    );
-  }
+  const hasNotes = purchases.some((purchase) => purchase.notes);
 
   return (
     <DataTable
+      label="Phiếu nhập mua dụng cụ"
+      searchPlaceholder="Tìm mã phiếu, nhà cung cấp, dụng cụ"
+      emptyText="Chưa có phiếu nhập dụng cụ. Bấm “Tạo phiếu nhập” để ghi phiếu đầu tiên."
+      actions={actions}
       columns={[
         "Mã phiếu",
         "Ngày",
         "Nhà cung cấp",
         "Dụng cụ",
         num("Tổng"),
-        "Ghi chú",
+        ...(hasNotes ? ["Ghi chú"] : []),
       ]}
       rows={purchases.map((purchase) => [
         <span key="code" className="text-code">
@@ -43,13 +44,7 @@ export function SavedEquipmentPurchases({
           )
           .join(", "),
         formatMoney(purchase.total ?? 0),
-        purchase.notes ? (
-          purchase.notes
-        ) : (
-          <span key="notes" className="text-soft">
-            Không có
-          </span>
-        ),
+        ...(hasNotes ? [purchase.notes ?? ""] : []),
       ])}
     />
   );

@@ -477,13 +477,10 @@
 }
 
 @layer components {
-  .contract-head-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 14px;
+  .contract-head-paid {
+    display: inline-flex;
+    gap: 6px;
     align-items: center;
-    font-size: var(--text-13-5);
-    color: var(--color-ink-muted);
   }
 
   .contract-head-paid b {
@@ -494,8 +491,8 @@
 
   .contract-head-progress {
     position: relative;
-    width: 140px;
-    height: 4px;
+    width: 120px;
+    height: 6px;
     overflow: hidden;
     border-radius: 999px;
     background: var(--color-workspace-fill);

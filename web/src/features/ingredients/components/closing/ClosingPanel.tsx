@@ -2,12 +2,13 @@
 
 import { Suspense, useState } from "react";
 
+import { unitName } from "@/constants/inventory";
 import { Alert } from "@/components/ui/Alert";
 import { ApiResourceGate } from "@/components/ui/ApiResourceGate";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ExportButton } from "@/components/ui/ExportButton";
-import { PanelHeader } from "@/components/ui/PanelHeader";
+import { PanelToolbar } from "@/components/ui/PanelToolbar";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
 import { ROLE, type Role } from "@/constants/roles";
@@ -161,13 +162,10 @@ function PeriodClosing({
 
   return (
     <>
-      <PanelHeader
-        title={TITLE}
-        subtitle="Đơn giá tồn bình quân tháng; chi phí tiêu thụ = đầu + nhập − cuối."
+      <PanelToolbar
+        hint="Đơn giá tồn bình quân tháng; chi phí tiêu thụ = đầu + nhập − cuối."
         actions={
           <>
-            <MonthSwitcher month={month} onChange={onMonthChange} />
-            <PeriodStatusBadge period={period} />
             <ExportButton
               title={`Chi phí nguyên liệu tiêu thụ tháng ${formatMonth(month)}`}
               columns={[
@@ -186,7 +184,7 @@ function PeriodClosing({
                 line.purchasedValue ?? 0,
                 line.averageUnitPrice ?? "",
                 line.actualClosingQuantity ?? "",
-                line.standardUnit ?? "",
+                unitName(line.standardUnit),
                 line.closingValue ?? "",
                 line.consumptionCost ?? "",
               ])}
@@ -215,7 +213,10 @@ function PeriodClosing({
             ) : null}
           </>
         }
-      />
+      >
+        <MonthSwitcher month={month} onChange={onMonthChange} />
+        <PeriodStatusBadge period={period} />
+      </PanelToolbar>
 
       {error ? <Alert tone="error">{error}</Alert> : null}
       {!awaitingClose && !closed ? (
@@ -225,7 +226,7 @@ function PeriodClosing({
         </Alert>
       ) : null}
 
-      <PeriodKpis period={period} />
+      <PeriodKpis period={period} announceUnclosed={awaitingClose} />
       {lines.length === 0 ? (
         <EmptyState>Tháng {formatMonth(month)} chưa có nguyên liệu.</EmptyState>
       ) : (
