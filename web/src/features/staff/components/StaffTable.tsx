@@ -1,14 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
 
 import { AddButton } from "@/components/ui/AddButton";
 import { Badge } from "@/components/ui/Badge";
-import {
-  ConfirmDelete,
-  type DeleteTarget,
-} from "@/components/ui/ConfirmDelete";
 import { RowMenu } from "@/components/ui/RowMenu";
 import { useToast } from "@/components/ui/Toast";
 import { type Staff } from "@/models/people";
@@ -16,7 +11,8 @@ import { STAFF_POSITION_LABEL, STAFF_TYPE_LABEL } from "@/constants/staffing";
 import { DataTable } from "@/components/ui/DataTable";
 import { Drawer, DRAWER_SIZE } from "@/components/ui/Drawer";
 import { PanelHeader } from "@/components/ui/PanelHeader";
-import { readDemoState, updateDemoState, useDemoState } from "@/lib/demoStore";
+import { useDemoState } from "@/lib/demoStore";
+import { saveStaffMember } from "@/lib/remote/catalog";
 
 import { StaffForm } from "./StaffForm";
 
@@ -32,23 +28,22 @@ const initials = (name: string) =>
 
 export function StaffTable() {
   const showToast = useToast();
-  const [deleting, setDeleting] = useState<DeleteTarget>(null);
   const staff = useDemoState((state) => state.staff);
-  const assignments = useDemoState((state) => state.staffAssignments);
-  /** Staff with past assignments are deactivated instead. */
-  const hasHistory = (member: Staff) =>
-    assignments.some((assignment) => assignment.staffPhone === member.phone);
-
-  const setActive = (member: Staff, active: boolean) => {
-    updateDemoState({
-      staff: readDemoState().staff.map((other) =>
-        other.phone === member.phone ? { ...other, active } : other
-      ),
+  const setActive = async (member: Staff, active: boolean) => {
+    const outcome = await saveStaffMember(member.id, {
+      name: member.name,
+      phone: member.phone,
+      type: member.type,
+      position: member.position,
+      active,
     });
     showToast(
-      active
-        ? `${member.name} đi làm lại, chọn được khi phân công`
-        : `${member.name} ngưng làm, không nhận việc mới`
+      !outcome.ok
+        ? outcome.errors[0]
+        : active
+          ? `${member.name} đi làm lại, chọn được khi phân công`
+          : `${member.name} ngưng làm, không nhận việc mới`,
+      outcome.ok ? "success" : "error"
     );
   };
   const [editingPhone, setEditingPhone] = useState<string | null>(null);
@@ -67,33 +62,14 @@ export function StaffTable() {
       />
       <DataTable
         searchPlaceholder="Tìm theo tên, SĐT, vị trí"
-        columns={[
-          "Nhân viên",
-          "Vị trí",
-          "Loại",
-          "Ngày vào làm",
-          "Trạng thái",
-          "",
-        ]}
+        columns={["Nhân viên", "Vị trí", "Loại", "Trạng thái", ""]}
         rowActions={staff.map((member) => ({
           onSelect: () => setEditingPhone(member.phone),
           selected: member.phone === editingPhone,
         }))}
         rows={staff.map((member) => [
           <span key="name" className="person-cell">
-            <span className="avatar">
-              {member.photo ? (
-                <Image
-                  src={member.photo}
-                  alt=""
-                  fill
-                  sizes="36px"
-                  className="object-cover"
-                />
-              ) : (
-                initials(member.name)
-              )}
-            </span>
+            <span className="avatar">{initials(member.name)}</span>
             <span className="l-stack gap-0">
               <b>{member.name}</b>
               <small className="text-soft">{member.phone}</small>
@@ -101,7 +77,6 @@ export function StaffTable() {
           </span>,
           STAFF_POSITION_LABEL[member.position],
           STAFF_TYPE_LABEL[member.type],
-          member.startDate || "Chưa ghi",
           member.active ? (
             <Badge key="status" tone="good">
               Đang làm
@@ -123,31 +98,9 @@ export function StaffTable() {
                 label: member.active ? "Ngưng làm" : "Đi làm lại",
                 onSelect: () => setActive(member, !member.active),
               },
-              {
-                label: hasHistory(member) ? "Xóa (đã có lịch sử)" : "Xóa hồ sơ",
-                danger: true,
-                disabled: hasHistory(member),
-                onSelect: () =>
-                  setDeleting({
-                    name: member.name,
-                    onConfirm: () => {
-                      updateDemoState({
-                        staff: readDemoState().staff.filter(
-                          (other) => other.phone !== member.phone
-                        ),
-                      });
-                      showToast(`Đã xóa hồ sơ ${member.name}`);
-                    },
-                  }),
-              },
             ]}
           />,
         ])}
-      />
-      <ConfirmDelete
-        target={deleting}
-        kind="hồ sơ nhân sự"
-        onClose={() => setDeleting(null)}
       />
       <Drawer
         open={editingPhone !== null}

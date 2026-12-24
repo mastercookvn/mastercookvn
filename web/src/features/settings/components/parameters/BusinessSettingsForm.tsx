@@ -1,27 +1,28 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect } from "react";
 import { useFieldArray, useForm, type FieldErrors } from "react-hook-form";
 
 import { CloseIcon, PlusIcon } from "@/components/icons";
 import { Alert } from "@/components/ui/Alert";
+import { ApiResourceGate } from "@/components/ui/ApiResourceGate";
 import { Button } from "@/components/ui/Button";
 import { PanelHeader } from "@/components/ui/PanelHeader";
-import { Skeleton } from "@/components/ui/Skeleton";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import {
   DEFAULT_BUSINESS_SETTINGS,
   type BusinessSettings,
 } from "@/constants/settings";
-import { nowInstant, useSession } from "@/lib/backend/client";
-import { formatInstant } from "@/lib/backend/rules";
+import { useApiResource } from "@/hooks/useApiResource";
+import { apiErrorMessage, applyFieldErrors } from "@/lib/api/error";
 import {
-  updateDemoState,
-  useDemoLoaded,
-  useDemoState,
-  type BusinessSettingsRecord,
-} from "@/lib/demoStore";
+  getBusinessSettings,
+  updateBusinessSettings,
+} from "@/lib/api/settings";
+import { formatInstant } from "@/lib/backend/rules";
+import { updateDemoState, type BusinessSettingsRecord } from "@/lib/demoStore";
 import { LIVE_VALIDATION_MODE } from "@/lib/validation";
 
 import {
@@ -32,32 +33,45 @@ import {
   type SettingsFormValues,
 } from "../../lib/settingsForm";
 
-/** UC-DM-07: the branch manager edits TS01–TS27; new values apply from the moment they are saved. */
+/** UC-DM-07: the branch manager edits TS01–TS29; new values apply from the moment they are saved. */
 export function BusinessSettingsForm() {
-  const loaded = useDemoLoaded();
-  const record = useDemoState((state) => state.businessSettings);
-  if (!loaded) {
-    return (
-      <>
-        <PanelHeader title="Tham số nghiệp vụ" />
-        <Skeleton className="h-96" />
-      </>
-    );
-  }
+  const { state, reload } = useApiResource(getBusinessSettings);
   return (
-    <SettingsEditor key={record.effectiveAt ?? "default"} record={record} />
+    <ApiResourceGate title="Tham số nghiệp vụ" state={state} onRetry={reload}>
+      {(view) => (
+        <SettingsEditor
+          key={view.effectiveAt ?? "default"}
+          record={{
+            values: view.values ?? DEFAULT_BUSINESS_SETTINGS,
+            effectiveAt: view.effectiveAt ?? null,
+            updatedBy: null,
+          }}
+          onSaved={reload}
+        />
+      )}
+    </ApiResourceGate>
   );
 }
 
-function SettingsEditor({ record }: { record: BusinessSettingsRecord }) {
+function SettingsEditor({
+  record,
+  onSaved,
+}: {
+  record: BusinessSettingsRecord;
+  onSaved: () => void;
+}) {
   const showToast = useToast();
-  const session = useSession();
+  // Screens still on the demo store calculate with the same values as Spring.
+  useEffect(() => {
+    updateDemoState({ businessSettings: record });
+  }, [record]);
   const {
     register,
     handleSubmit,
     reset,
+    setError,
     control,
-    formState: { errors, isDirty },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm<SettingsFormValues>({
     resolver: zodResolver(settingsFormSchema),
     mode: LIVE_VALIDATION_MODE,
@@ -65,16 +79,21 @@ function SettingsEditor({ record }: { record: BusinessSettingsRecord }) {
   });
   const tiers = useFieldArray({ control, name: "depositRefundTiers" });
 
-  const save = (values: SettingsFormValues) => {
+  const save = async (values: SettingsFormValues) => {
     const next: BusinessSettings = fromSettingsForm(values);
+    try {
+      await updateBusinessSettings(next);
+    } catch (error) {
+      console.error("Could not save the business settings", error);
+      applyFieldErrors(error, setError);
+      showToast(apiErrorMessage(error), "error");
+      return;
+    }
     updateDemoState({
-      businessSettings: {
-        values: next,
-        effectiveAt: nowInstant(),
-        updatedBy: session?.name ?? "Quản lý chi nhánh",
-      },
+      businessSettings: { ...record, values: next },
     });
     showToast("Đã lưu tham số, áp dụng từ bây giờ");
+    onSaved();
   };
 
   const invalid = (formErrors: FieldErrors<SettingsFormValues>) => {
@@ -88,7 +107,7 @@ function SettingsEditor({ record }: { record: BusinessSettingsRecord }) {
       <PanelHeader title="Tham số nghiệp vụ" />
       <p className="text-small text-soft">
         {record.effectiveAt
-          ? `Cập nhật lần cuối bởi ${record.updatedBy ?? "không rõ"} lúc ${formatInstant(record.effectiveAt)}.`
+          ? `Cập nhật lần cuối lúc ${formatInstant(record.effectiveAt)}.`
           : "Đang dùng giá trị chuẩn, chưa ai chỉnh sửa."}{" "}
         Giá trị mới áp dụng từ lúc lưu; hợp đồng đã phát hành giữ điều khoản lúc
         phát hành.
@@ -197,7 +216,11 @@ function SettingsEditor({ record }: { record: BusinessSettingsRecord }) {
           >
             Hoàn tác
           </Button>
-          <Button type="submit" variant="primary" disabled={!isDirty}>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={!isDirty || isSubmitting}
+          >
             Lưu tham số
           </Button>
         </div>

@@ -103,7 +103,10 @@ export type Contract = {
   id: string;
   number: string;
   orderId: string;
-  version: number;
+  /** Content version the customer confirms against. */
+  version: string;
+  requiredDeposit?: number;
+  termsText?: string;
   issuedAt: Instant;
   depositDeadline: Instant;
   issuedTotal: number;
@@ -126,7 +129,7 @@ export type DocumentConfirmation = {
   recordedBy: string;
   /** Media keys or data URLs of the signed paper pages. */
   attachments: string[];
-  version: number;
+  version: string;
 };
 
 export type AddendumContent = {
@@ -140,6 +143,7 @@ export type Addendum = {
   number: string;
   contractId: string;
   mealId: string;
+  contentVersion?: string;
   before: AddendumContent;
   after: AddendumContent;
   difference: number;
@@ -207,9 +211,14 @@ export type EquipmentReservation = {
   issued: boolean;
 };
 
-export type EquipmentIssueLine = { equipmentName: string; quantity: number };
+export type EquipmentIssueLine = {
+  id?: string;
+  equipmentName: string;
+  quantity: number;
+};
 
 export type EquipmentIssue = {
+  id?: string;
   mealId: string;
   status: EquipmentIssueStatus;
   lines: EquipmentIssueLine[];
@@ -245,6 +254,14 @@ export type StaffAssignment = {
   task: string;
   startsAt: Instant;
   endsAt: Instant;
+};
+
+export type SettlementAmounts = {
+  payable: number;
+  compensation: number;
+  paid: number;
+  refunded: number;
+  balance: number;
 };
 
 export type Review = {

@@ -6,8 +6,6 @@ import { ROUTES } from "@/constants/routes";
 import { logout } from "@/features/auth/actions";
 import { getStaffSession } from "@/lib/auth";
 
-import { ResetDemoButton } from "./ResetDemoButton";
-
 /** Utility links first, then who is signed in with sign out beside the name. */
 export async function WorkspaceSidebarFooter() {
   const session = await getStaffSession();
@@ -27,7 +25,6 @@ export async function WorkspaceSidebarFooter() {
           <HomeIcon size={16} />
           <span className="workspace-label">Xem trang bán hàng</span>
         </Link>
-        <ResetDemoButton />
       </nav>
       <div className="workspace-user" title={`${name} · ${roles}`}>
         <span className="workspace-avatar" aria-hidden="true">

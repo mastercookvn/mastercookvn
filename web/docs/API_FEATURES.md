@@ -1,12 +1,12 @@
 # API và tính năng FE theo backend
 
-Bản đồ giữa API Spring (`/api/v1`) và frontend: mỗi endpoint thuộc màn hình nào, ai được gọi, FE đã nối chưa. Nguồn là OpenAPI của profile `api-review` và `@ApiAccess` trong các controller, lấy ngày 14/12/2026 trên nhánh `main` (128 endpoint). Mọi operation đều đã có hàm trong `lib/api/*` (trừ webhook `POST /payment-notifications`), khớp method, path và header `Idempotency-Key` với `schema.ts`.
+Bản đồ giữa API Spring (`/api/v1`) và frontend: mỗi endpoint thuộc màn hình nào, ai được gọi, FE đã nối chưa. Nguồn là OpenAPI của profile `api-review` và `@ApiAccess` trong các controller, lấy ngày 23/12/2026 (132 endpoint). Mọi operation đều đã có hàm trong `lib/api/*`, trừ webhook `POST /payment-notifications` và hai endpoint đăng nhập demo của profile `api` (`GET /demo/roles`, `POST /demo/session/{role}`; web chỉ đăng nhập thật), khớp method, path và header `Idempotency-Key` với `schema.ts`.
 
 Cập nhật khi backend đổi: chạy backend với `api-review`, chạy `pnpm -F @mastercookvn/web api:types`, rồi sửa các bảng dưới đây cho khớp.
 
 ## Quy ước
 
-- **BE: Đã thực thi**: profile `api` chạy thật với Postgres. **BE: Trả 501**: controller có nhưng service ném `NotImplementedException`, FE vẫn đọc `demoStore`.
+- **BE: Đã thực thi**: profile `api` chạy thật với Postgres. Từ 23/12/2026 profile `api` đã thực thi mọi nhóm; chỉ profile `api-review` trả 501. Nhóm FE chưa chuyển vẫn đọc `demoStore`.
 - **Quyền**: vai trò trong `@ApiAccess`. Quản lý cơ sở (`BRANCH_MANAGER`) luôn được thêm khi endpoint cho bất kỳ vai trò nội bộ nào (`ApiRoles.effectiveRoles`). "Công khai" là không cần đăng nhập.
 - **FE**: `Đã nối` khi feature gọi hàm trong `lib/api/*`; `Có hàm, chưa dùng` khi wrapper có sẵn nhưng màn hình còn đọc `demoStore` hoặc chưa cần; `Chưa có hàm` khi `lib/api` chưa có module cho nhóm đó.
 - Lệnh cần `Idempotency-Key`: tạo đơn, phiếu nhập nguyên liệu/dụng cụ, xử lý đồ hư, chốt/mở lại kỳ, quyết định giá, thanh toán, hoàn tiền, hợp đồng, upload. FE tạo khóa bằng `newIdempotencyKey()` một lần cho mỗi thao tác và giữ khi thử lại.
@@ -15,17 +15,17 @@ Cập nhật khi backend đổi: chạy backend với `api-review`, chạy `pnpm
 
 | Nhóm backend          | Endpoint | BE          | Module FE                         | Màn hình FE                                             | Trạng thái FE                                                                                                                    |
 | --------------------- | -------: | ----------- | --------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| 01. Accounts          |       13 | Đã thực thi | `accountTokens.ts`, `accounts.ts` | `/login`, Cài đặt › Tài khoản                           | Đăng nhập, đăng ký, làm mới token, đăng xuất, đổi mật khẩu, quản lý tài khoản đã nối. Tìm khách đặt hộ chờ BE booking            |
+| 01. Accounts          |       13 | Đã thực thi | `accountTokens.ts`, `accounts.ts` | `/login`, Cài đặt › Tài khoản                           | Đăng nhập, đăng ký, làm mới token, đăng xuất, đổi mật khẩu, quản lý tài khoản đã nối. Tìm khách đặt hộ chưa chuyển booking       |
 | 02. Catalog           |       20 | Đã thực thi | `catalog.ts`                      | Storefront, Thực đơn, Nguyên liệu › Danh mục            | Storefront (món, set, danh mục, dịch vụ) và danh mục nguyên liệu đã nối. Màn Thực đơn còn đọc `demoStore`, chuyển cùng booking   |
-| 03. Business settings |        3 | Trả 501     | `settings.ts`                     | Cài đặt › Tham số, `/booking`                           | Chờ BE                                                                                                                           |
-| 04. Booking           |       12 | Trả 501     | `booking.ts`                      | `/booking`, Đơn đặt tiệc, Vận hành bữa                  | Chờ BE; hiện chạy bằng `lib/backend`                                                                                             |
-| 05. Contracts         |       19 | Trả 501     | `contracts.ts`                    | Hợp đồng, `/account/contracts`                          | Có hàm, chờ BE                                                                                                                   |
-| 06. Payments          |        7 | Trả 501     | `payments.ts`                     | Hợp đồng › Thu tiền, Cần hoàn, QR                       | Có hàm, chờ BE                                                                                                                   |
-| 07. Staffing          |        9 | Trả 501     | `staffing.ts`                     | Nhân sự, Vận hành bữa                                   | Chờ BE                                                                                                                           |
+| 03. Business settings |        5 | Đã thực thi | `settings.ts`                     | Cài đặt › Tham số, `/booking`                           | Chưa chuyển                                                                                                                      |
+| 04. Booking           |       12 | Đã thực thi | `booking.ts`                      | `/booking`, Đơn đặt tiệc, Vận hành bữa                  | Chưa chuyển; hiện chạy bằng `lib/backend`                                                                                        |
+| 05. Contracts         |       19 | Đã thực thi | `contracts.ts`                    | Hợp đồng, `/account/contracts`                          | Có hàm, chưa chuyển                                                                                                              |
+| 06. Payments          |        7 | Đã thực thi | `payments.ts`                     | Hợp đồng › Thu tiền, Cần hoàn, QR                       | Có hàm, chưa chuyển                                                                                                              |
+| 07. Staffing          |        9 | Đã thực thi | `staffing.ts`                     | Nhân sự, Vận hành bữa                                   | Chưa chuyển                                                                                                                      |
 | 08. Inventory         |       18 | Đã thực thi | `inventory.ts`                    | Nguyên liệu › Phiếu nhập, Kiểm kê, Chốt kỳ, Đề xuất giá | Đã nối (trừ hai endpoint đọc chi tiết không cần dùng)                                                                            |
 | 09. Equipment         |       16 | Đã thực thi | `equipment.ts`                    | Dụng cụ, Vận hành bữa › Xuất dụng cụ, Kiểm đếm          | Tồn kho, nhập mua, đồ hư (kèm lịch sử), danh mục, cảnh báo tồn đã nối. Xuất/kiểm đếm theo bữa có hàm, chờ bữa thật từ BE booking |
-| 10. Reporting         |        9 | Trả 501     | `reporting.ts`                    | Tổng quan, Báo cáo                                      | Chờ BE                                                                                                                           |
-| 11. Attachments       |        2 | Trả 501     | `attachments.ts`                  | Ảnh món, bản ký giấy                                    | Chờ BE                                                                                                                           |
+| 10. Reporting         |        9 | Đã thực thi | `reporting.ts`                    | Tổng quan, Báo cáo                                      | Chưa chuyển                                                                                                                      |
+| 11. Attachments       |        2 | Đã thực thi | `attachments.ts`                  | Ảnh món, bản ký giấy                                    | Chưa chuyển                                                                                                                      |
 
 ## Tính năng FE theo màn hình
 
@@ -36,8 +36,8 @@ Cập nhật khi backend đổi: chạy backend với `api-review`, chạy `pnpm
 | `/`, `/menu`, tìm kiếm đầu trang | Món, set, danh mục đang phục vụ (UC-DT-01)                               | `GET /dish-categories`, `/dishes`, `/menu-sets`                                                                                                                           | Đã nối (`useStorefrontCatalog`)                           |
 | `/services`, tìm kiếm đầu trang  | Dịch vụ đi kèm                                                           | `GET /services`                                                                                                                                                           | Đã nối (`useStorefrontCatalog`)                           |
 | `/login`                         | Đăng nhập, đăng ký (UC-TK-01/02)                                         | `POST /auth/session`, `/auth/registrations`, `/auth/refresh`, `DELETE /auth/session`                                                                                      | Đã nối (server-only, refresh token trong cookie httpOnly) |
-| `/booking`                       | Báo giá nhiều bữa, gửi đơn (UC-DT-02..04)                                | `GET /booking-policy`, `POST /estimates`, `/orders`                                                                                                                       | Chờ BE                                                    |
-| `/lookup`, `/account`            | Đơn, hợp đồng, ký online, thanh toán QR, hủy bữa, đánh giá, đổi mật khẩu | `GET /orders`, `/contracts`, `POST /contracts/{id}/online-confirmation`, `/online-payment-requests`, `/cancellation-requests`, `/meals/{id}/review`, `PUT /auth/password` | Chờ BE (đổi mật khẩu đã nối)                              |
+| `/booking`                       | Báo giá nhiều bữa, gửi đơn (UC-DT-02..04)                                | `GET /booking-policy`, `POST /estimates`, `/orders`                                                                                                                       | Chưa chuyển                                               |
+| `/lookup`, `/account`            | Đơn, hợp đồng, ký online, thanh toán QR, hủy bữa, đánh giá, đổi mật khẩu | `GET /orders`, `/contracts`, `POST /contracts/{id}/online-confirmation`, `/online-payment-requests`, `/cancellation-requests`, `/meals/{id}/review`, `PUT /auth/password` | Chưa chuyển (đổi mật khẩu đã nối)                         |
 
 ### Workspace `/admin` (nhân viên)
 
@@ -45,13 +45,13 @@ Quyền tab lấy từ `constants/permissions.ts`; danh sách rỗng nghĩa là 
 
 | Màn hình › tab                               | Vai trò FE                      | Tính năng                                                                                      | API chính                                                                                                                               | Trạng thái                                          |
 | -------------------------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Tổng quan › Việc cần xử lý, Lịch tiệc        | Mọi vai trò nội bộ              | Khối việc theo vai trò, lịch bữa, cảnh báo dụng cụ dưới tồn tối thiểu                          | `GET /dashboard`, `/dashboard/items`, `/meals`, `/equipment-stock?belowMinimum=true`                                                    | Cảnh báo tồn đã nối; còn lại chờ BE                 |
-| Đơn đặt tiệc, Chi tiết đơn                   | Tư vấn, Kế toán                 | Danh sách, nhận/từ chối, khảo sát, khả năng phục vụ, đặt hộ                                    | `/orders*`, `/meals/{id}/survey`, `/resource-plan`, `/customers`                                                                        | Chờ BE                                              |
-| Hợp đồng, Chi tiết hợp đồng                  | Tư vấn, Kế toán                 | Phát hành, ký giấy, thu tiền, phụ lục, hủy bữa, quyết toán, cần thu/cần hoàn                   | `/contracts*`, `/addenda*`, `/cancellation-requests*`, `/meals/{id}/settlement*`, `/refund-obligations`                                 | Có hàm, chờ BE                                      |
-| Vận hành bữa › Tiến độ                       | Tư vấn, Thủ kho                 | Chuyển trạng thái bữa                                                                          | `POST /meals/{id}/progress`                                                                                                             | Chờ BE                                              |
-| Vận hành bữa › Phân công                     | Nhân sự                         | Phân công nhân viên cho bữa                                                                    | `/staff-assignments*`, `POST /meals/{id}/staff-assignments`                                                                             | Chờ BE                                              |
+| Tổng quan › Việc cần xử lý, Lịch tiệc        | Mọi vai trò nội bộ              | Khối việc theo vai trò, lịch bữa, cảnh báo dụng cụ dưới tồn tối thiểu                          | `GET /dashboard`, `/dashboard/items`, `/meals`, `/equipment-stock?belowMinimum=true`                                                    | Cảnh báo tồn đã nối; còn lại chưa chuyển            |
+| Đơn đặt tiệc, Chi tiết đơn                   | Tư vấn, Kế toán                 | Danh sách, nhận/từ chối, khảo sát, khả năng phục vụ, đặt hộ                                    | `/orders*`, `/meals/{id}/survey`, `/resource-plan`, `/customers`                                                                        | Chưa chuyển                                         |
+| Hợp đồng, Chi tiết hợp đồng                  | Tư vấn, Kế toán                 | Phát hành, ký giấy, thu tiền, phụ lục, hủy bữa, quyết toán, cần thu/cần hoàn                   | `/contracts*`, `/addenda*`, `/cancellation-requests*`, `/meals/{id}/settlement*`, `/refund-obligations`                                 | Có hàm, chưa chuyển                                 |
+| Vận hành bữa › Tiến độ                       | Tư vấn, Thủ kho                 | Chuyển trạng thái bữa                                                                          | `POST /meals/{id}/progress`                                                                                                             | Chưa chuyển                                         |
+| Vận hành bữa › Phân công                     | Nhân sự                         | Phân công nhân viên cho bữa                                                                    | `/staff-assignments*`, `POST /meals/{id}/staff-assignments`                                                                             | Chưa chuyển                                         |
 | Vận hành bữa › Xuất dụng cụ, Kiểm đếm        | Thủ kho                         | Phiếu xuất nháp, xác nhận, kiểm đếm trả về                                                     | `/meals/{id}/equipment-issue`, `/equipment-issues*`                                                                                     | Có hàm; chờ bữa thật từ BE booking/contracts        |
-| Nhân sự                                      | Nhân sự                         | Hồ sơ nhân viên                                                                                | `/staff*`                                                                                                                               | Chờ BE                                              |
+| Nhân sự                                      | Nhân sự                         | Hồ sơ nhân viên                                                                                | `/staff*`                                                                                                                               | Chưa chuyển                                         |
 | **Nguyên liệu › Phiếu nhập**                 | Thủ kho                         | Phiếu nhập theo tháng, tạo/sửa, đánh dấu lệch giá (UC-KHO-01)                                  | `GET/POST/PUT /ingredient-purchases`, `GET /ingredients?active=true`                                                                    | Đã nối                                              |
 | **Nguyên liệu › Kiểm kê**                    | Thủ kho                         | Tồn ban đầu kỳ đầu tiên, lưu tạm, nộp kiểm kê (UC-KHO-02)                                      | `GET /inventory-periods`, `/{month}`, `/{month}/lines`, `PUT /{month}/opening-stock`, `/{month}/count`                                  | Đã nối                                              |
 | **Nguyên liệu › Chốt kỳ**                    | Kế toán                         | KPI food cost, định giá bình quân, chốt, trả về kiểm kê, mở lại kỳ, gợi ý mục tiêu (UC-KHO-03) | `POST /{month}/closure`, `/count-return`, `/reopening`, `GET /{month}/target-food-cost-suggestion`                                      | Đã nối (gợi ý mục tiêu chỉ hiện cho quản lý)        |
@@ -59,9 +59,9 @@ Quyền tab lấy từ `constants/permissions.ts`; danh sách rỗng nghĩa là 
 | **Nguyên liệu › Danh mục**                   | Quản lý                         | Thêm, sửa, ngừng/dùng lại nguyên liệu (UC-DM-03)                                               | `GET/POST/PUT /ingredients`                                                                                                             | Đã nối                                              |
 | Dụng cụ › Tồn kho, Nhập mua, Đồ hư, Danh mục | Thủ kho (danh mục: quản lý sửa) | UC-DM-05, UC-KHO-05..08                                                                        | `/equipment-types*`, `/equipment-stock`, `/equipment-purchases`, `/damage-handlings` (xử lý, lịch sử)                                   | Đã nối                                              |
 | Thực đơn › Món, Set, Dịch vụ                 | Quản lý                         | Danh mục món, định lượng và giá gợi ý, set, dịch vụ (UC-DM-01..04)                             | `/dish-categories*`, `/dishes*`, `/menu-sets*`, `/services*`, `/attachments`                                                            | Có hàm; giữ `demoStore` tới khi chuyển cùng booking |
-| Báo cáo › Doanh thu, food cost; Dụng cụ      | Kế toán; Thủ kho                | UC-BC-01..03                                                                                   | `/reports/*`, `/reviews`                                                                                                                | Chờ BE                                              |
+| Báo cáo › Doanh thu, food cost; Dụng cụ      | Kế toán; Thủ kho                | UC-BC-01..03                                                                                   | `/reports/*`, `/reviews`                                                                                                                | Chưa chuyển                                         |
 | Cài đặt › Mật khẩu của tôi                   | Mọi vai trò nội bộ              | Đổi mật khẩu                                                                                   | `PUT /auth/password`                                                                                                                    | Đã nối (đăng nhập lại sau khi đổi)                  |
-| Cài đặt › Tham số nghiệp vụ                  | Quản lý                         | TS01–TS27                                                                                      | `GET/PUT /business-settings`                                                                                                            | Chờ BE                                              |
+| Cài đặt › Tham số nghiệp vụ                  | Quản lý                         | TS01–TS27                                                                                      | `GET/PUT /business-settings`                                                                                                            | Chưa chuyển                                         |
 | Cài đặt › Tài khoản                          | Quản lý                         | Tạo, sửa vai trò, khóa/mở, đặt lại mật khẩu (UC-TK-03)                                         | `/accounts*`                                                                                                                            | Đã nối                                              |
 
 ## Khoảng trống cần xử lý tiếp
@@ -72,11 +72,11 @@ Việc còn lại phía FE, có hàm sẵn nhưng chưa chuyển màn hình:
 2. Xuất dụng cụ và kiểm đếm theo bữa: hàm đã có trong `equipment.ts`, nhưng BE cần bữa thật (trạng thái PREPARING, hợp đồng ACTIVE, đã giữ dụng cụ), chỉ có khi booking và contracts được thực thi.
 3. Đặt hộ khách: nối `searchCustomers` (`GET /customers`) khi màn đặt hộ chuyển sang API.
 
-Việc chờ BE (đang trả 501): settings, booking, contracts, payments, staffing, reporting, attachments. Khi BE thực thi nhóm nào, chuyển cả feature một lần sang hàm có sẵn trong `lib/api/<nhóm>.ts` và bỏ phần `demoStore` tương ứng.
+Nhóm BE đã thực thi nhưng FE chưa nối vào màn hình: settings, booking, contracts, payments, staffing, reporting, attachments. Khi chuyển nhóm nào, chuyển cả feature một lần sang hàm có sẵn trong `lib/api/<nhóm>.ts` và bỏ phần `demoStore` tương ứng.
 
 Hạn chế của API hiện tại cần biết khi làm UI:
 
-- Phiếu nhập nguyên liệu không có ảnh hóa đơn (`IngredientPurchaseInput` không có trường ảnh, upload còn 501), nên form không còn ô ảnh.
+- Phiếu nhập nguyên liệu không có ảnh hóa đơn (`IngredientPurchaseInput` không có trường ảnh, form chưa nối upload), nên form không còn ô ảnh.
 - Nguyên liệu, dụng cụ và dịch vụ không có ảnh; nguyên liệu và dụng cụ không xóa được, dùng `active=false` để ngừng.
 - Đổi mật khẩu thu hồi mọi phiên, kể cả phiên hiện tại, và không trả token mới: FE xóa cookie đăng nhập và đưa về `/login`.
 - `RecipeView` của `affected-dishes` chỉ có `dishId`, FE phải gọi thêm `GET /dishes/{id}` để lấy tên món.
@@ -128,15 +128,17 @@ Hạn chế của API hiện tại cần biết khi làm UI:
 | POST   | `/services`                                   | `createService`    | BRANCH_MANAGER                          | `catalog.createService`      | Thực đơn › Dịch vụ                                    | Có hàm, chưa dùng |
 | PUT    | `/services/{serviceId}`                       | `updateService`    | BRANCH_MANAGER                          | `catalog.updateService`      | Thực đơn › Dịch vụ                                    | Có hàm, chưa dùng |
 
-### 03. Business settings — BE: Trả 501
+### 03. Business settings — BE: Đã thực thi
 
-| Method | Path                 | operationId | Quyền (+ quản lý cơ sở) | Hàm FE (`lib/api`)                | Màn hình FE                 | FE                |
-| ------ | -------------------- | ----------- | ----------------------- | --------------------------------- | --------------------------- | ----------------- |
-| GET    | `/booking-policy`    | `policy`    | Công khai               | `settings.getBookingPolicy`       | Storefront /booking         | Có hàm, chưa dùng |
-| GET    | `/business-settings` | `settings`  | BRANCH_MANAGER          | `settings.getBusinessSettings`    | Cài đặt › Tham số nghiệp vụ | Có hàm, chưa dùng |
-| PUT    | `/business-settings` | `update`    | BRANCH_MANAGER          | `settings.updateBusinessSettings` | Cài đặt › Tham số nghiệp vụ | Có hàm, chưa dùng |
+| Method | Path                                               | operationId                | Quyền (+ quản lý cơ sở) | Hàm FE (`lib/api`)                  | Màn hình FE                 | FE                |
+| ------ | -------------------------------------------------- | -------------------------- | ----------------------- | ----------------------------------- | --------------------------- | ----------------- |
+| GET    | `/booking-policy`                                  | `policy`                   | Công khai               | `settings.getBookingPolicy`         | Storefront /booking         | Có hàm, chưa dùng |
+| GET    | `/business-settings`                               | `settings`                 | BRANCH_MANAGER          | `settings.getBusinessSettings`      | Cài đặt › Tham số nghiệp vụ | Có hàm, chưa dùng |
+| PUT    | `/business-settings`                               | `update`                   | BRANCH_MANAGER          | `settings.updateBusinessSettings`   | Cài đặt › Tham số nghiệp vụ | Có hàm, chưa dùng |
+| POST   | `/business-settings/food-cost-acceptances/{month}` | `acceptFoodCostSuggestion` | BRANCH_MANAGER          | `settings.acceptFoodCostSuggestion` | Nguyên liệu › Chốt kỳ       | Có hàm, chưa dùng |
+| GET    | `/business-settings/food-cost-acceptances/{id}`    | `foodCostAcceptance`       | BRANCH_MANAGER          | `settings.getFoodCostAcceptance`    | (chưa dùng)                 | Có hàm, chưa dùng |
 
-### 04. Booking — BE: Trả 501
+### 04. Booking — BE: Đã thực thi
 
 | Method | Path                                    | operationId      | Quyền (+ quản lý cơ sở)                                   | Hàm FE (`lib/api`)            | Màn hình FE                         | FE                |
 | ------ | --------------------------------------- | ---------------- | --------------------------------------------------------- | ----------------------------- | ----------------------------------- | ----------------- |
@@ -153,7 +155,7 @@ Hạn chế của API hiện tại cần biết khi làm UI:
 | POST   | `/orders/{orderId}/availability-checks` | `availability`   | CONSULTANT                                                | `booking.checkAvailability`   | Chi tiết đơn › Khả năng phục vụ     | Có hàm, chưa dùng |
 | POST   | `/orders/{orderId}/rejection`           | `reject`         | CONSULTANT                                                | `booking.rejectOrder`         | Chi tiết đơn                        | Có hàm, chưa dùng |
 
-### 05. Contracts, addenda and cancellations — BE: Trả 501
+### 05. Contracts, addenda and cancellations — BE: Đã thực thi
 
 | Method | Path                                              | operationId           | Quyền (+ quản lý cơ sở)          | Hàm FE (`lib/api`)                   | Màn hình FE                                    | FE                |
 | ------ | ------------------------------------------------- | --------------------- | -------------------------------- | ------------------------------------ | ---------------------------------------------- | ----------------- |
@@ -177,7 +179,7 @@ Hạn chế của API hiện tại cần biết khi làm UI:
 | POST   | `/orders/{orderId}/contract`                      | `issue`               | CONSULTANT                       | `contracts.issueContract`            | Chi tiết đơn (phát hành HĐ)                    | Có hàm, chưa dùng |
 | POST   | `/orders/{orderId}/contract-preview`              | `preview`             | CONSULTANT                       | `contracts.previewContract`          | Chi tiết đơn (xem trước HĐ)                    | Có hàm, chưa dùng |
 
-### 06. Payments — BE: Trả 501
+### 06. Payments — BE: Đã thực thi
 
 | Method | Path                                              | operationId    | Quyền (+ quản lý cơ sở)          | Hàm FE (`lib/api`)                 | Màn hình FE                            | FE                  |
 | ------ | ------------------------------------------------- | -------------- | -------------------------------- | ---------------------------------- | -------------------------------------- | ------------------- |
@@ -189,7 +191,7 @@ Hạn chế của API hiện tại cần biết khi làm UI:
 | POST   | `/payment-notifications`                          | `notification` | Công khai                        | —                                  | Không có (webhook nhà cung cấp)        | Không cần (webhook) |
 | GET    | `/refund-obligations`                             | `refundDue`    | ACCOUNTANT                       | `payments.listRefundObligations`   | Hợp đồng › Cần hoàn                    | Có hàm, chưa dùng   |
 
-### 07. Staffing and operations — BE: Trả 501
+### 07. Staffing and operations — BE: Đã thực thi
 
 | Method | Path                                | operationId        | Quyền (+ quản lý cơ sở) | Hàm FE (`lib/api`)               | Màn hình FE              | FE                |
 | ------ | ----------------------------------- | ------------------ | ----------------------- | -------------------------------- | ------------------------ | ----------------- |
@@ -247,7 +249,7 @@ Hạn chế của API hiện tại cần biết khi làm UI:
 | GET    | `/meals/{mealId}/equipment-issue`                     | `issueDetail`    | STOREKEEPER, ACCOUNTANT                 | `equipment.getMealEquipmentIssue`        | Vận hành bữa › Xuất dụng cụ, Kiểm đếm                        | Có hàm, chưa dùng |
 | PUT    | `/meals/{mealId}/equipment-issue`                     | `draft`          | STOREKEEPER                             | `equipment.saveEquipmentIssueDraft`      | Vận hành bữa › Xuất dụng cụ                                  | Có hàm, chưa dùng |
 
-### 10. Dashboard, reports and reviews — BE: Trả 501
+### 10. Dashboard, reports and reviews — BE: Đã thực thi
 
 | Method | Path                     | operationId         | Quyền (+ quản lý cơ sở)                         | Hàm FE (`lib/api`)               | Màn hình FE                           | FE                |
 | ------ | ------------------------ | ------------------- | ----------------------------------------------- | -------------------------------- | ------------------------------------- | ----------------- |
@@ -261,7 +263,7 @@ Hạn chế của API hiện tại cần biết khi làm UI:
 | GET    | `/reports/revenue`       | `revenue`           | ACCOUNTANT                                      | `reporting.getRevenueReport`     | Báo cáo › Doanh thu, food cost        | Có hàm, chưa dùng |
 | GET    | `/reviews`               | `reviews`           | ACCOUNTANT                                      | `reporting.listReviews`          | Báo cáo (đánh giá)                    | Có hàm, chưa dùng |
 
-### 11. Attachments — BE: Trả 501
+### 11. Attachments — BE: Đã thực thi
 
 | Method | Path                          | operationId  | Quyền (+ quản lý cơ sở)                       | Hàm FE (`lib/api`)             | Màn hình FE                                  | FE                |
 | ------ | ----------------------------- | ------------ | --------------------------------------------- | ------------------------------ | -------------------------------------------- | ----------------- |

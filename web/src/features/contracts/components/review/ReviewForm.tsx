@@ -7,8 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { TextareaField } from "@/components/ui/TextareaField";
 import { useToast } from "@/components/ui/Toast";
-import { recordReview } from "@/lib/backend/actions";
-import { dispatch, useSession } from "@/lib/backend/client";
+import { reviewMeal } from "@/lib/remote/contracts";
 import type { Meal, Review } from "@/lib/backend/types";
 
 import { mealLabel } from "../../lib/contractView";
@@ -26,7 +25,6 @@ export function ReviewForm({
   onBehalf?: boolean;
 }) {
   const showToast = useToast();
-  const session = useSession();
   const [score, setScore] = useState(0);
   const [comment, setComment] = useState("");
 
@@ -38,7 +36,7 @@ export function ReviewForm({
           {mealLabel(meal)}: {review.rating}/5 điểm
         </h3>
         {review.comment ? <p className="text-soft">{review.comment}</p> : null}
-        {onBehalf ? (
+        {onBehalf && review.enteredBy ? (
           <p className="text-small text-soft">Người ghi: {review.enteredBy}</p>
         ) : null}
       </EmptyState>
@@ -48,13 +46,9 @@ export function ReviewForm({
   return (
     <form
       className="card l-stack"
-      onSubmit={(event) => {
+      onSubmit={async (event) => {
         event.preventDefault();
-        const outcome = dispatch(
-          recordReview,
-          { mealId: meal.id, rating: score, comment },
-          session?.name ?? "Khách hàng"
-        );
+        const outcome = await reviewMeal(meal.id, score, comment);
         showToast(
           outcome.ok
             ? onBehalf

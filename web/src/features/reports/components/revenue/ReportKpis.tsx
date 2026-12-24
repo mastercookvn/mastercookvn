@@ -11,11 +11,11 @@ export function ReportKpis({ report }: { report: RevenueReport }) {
         label={`Doanh thu món ${report.period}`}
       />
       <StatTile
-        value={formatPercent(report.foodCost)}
+        value={report.foodCost === null ? "—" : formatPercent(report.foodCost)}
         label={`Food cost thực tế ${report.period}`}
       />
       <StatTile
-        value={formatMoney(report.margin)}
+        value={report.margin === null ? "—" : formatMoney(report.margin)}
         label={`Lãi theo nguyên liệu ${report.period}`}
       />
       <StatTile

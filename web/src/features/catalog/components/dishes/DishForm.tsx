@@ -14,7 +14,6 @@ import { useToast } from "@/components/ui/Toast";
 import { Button } from "@/components/ui/Button";
 
 import { formatMoney, formatNumber, formatPercent } from "@/lib/format";
-import { MEDIA_FOLDER, newMediaKey } from "@/lib/media";
 import { recipeCost, suggestedDishPrice } from "@/lib/pricing";
 import {
   amountTextSchema,
@@ -22,17 +21,15 @@ import {
   parseAmountText,
   requiredTextSchema,
 } from "@/lib/validation";
-import { DISH_CATEGORY_LABEL, type DishCategory } from "@/constants/catalog";
 import { type CatalogDish } from "@/models/catalog";
-import { readDemoState, updateDemoState, useDemoState } from "@/lib/demoStore";
+import { readDemoState, useDemoState } from "@/lib/demoStore";
+import { saveDish } from "@/lib/remote/catalog";
 
 import { parseRecipe, RecipeTable, type DraftRecipeLine } from "./RecipeTable";
 import { BUSINESS_RULES } from "@/constants/settings";
 import { useBusinessSettings } from "@/hooks/useBusinessSettings";
 
 export const NEW_DISH_ID = "new";
-
-const newDishId = () => `mon-${Date.now().toString(36)}`;
 
 const dishSchema = z.object({
   name: requiredTextSchema("tên món"),
@@ -51,9 +48,8 @@ export function DishForm({
 }) {
   const settings = useBusinessSettings();
   const showToast = useToast();
-  const [category, setCategory] = useState<DishCategory>(
-    dish?.category ?? "main"
-  );
+  const categories = useDemoState((state) => state.categories);
+  const [category, setCategory] = useState(dish?.category ?? "");
   const {
     register,
     handleSubmit,
@@ -86,39 +82,31 @@ export function DishForm({
   const cost = recipeCost(parsedRecipe, ingredients);
   const suggested = suggestedDishPrice(cost, settings);
   const target = settings.targetFoodCost;
-  const save = handleSubmit((values) => {
-    const { dishes, recipes, mediaUploads } = readDemoState();
-    const imageKey = upload ? newMediaKey(MEDIA_FOLDER.Dishes) : undefined;
-    const fields = {
-      ...values,
-      category,
-      imageKey: upload === undefined ? dish?.imageKey : imageKey,
-    };
-    const uploads =
-      upload && imageKey
-        ? { ...mediaUploads, [imageKey]: upload }
-        : mediaUploads;
-
-    if (dish) {
-      updateDemoState({
-        dishes: dishes.map((current) =>
-          current.id === dish.id ? { ...current, ...fields } : current
-        ),
-        recipes: { ...recipes, [dish.id]: parsedRecipe },
-        mediaUploads: uploads,
-      });
-      showToast("Đã lưu. Hợp đồng đã chốt giữ giá cũ.");
-      onSaved();
+  const save = handleSubmit(async (values) => {
+    const keep = upload === undefined;
+    const outcome = await saveDish(
+      dish?.id ?? null,
+      {
+        categoryId: category || categories[0]?.id || "",
+        name: values.name,
+        description: values.description,
+        standardPrice: values.price,
+        imageId: keep ? dish?.imageId : undefined,
+        externalImageUrl: keep ? dish?.externalImageUrl : undefined,
+        available: dish?.active ?? true,
+      },
+      upload ?? null,
+      parsedRecipe
+    );
+    if (!outcome.ok) {
+      showToast(outcome.errors[0], "error");
       return;
     }
-
-    const id = newDishId();
-    updateDemoState({
-      dishes: [{ id, active: true, ...fields }, ...dishes],
-      recipes: { ...recipes, [id]: parsedRecipe },
-      mediaUploads: uploads,
-    });
-    showToast(`Đã thêm món ${fields.name}`);
+    showToast(
+      dish
+        ? "Đã lưu. Hợp đồng đã chốt giữ giá cũ."
+        : `Đã thêm món ${values.name}`
+    );
     onSaved();
   });
 
@@ -140,12 +128,12 @@ export function DishForm({
       <SelectField
         id="dish-category"
         label="Loại món"
-        options={Object.entries(DISH_CATEGORY_LABEL).map(([value, label]) => ({
-          value,
+        options={categories.map(({ id, name: label }) => ({
+          value: id,
           label,
         }))}
-        value={category}
-        onValueChange={(value) => setCategory(value as DishCategory)}
+        value={category || (categories[0]?.id ?? "")}
+        onValueChange={setCategory}
       />
       <TextareaField
         id="dish-description"

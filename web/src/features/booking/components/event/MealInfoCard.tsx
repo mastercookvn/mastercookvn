@@ -2,6 +2,7 @@
 
 import { ClipboardIcon } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
+import { AddressField } from "@/components/ui/AddressField";
 import { CheckboxLabel } from "@/components/ui/CheckboxLabel";
 import { EventDatePicker } from "@/components/ui/EventDatePicker";
 import { Field, fieldMessageId } from "@/components/ui/Field";
@@ -78,15 +79,14 @@ export function MealInfoCard({
             onChange={(event) => onChange({ name: event.target.value })}
           />
         </div>
-        <TextField
+        <AddressField
           id={`meal-address-${index}`}
           label="Địa chỉ tổ chức"
           hint={`Trong phạm vi ${settings.referenceRadiusKm} km. Miễn phí vận chuyển ${settings.freeDeliveryRadiusKm} km đầu.`}
           placeholder="Số nhà, đường, phường/quận"
-          autoComplete="street-address"
           value={meal.address}
           error={errors.address}
-          onChange={(event) => onChange({ address: event.target.value })}
+          onChange={(address) => onChange({ address })}
         />
       </div>
 

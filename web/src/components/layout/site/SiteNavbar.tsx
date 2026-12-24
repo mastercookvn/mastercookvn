@@ -14,11 +14,11 @@ export function SiteNavbar() {
   return (
     <header className="nav">
       <nav className="nav-inner" aria-label="Điều hướng chính">
-        <Link href={ROUTES.home} className="no-underline">
+        <Link href={ROUTES.home} className="nav-logo">
           <Logo size={36} />
         </Link>
         <SiteNavLinks />
-        <div className="l-row flex-nowrap gap-2">
+        <div className="nav-actions">
           <SiteSearch />
           <Suspense fallback={<SignInLink />}>
             <SiteAccountLink />

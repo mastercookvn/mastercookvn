@@ -7,17 +7,18 @@ import type { CatalogDish, MenuSet } from "@/models/catalog";
 const store = vi.hoisted(() => ({
   dishes: [] as CatalogDish[],
   menuSets: [] as MenuSet[],
-  update: vi.fn(),
+  save: vi.fn(async () => ({ ok: true as const, value: undefined })),
 }));
+vi.mock("@/lib/remote/catalog", () => ({ saveMenuSet: store.save }));
+vi.mock("@/lib/catalog", () => ({ useCategoryName: () => () => "Món chính" }));
 vi.mock("@/lib/demoStore", () => ({
   useDemoState: (select: (state: typeof store) => unknown) => select(store),
   readDemoState: () => store,
-  updateDemoState: (next: unknown) => store.update(next),
 }));
 
 describe("MenuSetForm", () => {
   beforeEach(() => {
-    store.update.mockClear();
+    store.save.mockClear();
     store.dishes = [1, 2, 3].map((id) => ({
       id: `dish-${id}`,
       name: `Món ${id}`,
@@ -32,7 +33,6 @@ describe("MenuSetForm", () => {
       dishIds: store.dishes.map((dish) => dish.id),
       imageDishId: "dish-1",
       description: "",
-      suitableFor: "",
     }));
   });
 
@@ -47,7 +47,7 @@ describe("MenuSetForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Bỏ Món 3" }));
     expect(screen.queryByText("Món 3")).not.toBeInTheDocument();
   });
-  it("creates a unique id after older sets have been deleted", async () => {
+  it("sends a new set to the API with the picked dishes", async () => {
     store.dishes[2].active = true;
     const { container } = render(
       <MenuSetForm formId="set" set={null} onSaved={vi.fn()} />
@@ -60,10 +60,12 @@ describe("MenuSetForm", () => {
     for (let index = 0; index < 3; index++)
       fireEvent.keyDown(search, { key: "Enter" });
     fireEvent.submit(container.querySelector("form")!);
-    await waitFor(() => expect(store.update).toHaveBeenCalledOnce());
-    const saved = store.update.mock.calls[0][0].menuSets;
-    expect(new Set(saved.map((set: MenuSet) => set.id)).size).toBe(
-      saved.length
-    );
+    await waitFor(() => expect(store.save).toHaveBeenCalledOnce());
+    expect(store.save).toHaveBeenCalledWith(null, {
+      name: "Set mới",
+      description: "",
+      dishIds: ["dish-1", "dish-2", "dish-3"],
+      available: true,
+    });
   });
 });

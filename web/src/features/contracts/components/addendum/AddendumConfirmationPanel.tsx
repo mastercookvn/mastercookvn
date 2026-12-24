@@ -6,13 +6,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { MoneyRow } from "@/components/ui/MoneyRow";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/Toast";
-import {
-  ADDENDUM_STATUS,
-  CONFIRMATION_METHOD,
-  PAYMENT_PURPOSE,
-} from "@/constants/statuses";
-import { confirmAddendum } from "@/lib/backend/actions";
-import { dispatch, useSession } from "@/lib/backend/client";
+import { ADDENDUM_STATUS, PAYMENT_PURPOSE } from "@/constants/statuses";
+import { acceptAddendum } from "@/lib/remote/contracts";
 import { formatMoney } from "@/lib/format";
 
 import { mealLabel, type ContractView } from "../../lib/contractView";
@@ -23,7 +18,6 @@ import { BeforeAfterTable } from "./BeforeAfterTable";
 /** UC-HD-05 steps 7–8 for the customer: agree online, then pay the extra deposit if any. */
 export function AddendumConfirmationPanel({ view }: { view: ContractView }) {
   const showToast = useToast();
-  const session = useSession();
   const open = view.addenda.filter(
     (addendum) =>
       addendum.status === ADDENDUM_STATUS.Pending ||
@@ -64,19 +58,8 @@ export function AddendumConfirmationPanel({ view }: { view: ContractView }) {
             <div className="l-row">
               <Button
                 variant="primary"
-                onClick={() => {
-                  const outcome = dispatch(
-                    confirmAddendum,
-                    {
-                      addendumId: addendum.id,
-                      method: CONFIRMATION_METHOD.Online,
-                      signerName:
-                        session?.name ?? view.order?.customerName ?? "",
-                      accountPhone: session?.phone ?? null,
-                      attachments: [],
-                    },
-                    session?.name ?? "Khách hàng"
-                  );
+                onClick={async () => {
+                  const outcome = await acceptAddendum(addendum.id);
                   showToast(
                     outcome.ok ? "Đã đồng ý thay đổi" : outcome.errors[0],
                     outcome.ok ? "success" : "error"

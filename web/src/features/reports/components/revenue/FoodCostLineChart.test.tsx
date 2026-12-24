@@ -15,6 +15,8 @@ describe("FoodCostLineChart", () => {
           month: `${index + 1}/2026`,
           foodCost,
           dishRevenue: 100000,
+          consumptionCost: 0,
+          margin: 0,
         }))}
       />
     );

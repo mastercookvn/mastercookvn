@@ -1,6 +1,6 @@
 import type { components } from "@/lib/api/schema";
 
-/** Current values of TS01–TS27, shaped like the API's BusinessSettingsInput. */
+/** Current values of TS01–TS29, shaped like the API's BusinessSettingsInput. */
 export type BusinessSettings = components["schemas"]["BusinessSettingsInput"];
 
 export type RefundTier = components["schemas"]["RefundTier"];
@@ -12,6 +12,8 @@ export type RefundTier = components["schemas"]["RefundTier"];
 export const DEFAULT_BUSINESS_SETTINGS: BusinessSettings = {
   targetFoodCost: 0.35,
   taxRate: 0.08,
+  holidaySurchargeRate: 0.1,
+  tetSurchargeRate: 0.2,
   recommendedDishCount: 6,
   minimumDepositRate: 0.5,
   maximumDepositRate: 1,

@@ -16,7 +16,10 @@ export function PaperSignatureForm({
   idPrefix: string;
   title: string;
   defaultSigner: string;
-  onSubmit: (input: { signerName: string; attachments: string[] }) => boolean;
+  onSubmit: (input: {
+    signerName: string;
+    attachments: string[];
+  }) => Promise<boolean>;
 }) {
   const [signer, setSigner] = useState(defaultSigner);
   const [pages, setPages] = useState<string[]>([]);
@@ -53,10 +56,10 @@ export function PaperSignatureForm({
       <div className="l-row justify-end">
         <Button
           variant="primary"
-          onClick={() => {
+          onClick={async () => {
             setSubmitted(true);
             if (pages.length === 0 || signer.trim() === "") return;
-            if (onSubmit({ signerName: signer, attachments: pages })) {
+            if (await onSubmit({ signerName: signer, attachments: pages })) {
               setPages([]);
               setSubmitted(false);
             }

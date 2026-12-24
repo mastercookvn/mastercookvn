@@ -11,7 +11,8 @@ import { useToast } from "@/components/ui/Toast";
 import { formatMoney } from "@/lib/format";
 import { LIVE_VALIDATION_MODE, requiredTextSchema } from "@/lib/validation";
 import type { MenuSet } from "@/models/catalog";
-import { readDemoState, updateDemoState, useDemoState } from "@/lib/demoStore";
+import { readDemoState, useDemoState } from "@/lib/demoStore";
+import { saveMenuSet } from "@/lib/remote/catalog";
 
 const MINIMUM_DISHES = 3;
 
@@ -26,7 +27,6 @@ const menuSetSchema = (ownId: string | undefined) =>
         ),
       "Đã có set cùng tên"
     ),
-    suitableFor: z.string().trim(),
     description: z.string().trim(),
     dishIds: z
       .array(z.string())
@@ -54,7 +54,6 @@ export function MenuSetForm({
     mode: LIVE_VALIDATION_MODE,
     defaultValues: {
       name: set?.name ?? "",
-      suitableFor: set?.suitableFor ?? "",
       description: set?.description ?? "",
       dishIds: set?.dishIds ?? [],
     },
@@ -68,18 +67,17 @@ export function MenuSetForm({
     .filter((dish) => dishIds.includes(dish.id))
     .reduce((sum, dish) => sum + dish.price, 0);
 
-  const save = handleSubmit((values) => {
-    const sets = readDemoState().menuSets;
-    const fields = { ...values, imageDishId: values.dishIds[0] };
-    updateDemoState({
-      menuSets: set
-        ? sets.map((other) =>
-            other.id === set.id ? { ...other, ...fields } : other
-          )
-        : [{ id: `set-${crypto.randomUUID()}`, ...fields }, ...sets],
+  const save = handleSubmit(async (values) => {
+    const outcome = await saveMenuSet(set?.id ?? null, {
+      ...values,
+      available: set?.active !== false,
     });
+    if (!outcome.ok) {
+      showToast(outcome.errors[0], "error");
+      return;
+    }
     showToast(
-      `${set ? "Đã lưu" : "Đã thêm"} ${fields.name}, ${formatMoney(price)} / bàn chuẩn`
+      `${set ? "Đã lưu" : "Đã thêm"} ${values.name}, ${formatMoney(price)} / bàn chuẩn`
     );
     onSaved();
   });
@@ -92,12 +90,6 @@ export function MenuSetForm({
         placeholder="Set Đoàn Viên"
         {...register("name")}
         error={errors.name?.message}
-      />
-      <TextField
-        id="set-suitable"
-        label="Phù hợp cho"
-        placeholder="Họp mặt, sinh nhật"
-        {...register("suitableFor")}
       />
       <TextareaField
         id="set-description"

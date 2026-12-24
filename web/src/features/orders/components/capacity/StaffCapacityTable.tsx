@@ -9,19 +9,19 @@ export function StaffCapacityTable({ rows }: { rows: StaffCapacityRow[] }) {
     <DataTable
       columns={[
         "Vị trí",
-        num("Nhu cầu bữa"),
-        num("Bữa khác chồng giờ"),
-        num("Đang làm"),
+        num("Gợi ý"),
+        num("Kế hoạch"),
+        num("Còn trống"),
         "Kết quả",
       ]}
       rows={rows.map((row) => [
         STAFF_POSITION_LABEL[row.position],
-        row.needed,
-        row.held,
-        row.active,
-        row.short ? (
+        row.suggested,
+        row.planned,
+        row.available,
+        row.shortage > 0 ? (
           <Badge key="result" tone="error">
-            Thiếu {row.needed - Math.max(row.active - row.held, 0)}
+            Thiếu {row.shortage}
           </Badge>
         ) : (
           <Badge key="result" tone="good">

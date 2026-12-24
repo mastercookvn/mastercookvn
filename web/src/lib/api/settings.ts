@@ -21,3 +21,19 @@ export const updateBusinessSettings = (body: BodyOf<"update">) =>
     path: "/business-settings",
     body,
   });
+
+export const acceptFoodCostSuggestion = (
+  month: string,
+  idempotencyKey: string
+) =>
+  apiRequest<ResultOf<"acceptFoodCostSuggestion">>({
+    method: HTTP_METHOD.Post,
+    path: `/business-settings/food-cost-acceptances/${month}`,
+    idempotencyKey,
+  });
+
+export const getFoodCostAcceptance = (acceptanceId: string) =>
+  apiRequest<ResultOf<"foodCostAcceptance">>({
+    method: HTTP_METHOD.Get,
+    path: `/business-settings/food-cost-acceptances/${acceptanceId}`,
+  });

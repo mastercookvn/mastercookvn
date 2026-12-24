@@ -26,6 +26,7 @@ type State = Pick<
   | "transactions"
   | "cancellations"
   | "settlements"
+  | "settlementViews"
   | "issues"
   | "countReports"
   | "addenda"
@@ -83,6 +84,7 @@ export const contractValue = (state: State, contract: Contract) =>
 
 /** BR08: TS02 of every meal still to be served. */
 export const requiredDeposit = (state: State, contract: Contract) =>
+  contract.requiredDeposit ??
   mealsOfContract(state, contract)
     .filter(isLiveMeal)
     .reduce(
@@ -121,13 +123,17 @@ export const awaitsCount = (state: State, mealId: string) =>
 export function settlementOf(state: State, meal: Meal) {
   const cancellation = cancellationOf(state, meal.id);
   const report = countReportOf(state, meal.id);
-  const compensation = report ? countCompensation(report.lines) : 0;
+  const server = state.settlementViews[meal.id];
+  const compensation =
+    server?.compensation ?? (report ? countCompensation(report.lines) : 0);
   const cancelled = meal.status === MEAL_STATUS.Cancelled;
   const obligation = cancelled ? (cancellation?.retained ?? 0) : null;
-  const payable = (obligation ?? meal.price.total) + compensation;
-  const paid = mealPaid(state, meal.id);
-  const refunded = mealRefunded(state, meal.id);
-  const balance = settlementBalance({ payable, paid, refunded });
+  const payable =
+    server?.payable ?? (obligation ?? meal.price.total) + compensation;
+  const paid = server?.paid ?? mealPaid(state, meal.id);
+  const refunded = server?.refunded ?? mealRefunded(state, meal.id);
+  const balance =
+    server?.balance ?? settlementBalance({ payable, paid, refunded });
   const closed = state.settlements.some(
     (settlement) => settlement.mealId === meal.id
   );

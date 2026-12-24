@@ -25,9 +25,9 @@ export function EquipmentCapacityTable({
         formatNumber(row.usable),
         formatNumber(row.held),
         formatNumber(row.available),
-        row.short ? (
+        row.shortage > 0 ? (
           <Badge key="result" tone="error">
-            Thiếu {row.needed - Math.max(row.available, 0)}
+            Thiếu {row.shortage}
           </Badge>
         ) : row.belowMinimum ? (
           <Badge key="result" tone="wait">

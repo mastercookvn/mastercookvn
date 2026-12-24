@@ -5,8 +5,7 @@ import { useState } from "react";
 import { Dialog } from "@/components/ui/Dialog";
 import { TextareaField } from "@/components/ui/TextareaField";
 import { useToast } from "@/components/ui/Toast";
-import { rejectOrder } from "@/lib/backend/actions";
-import { dispatch, useSession } from "@/lib/backend/client";
+import { declineOrder } from "@/lib/remote/orders";
 
 import type { WorkspaceOrder } from "@/features/orders/lib/useOrders";
 
@@ -21,7 +20,6 @@ export function RejectOrderDialog({
 }) {
   const [reason, setReason] = useState("");
   const showToast = useToast();
-  const session = useSession();
 
   return (
     <Dialog
@@ -31,12 +29,8 @@ export function RejectOrderDialog({
       confirmLabel="Từ chối đơn"
       confirmVariant="danger"
       confirmDisabled={reason.trim() === ""}
-      onConfirm={() => {
-        const outcome = dispatch(
-          rejectOrder,
-          { orderId: order.order.id, reason },
-          session?.name ?? "Tư vấn"
-        );
+      onConfirm={async () => {
+        const outcome = await declineOrder(order.order.id, reason);
         showToast(
           outcome.ok ? "Đã từ chối đơn" : outcome.errors.join(" "),
           outcome.ok ? "info" : "error"

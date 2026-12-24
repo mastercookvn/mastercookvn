@@ -20,8 +20,9 @@ import {
   PAYMENT_PURPOSE,
   type PaymentPurpose,
 } from "@/constants/statuses";
-import { proposeAllocation, recordManualPayment } from "@/lib/backend/actions";
-import { dispatch, nowInstant, useSession } from "@/lib/backend/client";
+import { proposeAllocation } from "@/lib/backend/allocation";
+import { recordPayment } from "@/lib/remote/contracts";
+import { nowInstant } from "@/lib/backend/client";
 import { formatInstant, toInstant } from "@/lib/backend/rules";
 import { formatMoney, formatNumber } from "@/lib/format";
 
@@ -41,7 +42,6 @@ type Due = {
 /** UC-HD-04: cash or a transfer outside the QR flow, with voucher, evidence and meal allocation. */
 export function RecordPaymentForm({ number }: { number: string }) {
   const showToast = useToast();
-  const session = useSession();
   const { state, view } = useContractView(number);
   const [dueKey, setDueKey] = useState("");
   const [amountText, setAmountText] = useState("");
@@ -121,28 +121,22 @@ export function RecordPaymentForm({ number }: { number: string }) {
   }));
   const allocated = allocations.reduce((sum, item) => sum + item.amount, 0);
 
-  const record = () => {
+  const record = async () => {
     const [date, time] = receivedAt.trim().split(/\s+/);
     const occurredAt = date && time ? toInstant(date, time) : null;
     if (!occurredAt) {
       showToast("Ngày nhận theo dạng dd/MM/yyyy HH:mm", "error");
       return;
     }
-    const outcome = dispatch(
-      recordManualPayment,
-      {
-        contractId: contract.id,
-        purpose: due.purpose,
-        method,
-        amount,
-        occurredAt,
-        voucher,
-        evidence,
-        allocations,
-        addendumId: due.addendumId,
-      },
-      session?.name ?? "Kế toán"
-    );
+    const outcome = await recordPayment({
+      contractId: contract.id,
+      method: method as "CASH" | "BANK_TRANSFER",
+      amount,
+      occurredAt,
+      referenceCode: voucher,
+      evidence,
+      allocations,
+    });
     if (!outcome.ok) {
       showToast(outcome.errors[0], "error");
       return;

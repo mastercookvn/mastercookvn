@@ -1,7 +1,7 @@
 "use client";
 
-// In-memory placeholder for backend state, kept in localStorage so a reload or a
-// second tab (staff and customer side by side) sees the same records.
+// What the screens show, held in memory and filled from the API by lib/remote.
+// Only the unsent booking draft is kept in the browser.
 import { useSyncExternalStore } from "react";
 
 import { MENU_MODE, type MenuMode } from "@/constants/booking";
@@ -10,14 +10,13 @@ import {
   type BusinessSettings,
 } from "@/constants/settings";
 import type { RecipeLine } from "@/lib/pricing";
-import type { MediaKey } from "@/lib/media";
 
 import type { CatalogDish, MenuSet, Service } from "@/models/catalog";
-import type { EquipmentPurchase, EquipmentType } from "@/models/equipment";
+import type { EquipmentType } from "@/models/equipment";
 import type { Ingredient } from "@/models/inventory";
 import type { Staff } from "@/models/people";
 
-import type { BackendState, Instant } from "./backend/types";
+import type { BackendState, Instant, SettlementAmounts } from "./backend/types";
 
 /** One meal of the booking form, kept in the browser until the order is sent (UC-DT-02 5a). */
 export type BookingMeal = {
@@ -82,6 +81,11 @@ const EMPTY_BACKEND: BackendState = {
 
 const INITIAL_STATE = {
   ...EMPTY_BACKEND,
+  /** Money position of each contracted meal, as the API computes it. */
+  settlementViews: {} as Record<string, SettlementAmounts>,
+  categories: [] as { id: string; name: string }[],
+  synced: false,
+  syncError: null as string | null,
   businessSettings: {
     values: DEFAULT_BUSINESS_SETTINGS,
     effectiveAt: null,
@@ -95,66 +99,52 @@ const INITIAL_STATE = {
   ingredients: [] as Ingredient[],
   recipes: {} as Record<string, RecipeLine[]>,
   equipment: [] as EquipmentType[],
-  equipmentPurchases: [] as EquipmentPurchase[],
-  /** Photos uploaded in this browser, by media key, until the presigned upload API exists. */
-  mediaUploads: {} as Record<MediaKey, string>,
   bookingContact: { name: "", phone: "", note: "" } as BookingContact,
-  /** Kept across retries of one booking until it is accepted, so a resend cannot create a second order. */
-  bookingSubmissionKey: null as string | null,
 };
 
 export type DemoState = typeof INITIAL_STATE;
 
-const DRAFT_KEY = "mastercook.booking-draft.v5";
-const STATE_KEY = "mastercook.demo-state.v5";
+const DRAFT_KEY = "mastercook.booking-draft.v6";
 
 let state = INITIAL_STATE;
-let loaded = false;
+let restored = false;
 const listeners = new Set<() => void>();
 
 const notify = () => listeners.forEach((listener) => listener());
 
-function readSavedState(): Partial<DemoState> {
-  try {
-    const saved = window.localStorage.getItem(STATE_KEY);
-    return saved ? (JSON.parse(saved) as Partial<DemoState>) : {};
-  } catch (error) {
-    console.warn("Ignoring unreadable demo state", error);
-    return {};
-  }
-}
-
-function loadSavedState() {
-  if (loaded || typeof window === "undefined") return;
-  loaded = true;
-  state = { ...state, ...readSavedState() };
+function loadDraft() {
+  if (restored || typeof window === "undefined") return;
+  restored = true;
   try {
     const draft = window.localStorage.getItem(DRAFT_KEY);
-    if (draft)
-      state = { ...state, estimate: JSON.parse(draft) as BookingMeal[] };
+    if (draft) {
+      state = {
+        ...state,
+        ...(JSON.parse(draft) as Pick<
+          DemoState,
+          "estimate" | "bookingContact"
+        >),
+      };
+    }
   } catch (error) {
-    console.warn("Ignoring unreadable estimate draft", error);
+    console.warn("Ignoring unreadable booking draft", error);
   }
-  window.addEventListener("storage", (event) => {
-    if (event.key !== STATE_KEY) return;
-    state = { ...INITIAL_STATE, estimate: state.estimate, ...readSavedState() };
-    notify();
-  });
 }
 
-function saveState() {
-  const { estimate, ...rest } = state;
+function saveDraft() {
+  const { estimate, bookingContact } = state;
   try {
-    window.localStorage.setItem(STATE_KEY, JSON.stringify(rest));
-    window.localStorage.setItem(DRAFT_KEY, JSON.stringify(estimate));
+    window.localStorage.setItem(
+      DRAFT_KEY,
+      JSON.stringify({ estimate, bookingContact })
+    );
   } catch (error) {
-    // Usually the storage quota after several photo uploads; the state stays in memory.
-    console.warn("Could not save demo state", error);
+    console.warn("Could not save the booking draft", error);
   }
 }
 
 function subscribe(listener: () => void) {
-  loadSavedState();
+  loadDraft();
   listeners.add(listener);
   listener();
   return () => {
@@ -163,23 +153,17 @@ function subscribe(listener: () => void) {
 }
 
 export function updateDemoState(patch: Partial<DemoState>) {
-  // A write before any component subscribed must not replace saved records with the empty state.
-  loadSavedState();
+  // A write before any component subscribed must not replace the saved draft.
+  loadDraft();
   state = { ...state, ...patch };
-  saveState();
+  if (patch.estimate || patch.bookingContact) saveDraft();
   notify();
 }
 
 /** Returns the current state, for event handlers that build the next patch. */
 export function readDemoState(): DemoState {
-  loadSavedState();
+  loadDraft();
   return state;
-}
-
-export function resetDemoState() {
-  state = INITIAL_STATE;
-  saveState();
-  notify();
 }
 
 export function useDemoState<T>(selector: (current: DemoState) => T): T {
@@ -190,11 +174,11 @@ export function useDemoState<T>(selector: (current: DemoState) => T): T {
   );
 }
 
-/** False until this browser's saved state is read, so pages do not report missing records too early. */
+/** False until the first load from the API, so pages do not report missing records too early. */
 export function useDemoLoaded(): boolean {
   return useSyncExternalStore(
     subscribe,
-    () => loaded,
+    () => state.synced,
     () => false
   );
 }

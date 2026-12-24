@@ -81,11 +81,17 @@ export const checkAvailability = (orderId: string) =>
     path: `/orders/${orderId}/availability-checks`,
   });
 
-export const acceptOrder = (orderId: string, idempotencyKey: string) =>
+/** Accepts the whole order and issues its contract in one step. */
+export const acceptOrder = (
+  orderId: string,
+  idempotencyKey: string,
+  body: BodyOf<"accept">
+) =>
   apiRequest<ResultOf<"accept">>({
     method: HTTP_METHOD.Post,
     path: `/orders/${orderId}/acceptance`,
     idempotencyKey,
+    body,
   });
 
 export const rejectOrder = (orderId: string, body: BodyOf<"reject">) =>

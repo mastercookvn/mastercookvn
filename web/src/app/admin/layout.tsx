@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import { BackendClock } from "@/components/layout/BackendClock";
+import { RemoteSync } from "@/components/layout/RemoteSync";
 import { WorkspaceSidebar } from "@/components/layout/workspace/WorkspaceSidebar";
 import { WorkspaceTopbar } from "@/components/layout/workspace/WorkspaceTopbar";
 import { ToastProvider } from "@/components/ui/Toast";
@@ -8,7 +8,7 @@ import { ToastProvider } from "@/components/ui/Toast";
 export default function WorkspaceLayout({ children }: LayoutProps<"/admin">) {
   return (
     <div data-surface="workspace">
-      <BackendClock />
+      <RemoteSync />
       <ToastProvider>
         <div className="workspace-frame">
           <Suspense fallback={<aside className="workspace-sidebar" />}>

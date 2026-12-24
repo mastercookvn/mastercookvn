@@ -8,15 +8,12 @@ import { Button } from "@/components/ui/Button";
 import { DataTable } from "@/components/ui/DataTable";
 import { ExportButton } from "@/components/ui/ExportButton";
 import { PanelHeader } from "@/components/ui/PanelHeader";
-import { PhotoGalleryField } from "@/components/ui/PhotoGalleryField";
 import { TextareaField } from "@/components/ui/TextareaField";
-import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { num } from "@/components/ui/tableColumns";
 import { EQUIPMENT_ISSUE_STATUS, MEAL_STATUS } from "@/constants/statuses";
 import { useBusinessSettings } from "@/hooks/useBusinessSettings";
-import { confirmCount } from "@/lib/backend/actions";
-import { dispatch, useSession } from "@/lib/backend/client";
+import { confirmMealCount } from "@/lib/remote/operations";
 import {
   countCompensation,
   countLineProblem,
@@ -153,8 +150,7 @@ export function CountPanel({ id }: { id: string }) {
       <>
         <PanelHeader title="Biên bản kiểm đếm" subtitle={meal.name} />
         <Alert tone="good">
-          Biên bản xác nhận lúc {formatInstant(report.confirmedAt)} bởi{" "}
-          {report.counter}
+          Biên bản xác nhận lúc {formatInstant(report.confirmedAt)}
           {total > 0
             ? `. Bồi thường ${formatMoney(total)} được cộng vào quyết toán bữa.`
             : ". Không phát sinh bồi thường."}
@@ -185,11 +181,8 @@ export function CountPanel({ id }: { id: string }) {
 
 function CountForm({ meal, initial }: { meal: Meal; initial: CountLine[] }) {
   const showToast = useToast();
-  const session = useSession();
   const [lines, setLines] = useState(initial);
-  const [counter, setCounter] = useState(session?.name ?? "");
   const [note, setNote] = useState("");
-  const [photos, setPhotos] = useState<string[]>([]);
   const settings = useBusinessSettings();
   const problems = lines.filter(
     (line) => countLineProblem(line, settings) !== null
@@ -234,13 +227,7 @@ function CountForm({ meal, initial }: { meal: Meal; initial: CountLine[] }) {
       </p>
 
       <section className="card l-stack">
-        <h3 className="card-title card-title-flush">Người lập và ghi chú</h3>
-        <TextField
-          id="count-counter"
-          label="Người kiểm đếm"
-          value={counter}
-          onChange={(event) => setCounter(event.target.value)}
-        />
+        <h3 className="card-title card-title-flush">Ghi chú</h3>
         <TextareaField
           id="count-note"
           label="Ghi chú"
@@ -248,26 +235,14 @@ function CountForm({ meal, initial }: { meal: Meal; initial: CountLine[] }) {
           value={note}
           onChange={(event) => setNote(event.target.value)}
         />
-        <PhotoGalleryField
-          id={`count-photos-${meal.id}`}
-          label="Ảnh dụng cụ hư, mất"
-          photos={photos}
-          onChange={setPhotos}
-          max={10}
-          hint="Làm căn cứ khi tính bồi thường với khách."
-        />
       </section>
 
       <div className="form-actions">
         <Button
           variant="primary"
-          disabled={problems.length > 0 || !counter.trim()}
-          onClick={() => {
-            const outcome = dispatch(
-              confirmCount,
-              { mealId: meal.id, lines, counter, note, photos },
-              session?.name ?? "Thủ kho"
-            );
+          disabled={problems.length > 0}
+          onClick={async () => {
+            const outcome = await confirmMealCount(meal.id, lines, note);
             showToast(
               outcome.ok
                 ? "Đã xác nhận biên bản. Kho đã cập nhật số tốt, hư và mất."

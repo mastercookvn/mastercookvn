@@ -8,6 +8,10 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { useToday } from "@/hooks/useToday";
 import { formatLunarLong, formatLunarShort, solarToLunar } from "@/lib/lunar";
+import { ROUTES } from "@/constants/routes";
+import { MEAL_STATUS } from "@/constants/statuses";
+import { formatInstantTime } from "@/lib/backend/rules";
+import { useDemoState } from "@/lib/demoStore";
 import { type CalendarEvent } from "@/models/calendar";
 
 import { CalendarEventChip } from "./CalendarEventChip";
@@ -45,13 +49,31 @@ const isoDate = (date: Date) =>
 const shortDate = (date: Date) =>
   `${String(date.getDate()).padStart(2, "0")}/${String(date.getMonth() + 1).padStart(2, "0")}`;
 
-// Placeholder until the meal calendar API exists.
-const CALENDAR_EVENTS: CalendarEvent[] = [];
+const eventsOn = (events: CalendarEvent[], date: Date): CalendarEvent[] =>
+  events
+    .filter((event) => event.date === isoDate(date))
+    .sort((first, second) => first.time.localeCompare(second.time));
 
-const eventsOn = (date: Date): CalendarEvent[] =>
-  CALENDAR_EVENTS.filter((event) => event.date === isoDate(date)).sort(
-    (first, second) => first.time.localeCompare(second.time)
-  );
+/** Every meal the API returned, coloured by how far along it is. */
+function useCalendarEvents(): CalendarEvent[] {
+  const meals = useDemoState((state) => state.meals);
+  return meals
+    .filter((meal) => meal.status !== MEAL_STATUS.Cancelled)
+    .map((meal) => ({
+      date: meal.startsAt.slice(0, 10),
+      time: formatInstantTime(meal.startsAt),
+      title: meal.name || meal.eventType,
+      tables: meal.servingTables,
+      address: meal.address,
+      tone:
+        meal.status !== MEAL_STATUS.Planned
+          ? "good"
+          : meal.survey
+            ? "info"
+            : "wait",
+      href: ROUTES.workspaceMeal(meal.id),
+    }));
+}
 
 /** Day 1 shows the month too, as printed Vietnamese calendars do. */
 const lunarLabel = (date: Date) => {
@@ -70,6 +92,7 @@ export function MealCalendar() {
 }
 
 function CalendarMonths({ today }: { today: Date }) {
+  const allEvents = useCalendarEvents();
   const [view, setView] = useState<CalendarView>(CALENDAR_VIEW.Week);
   const [anchor, setAnchor] = useState(today);
   const [showFinder, setShowFinder] = useState(false);
@@ -97,7 +120,7 @@ function CalendarMonths({ today }: { today: Date }) {
     );
 
   const weekEventCount = weekDays.reduce(
-    (count, day) => count + eventsOn(day).length,
+    (count, day) => count + eventsOn(allEvents, day).length,
     0
   );
 
@@ -169,7 +192,7 @@ function CalendarMonths({ today }: { today: Date }) {
         <>
           <div className="calendar-week">
             {weekDays.map((day, index) => {
-              const events = eventsOn(day);
+              const events = eventsOn(allEvents, day);
               const isToday = isoDate(day) === isoDate(today);
               return (
                 <div
@@ -264,7 +287,7 @@ function CalendarMonths({ today }: { today: Date }) {
                       {lunarLabel(day)}
                     </small>
                   </div>
-                  {eventsOn(day).map((event) => (
+                  {eventsOn(allEvents, day).map((event) => (
                     <CalendarEventChip
                       key={`${event.time}-${event.title}`}
                       time={event.time}

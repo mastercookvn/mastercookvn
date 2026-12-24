@@ -8,14 +8,11 @@ import { Drawer, DRAWER_SIZE } from "@/components/ui/Drawer";
 import { ExportButton } from "@/components/ui/ExportButton";
 import { PanelHeader } from "@/components/ui/PanelHeader";
 import { useToast } from "@/components/ui/Toast";
-import {
-  ConfirmDelete,
-  type DeleteTarget,
-} from "@/components/ui/ConfirmDelete";
 import { RowMenu } from "@/components/ui/RowMenu";
-import { DISH_CATEGORY_LABEL } from "@/constants/catalog";
+import { useCategoryName } from "@/lib/catalog";
 import { type CatalogDish } from "@/models/catalog";
-import { readDemoState, updateDemoState, useDemoState } from "@/lib/demoStore";
+import { useDemoState } from "@/lib/demoStore";
+import { saveDish } from "@/lib/remote/catalog";
 
 import { DishForm, NEW_DISH_ID } from "./DishForm";
 import { DishTable } from "./DishTable";
@@ -28,39 +25,31 @@ export function DishesPanel() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const editing = dishes.find((dish) => dish.id === editingId) ?? null;
 
-  const [deleting, setDeleting] = useState<DeleteTarget>(null);
-  const menuSets = useDemoState((state) => state.menuSets);
-  const meals = useDemoState((state) => state.meals);
+  const categoryName = useCategoryName();
 
-  const toggleActive = (dish: CatalogDish) => {
-    updateDemoState({
-      dishes: readDemoState().dishes.map((current) =>
-        current.id === dish.id
-          ? { ...current, active: !current.active }
-          : current
-      ),
-    });
-    showToast(
-      dish.active
-        ? "Đã ngưng phục vụ. Món đã dùng chỉ ngưng, không xóa."
-        : "Đã phục vụ lại món này."
+  const toggleActive = async (dish: CatalogDish) => {
+    const outcome = await saveDish(
+      dish.id,
+      {
+        categoryId: dish.category,
+        name: dish.name,
+        description: dish.description,
+        standardPrice: dish.price,
+        imageId: dish.imageId,
+        externalImageUrl: dish.externalImageUrl,
+        available: !dish.active,
+      },
+      null,
+      null
     );
-  };
-
-  /** Spec: a dish with history (on an order, or used in a set) is only deactivated. */
-  const hasHistory = (dish: CatalogDish) =>
-    menuSets.some((set) => set.dishIds.includes(dish.id)) ||
-    meals.some((meal) => meal.dishes.some((item) => item.dishId === dish.id));
-
-  const remove = (dish: CatalogDish) => {
-    const current = readDemoState();
-    const recipes = { ...current.recipes };
-    delete recipes[dish.id];
-    updateDemoState({
-      dishes: current.dishes.filter((other) => other.id !== dish.id),
-      recipes,
-    });
-    showToast(`Đã xóa món ${dish.name}`);
+    showToast(
+      !outcome.ok
+        ? outcome.errors[0]
+        : dish.active
+          ? "Đã ngưng phục vụ. Hợp đồng đã chốt không đổi."
+          : "Đã phục vụ lại món này.",
+      outcome.ok ? "success" : "error"
+    );
   };
 
   return (
@@ -83,7 +72,7 @@ export function DishesPanel() {
               rows={dishes.map((dish) => [
                 dish.id,
                 dish.name,
-                DISH_CATEGORY_LABEL[dish.category],
+                categoryName(dish.category),
                 dish.price,
                 dish.active ? "Đang phục vụ" : "Ngưng",
                 dish.description,
@@ -109,24 +98,9 @@ export function DishesPanel() {
                 label: dish.active ? "Ngưng phục vụ" : "Phục vụ lại",
                 onSelect: () => toggleActive(dish),
               },
-              {
-                label: hasHistory(dish) ? "Xóa (đã có lịch sử)" : "Xóa món",
-                danger: true,
-                disabled: hasHistory(dish),
-                onSelect: () =>
-                  setDeleting({
-                    name: dish.name,
-                    onConfirm: () => remove(dish),
-                  }),
-              },
             ]}
           />
         )}
-      />
-      <ConfirmDelete
-        target={deleting}
-        kind="món"
-        onClose={() => setDeleting(null)}
       />
       <Drawer
         open={editingId !== null}

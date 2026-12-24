@@ -2,27 +2,21 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { z } from "zod";
 
-import { UserIcon } from "@/components/icons";
-import { ImageUploadField } from "@/components/ui/ImageUploadField";
 import { SelectField } from "@/components/ui/SelectField";
-import { TextareaField } from "@/components/ui/TextareaField";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import {
   LIVE_VALIDATION_MODE,
-  optionalAddressSchema,
   personNameSchema,
   phoneSchema,
   toLocalPhone,
 } from "@/lib/validation";
-import { readDemoState, updateDemoState } from "@/lib/demoStore";
+import { readDemoState } from "@/lib/demoStore";
+import { saveStaffMember } from "@/lib/remote/catalog";
 import {
-  STAFF_GENDER,
-  STAFF_GENDERS,
-  STAFF_GENDER_LABEL,
   STAFF_POSITION,
   STAFF_POSITIONS,
   STAFF_POSITION_LABEL,
@@ -32,11 +26,6 @@ import {
   type StaffPosition,
 } from "@/constants/staffing";
 import type { Staff } from "@/models/people";
-
-const optionalDate = z
-  .string()
-  .trim()
-  .regex(/^(\d{2}\/\d{2}\/\d{4})?$/, "Dạng dd/mm/yyyy");
 
 /** UC-NS-01 2e: name and phone are required, and the phone belongs to one staff profile. */
 const staffSchema = (ownPhone: string) =>
@@ -50,11 +39,6 @@ const staffSchema = (ownPhone: string) =>
         ),
       "Trùng hồ sơ nhân sự khác"
     ),
-    birthDate: optionalDate,
-    address: optionalAddressSchema,
-    emergencyContact: z.string().trim(),
-    startDate: optionalDate,
-    note: z.string().trim(),
   });
 
 /** Add with `member` null; edit the whole profile otherwise. */
@@ -68,10 +52,6 @@ export function StaffForm({
   onSaved: () => void;
 }) {
   const showToast = useToast();
-  const [photo, setPhoto] = useState<string | null>(member?.photo ?? null);
-  const [gender, setGender] = useState<(typeof STAFF_GENDERS)[number]>(
-    member?.gender ?? STAFF_GENDER.Male
-  );
   const [type, setType] = useState<(typeof STAFF_TYPES)[number]>(
     member?.type ?? STAFF_TYPE.Temporary
   );
@@ -82,7 +62,6 @@ export function StaffForm({
   const {
     register,
     handleSubmit,
-    control,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(staffSchema(ownPhone)),
@@ -90,45 +69,25 @@ export function StaffForm({
     defaultValues: {
       name: member?.name ?? "",
       phone: member?.phone ?? "",
-      birthDate: member?.birthDate ?? "",
-      address: member?.address ?? "",
-      emergencyContact: member?.emergencyContact ?? "",
-      startDate: member?.startDate ?? "",
-      note: member?.note ?? "",
     },
   });
 
-  const name = useWatch({ control, name: "name" });
-
-  const save = handleSubmit((values) => {
-    const digits = values.phone;
-    const profile: Staff = {
+  const save = handleSubmit(async (values) => {
+    const outcome = await saveStaffMember(member?.id ?? null, {
       name: values.name,
-      phone: `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}`,
+      phone: values.phone,
       type,
       position,
       active: member?.active ?? true,
-      hasAccount: member?.hasAccount ?? false,
-      photo: photo ?? undefined,
-      gender,
-      birthDate: values.birthDate,
-      address: values.address.trim(),
-      startDate: values.startDate,
-      emergencyContact: values.emergencyContact,
-      note: values.note,
-    };
-    const staff = readDemoState().staff;
-    updateDemoState({
-      staff: member
-        ? staff.map((other) =>
-            toLocalPhone(other.phone) === ownPhone ? profile : other
-          )
-        : [profile, ...staff],
     });
+    if (!outcome.ok) {
+      showToast(outcome.errors[0], "error");
+      return;
+    }
     showToast(
       member
-        ? `Đã lưu hồ sơ ${profile.name}`
-        : `Đã thêm ${profile.name}, trạng thái Đang làm`
+        ? `Đã lưu hồ sơ ${values.name}`
+        : `Đã thêm ${values.name}, trạng thái Đang làm`
     );
     onSaved();
   });
@@ -137,14 +96,6 @@ export function StaffForm({
     <form id={formId} className="l-stack gap-5" noValidate onSubmit={save}>
       <fieldset className="form-section">
         <legend>Thông tin cơ bản</legend>
-        <ImageUploadField
-          id="staff-photo"
-          label="Ảnh chân dung"
-          value={photo}
-          alt={name || "Ảnh nhân viên"}
-          onChange={setPhoto}
-          placeholder={<UserIcon size={30} />}
-        />
         <div className="l-grid l-grid-2">
           <TextField
             id="staff-name"
@@ -162,39 +113,7 @@ export function StaffForm({
             {...register("phone")}
             error={errors.phone?.message}
           />
-          <SelectField
-            id="staff-gender"
-            label="Giới tính"
-            options={STAFF_GENDERS.map((value) => ({
-              value,
-              label: STAFF_GENDER_LABEL[value],
-            }))}
-            value={gender}
-            onValueChange={(value) =>
-              setGender(value as (typeof STAFF_GENDERS)[number])
-            }
-          />
-          <TextField
-            id="staff-birth"
-            label="Ngày sinh"
-            placeholder="dd/mm/yyyy"
-            {...register("birthDate")}
-            error={errors.birthDate?.message}
-          />
         </div>
-        <TextField
-          id="staff-address"
-          label="Địa chỉ"
-          placeholder="Số nhà, đường, phường/quận"
-          {...register("address")}
-          error={errors.address?.message}
-        />
-        <TextField
-          id="staff-emergency"
-          label="Liên hệ khẩn cấp"
-          placeholder="Vợ: 0912 111 222"
-          {...register("emergencyContact")}
-        />
       </fieldset>
 
       <fieldset className="form-section">
@@ -222,15 +141,7 @@ export function StaffForm({
               setType(value as (typeof STAFF_TYPES)[number])
             }
           />
-          <TextField
-            id="staff-start"
-            label="Ngày vào làm"
-            placeholder="dd/mm/yyyy"
-            {...register("startDate")}
-            error={errors.startDate?.message}
-          />
         </div>
-        <TextareaField id="staff-note" label="Ghi chú" {...register("note")} />
       </fieldset>
     </form>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 
 import { QrIcon } from "@/components/icons";
@@ -7,18 +8,14 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
-import { VietQrCode } from "@/components/ui/VietQrCode";
 
 import { PAYMENT_STATUS, type PaymentPurpose } from "@/constants/statuses";
 import { useNow } from "@/hooks/useNow";
-import {
-  receivePaymentNotice,
-  requestOnlinePayment,
-} from "@/lib/backend/actions";
-import { dispatch, useSession } from "@/lib/backend/client";
+import { getOnlinePaymentRequest } from "@/lib/api/payments";
+import type { components } from "@/lib/api/schema";
+import { createPaymentQr } from "@/lib/remote/contracts";
+import { refreshRemote } from "@/lib/remote/sync";
 import type { Contract } from "@/lib/backend/types";
-import { useDemoState } from "@/lib/demoStore";
-import { env } from "@/lib/env";
 import { formatMoney, formatNumber } from "@/lib/format";
 import { useBusinessSettings } from "@/hooks/useBusinessSettings";
 
@@ -30,6 +27,10 @@ export type PaymentOption = {
   /** The customer types any amount in this range instead of a fixed amount. */
   range?: { min: number; max: number };
 };
+
+type OnlinePaymentView = components["schemas"]["OnlinePaymentView"];
+
+const STATUS_POLL_MS = 4_000;
 
 const parseAmount = (text: string) => Number(text.replace(/\D/g, "")) || 0;
 
@@ -56,32 +57,38 @@ export function PaymentCheckout({
 }) {
   const settings = useBusinessSettings();
   const showToast = useToast();
-  const session = useSession();
   const now = useNow();
   const [selected, setSelected] = useState(options[0]?.value ?? "");
   const [customText, setCustomText] = useState("");
   const [choosing, setChoosing] = useState(false);
-  const pending = useDemoState((state) =>
-    state.transactions
-      .filter(
-        (transaction) =>
-          transaction.contractId === contract.id &&
-          transaction.purpose === purpose &&
-          transaction.addendumId === addendumId &&
-          (mealId === null ||
-            transaction.allocations.every((item) => item.mealId === mealId))
-      )
-      .at(-1)
-  );
+  const [qr, setQr] = useState<OnlinePaymentView | null>(null);
+  const requestId = qr?.requestId;
+  const waiting = qr?.status === PAYMENT_STATUS.Pending;
+
+  // Only the payment service can mark it paid, so ask until it does.
+  useEffect(() => {
+    if (!requestId || !waiting) return;
+    const timer = window.setInterval(() => {
+      getOnlinePaymentRequest(requestId).then(
+        (next) => {
+          setQr(next);
+          if (next.status !== PAYMENT_STATUS.Succeeded) return;
+          showToast("Đã nhận thanh toán");
+          void refreshRemote();
+        },
+        (error: unknown) => {
+          console.error("Could not read the payment status", error);
+        }
+      );
+    }, STATUS_POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [requestId, waiting, showToast]);
+
   const live =
-    pending?.status === PAYMENT_STATUS.Pending &&
-    pending.expiresAt !== null &&
-    now !== null &&
-    now < Date.parse(pending.expiresAt)
-      ? pending
+    waiting && qr.expiresAt && now !== null && now < Date.parse(qr.expiresAt)
+      ? qr
       : null;
-  const expired =
-    pending?.status === PAYMENT_STATUS.Pending && !live && now !== null;
+  const expired = waiting && !live && now !== null;
 
   const chosen =
     options.find((option) => option.value === selected) ?? options[0];
@@ -90,7 +97,7 @@ export function PaymentCheckout({
       ? parseAmount(customText)
       : chosen.amount
     : 0;
-  const previewAmount = live && !choosing ? live.amount : amount;
+  const previewAmount = live && !choosing ? (live.amount ?? 0) : amount;
 
   useEffect(() => {
     if (previewAmount > 0) onAmountChange?.(previewAmount);
@@ -104,15 +111,15 @@ export function PaymentCheckout({
       : amount > chosen.range.max
         ? `Tối đa ${formatMoney(chosen.range.max)}`
         : null;
-  const actor = session?.name ?? contract.number;
 
-  const createQr = (value: number) => {
-    const outcome = dispatch(
-      requestOnlinePayment,
-      { contractId: contract.id, purpose, amount: value, mealId, addendumId },
-      actor
-    );
-    if (!outcome.ok) showToast(outcome.errors[0], "error");
+  const createQr = async (value: number) => {
+    const outcome = await createPaymentQr(contract.id, {
+      amount: value,
+      mealId: mealId ?? undefined,
+      addendumId: addendumId ?? undefined,
+    });
+    if (outcome.ok) setQr(outcome.value);
+    else showToast(outcome.errors[0], "error");
     setChoosing(false);
   };
 
@@ -120,65 +127,32 @@ export function PaymentCheckout({
     return (
       <section className="card l-stack items-center text-center">
         <h3 className="card-title card-title-flush">Quét mã để thanh toán</h3>
-        <div className="amount-lg">{formatMoney(live.amount)}</div>
-        {env.NEXT_PUBLIC_PAYMENT_BANK_BIN &&
-        env.NEXT_PUBLIC_PAYMENT_ACCOUNT_NUMBER ? (
-          <>
-            <VietQrCode
-              bankBin={env.NEXT_PUBLIC_PAYMENT_BANK_BIN}
-              accountNumber={env.NEXT_PUBLIC_PAYMENT_ACCOUNT_NUMBER}
-              amount={live.amount}
-              purpose={live.reference}
-            />
-            <span className="text-small">
-              {env.NEXT_PUBLIC_PAYMENT_ACCOUNT_NAME
-                ? `${env.NEXT_PUBLIC_PAYMENT_ACCOUNT_NAME} · `
-                : null}
-              Số tài khoản{" "}
-              <span className="text-code">
-                {env.NEXT_PUBLIC_PAYMENT_ACCOUNT_NUMBER}
-              </span>
-            </span>
-          </>
+        <div className="amount-lg">{formatMoney(live.amount ?? 0)}</div>
+        {live.qrPayload ? (
+          <Image
+            src={live.qrPayload}
+            alt="Mã VietQR chuyển khoản"
+            width={260}
+            height={260}
+            unoptimized
+          />
         ) : (
           <Alert tone="error" className="w-full text-left">
             Chưa tạo được mã QR. Vui lòng gọi cho chúng tôi để được hỗ trợ.
           </Alert>
         )}
         <span className="text-code">
-          Nội dung chuyển khoản {live.reference}
+          Nội dung chuyển khoản {live.providerReference}
         </span>
         <span className="text-small text-soft">
           Giữ nguyên số tiền và nội dung. Mã hết hạn sau{" "}
           <b className="countdown">
-            {formatRemaining(Date.parse(live.expiresAt as string) - (now ?? 0))}
+            {formatRemaining(Date.parse(live.expiresAt ?? "") - (now ?? 0))}
           </b>
           . Trang tự cập nhật khi chúng tôi nhận được tiền.
         </span>
         <div className="l-row justify-center">
           <Button onClick={() => setChoosing(true)}>Đổi số tiền</Button>
-          {/* Stands in for the payment service webhook until the API exists. */}
-          <Button
-            variant="inverse"
-            onClick={() => {
-              const outcome = dispatch(
-                receivePaymentNotice,
-                {
-                  reference: live.reference,
-                  providerTransactionId: `SIM-${crypto.randomUUID()}`,
-                  amount: live.amount,
-                  succeeded: true,
-                },
-                "Dịch vụ thanh toán"
-              );
-              showToast(
-                outcome.ok ? "Đã nhận thanh toán" : outcome.errors[0],
-                outcome.ok ? "success" : "error"
-              );
-            }}
-          >
-            Thử nghiệm: báo đã nhận tiền
-          </Button>
         </div>
       </section>
     );

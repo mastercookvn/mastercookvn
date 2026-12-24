@@ -8,17 +8,15 @@ import { ClipboardIcon, PlusIcon } from "@/components/icons";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
-import { ORDER_CHANNEL } from "@/constants/orders";
 import { useBusinessSettings } from "@/hooks/useBusinessSettings";
 import { useToday } from "@/hooks/useToday";
-import { submitOrder } from "@/lib/backend/actions";
-import { dispatch, useSession } from "@/lib/backend/client";
+import { submitOrderOnBehalf } from "@/lib/remote/orders";
 import {
   NEW_BOOKING_MEAL,
   useDemoState,
   type BookingMeal,
 } from "@/lib/demoStore";
-import { LIVE_VALIDATION_MODE, toLocalPhone } from "@/lib/validation";
+import { LIVE_VALIDATION_MODE } from "@/lib/validation";
 
 import { MealInfoCard } from "@/features/booking/components/event/MealInfoCard";
 import { copyMeal } from "@/features/booking/lib/copyMeal";
@@ -42,13 +40,10 @@ export function OnBehalfOrderForm({
   onSaved: () => void;
 }) {
   const showToast = useToast();
-  const session = useSession();
   const today = useToday();
   const settings = useBusinessSettings();
   const [meals, setMeals] = useState<BookingMeal[]>([NEW_BOOKING_MEAL]);
-  const [submissionKey] = useState(() => crypto.randomUUID());
   const [showErrors, setShowErrors] = useState(false);
-  const orders = useDemoState((state) => state.orders);
   const dishes = useDemoState((state) => state.dishes);
   const menuSets = useDemoState((state) => state.menuSets);
   const services = useDemoState((state) => state.services);
@@ -72,26 +67,16 @@ export function OnBehalfOrderForm({
       meals.map((meal, i) => (i === index ? { ...meal, ...patch } : meal))
     );
 
-  const save = form.handleSubmit((values) => {
+  const save = form.handleSubmit(async (values) => {
     setShowErrors(true);
     if (mealErrors.some((errors) => errors.length)) return;
-    const existing = orders.find(
-      (order) =>
-        toLocalPhone(order.customerPhone) === toLocalPhone(values.customerPhone)
-    );
-    const outcome = dispatch(
-      submitOrder,
+    const outcome = await submitOrderOnBehalf(
       {
-        contact: {
-          name: existing?.customerName ?? values.customerName,
-          phone: values.customerPhone,
-          note: values.note,
-        },
-        meals,
-        channel: ORDER_CHANNEL.OnBehalf,
-        submissionKey,
+        name: values.customerName,
+        phone: values.customerPhone,
+        note: values.note,
       },
-      session?.name ?? "Tư vấn"
+      meals
     );
     if (!outcome.ok) {
       showToast(outcome.errors[0], "error");
