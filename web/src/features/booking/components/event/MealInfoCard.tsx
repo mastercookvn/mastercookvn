@@ -17,8 +17,7 @@ import { formatDuration } from "@/lib/format";
 import type { MealInfoField } from "@/features/booking/lib/estimate";
 
 import { BookingMealCard } from "../flow/BookingMealCard";
-
-const toCount = (text: string) => Math.max(0, Math.floor(Number(text) || 0));
+import { normalizeCountInput } from "../../lib/count";
 
 export function MealInfoCard({
   meal,
@@ -169,8 +168,9 @@ export function MealInfoCard({
             hint={`Mỗi bàn ăn tính cho ${BUSINESS_RULES.guestsPerStandardTable} người.`}
             value={meal.servingTables}
             error={errors.servingTables}
+            onFocus={(event) => event.currentTarget.select()}
             onChange={(event) => {
-              const servingTables = toCount(event.target.value);
+              const servingTables = normalizeCountInput(event.target.value);
               onChange(
                 withoutTableService
                   ? { servingTables }
@@ -192,8 +192,11 @@ export function MealInfoCard({
               hint="Ít hơn số bàn ăn nếu khách ngồi theo nhiều lượt."
               value={meal.setupTables}
               error={errors.setupTables}
+              onFocus={(event) => event.currentTarget.select()}
               onChange={(event) =>
-                onChange({ setupTables: toCount(event.target.value) })
+                onChange({
+                  setupTables: normalizeCountInput(event.target.value),
+                })
               }
             />
           )}

@@ -367,6 +367,34 @@
     flex-direction: column;
     gap: var(--space-4);
   }
+
+  .menu-search-tools {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+    flex-wrap: wrap;
+    padding: var(--space-3);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    background: color-mix(
+      in srgb,
+      var(--color-surface) 88%,
+      var(--color-ivory-deep)
+    );
+  }
+
+  .menu-search-tools .search-field {
+    flex: 1 1 420px;
+  }
+
+  .menu-search-tools .search-field .input {
+    min-height: 44px;
+    border-radius: var(--radius-control);
+  }
+
+  .menu-search-tools .dish-category-filter {
+    flex: 0 1 auto;
+  }
 }
 
 @layer components {

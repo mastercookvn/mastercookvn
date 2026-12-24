@@ -2,6 +2,7 @@
 
 import { ORDER_STATUS_META } from "@/constants/labels";
 import type { OrderStatus } from "@/constants/statuses";
+import { Select } from "@/components/ui/Select";
 
 export type OrderFilter = OrderStatus | "ALL";
 
@@ -17,18 +18,17 @@ export function OrderStatusSegments({
   onChange: (filter: OrderFilter) => void;
 }) {
   return (
-    <div className="segments">
-      {options.map((option) => (
-        <button
-          key={option}
-          type="button"
-          className={option === active ? "is-on" : undefined}
-          onClick={() => onChange(option)}
-        >
-          {option === "ALL" ? "Tất cả" : ORDER_STATUS_META[option].label}{" "}
-          {counts[option]}
-        </button>
-      ))}
+    <div className="order-status-filter">
+      <label htmlFor="order-status">Trạng thái đơn</label>
+      <Select
+        id="order-status"
+        options={options.map((option) => ({
+          value: option,
+          label: `${option === "ALL" ? "Tất cả" : ORDER_STATUS_META[option].label} · ${counts[option]}`,
+        }))}
+        value={active}
+        onValueChange={(value) => onChange(value as OrderFilter)}
+      />
     </div>
   );
 }

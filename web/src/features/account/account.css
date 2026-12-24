@@ -33,31 +33,34 @@
     font-weight: 600;
   }
 
-  .order-lookup-bar {
+  .customer-filter-bar {
     display: flex;
     gap: var(--space-3);
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
+    padding: var(--space-3);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    background: color-mix(
+      in srgb,
+      var(--color-surface) 88%,
+      var(--color-ivory-deep)
+    );
   }
 
-  .order-lookup-search {
-    position: relative;
+  .customer-filter-bar .search-field {
     flex: 1 1 320px;
-    max-width: 520px;
   }
 
-  .order-lookup-search > .icon {
-    position: absolute;
-    left: var(--space-3);
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--color-ink-subtle);
-    pointer-events: none;
+  .customer-filter-bar .search-field .input {
+    min-height: 42px;
+    border-radius: var(--radius-control);
+    font-size: var(--text-body-sm);
   }
 
-  .order-lookup-search > .input {
-    padding-left: calc(var(--space-3) + 16px + var(--space-2));
+  .customer-filter-options {
+    flex: none;
   }
 
   .lookup {

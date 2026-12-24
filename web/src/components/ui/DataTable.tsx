@@ -19,6 +19,7 @@ type DataTableProps = {
   foot?: ReactNode;
   searchPlaceholder?: string;
   searchable?: boolean;
+  alwaysShowSearch?: boolean;
   /** Names the scrollable region for screen readers. */
   label?: string;
 };
@@ -44,6 +45,7 @@ export function DataTable({
   foot,
   searchPlaceholder = "Tìm trong danh sách",
   searchable = true,
+  alwaysShowSearch = false,
   label = "Bảng dữ liệu",
 }: DataTableProps) {
   const [query, setQuery] = useState("");
@@ -51,7 +53,8 @@ export function DataTable({
     isColumn(column) ? column : { label: column }
   );
   const showSearch =
-    searchable && (rows.length >= SEARCH_MIN_ROWS || query !== "");
+    searchable &&
+    (alwaysShowSearch || rows.length >= SEARCH_MIN_ROWS || query !== "");
   const needle = foldText(query.trim());
   const visible = rows
     .map((cells, index) => ({ cells, index }))

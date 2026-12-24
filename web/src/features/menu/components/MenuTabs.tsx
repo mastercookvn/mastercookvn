@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Tabs } from "@/components/ui/Tabs";
 import { MENU_TAB } from "@/constants/siteAnchors";
 import { useSearchQuery } from "@/hooks/useSearchQuery";
+import { useQueryParam } from "@/hooks/useQueryParam";
 import { matchesSearch } from "@/lib/search";
 
 import { DishGrid } from "@/features/menu/components/dishes/DishGrid";
@@ -20,6 +21,7 @@ import {
 } from "@/features/menu/lib/storefrontCatalog";
 
 import { CustomMenuHint } from "./CustomMenuHint";
+import { DishCategoryFilter } from "./dishes/DishCategoryFilter";
 
 const LOADING_CARD_COUNT = 4;
 
@@ -34,6 +36,10 @@ function MenuCatalog({
   onQueryChange?: (query: string) => void;
 }) {
   const { categories } = catalog;
+  const [categoryValue, setCategoryValue] = useQueryParam("category");
+  const [activeTab] = useQueryParam("tab");
+  const activeCategory =
+    categories.find((category) => category.id === categoryValue) ?? null;
   const dishes = catalog.dishes.filter((dish) =>
     matchesSearch(query, [
       dish.name,
@@ -50,6 +56,13 @@ function MenuCatalog({
   );
   const searching = Boolean(query.trim());
   const count = (total: number) => (searching ? ` · ${total}` : "");
+  const categoryCounts = new Map<string, number>();
+  for (const dish of dishes) {
+    categoryCounts.set(
+      dish.categoryId,
+      (categoryCounts.get(dish.categoryId) ?? 0) + 1
+    );
+  }
 
   return (
     <Tabs
@@ -59,14 +72,24 @@ function MenuCatalog({
       ]}
       headerClassName="menu-tabs-head"
       header={
-        <SearchField
-          id="menu-search"
-          label="Tìm trong thực đơn"
-          placeholder="Tìm món hoặc set, ví dụ: gà nướng, lẩu, họp mặt"
-          value={query}
-          summary={`Tìm thấy ${dishes.length} món và ${sets.length} set`}
-          onChange={(next) => onQueryChange?.(next)}
-        />
+        <div className="menu-search-tools">
+          <SearchField
+            id="menu-search"
+            label="Tìm trong thực đơn"
+            placeholder="Tìm món hoặc set, ví dụ: gà nướng, lẩu, họp mặt"
+            value={query}
+            summary={`Tìm thấy ${dishes.length} món và ${sets.length} set`}
+            onChange={(next) => onQueryChange?.(next)}
+          />
+          {!activeTab || activeTab === MENU_TAB.Dishes ? (
+            <DishCategoryFilter
+              categories={categories}
+              activeId={activeCategory?.id ?? null}
+              counts={categoryCounts}
+              onChange={setCategoryValue}
+            />
+          ) : null}
+        </div>
       }
       panelClassName="tab-panel page-stack"
       panels={{
@@ -77,6 +100,8 @@ function MenuCatalog({
                 categories={categories}
                 dishes={dishes}
                 query={query}
+                categoryId={activeCategory?.id ?? null}
+                onCategoryChange={setCategoryValue}
                 onClearQuery={() => onQueryChange?.("")}
               />
             </Suspense>
