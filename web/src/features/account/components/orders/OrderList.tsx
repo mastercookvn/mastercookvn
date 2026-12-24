@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 
-import { SearchIcon } from "@/components/icons";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { SearchField } from "@/components/ui/SearchField";
 import { ROUTES } from "@/constants/routes";
 
 import {
@@ -38,20 +38,16 @@ export function OrderList({ phone }: { phone: string }) {
   return (
     <>
       <CustomerNotices phone={phone} />
-      <div className="order-lookup-bar">
-        <label className="order-lookup-search">
-          <SearchIcon size={16} />
-          <input
-            className="input"
-            type="search"
-            aria-label="Tìm đơn"
-            placeholder="Tìm theo tên bữa hoặc ngày tiệc"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
+      <div className="customer-filter-bar">
+        <SearchField
+          id="customer-order-search"
+          label="Tìm đơn"
+          placeholder="Tìm theo tên bữa hoặc ngày tiệc"
+          value={query}
+          onChange={setQuery}
+        />
         <div
-          className="segmented"
+          className="segmented customer-filter-options"
           role="group"
           aria-label="Lọc theo trạng thái"
         >

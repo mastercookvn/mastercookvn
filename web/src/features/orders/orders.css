@@ -1,27 +1,21 @@
 @layer components {
-  .segments {
+  .order-status-filter {
     display: flex;
-    gap: 2px;
-    background: var(--color-workspace-fill);
-    padding: 2px;
-    border-radius: var(--radius-card);
-    width: fit-content;
-    max-width: 100%;
-    overflow-x: auto;
+    gap: 8px;
+    align-items: center;
   }
 
-  .segments button {
-    padding: 6px 13px;
-    border-radius: var(--radius-control);
-    font-size: var(--text-14);
+  .order-status-filter label {
+    font-size: var(--text-13-5);
     font-weight: 600;
     color: var(--color-ink-muted);
-    white-space: nowrap;
   }
 
-  .segments button.is-on {
-    background: var(--color-surface);
-    color: var(--color-ink);
+  .order-status-filter .select-trigger {
+    min-width: 190px;
+    height: 38px;
+    padding-block: 6px;
+    font-size: var(--text-14);
   }
 
   .filter-bar {

@@ -56,6 +56,8 @@ export function ServiceTable() {
         }
       />
       <DataTable
+        alwaysShowSearch
+        searchPlaceholder="Tìm theo tên, mô tả, đơn vị"
         columns={[
           "Dịch vụ",
           "Mô tả",
