@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-demo-config
+data:
+  demo.yaml: |
+    app:
+      demo:
+        accounts:
+          CUSTOMER: ${DEMO_ACCOUNT_CUSTOMER}
+          CONSULTANT: ${DEMO_ACCOUNT_CONSULTANT}
+          BRANCH_MANAGER: ${DEMO_ACCOUNT_BRANCH_MANAGER}
+          ACCOUNTANT: ${DEMO_ACCOUNT_ACCOUNTANT}
+          STOREKEEPER: ${DEMO_ACCOUNT_STOREKEEPER}
+          HR_MANAGER: ${DEMO_ACCOUNT_HR_MANAGER}

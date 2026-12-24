@@ -25,9 +25,17 @@ spec:
       labels:
         app: backend
     spec:
+      volumes:
+        - name: demo-config
+          configMap:
+            name: backend-demo-config
       containers:
         - name: backend
           image: ghcr.io/mastercookvn/mastercookvn/backend
+          volumeMounts:
+            - name: demo-config
+              mountPath: /etc/mastercookvn
+              readOnly: true
           ports:
             - containerPort: 8080
           env:
@@ -105,17 +113,8 @@ spec:
                 secretKeyRef:
                   name: backend-credentials
                   key: demo-accounts-hr-manager
-            - name: SPRING_APPLICATION_YAML
-              value: >- # language: yaml
-                app:
-                  demo:
-                    accounts:
-                      CUSTOMER: "$(DEMO_ACCOUNT_CUSTOMER)"
-                      CONSULTANT: "$(DEMO_ACCOUNT_CONSULTANT)"
-                      BRANCH_MANAGER: "$(DEMO_ACCOUNT_BRANCH_MANAGER)"
-                      ACCOUNTANT: "$(DEMO_ACCOUNT_ACCOUNTANT)"
-                      STOREKEEPER: "$(DEMO_ACCOUNT_STOREKEEPER)"
-                      HR_MANAGER: "$(DEMO_ACCOUNT_HR_MANAGER)"
+            - name: SPRING_CONFIG_ADDITIONAL_LOCATION
+              value: file:/etc/mastercookvn/demo.yaml
           startupProbe:
             tcpSocket:
               port: 8080

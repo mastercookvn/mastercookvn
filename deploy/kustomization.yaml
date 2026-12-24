@@ -5,6 +5,7 @@ resources:
   - postgres-credentials.sops.yaml
   - backend-credentials.sops.yaml
   - postgres.yaml
+  - backend-demo-config.yaml
   - backend.yaml
   - web.yaml
   - routes.yaml
