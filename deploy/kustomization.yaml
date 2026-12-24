@@ -13,4 +13,4 @@ images:
   - name: ghcr.io/mastercookvn/mastercookvn/backend
     digest: sha256:8380269b42b7f1f58868f1fe5dbac134d1f85934acad6963a5ab55d711a1c665
   - name: ghcr.io/mastercookvn/mastercookvn/web
-    digest: sha256:5820d5688b30e4577bb6a7ad813e320fd4fbd474b77f377639386a2b8da1cd79
+    digest: sha256:3f30b6e7584c2d9f5c271685adddb296aaf44ac315f8aca508e147df85bc5c01
