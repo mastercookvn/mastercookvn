@@ -11,7 +11,7 @@ export function ExportButton({
   fileName,
   columns,
   rows,
-  label = "Xuất Excel (CSV)",
+  label = "Xuất CSV cho Excel",
 }: {
   fileName: string;
   columns: string[];

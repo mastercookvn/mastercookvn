@@ -26,6 +26,9 @@ export function downloadCsv(
   const link = document.createElement("a");
   link.href = url;
   link.download = fileName.endsWith(".csv") ? fileName : `${fileName}.csv`;
+  link.style.display = "none";
+  document.body.append(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
 }
