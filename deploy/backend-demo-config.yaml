@@ -2,6 +2,8 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: backend-demo-config
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled
 data:
   demo.yaml: |
     app:

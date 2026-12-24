@@ -65,6 +65,21 @@ spec:
                 secretKeyRef:
                   name: backend-credentials
                   key: auth-rate-limit-secret
+            - name: SEPAY_ACCOUNT_NUMBER
+              valueFrom:
+                secretKeyRef:
+                  name: backend-credentials
+                  key: sepay-account-number
+            - name: SEPAY_BANK
+              valueFrom:
+                secretKeyRef:
+                  name: backend-credentials
+                  key: sepay-bank
+            - name: SEPAY_WEBHOOK_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: backend-credentials
+                  key: sepay-webhook-api-key
             - name: APP_CORS_ALLOWED_ORIGINS
               value: https://mastercookvn.kevinnitro.id.vn
             - name: STORAGE_ENDPOINT
