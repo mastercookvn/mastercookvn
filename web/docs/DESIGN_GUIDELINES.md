@@ -21,7 +21,7 @@ Mục tiêu: giao diện sang trọng, thanh lịch của một dịch vụ ti�
 
 Trang khách: tiêu đề lớn dùng 600, nhãn và nút dùng 600, nội dung dùng 400. Không dùng 300 vì chữ nhợt, khó đọc. Khác với mục 2.4 của prototype theo yêu cầu đã chốt.
 
-Trang quản trị đậm hơn để quét nhanh: nội dung và ô bảng 500; nhãn, nút, tiêu đề cột, cột đầu của bảng 700; tiêu đề trang, tiêu đề thẻ và số KPI 800.
+Trang quản trị chỉ đậm ở chỗ cần tìm trước: nội dung, ô nhập và ô bảng 400; nút, nhãn, menu và cột đầu của bảng 500; tiêu đề trang, tiêu đề thẻ, tiêu đề cột và mục đang chọn 600; số KPI và dòng tổng tiền 700. Không dùng 800.
 
 ## Thang chữ trang quản trị
 

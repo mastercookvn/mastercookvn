@@ -16,8 +16,6 @@ import { formatMoney } from "@/lib/format";
 
 import { mealLabel, useContractViews } from "../../lib/contractView";
 
-const COLUMNS = ["Hợp đồng", "Khách", "Khoản", "Cần thu (đ)", "Hạn"];
-
 export function ReceivableQueueTable() {
   const rows = useContractViews().flatMap((view) => {
     const base = {
@@ -69,8 +67,14 @@ export function ReceivableQueueTable() {
         count={rows.length}
         actions={
           <ExportButton
-            fileName="khoan-can-thu"
-            columns={COLUMNS}
+            title="Danh sách khoản cần thu"
+            columns={[
+              "Số hợp đồng",
+              "Khách hàng",
+              "Khoản thu",
+              "Số tiền cần thu (đồng)",
+              "Hạn thu",
+            ]}
             rows={rows.map((row) => [
               row.number,
               row.customer,
@@ -84,7 +88,7 @@ export function ReceivableQueueTable() {
       <DataTable
         columns={["Hợp đồng", "Khách", "Khoản", num("Cần thu"), "Hạn", ""]}
         rows={rows.map((row) => [
-          <span key="number" className="font-semibold">
+          <span key="number" className="font-medium">
             {row.number}
           </span>,
           row.customer,

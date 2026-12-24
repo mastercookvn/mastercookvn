@@ -11,7 +11,7 @@ import { useToast } from "@/components/ui/Toast";
 import { num } from "@/components/ui/tableColumns";
 import { EQUIPMENT_ISSUE_STATUS, MEAL_STATUS } from "@/constants/statuses";
 import { issueMealEquipment } from "@/lib/remote/operations";
-import { equipmentDemand } from "@/lib/backend/rules";
+import { formatInstantDate, equipmentDemand } from "@/lib/backend/rules";
 import { issueOf } from "@/lib/backend/selectors";
 import type { Meal } from "@/lib/backend/types";
 import type { DemoState } from "@/lib/demoStore";
@@ -91,8 +91,13 @@ function IssueDraft({
         </p>
         <div className="l-row gap-2">
           <ExportButton
-            fileName={`phieu-xuat-${meal.id.slice(0, 8)}`}
-            columns={["Dụng cụ", "Cần", "Sẵn sàng", "Thực xuất"]}
+            title={`Phiếu xuất dụng cụ - bữa ${formatInstantDate(meal.startsAt)}`}
+            columns={[
+              "Tên dụng cụ",
+              "Số lượng cần",
+              "Số sẵn sàng",
+              "Số thực xuất",
+            ]}
             rows={equipment.map((item, index) => [
               item.name,
               needed[index],

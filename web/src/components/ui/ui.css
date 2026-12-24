@@ -849,7 +849,7 @@
 
   .error-notice-title {
     color: var(--color-error);
-    font-weight: 700;
+    font-weight: 600;
   }
 
   .error-notice-text {

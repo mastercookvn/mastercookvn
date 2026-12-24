@@ -170,14 +170,14 @@ function PeriodStocktake({
             <MonthSwitcher month={month} onChange={onMonthChange} />
             <PeriodStatusBadge period={period} />
             <ExportButton
-              fileName={`kiem-ke-${month}`}
+              title={`Bảng kiểm kê nguyên liệu tháng ${formatMonth(month)}`}
               columns={[
                 "Nguyên liệu",
                 "Đơn vị",
-                "Tồn đầu",
+                "Tồn đầu kỳ",
                 "Tổng nhập",
-                "Tối đa",
-                "Lượng thực tế",
+                "Tồn tối đa",
+                "Lượng đếm thực tế",
                 "Ghi chú",
               ]}
               rows={lines.map((line) => [

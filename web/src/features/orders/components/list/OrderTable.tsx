@@ -9,6 +9,7 @@ import { type OrderRow } from "@/models/orders";
 export function OrderTable({ orders }: { orders: OrderRow[] }) {
   return (
     <DataTable
+      alwaysShowSearch
       columns={[
         "Mã đơn",
         "Khách",
@@ -20,7 +21,7 @@ export function OrderTable({ orders }: { orders: OrderRow[] }) {
         "Trạng thái",
       ]}
       rows={orders.map((order) => [
-        <span key="code" className="font-semibold">
+        <span key="code" className="font-medium">
           {order.code}
         </span>,
         order.customer,

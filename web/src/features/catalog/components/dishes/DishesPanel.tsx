@@ -60,17 +60,15 @@ export function DishesPanel() {
         actions={
           <>
             <ExportButton
-              fileName="danh-sach-mon"
+              title="Danh sách món ăn"
               columns={[
-                "Mã",
-                "Món",
-                "Loại",
-                "Giá bán (đ)",
+                "Tên món",
+                "Nhóm món",
+                "Giá bán (đồng)",
                 "Trạng thái",
                 "Mô tả",
               ]}
               rows={dishes.map((dish) => [
-                dish.id,
                 dish.name,
                 categoryName(dish.category),
                 dish.price,

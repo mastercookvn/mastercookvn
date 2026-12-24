@@ -1,19 +1,28 @@
-export function OrderDateFilter() {
+import { EventDatePicker } from "@/components/ui/EventDatePicker";
+
+/** Party dates to keep, as "dd/MM/yyyy"; an empty side is open. */
+export type DateRange = { from: string; to: string };
+
+export function OrderDateFilter({
+  range,
+  onChange,
+}: {
+  range: DateRange;
+  onChange: (range: DateRange) => void;
+}) {
   return (
-    <div className="filter-bar">
-      <input
+    <div className="filter-bar" role="group" aria-label="Lọc theo ngày tiệc">
+      <EventDatePicker
         id="orders-from"
-        type="text"
-        className="input"
-        placeholder="dd/MM/yyyy"
-        aria-label="Ngày tiệc từ"
+        filterLabel="Từ ngày"
+        value={range.from}
+        onChange={(from) => onChange({ ...range, from })}
       />
-      <input
+      <EventDatePicker
         id="orders-to"
-        type="text"
-        className="input"
-        placeholder="dd/MM/yyyy"
-        aria-label="Ngày tiệc đến"
+        filterLabel="Đến ngày"
+        value={range.to}
+        onChange={(to) => onChange({ ...range, to })}
       />
     </div>
   );

@@ -16,8 +16,8 @@ import {
   type WorkGroupId,
 } from "@/features/dashboard/lib/workTasks";
 
-/** The home page shows the most urgent few; the rest are one click away. */
-const VISIBLE_TASKS = 5;
+/** The home page shows the most urgent ones; the rest are one click away. */
+const VISIBLE_TASKS = 12;
 
 export function WorkQueue() {
   const { state, reload } = useApiResource(loadWork);
@@ -63,7 +63,7 @@ export function WorkQueue() {
         const hidden = filteredTasks.length - VISIBLE_TASKS;
 
         return (
-          <div className="l-stack gap-3">
+          <>
             {groups.length ? (
               <div
                 className="work-summary-grid"
@@ -87,52 +87,55 @@ export function WorkQueue() {
                         setExpanded(false);
                       }}
                     >
-                      <div className="work-summary-head">
+                      <b className="work-summary-count">{group.total}</b>
+                      <span className="work-summary-text">
                         <span>{group.label}</span>
-                        <b>{group.total}</b>
-                      </div>
-                      <small>{group.details || "Không có việc tồn"}</small>
+                        <small>{group.details || "Không có việc tồn"}</small>
+                      </span>
                     </button>
                   );
                 })}
               </div>
             ) : null}
 
-            <DataTable
-              searchable={false}
-              columns={["Việc", "Đối tượng", "Hạn"]}
-              rows={visibleRows.map(({ block, item }) => [
-                BLOCKS[block].label,
-                <span key="subject" className="text-soft">
-                  {item.label ?? item.code}
-                </span>,
-                item.dueAt ? formatInstant(item.dueAt) : "",
-              ])}
-              rowActions={visibleRows.map(({ block, item }) => ({
-                href: BLOCKS[block].href(item),
-              }))}
-            />
+            <div className="l-stack gap-2">
+              <DataTable
+                searchable={false}
+                emptyText="Không có việc nào đang chờ xử lý."
+                columns={["Việc", "Đối tượng", "Hạn"]}
+                rows={visibleRows.map(({ block, item }) => [
+                  BLOCKS[block].label,
+                  <span key="subject" className="text-soft">
+                    {item.label ?? item.code}
+                  </span>,
+                  item.dueAt ? formatInstant(item.dueAt) : "",
+                ])}
+                rowActions={visibleRows.map(({ block, item }) => ({
+                  href: BLOCKS[block].href(item),
+                }))}
+              />
 
-            <div className="l-row gap-2">
-              {hidden > 0 ? (
-                <Button size="sm" onClick={() => setExpanded(!expanded)}>
-                  {expanded ? "Thu gọn" : `Xem thêm ${hidden} việc`}
-                </Button>
-              ) : null}
-              {activeGroup ? (
-                <Button
-                  size="sm"
-                  variant="text"
-                  onClick={() => {
-                    setSelectedGroup(null);
-                    setExpanded(false);
-                  }}
-                >
-                  Hiện tất cả việc
-                </Button>
-              ) : null}
+              <div className="l-row gap-2">
+                {hidden > 0 ? (
+                  <Button size="sm" onClick={() => setExpanded(!expanded)}>
+                    {expanded ? "Thu gọn" : `Xem thêm ${hidden} việc`}
+                  </Button>
+                ) : null}
+                {activeGroup ? (
+                  <Button
+                    size="sm"
+                    variant="text"
+                    onClick={() => {
+                      setSelectedGroup(null);
+                      setExpanded(false);
+                    }}
+                  >
+                    Hiện tất cả việc
+                  </Button>
+                ) : null}
+              </div>
             </div>
-          </div>
+          </>
         );
       }}
     </ApiResourceGate>

@@ -67,17 +67,17 @@ function PurchasesView({
         actions={
           <>
             <ExportButton
-              fileName="phieu-nhap-dung-cu"
+              title="Phiếu nhập mua dụng cụ"
               columns={[
                 "Mã phiếu",
                 "Ngày nhập",
                 "Nhà cung cấp",
-                "SĐT",
-                "Dụng cụ",
+                "Số điện thoại",
+                "Tên dụng cụ",
                 "Số lượng",
                 "Đơn vị",
-                "Đơn giá (đ)",
-                "Thành tiền (đ)",
+                "Đơn giá (đồng)",
+                "Thành tiền (đồng)",
               ]}
               rows={purchases.flatMap((purchase) =>
                 (purchase.lines ?? []).map((line) => [

@@ -44,13 +44,13 @@ export function RevenuePanel() {
         actions={
           report ? (
             <ExportButton
-              fileName="bao-cao-doanh-thu-food-cost"
+              title="Báo cáo doanh thu và chi phí nguyên liệu"
               columns={[
                 "Tháng",
-                "Doanh thu món (đ)",
-                "Food cost (%)",
-                "Chi phí tiêu thụ (đ)",
-                "Lãi theo nguyên liệu (đ)",
+                "Doanh thu món (đồng)",
+                "Tỷ lệ chi phí nguyên liệu (%)",
+                "Chi phí nguyên liệu tiêu thụ (đồng)",
+                "Lãi sau chi phí nguyên liệu (đồng)",
               ]}
               rows={report.months.map((row) => [
                 row.month,

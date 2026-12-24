@@ -75,11 +75,11 @@ function IngredientCatalog({
         actions={
           <>
             <ExportButton
-              fileName="danh-muc-nguyen-lieu"
+              title="Danh mục nguyên liệu"
               columns={[
-                "Nguyên liệu",
+                "Tên nguyên liệu",
                 "Đơn vị chuẩn",
-                "Giá hiện hành (đ)",
+                "Giá hiện hành (đồng)",
                 "Trạng thái",
               ]}
               rows={ingredients.map((row) => [

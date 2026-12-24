@@ -89,17 +89,17 @@ function PurchasesView({
           <>
             <MonthSwitcher month={month} onChange={onMonthChange} />
             <ExportButton
-              fileName={`phieu-nhap-nguyen-lieu-${month}`}
+              title={`Phiếu nhập nguyên liệu tháng ${formatMonth(month)}`}
               columns={[
                 "Mã phiếu",
                 "Ngày nhập",
                 "Nhà cung cấp",
-                "SĐT",
+                "Số điện thoại",
                 "Nguyên liệu",
-                "Lượng",
+                "Số lượng",
                 "Đơn vị",
-                "Đơn giá (đ)",
-                "Thành tiền (đ)",
+                "Đơn giá (đồng)",
+                "Thành tiền (đồng)",
               ]}
               rows={purchases.flatMap((purchase) =>
                 (purchase.lines ?? []).map((line) => [

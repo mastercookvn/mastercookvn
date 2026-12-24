@@ -9,11 +9,12 @@ import { PanelHeader } from "@/components/ui/PanelHeader";
 import { ORDER_STATUS_META } from "@/constants/labels";
 import { ORDER_STATUS } from "@/constants/statuses";
 import { useWorkspaceOrders } from "@/features/orders/lib/useOrders";
+import { toIsoDate } from "@/lib/format";
 import { ORDER_CHANNEL_LABEL } from "@/constants/orders";
 
 import { OnBehalfOrderForm } from "../on-behalf/OnBehalfOrderForm";
 
-import { OrderDateFilter } from "./OrderDateFilter";
+import { OrderDateFilter, type DateRange } from "./OrderDateFilter";
 import { OrderStatusSegments, type OrderFilter } from "./OrderStatusSegments";
 import { OrderTable } from "./OrderTable";
 
@@ -32,15 +33,31 @@ export function OrderListPanel({ canCreate }: { canCreate: boolean }) {
   const [filter, setFilter] = useState<OrderFilter>("ALL");
   const [adding, setAdding] = useState(false);
 
+  const [range, setRange] = useState<DateRange>({ from: "", to: "" });
+
   const orders = useWorkspaceOrders();
+  const from = toIsoDate(range.from);
+  const to = toIsoDate(range.to);
+  const inRange = orders.filter(
+    (order) =>
+      (!from && !to) ||
+      order.mealDetails.some((meal) => {
+        const day = meal.startsAt.slice(0, 10);
+        return (!from || day >= from) && (!to || day <= to);
+      })
+  );
   const counts = Object.fromEntries(
     FILTERS.map((option) => [
       option,
       option === "ALL"
-        ? orders.length
-        : orders.filter((order) => order.status === option).length,
+        ? inRange.length
+        : inRange.filter((order) => order.status === option).length,
     ])
   );
+  const visible =
+    filter === "ALL"
+      ? inRange
+      : inRange.filter((order) => order.status === filter);
 
   return (
     <>
@@ -50,18 +67,18 @@ export function OrderListPanel({ canCreate }: { canCreate: boolean }) {
         actions={
           <>
             <ExportButton
-              fileName="don-dat-tiec"
+              title="Danh sách đơn đặt tiệc"
               columns={[
                 "Mã đơn",
-                "Khách",
-                "SĐT",
+                "Khách hàng",
+                "Số điện thoại",
                 "Số bữa",
-                "Ngày tiệc đầu",
-                "Kênh",
-                "Tổng (đ)",
+                "Ngày tiệc đầu tiên",
+                "Kênh đặt",
+                "Tổng tiền (đồng)",
                 "Trạng thái",
               ]}
-              rows={orders.map((order) => [
+              rows={visible.map((order) => [
                 order.code,
                 order.customer,
                 order.phone,
@@ -80,22 +97,18 @@ export function OrderListPanel({ canCreate }: { canCreate: boolean }) {
           </>
         }
       />
-      <div className="l-between">
-        <OrderStatusSegments
-          options={FILTERS}
-          active={filter}
-          counts={counts}
-          onChange={setFilter}
-        />
-        <OrderDateFilter />
+      <div className="order-list">
+        <div className="order-filters">
+          <OrderStatusSegments
+            options={FILTERS}
+            active={filter}
+            counts={counts}
+            onChange={setFilter}
+          />
+          <OrderDateFilter range={range} onChange={setRange} />
+        </div>
+        <OrderTable orders={visible} />
       </div>
-      <OrderTable
-        orders={
-          filter === "ALL"
-            ? orders
-            : orders.filter((order) => order.status === filter)
-        }
-      />
       <Drawer
         open={adding}
         onOpenChange={setAdding}

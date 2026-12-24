@@ -63,7 +63,12 @@ type EventDatePickerProps = {
   window?: { fromDays: number; toDays: number };
   invalid?: boolean;
   describedBy?: string;
+  /** Turns the field into a one-line list filter: any day can be picked, and cleared. */
+  filterLabel?: string;
 };
+
+/** Far enough either way to reach any record a list filter looks for. */
+const FILTER_WINDOW = { fromDays: -3650, toDays: 3650 };
 
 export function EventDatePicker(props: EventDatePickerProps) {
   const today = useToday();
@@ -74,9 +79,10 @@ function DatePicker({
   id,
   value,
   onChange,
-  window,
+  window: bookingWindow,
   invalid,
   describedBy,
+  filterLabel,
   today,
 }: EventDatePickerProps & { today: Date }) {
   const startOfToday = new Date(
@@ -84,13 +90,14 @@ function DatePicker({
     today.getMonth(),
     today.getDate()
   );
+  const window = filterLabel ? FILTER_WINDOW : bookingWindow;
   const firstDay = new Date(startOfToday);
   firstDay.setDate(firstDay.getDate() + (window?.fromDays ?? 0));
   const lastDay = window ? new Date(startOfToday) : null;
   lastDay?.setDate(lastDay.getDate() + (window?.toDays ?? 0));
 
   const selected = parseDayMonthYear(value);
-  const anchor = selected ?? firstDay;
+  const anchor = selected ?? (filterLabel ? startOfToday : firstDay);
   const gridRef = useRef<HTMLDivElement>(null);
 
   const [open, setOpen] = useState(false);
@@ -221,7 +228,11 @@ function DatePicker({
         aria-describedby={describedBy}
       >
         <CalendarIcon size={20} className="event-date-trigger-icon" />
-        {selected && selectedLunar ? (
+        {filterLabel ? (
+          <span className={cn("event-date-value", !selected && "is-empty")}>
+            <b>{selected ? `${filterLabel} ${value}` : filterLabel}</b>
+          </span>
+        ) : selected && selectedLunar ? (
           <span className="event-date-value">
             <b>{formatWeekdayDate(selected)}</b>
             <small>
@@ -256,7 +267,7 @@ function DatePicker({
             }
           >
             <Popover.Title className="visually-hidden">
-              Chọn ngày tổ chức
+              {filterLabel ?? "Chọn ngày tổ chức"}
             </Popover.Title>
             <div className="segmented" role="group" aria-label="Loại lịch">
               <button
@@ -406,12 +417,17 @@ function DatePicker({
 
             <footer className="event-date-foot">
               <span>
-                {window
+                {bookingWindow
                   ? `Nhận đặt từ ${formatDayMonthYear(firstDay)}${lastDay ? ` đến ${formatDayMonthYear(lastDay)}` : ""}`
                   : "Chọn một ngày trên lịch"}
               </span>
               {selected ? (
-                <Popover.Close className="event-date-done">Xong</Popover.Close>
+                <Popover.Close
+                  className="event-date-done"
+                  onClick={filterLabel ? () => onChange("") : undefined}
+                >
+                  {filterLabel ? "Xóa ngày" : "Xong"}
+                </Popover.Close>
               ) : null}
             </footer>
           </Popover.Popup>

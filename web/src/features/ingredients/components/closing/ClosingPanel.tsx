@@ -169,16 +169,16 @@ function PeriodClosing({
             <MonthSwitcher month={month} onChange={onMonthChange} />
             <PeriodStatusBadge period={period} />
             <ExportButton
-              fileName={`food-cost-${month}`}
+              title={`Chi phí nguyên liệu tiêu thụ tháng ${formatMonth(month)}`}
               columns={[
                 "Nguyên liệu",
-                "Giá trị đầu (đ)",
-                "Giá trị nhập (đ)",
-                "Đơn giá tồn (đ)",
-                "Lượng cuối",
+                "Giá trị đầu kỳ (đồng)",
+                "Giá trị nhập (đồng)",
+                "Đơn giá tồn (đồng)",
+                "Lượng cuối kỳ",
                 "Đơn vị",
-                "Giá trị cuối (đ)",
-                "Tiêu thụ (đ)",
+                "Giá trị cuối kỳ (đồng)",
+                "Giá trị tiêu thụ (đồng)",
               ]}
               rows={lines.map((line) => [
                 line.ingredientName ?? "",

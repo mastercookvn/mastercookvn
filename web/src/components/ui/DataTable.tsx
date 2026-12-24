@@ -20,6 +20,8 @@ type DataTableProps = {
   searchPlaceholder?: string;
   searchable?: boolean;
   alwaysShowSearch?: boolean;
+  /** Shown when there is no record at all. */
+  emptyText?: string;
   /** Names the scrollable region for screen readers. */
   label?: string;
 };
@@ -46,6 +48,7 @@ export function DataTable({
   searchPlaceholder = "Tìm trong danh sách",
   searchable = true,
   alwaysShowSearch = false,
+  emptyText = "Chưa có dữ liệu.",
   label = "Bảng dữ liệu",
 }: DataTableProps) {
   const [query, setQuery] = useState("");
@@ -126,7 +129,9 @@ export function DataTable({
             {visible.length === 0 ? (
               <tr>
                 <td colSpan={normalized.length} className="table-empty">
-                  Không có dòng nào khớp “{query.trim()}”.
+                  {needle
+                    ? `Không có dòng nào khớp “${query.trim()}”.`
+                    : emptyText}
                 </td>
               </tr>
             ) : null}

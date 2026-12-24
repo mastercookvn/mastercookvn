@@ -10,14 +10,16 @@ import { formatInstantDate, formatInstantTime } from "@/lib/backend/rules";
 
 import { useOperationMeals } from "@/features/meals/lib/operationMeals";
 
-const VISIBLE_MEALS = 3;
+const VISIBLE_MEALS = 8;
 
 export function UpcomingMealList() {
-  const meals = useOperationMeals().filter(
-    (meal) =>
-      meal.status !== MEAL_STATUS.Completed &&
-      meal.status !== MEAL_STATUS.Cancelled
-  );
+  const meals = useOperationMeals()
+    .filter(
+      (meal) =>
+        meal.status !== MEAL_STATUS.Completed &&
+        meal.status !== MEAL_STATUS.Cancelled
+    )
+    .sort((first, second) => first.startsAt.localeCompare(second.startsAt));
 
   return (
     <Card>
@@ -26,9 +28,7 @@ export function UpcomingMealList() {
         meals.slice(0, VISIBLE_MEALS).map((meal) => (
           <div key={meal.id} className="check-row">
             <span>
-              <b className="font-semibold">
-                {formatInstantDate(meal.startsAt)}
-              </b>{" "}
+              <b className="font-medium">{formatInstantDate(meal.startsAt)}</b>{" "}
               {formatInstantTime(meal.startsAt)}
               <br />
               <span className="text-soft text-small">

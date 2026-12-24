@@ -69,8 +69,19 @@ export function EquipmentReportTable() {
               Chỉ loại dưới ngưỡng
             </CheckboxLabel>
             <ExportButton
-              fileName="bao-cao-dung-cu"
-              columns={["Dụng cụ", ...COLUMNS, "Bồi thường (đ)"]}
+              title="Báo cáo dụng cụ"
+              columns={[
+                "Tên dụng cụ",
+                "Số sở hữu",
+                "Số sẵn sàng",
+                "Số đang dùng",
+                "Số đang hư",
+                "Tồn tối thiểu",
+                "Số nhập mua",
+                "Số hư trong kỳ",
+                "Số mất",
+                "Tiền bồi thường (đồng)",
+              ]}
               rows={rows.map((row) => [
                 row.name,
                 ...row.counts,

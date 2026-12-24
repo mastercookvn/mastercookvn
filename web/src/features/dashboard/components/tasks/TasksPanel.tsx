@@ -13,9 +13,9 @@ export async function TasksPanel() {
   return (
     <>
       <PanelHeader title="Việc cần xử lý" />
-      <div className="l-grid l-grid-decision">
+      <div className="dashboard-home">
         <WorkQueue />
-        <div className="l-stack">
+        <div className="l-stack dashboard-side">
           <UpcomingMealList />
           {hasAnyRole(roles, EQUIPMENT_STOCK_READER_ROLES) ? (
             <StockAlertList />

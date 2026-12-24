@@ -33,13 +33,13 @@ export function ContractTable() {
         count={rows.length}
         actions={
           <ExportButton
-            fileName="hop-dong"
+            title="Danh sách hợp đồng"
             columns={[
               "Số hợp đồng",
-              "Khách",
-              "Giá trị (đ)",
-              "Đã thu ròng (đ)",
-              "Hạn cọc",
+              "Khách hàng",
+              "Giá trị hợp đồng (đồng)",
+              "Đã thu sau hoàn (đồng)",
+              "Hạn đặt cọc",
               "Trạng thái",
             ]}
             rows={rows.map((row) => [

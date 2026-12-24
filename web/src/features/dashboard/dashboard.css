@@ -42,7 +42,7 @@
     background: transparent;
     font: inherit;
     font-size: var(--text-14);
-    font-weight: 600;
+    font-weight: 500;
     line-height: 1.3;
     text-align: center;
     color: var(--color-ink-muted);
@@ -132,7 +132,7 @@
 
   .calendar-week-head span {
     font-size: var(--text-12-5);
-    font-weight: 600;
+    font-weight: 500;
     color: var(--color-ink-muted);
   }
 
@@ -185,7 +185,7 @@
     align-items: center;
     gap: 8px;
     font-size: var(--text-12-5);
-    font-weight: 600;
+    font-weight: 500;
     color: var(--color-ink-muted);
     font-variant-numeric: tabular-nums;
   }
@@ -229,7 +229,7 @@
 
   .calendar-cell.is-head {
     min-height: 0;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--color-ink-muted);
     text-align: center;
     font-size: var(--text-13-5);
@@ -248,7 +248,7 @@
     border-radius: var(--radius-control);
     background: none;
     font: inherit;
-    font-weight: 600;
+    font-weight: 500;
     color: inherit;
   }
 
@@ -292,7 +292,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-weight: 600;
+    font-weight: 500;
   }
 
   @media (max-width: 900px) {
@@ -334,13 +334,13 @@
 
   .calendar-lunar {
     font-size: var(--text-12);
-    font-weight: 600;
+    font-weight: 500;
     color: var(--color-ink-subtle);
     font-variant-numeric: tabular-nums;
   }
 
   .calendar-lunar.is-mark {
-    font-weight: 600;
+    font-weight: 500;
     color: var(--color-error);
   }
 
@@ -396,17 +396,26 @@
     color: var(--color-ink);
   }
 
-  .work-summary-grid {
+  /* Counts across the top, then the work list beside what is coming up. */
+  .dashboard-home {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    grid-template-columns: minmax(0, 1fr) 380px;
+    gap: 10px;
+    align-items: start;
+  }
+
+  .work-summary-grid {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     gap: 10px;
   }
 
   .work-summary-card {
     display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 12px 14px;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
     border: 1px solid var(--color-line);
     border-radius: var(--radius-card);
     background: var(--color-surface);
@@ -432,33 +441,35 @@
     opacity: 0.72;
   }
 
-  .work-summary-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .work-summary-head span {
-    font-size: var(--text-13);
-    font-weight: 600;
-    color: var(--color-ink);
-  }
-
-  .work-summary-head b {
-    font-size: var(--text-20);
-    font-weight: 600;
+  .work-summary-count {
+    min-width: 40px;
+    font-size: var(--text-22);
+    font-weight: 700;
     line-height: 1.2;
+    text-align: center;
     font-variant-numeric: tabular-nums;
     color: var(--color-navy-900);
   }
 
-  .work-summary-card small {
-    font-size: var(--text-12);
+  .work-summary-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    font-size: var(--text-13-5);
+    font-weight: 500;
+    color: var(--color-ink);
+  }
+
+  .work-summary-text small {
+    font-size: var(--text-12-5);
+    font-weight: 400;
     line-height: 1.35;
     color: var(--color-ink-muted);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  }
+
+  @media (max-width: 1100px) {
+    .dashboard-home {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 }

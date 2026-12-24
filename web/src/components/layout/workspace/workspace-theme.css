@@ -75,7 +75,7 @@ html [data-surface="workspace"] {
   [data-surface="workspace"] .workspace-nav-group {
     padding-top: 14px;
     font-size: var(--text-11);
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }
@@ -83,7 +83,7 @@ html [data-surface="workspace"] {
   [data-surface="workspace"] .workspace-nav-link {
     padding: 8px 12px;
     border-radius: 8px;
-    font-weight: 600;
+    font-weight: 500;
   }
 
   [data-surface="workspace"] .workspace-nav-link:hover {
@@ -162,7 +162,7 @@ html [data-surface="workspace"] {
 
   [data-surface="workspace"] .h1-compact {
     font-size: var(--text-22);
-    font-weight: 800;
+    font-weight: 600;
     letter-spacing: -0.02em;
   }
 
@@ -189,11 +189,11 @@ html [data-surface="workspace"] {
 
   [data-surface="workspace"] .stat-tile span {
     font-size: var(--text-13-5);
-    font-weight: 700;
+    font-weight: 500;
   }
 
   [data-surface="workspace"] .stat-tile b {
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: -0.02em;
   }
 
@@ -208,7 +208,7 @@ html [data-surface="workspace"] {
     padding: 8px 14px;
     border-radius: 0;
     color: var(--color-ink-muted);
-    font-weight: 600;
+    font-weight: 500;
   }
 
   [data-surface="workspace"] .tab:hover {
@@ -223,14 +223,14 @@ html [data-surface="workspace"] {
   }
 
   [data-surface="workspace"] .tab[aria-selected="true"] {
-    font-weight: 800;
+    font-weight: 600;
   }
 
   /* Buttons */
   [data-surface="workspace"] .btn {
     border-color: var(--color-line-strong);
     border-radius: var(--radius-control);
-    font-weight: 700;
+    font-weight: 500;
   }
 
   [data-surface="workspace"] .btn:hover {
@@ -277,7 +277,7 @@ html [data-surface="workspace"] {
   [data-surface="workspace"] .badge {
     border: 1px solid color-mix(in oklch, currentColor 18%, transparent);
     border-radius: 4px;
-    font-weight: 700;
+    font-weight: 500;
     padding: 2px 8px;
   }
 
@@ -310,7 +310,7 @@ html [data-surface="workspace"] {
     background: oklch(0.925 0.02 232);
     color: var(--color-ink);
     font-size: var(--text-13);
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: normal;
     text-transform: none;
   }
@@ -360,60 +360,41 @@ html [data-surface="workspace"] {
     }
   }
 
-  /* Readability: the back office is scanned quickly, so records carry weight. */
-  [data-surface="workspace"] .table td {
-    font-weight: 500;
-  }
-
+  /* Weight marks what to find first (titles, key column, totals), not running text. */
   [data-surface="workspace"] .table td:first-child {
-    font-weight: 700;
-  }
-
-  [data-surface="workspace"] :is(.input, .input-cell, .select-trigger) {
-    font-weight: 600;
+    font-weight: 500;
   }
 
   [data-surface="workspace"]
     :is(.field > label, .field-legend, .search-picker-label) {
-    font-weight: 700;
+    font-weight: 500;
   }
 
   [data-surface="workspace"]
     :is(
-      .field-hint,
-      .page-title-meta,
-      .workspace-breadcrumb,
-      .section-description
+      .card-title,
+      .section-title,
+      .drawer-title,
+      .dialog-title,
+      .calendar-title
     ) {
-    font-weight: 500;
-  }
-
-  [data-surface="workspace"] .card-title {
-    font-weight: 800;
-  }
-
-  [data-surface="workspace"]
-    :is(.section-title, .drawer-title, .dialog-title, .calendar-title) {
-    font-weight: 800;
+    font-weight: 600;
   }
 
   [data-surface="workspace"] .money-row > :last-child {
-    font-weight: 700;
+    font-weight: 500;
   }
 
   [data-surface="workspace"] .money-row.is-total {
-    font-weight: 800;
-  }
-
-  [data-surface="workspace"] .workspace-nav-link[aria-current="page"] {
     font-weight: 700;
   }
 
+  [data-surface="workspace"] .workspace-nav-link[aria-current="page"],
   [data-surface="workspace"] .workspace-logo b {
-    font-weight: 800;
+    font-weight: 600;
   }
 
   [data-surface="workspace"] :is(.field-error, .addendum-compare tbody th) {
-    font-weight: 600;
+    font-weight: 500;
   }
 }

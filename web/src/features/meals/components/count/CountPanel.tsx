@@ -16,6 +16,7 @@ import { EQUIPMENT_ISSUE_STATUS, MEAL_STATUS } from "@/constants/statuses";
 import { useBusinessSettings } from "@/hooks/useBusinessSettings";
 import { confirmMealCount } from "@/lib/remote/operations";
 import {
+  formatInstantDate,
   countCompensation,
   countLineProblem,
   formatInstant,
@@ -192,16 +193,16 @@ function CountForm({ meal, initial }: { meal: Meal; initial: CountLine[] }) {
         subtitle={meal.name}
         actions={
           <ExportButton
-            fileName={`bien-ban-kiem-dem-${meal.id.slice(0, 8)}`}
+            title={`Biên bản kiểm đếm dụng cụ - bữa ${formatInstantDate(meal.startsAt)}`}
             columns={[
-              "Dụng cụ",
-              "Đã xuất",
-              "Tốt",
-              "Hư",
+              "Tên dụng cụ",
+              "Số đã xuất",
+              "Còn tốt",
+              "Hư hỏng",
               "Mất",
-              "Khách chịu",
-              "Giá chốt (đ)",
-              "Bồi thường (đ)",
+              "Khách phải bồi thường",
+              "Giá bồi thường một cái (đồng)",
+              "Tiền bồi thường (đồng)",
             ]}
             rows={lines.map((line) => [
               line.equipmentName,

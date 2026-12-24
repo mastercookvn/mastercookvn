@@ -1,21 +1,48 @@
 @layer components {
+  /* The status filter and the search box under it share one width. */
+  .order-list {
+    --order-filter-width: 440px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .order-filters {
+    display: flex;
+    gap: 8px 16px;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
   .order-status-filter {
     display: flex;
-    gap: 8px;
-    align-items: center;
+    flex-direction: column;
+    gap: 4px;
+    width: min(var(--order-filter-width), 100%);
   }
 
   .order-status-filter label {
     font-size: var(--text-13-5);
-    font-weight: 600;
+    font-weight: 500;
     color: var(--color-ink-muted);
+    white-space: nowrap;
   }
 
   .order-status-filter .select-trigger {
-    min-width: 190px;
+    width: 100%;
     height: 42px;
     padding-block: 6px;
     font-size: var(--text-14);
+  }
+
+  [data-surface="workspace"] .order-list .table-search-box {
+    flex-basis: var(--order-filter-width);
+  }
+
+  [data-surface="workspace"] .order-list .table-search-box .input {
+    height: 42px;
   }
 
   .filter-bar {
@@ -25,11 +52,16 @@
     flex-wrap: wrap;
   }
 
-  [data-surface="workspace"] .filter-bar .input {
-    width: auto;
-    flex: 0 1 160px;
+  [data-surface="workspace"] .filter-bar .event-date-trigger {
+    width: 240px;
     height: 42px;
-    padding: 6px 10px;
+    min-height: 42px;
+    padding-block: 4px;
     font-size: var(--text-14);
+  }
+
+  [data-surface="workspace"] .filter-bar .event-date-value b {
+    font-weight: 400;
+    white-space: nowrap;
   }
 }
