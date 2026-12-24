@@ -24,7 +24,7 @@ import org.springframework.stereotype.Component;
 @Profile("!api-review")
 @EnableConfigurationProperties(SePayConfiguration.class)
 public class SePayPaymentProvider implements PaymentProvider {
-	private static final Pattern CODE = Pattern.compile("(?i)(?<![A-Z0-9])MC[A-Z0-9]{25}(?![A-Z0-9])");
+	private static final Pattern CODE = Pattern.compile("MTC[A-Za-z0-9]{25}");
 
 	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss")
 			.withResolverStyle(ResolverStyle.STRICT);
@@ -38,7 +38,6 @@ public class SePayPaymentProvider implements PaymentProvider {
 		this.validator = validator;
 	}
 
-
 	@Override
 	public ProviderRequest create(UUID id, BigDecimal amount) {
 		requireConfiguration();
@@ -49,7 +48,6 @@ public class SePayPaymentProvider implements PaymentProvider {
 				+ escape(configuration.bank()) + "&amount=" + amount.toBigIntegerExact() + "&des=" + reference;
 		return new ProviderRequest(reference, qr);
 	}
-
 
 	@Override
 	public VerifiedPayment verify(String authorization, PaymentNotification notification) {
@@ -66,14 +64,12 @@ public class SePayPaymentProvider implements PaymentProvider {
 		}
 	}
 
-
 	private void authenticate(String authorization) {
 		var expected = ("Apikey " + configuration.webhookApiKey()).getBytes(StandardCharsets.UTF_8);
 		if (authorization == null || !MessageDigest.isEqual(expected, authorization.getBytes(StandardCharsets.UTF_8))) {
 			throw new BadCredentialsException("Thông báo thanh toán không được xác thực.");
 		}
 	}
-
 
 	private void validateNotification(PaymentNotification notification) {
 		if (notification == null || !validator.validate(notification).isEmpty()) {
@@ -84,7 +80,6 @@ public class SePayPaymentProvider implements PaymentProvider {
 			throw new PaymentValidationException("Thông báo không phải khoản thu vào tài khoản đã cấu hình.");
 		}
 	}
-
 
 	private static String paymentCode(PaymentNotification notification) {
 		var code = notification.code();
@@ -99,7 +94,6 @@ public class SePayPaymentProvider implements PaymentProvider {
 		return code;
 	}
 
-
 	private void requireConfiguration() {
 		if (java.util.stream.Stream
 				.of(configuration.accountNumber(), configuration.bank(), configuration.webhookApiKey())
@@ -107,7 +101,6 @@ public class SePayPaymentProvider implements PaymentProvider {
 			throw new IllegalStateException("SePay local configuration is incomplete");
 		}
 	}
-
 
 	private static String escape(String value) {
 		return URLEncoder.encode(value, StandardCharsets.UTF_8);
