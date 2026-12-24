@@ -269,15 +269,26 @@ async function loadRecipes(dishes: { id: string }[]) {
   );
 }
 
-async function loadPeople(staff: boolean) {
+async function loadPeople(staff: boolean, roles: readonly Role[]) {
   if (!staff) return { staff: [], equipment: [], ingredients: [] };
+  const may = (...allowed: Role[]) =>
+    roles.includes(ROLE.BranchManager) ||
+    allowed.some((role) => roles.includes(role));
   const [members, types, stock, ingredients] = await Promise.all([
-    all((page) => listStaff({ page, size })),
-    all((page) => listEquipmentTypes({ page, size })),
-    all((page) => listEquipmentStock({ page, size })),
-    all((page) => listIngredients({ page, size })),
+    may(ROLE.HrManager) ? all((page) => listStaff({ page, size })) : [],
+    may(ROLE.Consultant, ROLE.Storekeeper)
+      ? all((page) => listEquipmentTypes({ page, size }))
+      : [],
+    may(ROLE.Storekeeper, ROLE.Consultant, ROLE.Accountant)
+      ? all((page) => listEquipmentStock({ page, size }))
+      : [],
+    may(ROLE.Storekeeper, ROLE.Accountant)
+      ? all((page) => listIngredients({ page, size }))
+      : [],
   ]);
-  const stockOf = new Map(stock.map((row) => [row.equipmentTypeId, row]));
+  const stockOf = new Map(
+    stock.map((row) => [row.equipmentTypeId, row] as const)
+  );
   const typeIds = new Set([
     ...types.map((type) => type.id),
     ...stock.map((row) => row.equipmentTypeId),
@@ -671,7 +682,7 @@ export async function loadRemoteState(
   };
   if (!session) return catalog;
   const [people, booking, operations] = await Promise.all([
-    loadPeople(staff),
+    loadPeople(staff, roles),
     loadBooking(roles, !staff),
     staff ? loadOperations(roles) : undefined,
   ]);

@@ -5,11 +5,13 @@ import static mastercookvn.mastercookvn.inventory.InventoryLedger.toView;
 
 import java.math.BigDecimal;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import jakarta.persistence.criteria.Predicate;
 import mastercookvn.mastercookvn.api.ApiTypes;
 import mastercookvn.mastercookvn.api.ApiTypes.PageQuery;
 import mastercookvn.mastercookvn.api.ApiTypes.PageResponse;
@@ -53,9 +55,21 @@ public class InventoryPeriodQueries {
 			PageQuery page) {
 		Pageable pageable = PageQueries.toPageable(page, Sort.Order.desc("month"), Set.of("month"));
 		InventoryPeriodStatus domainStatus = status == null ? null : InventoryPeriodStatus.valueOf(status.name());
-		return PageQueries.toResponse(
-				periodRepository.search(parseMonth(fromMonth), parseMonth(toMonth), domainStatus, pageable),
-				InventoryLedger::toView);
+		YearMonth from = parseMonth(fromMonth);
+		YearMonth to = parseMonth(toMonth);
+		return PageQueries.toResponse(periodRepository.findAll((root, query, builder) -> {
+			var predicates = new ArrayList<Predicate>();
+			if (from != null) {
+				predicates.add(builder.greaterThanOrEqualTo(root.get("month"), from));
+			}
+			if (to != null) {
+				predicates.add(builder.lessThanOrEqualTo(root.get("month"), to));
+			}
+			if (domainStatus != null) {
+				predicates.add(builder.equal(root.get("status"), domainStatus));
+			}
+			return builder.and(predicates.toArray(Predicate[]::new));
+		}, pageable), InventoryLedger::toView);
 	}
 
 

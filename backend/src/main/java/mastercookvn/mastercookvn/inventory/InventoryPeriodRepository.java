@@ -8,14 +8,14 @@ import java.util.UUID;
 import jakarta.persistence.LockModeType;
 import mastercookvn.mastercookvn.persistence.DomainTypes.InventoryPeriodStatus;
 import mastercookvn.mastercookvn.persistence.EntityRepository;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface InventoryPeriodRepository extends EntityRepository<InventoryPeriod> {
+public interface InventoryPeriodRepository
+		extends EntityRepository<InventoryPeriod>, JpaSpecificationExecutor<InventoryPeriod> {
 	Optional<InventoryPeriod> findByMonth(YearMonth month);
 
 
@@ -46,14 +46,4 @@ public interface InventoryPeriodRepository extends EntityRepository<InventoryPer
 
 
 	Optional<InventoryPeriod> findByCloseIdempotencyKey(UUID closeIdempotencyKey);
-
-
-	@Query("""
-			select p from InventoryPeriod p
-			where (:fromMonth is null or p.month >= :fromMonth)
-				and (:toMonth is null or p.month <= :toMonth)
-				and (:status is null or p.status = :status)
-			""")
-	Page<InventoryPeriod> search(@Param("fromMonth") YearMonth fromMonth, @Param("toMonth") YearMonth toMonth,
-			@Param("status") InventoryPeriodStatus status, Pageable pageable);
 }
