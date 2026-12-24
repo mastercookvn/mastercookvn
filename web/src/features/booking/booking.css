@@ -128,8 +128,8 @@
   .meal-field-group {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
-    padding: var(--space-5);
+    gap: var(--space-2);
+    padding: var(--space-4);
     border-bottom: 1px solid var(--color-line);
   }
 
@@ -148,14 +148,14 @@
   }
 
   .meal-card-body:has(> .meal-field-group + .meal-field-group) {
-    gap: var(--space-4);
-    padding: var(--space-5);
+    gap: var(--space-3);
+    padding: var(--space-4);
   }
 
   .meal-card-body:has(> .meal-field-group + .meal-field-group)
     > .meal-field-group {
-    gap: var(--space-4);
-    padding: var(--space-5);
+    gap: var(--space-3);
+    padding: var(--space-4);
     border: 1px solid var(--color-line);
     border-radius: var(--radius-card);
     background: var(--color-surface);
@@ -164,11 +164,29 @@
   .meal-card-body:has(> .meal-field-group + .meal-field-group)
     > .meal-field-group
     > :first-child:is(h4, .l-between) {
-    padding-bottom: var(--space-3);
+    padding-bottom: var(--space-2);
     border-bottom: 1px solid var(--color-line);
   }
 
+  .meal-datetime-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: start;
+  }
+
+  .meal-datetime-row .event-date-trigger {
+    max-width: none;
+    min-height: 44px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
   @media (max-width: 640px) {
+    .meal-datetime-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
     .meal-card-head,
     .meal-field-group,
     .meal-card-foot {

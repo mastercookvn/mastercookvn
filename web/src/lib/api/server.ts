@@ -16,7 +16,10 @@ export async function serverApiRequest<Result>(
   request: ApiRequest,
   bearerToken: string | null = null
 ): Promise<Result> {
-  const baseUrl = apiPublicUrl();
+  const parsed = z
+    .url()
+    .safeParse(process.env.API_INTERNAL_URL ?? process.env.API_PUBLIC_URL);
+  const baseUrl = parsed.success ? parsed.data : null;
   if (!baseUrl) {
     throw new ApiError(503, {
       status: 503,

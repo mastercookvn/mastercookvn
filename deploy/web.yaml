@@ -29,6 +29,8 @@ spec:
           ports:
             - containerPort: 3000
           env:
+            - name: API_INTERNAL_URL
+              value: http://backend:8080
             - name: API_PUBLIC_URL
               value: https://mastercookvn-api.kevinnitro.id.vn
           readinessProbe:

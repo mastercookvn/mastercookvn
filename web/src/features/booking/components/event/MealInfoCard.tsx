@@ -92,26 +92,26 @@ export function MealInfoCard({
 
       <div className="meal-field-group">
         <h4>Ngày và giờ</h4>
-        <Field
-          id={`meal-date-${index}`}
-          label="Ngày tổ chức"
-          error={errors.date}
-        >
-          <EventDatePicker
+        <div className="meal-datetime-row">
+          <Field
             id={`meal-date-${index}`}
-            value={meal.date}
-            window={{
-              fromDays: settings.minimumAdvanceBookingDays,
-              toDays: settings.maximumAdvanceBookingDays,
-            }}
-            invalid={Boolean(errors.date)}
-            describedBy={
-              errors.date ? fieldMessageId(`meal-date-${index}`) : undefined
-            }
-            onChange={(date) => onChange({ date })}
-          />
-        </Field>
-        <div className="l-grid l-grid-2 max-w-105">
+            label="Ngày tổ chức"
+            error={errors.date}
+          >
+            <EventDatePicker
+              id={`meal-date-${index}`}
+              value={meal.date}
+              window={{
+                fromDays: settings.minimumAdvanceBookingDays,
+                toDays: settings.maximumAdvanceBookingDays,
+              }}
+              invalid={Boolean(errors.date)}
+              describedBy={
+                errors.date ? fieldMessageId(`meal-date-${index}`) : undefined
+              }
+              onChange={(date) => onChange({ date })}
+            />
+          </Field>
           <Field
             id={`meal-start-${index}`}
             label="Bắt đầu"
