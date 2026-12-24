@@ -1185,6 +1185,9 @@ meal3 *-- mealPrice16 : calculatePrice
   thời điểm xử lý để đổi bậc hoàn. Chưa thu tiền thì áp dụng ngay trong một command; đơn PENDING
   chưa có hợp đồng chỉ rút toàn bộ. Kết quả hủy không thay thế giao dịch hoàn tiền thực tế.
 - **PaymentTransaction & PaymentAllocation**: Mọi số tiền giao dịch là số dương (loại `REFUND` quyết định chiều chi). Tổng tiền phân bổ cho các bữa phải bằng chính xác số tiền giao dịch.
+  Bản học tập dùng giao dịch mô phỏng SePay Sandbox cho dữ liệu demo, không phải tiền thật.
+  Yêu cầu online lưu riêng loại tích hợp/môi trường; mã đơn và giao dịch gateway chống trùng
+  độc lập với mã số sự kiện chuyển khoản cũ. Chỉ IPN xác thực mới sinh khoản thu thành công.
 - **Attachment**: Nội dung tệp lưu trong bucket public trên S3 hoặc dịch vụ lưu trữ object tương thích; `storageKey` là object key, không phải URL. Cơ sở dữ liệu lưu key và metadata; tên bucket cấu hình riêng cho từng môi trường triển khai. Ảnh món tải lên, bản ký giấy và chứng từ dùng chung mô hình này. URL truy cập được tạo từ cấu hình lưu trữ và key, không lưu thay key. Riêng ảnh món có thể dùng URL bên ngoài qua `Dish.externalImageUrl` mà không tạo `Attachment`; bản ký giấy và chứng từ không có ngoại lệ này. Vì bucket public, bất kỳ ai biết URL đều có thể truy cập trực tiếp, kể cả bản ký và chứng từ.
 - **MealSettlement**: Số tiền đã thu/hoàn và số dư tính từ các giao dịch thành công. Bữa tiệc bị hủy thay thế tiền phục vụ bằng nghĩa vụ thanh toán sau hủy. Hợp đồng hết hạn chưa phục vụ không phát sinh nghĩa vụ tiền phục vụ. Implementation lưu sự kiện đóng/mở lại bất biến trong `settlement_events`, gồm nguyên nhân, actor, thời điểm và snapshot tính toán; `settlement_commands` lưu replay theo actor/key. Bữa hủy chỉ tự đóng khi số dư bằng 0 và đã kiểm đếm nếu có xuất, vẫn giữ `CANCELLED`. Hợp đồng hủy toàn bộ giữ `CANCELLED`; hợp đồng có bữa phục vụ chỉ `COMPLETED` khi mọi bữa terminal và mọi quyết toán đóng.
 

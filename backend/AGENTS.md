@@ -15,6 +15,7 @@ rollback requires compatibility review and family revocation, not automatic sche
 - `api` also serves Swagger and the approved public learning-only demo login (`/api/v1/demo`). Map roles to existing account UUIDs through `app.demo.accounts`; never auto-create managers or grant roles. Demo login locks/checks the ACTIVE account and actual selected role, then issues normal tokens in one transaction. Visitors receive the account's full real permissions, locally and when deployed. Keep this deliberate passwordless demo exception separate from ordinary phone/password authentication and absent from `api-review`; toolbar tokens stay in page memory.
 - Write Swagger summaries, descriptions and schema documentation in English, describing the API behavior without UC/BR/TS identifiers. Keep specification traceability in internal metadata; Vietnamese user data and application messages remain Vietnamese.
 - Keep documentation aligned with implemented behavior. Observe `docs/AGENTS.md` when changing docs, and never commit generated SVG diagrams.
+- Teaching online payments use explicit demo-only SePay Payment Gateway Sandbox configuration; see `SEPAY_SANDBOX.md`. Gateway IPNs use independent X-Secret-Key authentication and persisted channel identity, never the legacy bank-transfer webhook payload. Do not enable simulated receipts for real accounting.
 - Implement one complete use case at a time. The class diagram describes the domain; it is not a request to generate every entity, repository or CRUD endpoint.
 
 ## Contract decisions

@@ -64,6 +64,9 @@ public abstract class CommittedContractWorkflowFixture extends ContractWorkflowF
 		}
 		TestTransaction.start();
 		jdbc.update(
+				"delete from sepay_gateway_events where request_id in (select id from online_payment_requests where contract_id = ?)",
+				issued.id());
+		jdbc.update(
 				"delete from sepay_payment_events where request_id in (select id from online_payment_requests where contract_id = ?)",
 				issued.id());
 		jdbc.update(

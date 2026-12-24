@@ -1,7 +1,6 @@
 "use client";
 
-import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { QrIcon } from "@/components/icons";
 import { Alert } from "@/components/ui/Alert";
@@ -13,11 +12,12 @@ import { PAYMENT_STATUS, type PaymentPurpose } from "@/constants/statuses";
 import { useNow } from "@/hooks/useNow";
 import { getOnlinePaymentRequest } from "@/lib/api/payments";
 import type { components } from "@/lib/api/schema";
-import { createPaymentQr } from "@/lib/remote/contracts";
+import { createPaymentCheckout } from "@/lib/remote/contracts";
 import { refreshRemote } from "@/lib/remote/sync";
 import type { Contract } from "@/lib/backend/types";
 import { formatMoney, formatNumber } from "@/lib/format";
 import { useBusinessSettings } from "@/hooks/useBusinessSettings";
+import { submitCheckout } from "../../lib/submitCheckout";
 
 export type PaymentOption = {
   value: string;
@@ -62,26 +62,67 @@ export function PaymentCheckout({
   const [customText, setCustomText] = useState("");
   const [choosing, setChoosing] = useState(false);
   const [qr, setQr] = useState<OnlinePaymentView | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [restoring, setRestoring] = useState(true);
+  const [restoreError, setRestoreError] = useState(false);
+  const inFlight = useRef(false);
+  const storageKey = `payment-request:${contract.id}:${purpose}:${mealId ?? ""}:${addendumId ?? ""}`;
   const requestId = qr?.requestId;
   const waiting = qr?.status === PAYMENT_STATUS.Pending;
+
+  useEffect(() => {
+    let ignore = false;
+    const restore = async () => {
+      try {
+        const saved = sessionStorage.getItem(storageKey);
+        const next = saved ? await getOnlinePaymentRequest(saved) : null;
+        if (ignore) return;
+        if (next?.contractId === contract.id) {
+          setQr(next);
+          if (next.status === PAYMENT_STATUS.Succeeded) {
+            await refreshRemote();
+          }
+        }
+        setRestoreError(false);
+      } catch (error) {
+        console.error("Could not restore payment request", error);
+        if (!ignore) setRestoreError(true);
+      } finally {
+        if (!ignore) setRestoring(false);
+      }
+    };
+    void Promise.resolve().then(restore);
+    return () => {
+      ignore = true;
+    };
+  }, [contract.id, storageKey]);
 
   // Only the payment service can mark it paid, so ask until it does.
   useEffect(() => {
     if (!requestId || !waiting) return;
-    const timer = window.setInterval(() => {
-      getOnlinePaymentRequest(requestId).then(
-        (next) => {
-          setQr(next);
-          if (next.status !== PAYMENT_STATUS.Succeeded) return;
+    let ignore = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const check = async () => {
+      try {
+        const next = await getOnlinePaymentRequest(requestId);
+        if (ignore) return;
+        setQr(next);
+        if (next.status === PAYMENT_STATUS.Succeeded) {
           showToast("Đã nhận thanh toán");
-          void refreshRemote();
-        },
-        (error: unknown) => {
-          console.error("Could not read the payment status", error);
+          await refreshRemote();
+          return;
         }
-      );
-    }, STATUS_POLL_MS);
-    return () => window.clearInterval(timer);
+        if (next.status !== PAYMENT_STATUS.Pending) return;
+      } catch (error) {
+        console.error("Could not read the payment status", error);
+      }
+      if (!ignore) timer = setTimeout(check, STATUS_POLL_MS);
+    };
+    timer = setTimeout(check, STATUS_POLL_MS);
+    return () => {
+      ignore = true;
+      clearTimeout(timer);
+    };
   }, [requestId, waiting, showToast]);
 
   const live =
@@ -112,44 +153,63 @@ export function PaymentCheckout({
         ? `Tối đa ${formatMoney(chosen.range.max)}`
         : null;
 
-  const createQr = async (value: number) => {
-    const outcome = await createPaymentQr(contract.id, {
-      amount: value,
-      mealId: mealId ?? undefined,
-      addendumId: addendumId ?? undefined,
-    });
-    if (outcome.ok) setQr(outcome.value);
-    else showToast(outcome.errors[0], "error");
-    setChoosing(false);
+  const createCheckout = async (value: number) => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setSubmitting(true);
+    try {
+      const outcome = await createPaymentCheckout(
+        contract.id,
+        {
+          amount: value,
+          mealId: mealId ?? undefined,
+          addendumId: addendumId ?? undefined,
+        },
+        storageKey
+      );
+      if (!outcome.ok) {
+        showToast(outcome.errors[0], "error");
+        return;
+      }
+      setQr(outcome.value);
+      setChoosing(false);
+      if (outcome.value.checkout) submitCheckout(outcome.value.checkout);
+    } catch (error) {
+      console.error("Could not open checkout", error);
+      showToast("Không thể mở cổng thanh toán. Vui lòng thử lại.", "error");
+    } finally {
+      inFlight.current = false;
+      setSubmitting(false);
+    }
   };
 
   if (live && !choosing) {
     return (
       <section className="card l-stack items-center text-center">
-        <h3 className="card-title card-title-flush">Quét mã để thanh toán</h3>
+        <h3 className="card-title card-title-flush">Thanh toán</h3>
         <div className="amount-lg">{formatMoney(live.amount ?? 0)}</div>
-        {live.qrPayload ? (
-          <Image
-            src={live.qrPayload}
-            alt="Mã VietQR chuyển khoản"
-            width={260}
-            height={260}
-            unoptimized
-          />
+        {live.checkout ? (
+          <Button
+            variant="primary"
+            onClick={() => submitCheckout(live.checkout!)}
+          >
+            Thanh toán
+          </Button>
         ) : (
           <Alert tone="error" className="w-full text-left">
-            Chưa tạo được mã QR. Vui lòng gọi cho chúng tôi để được hỗ trợ.
+            Yêu cầu cũ không còn dùng được. Vui lòng chọn lại số tiền để tạo yêu
+            cầu mới.
           </Alert>
         )}
         <span className="text-code">
-          Nội dung chuyển khoản {live.providerReference}
+          Mã thanh toán {live.providerReference}
         </span>
         <span className="text-small text-soft">
-          Giữ nguyên số tiền và nội dung. Mã hết hạn sau{" "}
+          Yêu cầu hết hạn sau{" "}
           <b className="countdown">
             {formatRemaining(Date.parse(live.expiresAt ?? "") - (now ?? 0))}
           </b>
-          . Trang tự cập nhật khi chúng tôi nhận được tiền.
+          . Trang tự cập nhật khi có xác nhận từ cổng thanh toán.
         </span>
         <div className="l-row justify-center">
           <Button onClick={() => setChoosing(true)}>Đổi số tiền</Button>
@@ -165,9 +225,15 @@ export function PaymentCheckout({
       </h3>
       {expired && !choosing ? (
         <Alert tone="wait">
-          Mã QR trước đã hết hạn sau {settings.qrValidityMinutes} phút. Nếu đã
+          Yêu cầu trước đã hết hạn sau {settings.qrValidityMinutes} phút. Nếu đã
           chuyển tiền theo mã đó, đừng chuyển lại, chúng tôi sẽ kiểm tra giúp
           bạn.
+        </Alert>
+      ) : null}
+      {restoreError ? (
+        <Alert tone="error">
+          Không thể kiểm tra yêu cầu thanh toán trước đó. Vui lòng tải lại trang
+          và kiểm tra hợp đồng trước khi thanh toán lại.
         </Alert>
       ) : null}
       <div className="pay-options" role="radiogroup">
@@ -209,11 +275,17 @@ export function PaymentCheckout({
       <div className="l-row justify-end">
         <Button
           variant="primary"
-          disabled={rangeError !== null || amount <= 0}
-          onClick={() => createQr(amount)}
+          disabled={
+            rangeError !== null ||
+            amount <= 0 ||
+            submitting ||
+            restoring ||
+            restoreError
+          }
+          onClick={() => createCheckout(amount)}
         >
           <QrIcon size={18} />
-          {expired ? "Tạo mã QR mới" : "Thanh toán"}
+          {submitting ? "Đang mở thanh toán…" : "Thanh toán"}
         </Button>
       </div>
     </section>

@@ -61,9 +61,13 @@
       cập nhật số dư.],
     basic-flow: [
       + Hiển thị số cần thu; khách chọn số tiền.
-      + Tạo giao dịch chờ và mã QR có thời hạn, khách chuyển tiền.
-      + Kiểm tra nguồn thông báo, mã và số tiền; ghi giao dịch, phân bổ và tính
-        lại số dư, hiệu lực.
+      + Tạo yêu cầu chờ có mã tham chiếu, phân bổ dự kiến theo giá trị bữa và
+        thời hạn @ts-qr; trả dữ liệu biểu mẫu đã ký để mở cổng Sandbox.
+      + Khách bấm *Thanh toán*, mô phỏng tại SePay Payment Gateway Sandbox,
+        không chuyển tiền thật.
+      + Kiểm tra nguồn, môi trường, mã tham chiếu, mã giao dịch, số tiền, tiền tệ
+        và trạng thái IPN; ghi thành công một lần, phân bổ và tính lại số dư,
+        hiệu lực.
     ],
     alternate-flow: [Giao dịch thất bại hoặc hủy thì thử lại; cọc bổ sung đủ thì
       tiếp tục áp dụng phụ lục.],
@@ -76,6 +80,11 @@
   ),
   caption: [Đặc tả use case thanh toán trực tuyến],
 )
+
+Bản học tập mô phỏng ngay trên trang thanh toán, không cần thao tác mô phỏng
+riêng tại trang quản trị SePay và không dùng thông báo chuyển khoản ngân hàng.
+Khi trình duyệt quay về, giao diện chỉ đọc và kiểm tra định kỳ trạng thái từ
+máy chủ; chuyển hướng không phải bằng chứng thanh toán thành công.
 
 UC-HD-04 là cách thu độc lập với thanh toán trực tuyến, không đòi hỏi giao dịch
 QR trước đó. Khi đã nhận tiền mặt hoặc chuyển khoản ngoài luồng, kế toán ghi số
@@ -226,12 +235,12 @@ nhận sau hết hạn vẫn ghi và tạo khoản phải hoàn, không khôi ph
         customer->>ui: Chọn số tiền đặt cọc
         ui->>paymentService: Tạo yêu cầu thanh toán trực tuyến
         paymentService->>paymentService: Tạo mã tham chiếu và phân bổ dự kiến theo bữa
-        paymentService-->>ui: Trả mã QR có thời hạn
-        customer->>paymentProvider: Thanh toán
-        paymentProvider-->>paymentService: Báo kết quả giao dịch
+        paymentService-->>ui: Trả biểu mẫu Sandbox đã ký có thời hạn
+        customer->>paymentProvider: Bấm Thanh toán và mô phỏng tại cổng Sandbox
+        paymentProvider-->>paymentService: Gửi thông báo IPN
         activate paymentService
-        paymentService->>paymentService: Kiểm tra nguồn thông báo và mã giao dịch
-        paymentService->>paymentService: Chỉ ghi thành công một lần
+        paymentService->>paymentService: Kiểm tra nguồn, môi trường, mã tham chiếu, mã giao dịch, tiền, tiền tệ và trạng thái
+        paymentService->>paymentService: Chỉ ghi thu mô phỏng thành công một lần
         deactivate paymentService
       else Tiền mặt hoặc chuyển khoản ngoài luồng
         accountant->>ui: Ghi tiền đã nhận và phân bổ theo bữa

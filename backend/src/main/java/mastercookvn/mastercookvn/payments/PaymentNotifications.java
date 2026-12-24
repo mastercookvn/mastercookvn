@@ -13,13 +13,20 @@ public class PaymentNotifications {
 
 	private final VerifiedPaymentRecorder recorder;
 
-	public PaymentNotifications(PaymentProvider provider, VerifiedPaymentRecorder recorder) {
+	private final SePayGatewayCheckout gateway;
+
+	public PaymentNotifications(PaymentProvider provider, VerifiedPaymentRecorder recorder,
+			SePayGatewayCheckout gateway) {
 		this.provider = provider;
 		this.recorder = recorder;
+		this.gateway = gateway;
 	}
 
 
 	public void notification(String authorization, PaymentNotification input) {
+		if (gateway.enabled()) {
+			throw new PaymentConflictException("Luồng chuyển khoản cũ đã tắt trong môi trường thanh toán mô phỏng.");
+		}
 		var verified = provider.verify(authorization, input);
 		recorder.record(verified);
 	}

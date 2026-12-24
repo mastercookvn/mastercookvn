@@ -47,8 +47,10 @@ public final class PaymentDtos {
 			PaymentStatus status, String referenceCode, OffsetDateTime occurredAt, UUID recordedById,
 			UUID evidenceAttachmentId, List<AllocationView> allocations) {
 	}
+	@lombok.Builder(toBuilder = true)
 	public record OnlinePaymentView(UUID requestId, UUID transactionId, UUID contractId, BigDecimal amount,
-			PaymentStatus status, String providerReference, String qrPayload, OffsetDateTime expiresAt) {
+			PaymentStatus status, String providerReference, String qrPayload, OffsetDateTime expiresAt,
+			SePayGatewayDtos.CheckoutForm checkout) {
 	}
 	@Schema(description = "Native SePay bank-transfer webhook. Authentication uses the configured API key, never a customer-supplied success flag.")
 	public record PaymentNotification(@NotNull @Positive Long id, String gateway, @NotBlank String transactionDate,

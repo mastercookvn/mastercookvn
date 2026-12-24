@@ -119,7 +119,18 @@ V20/V21 enforce cross-contract and deferred total constraints, including both si
 deposits must both exist before expiry. It promotes holds and confirms meals once. Late money is retained
 in the ledger with refund obligations, never restored capacity. No external provider call occurs in this flow.
 
-`OnlinePayments` stores QR request identity, owner, fixed reference and proposed allocations in V22.
+`OnlinePayments` stores request identity, owner, fixed reference and proposed allocations in V22.
+V33 adds immutable integration-channel identity and separate gateway event UUID/string uniqueness.
+`SePayGatewayCheckout` prepares ordered server-signed forms for the fixed sandbox checkout host.
+`SePayGatewayController` accepts native gateway IPNs at `/api/v1/payments/sepay/sandbox/ipn`;
+`SePayGatewayVerifier` authenticates the separate `X-Secret-Key` and validates paid VND facts.
+`SePayGatewayRecorder` reloads the request after the contract lock, validates channel/amount,
+checks immutable replay evidence, and shares the existing receipt/allocation and funding policies.
+Browser returns only query status. Sandbox mode explicitly requires demo-only configuration and
+disables legacy webhook funding; existing legacy requests are not converted. See
+[SEPAY_SANDBOX.md](SEPAY_SANDBOX.md) for setup and acceptance limitations.
+
+Outside sandbox gateway mode, the legacy adapter remains available:
 `SePayPaymentProvider` creates the documented QR URL locally and authenticates native webhooks with
 the configured API key; it does not call a remote creation API. `PaymentNotifications` verifies before
 entering `VerifiedPaymentRecorder`'s guarded transaction. `OnlinePaymentLedger` checks amount and

@@ -93,10 +93,10 @@ Xác nhận và thu tiền có thể đến theo thứ tự bất kỳ nhưng ph
 
 1. Hệ thống hiển thị số cần thu: cọc (50–100% tổng theo TS02, TS03), cọc bổ sung, hoặc số dư quyết toán.
 2. Khách chọn số tiền (với cọc: trong dải 50–100%).
-3. Hệ thống tạo giao dịch PENDING với mã tham chiếu, phân bổ dự kiến theo giá trị bữa; hiển thị mã QR có hiệu lực 15 phút (TS07).
-4. Khách chuyển tiền.
+3. Hệ thống tạo yêu cầu PENDING với mã tham chiếu, phân bổ dự kiến theo giá trị bữa, có hiệu lực TS07. Bản học tập trả dữ liệu form đã ký để mở SePay Payment Gateway Sandbox.
+4. Khách bấm **Thanh toán** và thực hiện thanh toán mô phỏng tại cổng Sandbox, không chuyển tiền thật.
 5. Dịch vụ thanh toán gửi thông báo kết quả.
-6. Hệ thống kiểm tra nguồn, mã giao dịch, số tiền; ghi SUCCEEDED, phân bổ.
+6. Hệ thống kiểm tra nguồn, môi trường, mã tham chiếu, mã giao dịch, số tiền, tiền tệ và trạng thái IPN; ghi SUCCEEDED đúng một lần, phân bổ. Chuyển hướng trình duyệt chỉ dùng để đọc lại trạng thái.
 7. Hệ thống tính lại số dư; với cọc: đủ xác nhận + cọc thì ACTIVE.
 
 **Luồng thay thế**

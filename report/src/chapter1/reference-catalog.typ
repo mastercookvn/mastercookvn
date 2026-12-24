@@ -41,7 +41,8 @@
     đồng.]) <ts-deposit-max>],
   [#entry("parameter", [TS], [Dự phòng dụng cụ mặc định: 10%; nhập 0 nếu không
     dự phòng.]) <ts-equipment-reserve>],
-  [#entry("parameter", [TS], [Hiệu lực mã thanh toán: 15 phút.]) <ts-qr>],
+  [#entry("parameter", [TS], [Hiệu lực yêu cầu thanh toán trực tuyến: 15 phút;
+    hết hạn phải tạo yêu cầu mới, không gia hạn giữ chỗ.]) <ts-qr>],
   [#entry("parameter", [TS], [Miễn phí vận chuyển 10 km
     đầu.]) <ts-free-distance>],
   [#entry("parameter", [TS], [Phí vận chuyển vượt mức miễn phí: 15.000 đồng mỗi

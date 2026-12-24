@@ -606,6 +606,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/payments/sepay/sandbox/ipn": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Receive a SePay sandbox gateway IPN
+     * @description Requires the separate configured X-Secret-Key. Validates paid order and approved payment facts against a sandbox request. Returns success after atomic recording or an identical duplicate. Browser returns cannot record payments.
+     *
+     *     **Planned access:** No access token required.
+     */
+    post: operations["sePaySandboxIpn"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/payment-notifications": {
     parameters: {
       query?: never;
@@ -3059,6 +3081,35 @@ export interface components {
       /** Format: int32 */
       processedLines?: number;
     };
+    GatewayNotification: {
+      /** Format: int64 */
+      timestamp?: number;
+      notification_type?: string;
+      order?: components["schemas"]["GatewayOrder"];
+      transaction?: components["schemas"]["GatewayTransaction"];
+    };
+    GatewayOrder: {
+      /** Format: uuid */
+      id?: string;
+      order_id?: string;
+      order_status?: string;
+      order_currency?: string;
+      order_amount?: number;
+      order_invoice_number?: string;
+    };
+    GatewayTransaction: {
+      /** Format: uuid */
+      id?: string;
+      transaction_id?: string;
+      transaction_type?: string;
+      transaction_date?: string;
+      transaction_status?: string;
+      transaction_amount?: number;
+      transaction_currency?: string;
+    };
+    PaymentAcknowledgement: {
+      success?: boolean;
+    };
     /** @description Native SePay bank-transfer webhook. Authentication uses the configured API key, never a customer-supplied success flag. */
     PaymentNotification: {
       /** Format: int64 */
@@ -3074,9 +3125,6 @@ export interface components {
       accumulated?: number;
       subAccount?: string;
       description?: string;
-    };
-    PaymentAcknowledgement: {
-      success?: boolean;
     };
     CustomerOrderInput: {
       notes?: string;
@@ -3610,6 +3658,14 @@ export interface components {
        */
       addendumId?: string;
     };
+    CheckoutField: {
+      name?: string;
+      value?: string;
+    };
+    CheckoutForm: {
+      action?: string;
+      fields?: components["schemas"]["CheckoutField"][];
+    };
     OnlinePaymentView: {
       /** Format: uuid */
       requestId?: string;
@@ -3623,6 +3679,7 @@ export interface components {
       qrPayload?: string;
       /** Format: date-time */
       expiresAt?: string;
+      checkout?: components["schemas"]["CheckoutForm"];
     };
     OnlineConfirmation: {
       /** @description Must be true. The server derives the signer and timestamp from the session and server clock. */
@@ -7732,6 +7789,77 @@ export interface operations {
       };
       /** @description Insufficient permissions or record ownership (planned) */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Record not found (planned) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description State, resource, or duplicate transaction conflict (planned) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Unexpected server failure; internal diagnostics are not exposed */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Business operation not implemented (actual response) */
+      501: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+    };
+  };
+  sePaySandboxIpn: {
+    parameters: {
+      query?: never;
+      header?: {
+        "X-Secret-Key"?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GatewayNotification"];
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["PaymentAcknowledgement"];
+        };
+      };
+      /** @description Invalid input, format, or business setting */
+      400: {
         headers: {
           [name: string]: unknown;
         };

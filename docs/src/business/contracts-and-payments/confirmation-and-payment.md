@@ -31,11 +31,11 @@ sequenceDiagram
         customer->>ui: Select deposit amount per TS02 - TS03
         ui->>paymentService: Create online payment request
         paymentService->>paymentService: Generate reference and expected allocation by meal
-        paymentService-->>ui: Return QR valid for TS07
-        customer->>paymentProvider: Make payment
+        paymentService-->>ui: Return signed sandbox checkout form valid for TS07
+        customer->>paymentProvider: Submit checkout form and simulate payment
         paymentProvider-->>paymentService: Report transaction result
         activate paymentService
-        paymentService->>paymentService: Check notification source and transaction ID
+        paymentService->>paymentService: Verify IPN source, sandbox reference, amount, currency and status
         paymentService->>paymentService: Record success only once (idempotent)
         deactivate paymentService
     else Cash or transfer outside the flow
@@ -70,3 +70,4 @@ UC liên quan: UC-HD-02, UC-HD-03, UC-HD-04. Tra tại [danh mục chung](../use
 - Tách biệt việc ký hợp đồng và thu tiền; thứ tự có thể linh hoạt nhưng phải thỏa mãn cả hai điều kiện để hợp đồng có hiệu lực.
 - Chống ghi nhận trùng lặp giao dịch (idempotency qua mã tham chiếu).
 - Hết hạn giữ chỗ mà chưa đủ cọc sẽ tự động nhả tài nguyên; tiền nhận muộn được chuyển kế toán xử lý hoàn trả, không tự ý khôi phục chỗ.
+- Bản học tập dùng SePay Payment Gateway Sandbox, không phải webhook chuyển khoản ngân hàng. Nút **Thanh toán** mở cổng mô phỏng; trình duyệt quay về chỉ đọc/poll trạng thái, không tự ghi nhận thành công. Sổ thu demo không phải sổ thu tiền thật.

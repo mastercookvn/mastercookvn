@@ -80,7 +80,7 @@ class ApiSecurityContextTest {
 				.filter(controller -> AopUtils.getTargetClass(controller).getPackageName()
 						.startsWith("mastercookvn.mastercookvn."))
 				.toList();
-		assertThat(controllers).hasSize(14);
+		assertThat(controllers).hasSize(15);
 		controllers.forEach(controller -> {
 			assertThat(AopUtils.isAopProxy(controller)).isTrue();
 			Class<?> target = AopUtils.getTargetClass(controller);

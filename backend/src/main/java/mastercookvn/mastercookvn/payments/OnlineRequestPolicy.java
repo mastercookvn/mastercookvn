@@ -22,10 +22,14 @@ public class OnlineRequestPolicy {
 
 	private final Validator validator;
 
-	public OnlineRequestPolicy(OnlineAllocationPlan allocations, PaymentProvider provider, Validator validator) {
+	private final SePayGatewayCheckout gateway;
+
+	public OnlineRequestPolicy(OnlineAllocationPlan allocations, PaymentProvider provider, Validator validator,
+			SePayGatewayCheckout gateway) {
 		this.allocations = allocations;
 		this.provider = provider;
 		this.validator = validator;
+		this.gateway = gateway;
 	}
 
 
@@ -46,8 +50,32 @@ public class OnlineRequestPolicy {
 	}
 
 
-	public PaymentProvider.ProviderRequest create(UUID id, BigDecimal amount) {
-		return provider.create(id, amount);
+	public CreatedRequest create(UUID id, BigDecimal amount) {
+		if (gateway.enabled()) {
+			gateway.requireConfiguration();
+			return new CreatedRequest(gateway.reference(id), "", SePayGatewayDtos.PaymentChannel.SEPAY_SANDBOX);
+		}
+		var legacy = provider.create(id, amount);
+		return new CreatedRequest(legacy.reference(), legacy.qrPayload(),
+				SePayGatewayDtos.PaymentChannel.LEGACY_BANK_TRANSFER);
+	}
+
+
+	public OnlinePaymentView view(OnlinePaymentRequest request, java.time.OffsetDateTime now) {
+		var view = request.view(now);
+		if (!gateway.enabled()) {
+			return request.channel() == SePayGatewayDtos.PaymentChannel.SEPAY_SANDBOX
+					? view.toBuilder().checkout(null).qrPayload(null).build()
+					: view;
+		}
+		var checkout = request.channel() == SePayGatewayDtos.PaymentChannel.SEPAY_SANDBOX
+				&& view.status() == mastercookvn.mastercookvn.api.ApiTypes.PaymentStatus.PENDING
+						? gateway.create(request.id(), request.amount())
+						: null;
+		return view.toBuilder().qrPayload(null).checkout(checkout).build();
+	}
+
+	public record CreatedRequest(String reference, String qrPayload, SePayGatewayDtos.PaymentChannel channel) {
 	}
 
 

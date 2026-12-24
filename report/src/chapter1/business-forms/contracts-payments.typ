@@ -56,8 +56,9 @@
   rules[
     #entry("business-rule", [BR], [Thanh toán trực tuyến tạo giao dịch chờ; chỉ
       ghi thu thành công sau khi kiểm tra thông báo của dịch vụ thanh toán,
+      không công nhận chỉ từ thông báo của khách hoặc chuyển hướng trình duyệt,
       không cộng trùng mã giao dịch. Thất bại hoặc hủy thì ghi thất bại; khách
-      có thể thử lại. Mã thanh toán hết hạn theo @ts-qr thì tạo lại. Kế toán ghi
+      có thể thử lại. Yêu cầu thanh toán hết hạn theo @ts-qr thì tạo lại. Kế toán ghi
       tiền mặt hoặc chuyển khoản ngoài luồng sau khi nhận tiền thực tế. Tiền về
       sau khi hợp đồng hết hạn vẫn được ghi nhận, không khôi phục giữ chỗ và
       phải hoàn. Hoàn tiền là giao dịch riêng, phải có bằng chứng và không vượt
@@ -65,6 +66,13 @@
     #entry("business-rule", [BR], [Tiền thu hoặc hoàn gắn hợp đồng và phân bổ
       theo bữa; tổng phân bổ bằng số tiền giao dịch. Mức thanh toán ban đầu từ
       @ts-deposit đến @ts-deposit-max.]) <br-allocation>
+
+    Bản học tập chỉ ghi khoản thu mô phỏng từ thông báo IPN đã xác thực của
+    SePay Payment Gateway Sandbox vào dữ liệu trình diễn, không phải sổ thu tiền
+    thật. Máy chủ phải bật rõ chế độ trình diễn; không dùng cấu hình này cho
+    khách hàng thật. Yêu cầu trực tuyến lưu riêng loại tích hợp và môi trường;
+    mã đơn, mã giao dịch cổng chống trùng độc lập với mã sự kiện chuyển khoản cũ.
+    Không tự chuyển yêu cầu chuyển khoản cũ thành yêu cầu Sandbox.
   ],
   kind: "rule",
   supplement: [QĐ],

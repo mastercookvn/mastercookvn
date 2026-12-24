@@ -38,7 +38,7 @@ Một tài khoản nội bộ có thể kiêm nhiều vai trò; hồ sơ nhân s
 | Accountant      | Thu/hoàn, quyết toán, chốt tồn và food cost tháng, báo cáo                                      |
 | Storekeeper     | Nhập nguyên liệu/dụng cụ, kiểm kê nguyên liệu, xuất/thu hồi dụng cụ                             |
 | HR manager      | Hồ sơ nhân viên, phân công và lịch làm việc                                                     |
-| Payment service | Thông báo kết quả thanh toán online; chưa chốt nhà cung cấp                                     |
+| Payment service | Thông báo kết quả thanh toán online; bản học tập tích hợp SePay Payment Gateway Sandbox         |
 
 Bếp, phục vụ, vận chuyển là vị trí để phân công, không bắt buộc tài khoản. Nhà cung cấp không truy cập hệ thống; tên và SĐT lưu trên phiếu nhập.
 
@@ -123,7 +123,13 @@ Tạm thời, ký online chỉ là khách dùng tài khoản để xác nhận �
 
 Tư vấn phát hành là xác nhận phía cơ sở. Khách xác nhận online bằng tài khoản hoặc nhân viên ghi ký giấy kèm file. Cọc từ TS02 đến TS03 (mặc định 50%–100%) tổng hợp đồng trong TS06 (mặc định 24 giờ). Phân bổ theo giá trị từng bữa; cọc bắt buộc ban đầu bằng TS02 × giá trị bữa, phần vượt là trả trước. Sau phụ lục chỉ yêu cầu cọc bổ sung khi thuộc BR09, không tự làm hợp đồng mất hiệu lực do tỷ lệ cọc mới thấp hơn TS02. Khi hủy, căn cứ cọc = min(TS02 × giá trị bữa hiện hành, tiền đã thu còn phân bổ cho bữa); phần vượt căn cứ đó là trả trước được hoàn đủ.
 
-Hợp đồng có hiệu lực khi khách đã xác nhận và thu đủ cọc bắt buộc. Online dùng thông báo dịch vụ thanh toán; QR có hiệu lực TS07 (mặc định 15 phút), hết hạn thì tạo lại. Tiền mặt/chuyển khoản ngoài luồng do kế toán ghi. Không công nhận chỉ từ nút khách bấm đã trả. Mã giao dịch bên cung cấp duy nhất, không cộng trùng khi nhận lại thông báo.
+Hợp đồng có hiệu lực khi khách đã xác nhận và thu đủ cọc bắt buộc. Online dùng thông báo dịch vụ thanh toán; yêu cầu thanh toán có hiệu lực TS07 (mặc định 15 phút), hết hạn thì tạo lại. Tiền mặt/chuyển khoản ngoài luồng do kế toán ghi. Không công nhận chỉ từ nút khách bấm đã trả hoặc chuyển hướng trình duyệt. Mã giao dịch bên cung cấp duy nhất, không cộng trùng khi nhận lại thông báo.
+
+Bản triển khai học tập dùng SePay Payment Gateway Sandbox: nút **Thanh toán** mở trang thanh toán
+mô phỏng, không chuyển tiền thật và không cần mô phỏng riêng tại trang quản trị SePay.
+Thông báo IPN đã xác thực cập nhật hợp đồng và sổ thu của dữ liệu demo theo cùng quy tắc.
+Phải bật rõ chế độ demo phía server; không dùng cấu hình này cho sổ thu khách hàng thật.
+Yêu cầu chuyển khoản cũ không được tự chuyển thành yêu cầu Sandbox.
 
 ### BR09 — Meal adjustments
 

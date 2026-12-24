@@ -33,6 +33,9 @@ public class VerifiedPaymentRecorder {
 	public void record(VerifiedPayment event) {
 		var request = requests.find(event.requestCode())
 				.orElseThrow(() -> new PaymentValidationException("Không tìm thấy mã yêu cầu SePay."));
+		if (request.channel() != SePayGatewayDtos.PaymentChannel.LEGACY_BANK_TRANSFER) {
+			throw new PaymentValidationException("Thông báo chuyển khoản không khớp loại yêu cầu.");
+		}
 		var contract = contracts.lock(request.contract());
 		ledger.record(contract, request, event);
 		activation.activateIfEligible(contract.getId());

@@ -39,18 +39,28 @@ public class OnlinePaymentLedger {
 		if (event.amount().compareTo(request.amount()) != 0) {
 			throw new PaymentValidationException("Số tiền SePay không khớp yêu cầu thanh toán.");
 		}
-		var transaction = UUID.randomUUID();
-		jdbc.update("""
-				insert into payment_transactions(id,contract_id,type,method,amount,status,reference_code,
-				occurred_at,recorded_by_id) values (?,?,'PAYMENT','ONLINE',?,'SUCCEEDED',?,?,?)
-				""", transaction, contract.getId(), event.amount(), "SEPAY:" + event.reference(), event.occurredAt(),
-				request.actor());
-		recordAllocations(contract, request, transaction);
+		var transaction = receipt(contract, request,
+				new Receipt(event.amount(), "SEPAY:" + event.reference(), event.occurredAt()));
 		jdbc.update("""
 				insert into sepay_payment_events(event_id,request_id,amount,bank_reference,occurred_at,transaction_id)
 				values (?,?,?,?,?,?)
 				""", event.eventId(), request.id(), event.amount(), event.reference(), event.occurredAt(), transaction);
 		requests.complete(request.id(), transaction);
+	}
+
+
+	public UUID receipt(Contract contract, OnlinePaymentRequest request, Receipt receipt) {
+		var transaction = UUID.randomUUID();
+		jdbc.update("""
+				insert into payment_transactions(id,contract_id,type,method,amount,status,reference_code,
+				occurred_at,recorded_by_id) values (?,?,'PAYMENT','ONLINE',?,'SUCCEEDED',?,?,?)
+				""", transaction, contract.getId(), receipt.amount(), receipt.reference(), receipt.occurredAt(),
+				request.actor());
+		recordAllocations(contract, request, transaction);
+		return transaction;
+	}
+
+	public record Receipt(BigDecimal amount, String reference, java.time.OffsetDateTime occurredAt) {
 	}
 
 

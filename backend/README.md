@@ -294,7 +294,18 @@ Deferred database constraints validate successful transaction totals at commit.
 `ContractActivationIT`, `ManualPaymentIT`, `ContractFinancialQueriesIT` and committed-transaction
 `ContractActivationConcurrencyIT` cover these boundaries. These are not online-provider acceptance tests.
 
-### SePay Bank-transfer QR — Local Adapter
+### SePay Payment Gateway Sandbox — Teaching Deployment
+
+The public teaching deployment uses signed SePay Sandbox checkout behind the normal
+**Thanh toán** button. See [SEPAY_SANDBOX.md](SEPAY_SANDBOX.md) for private configuration,
+the separate gateway IPN endpoint, migration/isolation details and teacher acceptance.
+Verified sandbox receipts update demo contracts only; they are not real-money accounting.
+Provider acceptance still requires real sandbox credentials and a reachable configured IPN.
+
+### Legacy SePay Bank-transfer QR — Local Adapter
+
+The following documents the legacy adapter, available only when gateway mode is disabled.
+It is not Payment Gateway Sandbox checkout and its webhook cannot settle sandbox requests.
 
 Set `SEPAY_ACCOUNT_NUMBER`, `SEPAY_BANK` (the bank identifier accepted by `vietqr.app`) and
 `SEPAY_WEBHOOK_API_KEY` in the local environment. Never commit the key or paste it into chat.

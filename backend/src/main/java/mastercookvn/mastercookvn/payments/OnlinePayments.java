@@ -45,16 +45,17 @@ public class OnlinePayments {
 			if (!fingerprint.equals(replay.get().fingerprint())) {
 				throw new PaymentConflictException("Nội dung không khớp khóa yêu cầu thanh toán.");
 			}
-			return replay.get().view(context.now());
+			return policy.view(replay.get(), context.now());
 		}
 		var allocations = policy.allocations(contract, input);
 		var id = UUID.randomUUID();
 		var provider = policy.create(id, input.amount());
-		var request = new OnlinePaymentRequest(id, actor, contractId, key, fingerprint, input.amount(),
-				provider.reference(), provider.qrPayload(), context.now().plusMinutes(policy.validityMinutes(contract)),
-				null);
+		var request = OnlinePaymentRequest.builder().id(id).actor(actor).contract(contractId).key(key)
+				.fingerprint(fingerprint).amount(input.amount()).code(provider.reference())
+				.qrPayload(provider.qrPayload()).expiresAt(context.now().plusMinutes(policy.validityMinutes(contract)))
+				.channel(provider.channel()).build();
 		requests.save(request, allocations);
-		return request.view(context.now());
+		return policy.view(request, context.now());
 	}
 
 
@@ -62,7 +63,7 @@ public class OnlinePayments {
 		var request = requests.find(id)
 				.orElseThrow(() -> new PaymentValidationException("Không tìm thấy yêu cầu thanh toán."));
 		context.readable(request.contract());
-		return requests.find(id).orElseThrow().view(context.now());
+		return policy.view(requests.find(id).orElseThrow(), context.now());
 	}
 
 

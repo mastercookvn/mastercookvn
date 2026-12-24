@@ -3,6 +3,7 @@
 import type { PaymentMethod } from "@/constants/payment";
 import { uploadAttachment } from "@/lib/api/attachments";
 import { apiErrorMessage } from "@/lib/api/error";
+import { newIdempotencyKey } from "@/lib/api/client";
 import {
   cancelAddendum,
   closeSettlement,
@@ -123,15 +124,25 @@ export const signAddendum = (
 export const dropAddendum = (addendumId: string) =>
   mutate(() => cancelAddendum(addendumId));
 
-export const createPaymentQr = (
+export const createPaymentCheckout = async (
   contractId: string,
-  input: { amount: number; mealId?: string; addendumId?: string }
-) =>
-  mutate(() =>
-    once("qr", [contractId, input], (key) =>
-      requestOnlinePayment(contractId, key, input)
-    )
-  );
+  input: { amount: number; mealId?: string; addendumId?: string },
+  requestSlot: string
+): Promise<Outcome<components["schemas"]["OnlinePaymentView"]>> => {
+  try {
+    const keySlot = `payment-checkout-key:${JSON.stringify([contractId, input])}`;
+    const key = sessionStorage.getItem(keySlot) ?? newIdempotencyKey();
+    sessionStorage.setItem(keySlot, key);
+    const value = await requestOnlinePayment(contractId, key, input);
+    if (!value.requestId) throw new Error("Thiếu mã yêu cầu thanh toán.");
+    sessionStorage.setItem(requestSlot, value.requestId);
+    sessionStorage.removeItem(keySlot);
+    return { ok: true, value };
+  } catch (error) {
+    console.error("Could not create payment request", error);
+    return { ok: false, errors: [apiErrorMessage(error)] };
+  }
+};
 
 export const recordPayment = (input: {
   contractId: string;

@@ -1,8 +1,8 @@
 import { apiRequest, HTTP_METHOD } from "./client";
 import type { BodyOf, QueryOf, ResultOf } from "./operations";
 
-// UC-HD-03, 04, 07: online payment requests (VietQR), manual payments, refunds and transactions.
-// POST /payment-notifications is the payment provider's webhook, so the browser never calls it.
+// UC-HD-03, 04, 07: online checkout, manual payments, refunds and transactions.
+// Provider webhooks and gateway IPNs are never called by the browser.
 
 export const listTransactions = (
   contractId: string,

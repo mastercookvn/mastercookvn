@@ -181,15 +181,16 @@ Hạn chế của API hiện tại cần biết khi làm UI:
 
 ### 06. Payments — BE: Đã thực thi
 
-| Method | Path                                              | operationId    | Quyền (+ quản lý cơ sở)          | Hàm FE (`lib/api`)                 | Màn hình FE                            | FE                  |
-| ------ | ------------------------------------------------- | -------------- | -------------------------------- | ---------------------------------- | -------------------------------------- | ------------------- |
-| POST   | `/contracts/{contractId}/manual-payments`         | `manual`       | ACCOUNTANT                       | `payments.recordManualPayment`     | Chi tiết hợp đồng › Thu tiền           | Có hàm, chưa dùng   |
-| POST   | `/contracts/{contractId}/online-payment-requests` | `online`       | CUSTOMER                         | `payments.requestOnlinePayment`    | /account/contracts/[number] (QR)       | Có hàm, chưa dùng   |
-| POST   | `/contracts/{contractId}/refunds`                 | `refund`       | ACCOUNTANT                       | `payments.recordRefund`            | Hợp đồng › Cần hoàn                    | Có hàm, chưa dùng   |
-| GET    | `/contracts/{contractId}/transactions`            | `transactions` | CUSTOMER, CONSULTANT, ACCOUNTANT | `payments.listTransactions`        | Chi tiết hợp đồng › Thu tiền; /account | Có hàm, chưa dùng   |
-| GET    | `/online-payment-requests/{requestId}`            | `onlineStatus` | CUSTOMER, ACCOUNTANT             | `payments.getOnlinePaymentRequest` | /account/contracts/[number] (QR)       | Có hàm, chưa dùng   |
-| POST   | `/payment-notifications`                          | `notification` | Công khai                        | —                                  | Không có (webhook nhà cung cấp)        | Không cần (webhook) |
-| GET    | `/refund-obligations`                             | `refundDue`    | ACCOUNTANT                       | `payments.listRefundObligations`   | Hợp đồng › Cần hoàn                    | Có hàm, chưa dùng   |
+| Method | Path                                              | operationId       | Quyền (+ quản lý cơ sở)             | Hàm FE (`lib/api`)                 | Màn hình FE                                             | FE                       |
+| ------ | ------------------------------------------------- | ----------------- | ----------------------------------- | ---------------------------------- | ------------------------------------------------------- | ------------------------ |
+| POST   | `/contracts/{contractId}/manual-payments`         | `manual`          | ACCOUNTANT                          | `payments.recordManualPayment`     | Chi tiết hợp đồng › Thu tiền                            | Có hàm, chưa dùng        |
+| POST   | `/contracts/{contractId}/online-payment-requests` | `online`          | CUSTOMER                            | `payments.requestOnlinePayment`    | /account/contracts/[number] (SePay Sandbox)             | Đã nối                   |
+| POST   | `/contracts/{contractId}/refunds`                 | `refund`          | ACCOUNTANT                          | `payments.recordRefund`            | Hợp đồng › Cần hoàn                                     | Có hàm, chưa dùng        |
+| GET    | `/contracts/{contractId}/transactions`            | `transactions`    | CUSTOMER, CONSULTANT, ACCOUNTANT    | `payments.listTransactions`        | Chi tiết hợp đồng › Thu tiền; /account                  | Có hàm, chưa dùng        |
+| GET    | `/online-payment-requests/{requestId}`            | `onlineStatus`    | CUSTOMER, ACCOUNTANT                | `payments.getOnlinePaymentRequest` | Hợp đồng; /payment-return                               | Đã nối                   |
+| POST   | `/payment-notifications`                          | `notification`    | Công khai                           | —                                  | Không có (webhook nhà cung cấp)                         | Không cần (webhook)      |
+| POST   | `/payments/sepay/sandbox/ipn`                     | `sePaySandboxIpn` | Nhà cung cấp, xác thực X-Secret-Key | —                                  | Không có (IPN gateway, không phải webhook chuyển khoản) | Không gọi từ trình duyệt |
+| GET    | `/refund-obligations`                             | `refundDue`       | ACCOUNTANT                          | `payments.listRefundObligations`   | Hợp đồng › Cần hoàn                                     | Có hàm, chưa dùng        |
 
 ### 07. Staffing and operations — BE: Đã thực thi
 

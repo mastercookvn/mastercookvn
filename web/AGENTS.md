@@ -50,7 +50,7 @@ src/
 - Storefront type uses the semantic scale `--text-caption`, `body-sm`, `body`, `body-lg`, `title-sm`, `title`, `headline`, `display`, `hero`, each with a `--line-height` companion; spacing uses `--space-1` to `--space-9` (4/8/12/16/24/32/48/64/96). The px tokens (`--text-13-5`…) remain for the workspace scale only. Put `tabular-nums` on prices, tables and counts, not on `body`.
 - The booking flow edits one meal at a time through `MealPager` (`features/booking/components/flow`) with arrows, per-meal tabs and a page-turn animation; `MealPagerProvider` keeps the open meal across steps and a blocked "Tiếp tục" jumps to the first meal with errors. New booking steps that list meals use it instead of stacking cards.
 - Desktop support is sufficient. Verify changed UI in a desktop browser; mobile layouts and multi-viewport checks are not required.
-- Payment QR is VietQR (`lib/vietQr.ts`, `VietQrCode`) to the account in `NEXT_PUBLIC_PAYMENT_*`; each QR is one pending reference valid for TS07. Record a payment success once per reference and send orders with an idempotency key kept across retries.
+- Online payment uses the backend's ordered signed SePay Sandbox form in the teaching deployment. Keep the button “Thanh toán”; never use a VietQR image as a checkout URL or mark success from a browser return. `/payment-return` polls authorized backend status. Credentials remain server-side; request lifetime is TS07 and retry keys remain stable.
 - Store image `MediaKey` values, not URLs. Use `MediaImage` and media helpers; keep content photos out of Git and S3 credentials server-only.
 
 ## Backend API
