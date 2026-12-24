@@ -75,36 +75,47 @@ spec:
                 secretKeyRef:
                   name: backend-credentials
                   key: storage-secret-key
-            - name: APP_DEMO_ACCOUNTS_CUSTOMER
+            - name: DEMO_ACCOUNT_CUSTOMER
               valueFrom:
                 secretKeyRef:
                   name: backend-credentials
                   key: demo-accounts-customer
-            - name: APP_DEMO_ACCOUNTS_CONSULTANT
+            - name: DEMO_ACCOUNT_CONSULTANT
               valueFrom:
                 secretKeyRef:
                   name: backend-credentials
                   key: demo-accounts-consultant
-            - name: APP_DEMO_ACCOUNTS_BRANCH_MANAGER
+            - name: DEMO_ACCOUNT_BRANCH_MANAGER
               valueFrom:
                 secretKeyRef:
                   name: backend-credentials
                   key: demo-accounts-branch-manager
-            - name: APP_DEMO_ACCOUNTS_ACCOUNTANT
+            - name: DEMO_ACCOUNT_ACCOUNTANT
               valueFrom:
                 secretKeyRef:
                   name: backend-credentials
                   key: demo-accounts-accountant
-            - name: APP_DEMO_ACCOUNTS_STOREKEEPER
+            - name: DEMO_ACCOUNT_STOREKEEPER
               valueFrom:
                 secretKeyRef:
                   name: backend-credentials
                   key: demo-accounts-storekeeper
-            - name: APP_DEMO_ACCOUNTS_HR_MANAGER
+            - name: DEMO_ACCOUNT_HR_MANAGER
               valueFrom:
                 secretKeyRef:
                   name: backend-credentials
                   key: demo-accounts-hr-manager
+            - name: SPRING_APPLICATION_YAML
+              value: >- # language: yaml
+                app:
+                  demo:
+                    accounts:
+                      CUSTOMER: "$(DEMO_ACCOUNT_CUSTOMER)"
+                      CONSULTANT: "$(DEMO_ACCOUNT_CONSULTANT)"
+                      BRANCH_MANAGER: "$(DEMO_ACCOUNT_BRANCH_MANAGER)"
+                      ACCOUNTANT: "$(DEMO_ACCOUNT_ACCOUNTANT)"
+                      STOREKEEPER: "$(DEMO_ACCOUNT_STOREKEEPER)"
+                      HR_MANAGER: "$(DEMO_ACCOUNT_HR_MANAGER)"
           startupProbe:
             tcpSocket:
               port: 8080
