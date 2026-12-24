@@ -79,21 +79,21 @@ export const WORKSPACE_SCREENS = {
     title: "Nguyên liệu",
     roles: [TK, KT],
     tabs: [
+      { value: "catalog", label: "Danh mục", roles: [] },
       { value: "purchases", label: "Phiếu nhập", roles: [TK] },
       { value: "stocktake", label: "Kiểm kê", roles: [TK] },
       { value: "closing", label: "Chốt kỳ", roles: [KT] },
       { value: "pricing", label: "Đề xuất giá", roles: [] },
-      { value: "catalog", label: "Danh mục", roles: [] },
     ],
   },
   equipment: {
     title: "Dụng cụ",
     roles: [TK],
     tabs: [
+      { value: "catalog", label: "Danh mục", roles: [TK] },
       { value: "stock", label: "Tồn kho", roles: [TK] },
       { value: "purchase", label: "Nhập mua", roles: [TK] },
       { value: "damaged", label: "Đồ hư", roles: [TK] },
-      { value: "catalog", label: "Danh mục", roles: [TK] },
     ],
   },
   catalog: {

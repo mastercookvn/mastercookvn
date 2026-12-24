@@ -177,6 +177,7 @@
 }
 
 [data-surface="workspace"] {
+  font-family: "MJ Blauer", var(--font-geist), system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   --color-line: var(--color-workspace-line);
   --color-line-strong: #d6d5cf;

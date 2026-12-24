@@ -272,10 +272,12 @@ html [data-surface="workspace"] {
     color: var(--color-primary);
   }
 
-  /* Badges: soft tinted pills. */
+  /* Status labels stay compact and restrained instead of looking like tags. */
   [data-surface="workspace"] .badge {
-    border-radius: 8px;
-    font-weight: 500;
+    border: 1px solid color-mix(in oklch, currentColor 18%, transparent);
+    border-radius: 4px;
+    font-weight: 600;
+    padding: 2px 8px;
   }
 
   /* Inputs */
@@ -297,7 +299,7 @@ html [data-surface="workspace"] {
     accent-color: var(--color-primary);
   }
 
-  /* Tables: muted header row with small caps labels. */
+  /* Tables: muted header row with normal-case labels. */
   [data-surface="workspace"] .table-frame {
     border-radius: 12px;
     box-shadow: var(--shadow-card);
@@ -306,8 +308,8 @@ html [data-surface="workspace"] {
   [data-surface="workspace"] .table th {
     background: oklch(0.95 0.01 230);
     font-size: var(--text-12);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    letter-spacing: normal;
+    text-transform: none;
   }
 
   [data-surface="workspace"] .table tbody tr:nth-child(even) td {
