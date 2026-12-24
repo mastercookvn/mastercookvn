@@ -8,6 +8,12 @@ export function formatNumber(value: number): string {
   return value.toLocaleString(LOCALE);
 }
 
+/** Money being typed: digits are grouped and a cleared box stays empty. */
+export function formatAmountText(text: string): string {
+  const digits = text.replace(/\D/g, "");
+  return digits === "" ? "" : formatNumber(Number(digits));
+}
+
 export function formatPercent(ratio: number, fractionDigits = 1): string {
   return `${(ratio * 100).toFixed(fractionDigits).replace(".", ",")}%`;
 }

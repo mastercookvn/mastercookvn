@@ -1,3 +1,5 @@
+import { notifyApiError } from "@/lib/errorNotices";
+
 import { problemFrom } from "./error";
 
 /**
@@ -181,8 +183,7 @@ export async function readApiResponse<Result>(
   return (await response.json()) as Result;
 }
 
-/** Calls Spring as the signed-in account, or anonymously when nobody is signed in. */
-export async function apiRequest<Result>(request: ApiRequest): Promise<Result> {
+async function sendAsAccount<Result>(request: ApiRequest): Promise<Result> {
   const baseUrl = await apiBaseUrl();
   const token = await accessToken();
   let response = await sendApiRequest(baseUrl, request, token);
@@ -195,4 +196,17 @@ export async function apiRequest<Result>(request: ApiRequest): Promise<Result> {
   }
 
   return readApiResponse<Result>(response);
+}
+
+/** Calls Spring as the signed-in account, or anonymously when nobody is signed in. */
+export async function apiRequest<Result>(request: ApiRequest): Promise<Result> {
+  try {
+    return await sendAsAccount<Result>(request);
+  } catch (error) {
+    // A failed command always gets a card; reads are reported by the screen's loader.
+    if (request.method !== HTTP_METHOD.Get && !request.signal?.aborted) {
+      notifyApiError(error);
+    }
+    throw error;
+  }
 }

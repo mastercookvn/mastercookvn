@@ -3,7 +3,8 @@
     background: var(--color-workspace-canvas);
     color: var(--color-ink);
     font-size: var(--text-15);
-    line-height: 1.55;
+    font-weight: 500;
+    line-height: 1.45;
     min-height: 100vh;
   }
 
@@ -315,12 +316,12 @@
   .workspace-search .icon {
     position: absolute;
     left: 11px;
-    top: 10px;
+    top: 12px;
     color: var(--color-ink-subtle);
   }
 
   [data-surface="workspace"] .workspace-search .input {
-    height: 36px;
+    height: 40px;
     padding-left: 34px;
     border-color: var(--color-workspace-line);
     background: var(--color-surface);
@@ -346,7 +347,7 @@
     width: 100%;
     max-width: 1320px;
     margin: 0 auto;
-    padding: 26px 28px 48px;
+    padding: 14px 18px 24px;
   }
 
   .h1-compact {
@@ -440,7 +441,7 @@
     gap: 4px 14px;
     align-items: center;
     flex-wrap: wrap;
-    margin-top: 6px;
+    margin-top: 0;
     font-size: var(--text-13-5);
     color: var(--color-ink-muted);
   }
@@ -488,11 +489,11 @@
   }
 
   [data-surface="workspace"] .workspace-main {
-    gap: 20px;
+    gap: 12px;
   }
 
   [data-surface="workspace"] .workspace-panel {
-    gap: 18px;
+    gap: 12px;
   }
 
   [data-surface="workspace"] .page-title {
@@ -522,7 +523,7 @@
   }
 
   [data-surface="workspace"] .section-head {
-    padding-bottom: 12px;
+    padding-bottom: 8px;
     border-bottom: 1px solid var(--color-workspace-line-soft);
   }
 
@@ -539,7 +540,7 @@
 
   [data-surface="workspace"] .stat-tile {
     gap: 4px;
-    padding: 16px 18px;
+    padding: 12px 16px;
     border-top: 2px solid var(--color-gold-light);
   }
 
@@ -600,7 +601,7 @@
   /* Long tables scroll inside their frame with the column headers kept in view. */
   @media (min-width: 641px) {
     [data-surface="workspace"] .table-frame {
-      max-block-size: min(640px, 72dvh);
+      max-block-size: min(760px, 78dvh);
       overflow: auto;
       overscroll-behavior: contain;
       scrollbar-width: thin;

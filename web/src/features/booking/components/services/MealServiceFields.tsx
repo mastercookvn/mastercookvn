@@ -1,7 +1,7 @@
 "use client";
 
 import { ServicePicker } from "@/components/ui/ServicePicker";
-import { TextField } from "@/components/ui/TextField";
+import { CountField } from "@/components/ui/CountInput";
 import { useDemoState, type BookingMeal } from "@/lib/demoStore";
 
 export function MealServiceFields({
@@ -35,24 +35,19 @@ export function MealServiceFields({
           {meal.services.map((line) => {
             const service = services.find((item) => item.id === line.serviceId);
             return (
-              <TextField
+              <CountField
                 key={line.serviceId}
                 id={`${idPrefix}-service-${line.serviceId}`}
                 label={`${service?.name ?? "Dịch vụ"} (${service?.unit ?? ""})`}
-                type="number"
-                min={1}
-                inputMode="numeric"
                 value={line.quantity}
-                onChange={(event) =>
+                onValueChange={(quantity) =>
+                  quantity > 0 &&
                   onChange({
                     services: meal.services.map((item) =>
                       item.serviceId === line.serviceId
                         ? {
                             ...item,
-                            quantity: Math.max(
-                              1,
-                              Math.floor(Number(event.target.value) || 1)
-                            ),
+                            quantity,
                           }
                         : item
                     ),

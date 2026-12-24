@@ -739,10 +739,6 @@
     --toast-accent: var(--color-primary);
   }
 
-  .toast-error {
-    --toast-accent: var(--color-error);
-  }
-
   .toast-mascot {
     flex: none;
     transform-origin: 50% 100%;
@@ -754,10 +750,6 @@
 
   .toast-info .toast-mascot {
     animation: mascot-tilt 0.9s ease-in-out 0.12s;
-  }
-
-  .toast-error .toast-mascot {
-    animation: mascot-shake 0.5s ease-in-out 0.12s;
   }
 
   .toast-success .mascot-hat {
@@ -814,6 +806,64 @@
     }
     .toast-bubble {
       flex: 1;
+    }
+  }
+
+  .error-notices {
+    position: fixed;
+    top: var(--space-4);
+    right: var(--space-4);
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    width: min(440px, calc(100% - 32px));
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+  }
+
+  .error-notice {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    border: 1px solid var(--color-error);
+    border-left-width: 5px;
+    border-radius: var(--radius-card);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 16%);
+    font-size: var(--text-body-sm);
+    line-height: 1.5;
+    animation: toast-in 0.24s var(--ease-out-soft);
+  }
+
+  .error-notice[data-limited] {
+    display: none;
+  }
+
+  .error-notice-icon {
+    color: var(--color-error);
+  }
+
+  .error-notice-title {
+    color: var(--color-error);
+    font-weight: 700;
+  }
+
+  .error-notice-text {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  .error-notice .toast-close {
+    position: static;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .error-notice {
+      animation: none;
     }
   }
 
@@ -915,12 +965,12 @@
   }
 
   [data-surface="workspace"] .input-cell {
-    min-width: 112px;
-    max-width: 128px;
+    min-width: 132px;
+    max-width: 160px;
   }
 
   [data-surface="workspace"] .btn {
-    min-height: 36px;
+    min-height: 40px;
     padding: 7px 14px;
     border-color: var(--color-workspace-line);
     border-radius: var(--radius-control);
@@ -978,13 +1028,13 @@
   }
 
   [data-surface="workspace"] .btn-sm {
-    min-height: 30px;
+    min-height: 34px;
     padding: 4px 10px;
     font-size: var(--text-13);
   }
 
   [data-surface="workspace"] .card {
-    padding: 20px;
+    padding: 12px 16px;
     border-color: var(--color-workspace-line);
     border-radius: var(--radius-card);
   }
@@ -1011,7 +1061,7 @@
   }
 
   [data-surface="workspace"] .table th {
-    padding: 10px 16px;
+    padding: 8px 12px;
     border-bottom: 1px solid var(--color-workspace-line);
     background: #fafaf8;
     font-size: var(--text-13-5);
@@ -1020,7 +1070,7 @@
   }
 
   [data-surface="workspace"] .table td {
-    padding: 12px 16px;
+    padding: 8px 12px;
     border-bottom: 1px solid var(--color-workspace-line-soft);
   }
 
@@ -1146,7 +1196,7 @@
   }
 
   [data-surface="workspace"] .input {
-    min-height: 38px;
+    min-height: 42px;
     padding: 8px 11px;
     border-color: var(--color-line-strong);
     border-radius: var(--radius-control);
@@ -1165,7 +1215,7 @@
   }
 
   [data-surface="workspace"] .tabs {
-    gap: 22px;
+    gap: 16px;
     border-bottom: 1px solid var(--color-workspace-line);
   }
 
@@ -1206,11 +1256,11 @@
   }
 
   [data-surface="workspace"] .l-grid {
-    gap: 12px;
+    gap: 10px;
   }
 
   [data-surface="workspace"] .empty-state {
-    padding: 36px 20px;
+    padding: 20px 16px;
     gap: 6px;
   }
 
@@ -1221,7 +1271,7 @@
   [data-surface="workspace"] .dialog {
     border: 1px solid var(--color-line);
     border-radius: var(--radius-card);
-    padding: 22px;
+    padding: 18px;
   }
 
   [data-surface="workspace"] .dialog-title {
@@ -1235,7 +1285,7 @@
   }
 
   [data-surface="workspace"] .toast-bubble {
-    font-weight: 400;
+    font-weight: 500;
     font-size: var(--text-14-5);
   }
 
@@ -1481,17 +1531,6 @@
   }
   65% {
     transform: rotate(5deg);
-  }
-}
-
-@keyframes mascot-shake {
-  20%,
-  60% {
-    transform: translateX(-4px) rotate(-4deg);
-  }
-  40%,
-  80% {
-    transform: translateX(4px) rotate(4deg);
   }
 }
 
@@ -1903,7 +1942,7 @@
 
   [data-surface="workspace"] .recipe-quantity .input-cell {
     min-width: 0;
-    width: 72px;
+    width: 92px;
     text-align: right;
   }
 

@@ -9,7 +9,7 @@ import { num } from "@/components/ui/tableColumns";
 import { useToast } from "@/components/ui/Toast";
 import { apiErrorMessage } from "@/lib/api/error";
 import { setOpeningStock } from "@/lib/api/inventory";
-import { formatMoney, formatNumber } from "@/lib/format";
+import { formatAmountText, formatMoney, formatNumber } from "@/lib/format";
 import { parseAmountText } from "@/lib/validation";
 
 import {
@@ -139,7 +139,7 @@ export function OpeningStockCard({
               aria-label={`Đơn giá tồn đầu ${line.ingredientName}`}
               onChange={(event) =>
                 update(line, {
-                  price: formatNumber(parseAmountText(event.target.value)),
+                  price: formatAmountText(event.target.value),
                 })
               }
             />,

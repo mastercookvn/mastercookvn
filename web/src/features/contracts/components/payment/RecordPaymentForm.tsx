@@ -24,7 +24,7 @@ import { proposeAllocation } from "@/lib/backend/allocation";
 import { recordPayment } from "@/lib/remote/contracts";
 import { nowInstant } from "@/lib/backend/client";
 import { formatInstant, toInstant } from "@/lib/backend/rules";
-import { formatMoney, formatNumber } from "@/lib/format";
+import { formatAmountText, formatMoney, formatNumber } from "@/lib/format";
 
 import { mealLabel, useContractView } from "../../lib/contractView";
 
@@ -44,7 +44,8 @@ export function RecordPaymentForm({ number }: { number: string }) {
   const showToast = useToast();
   const { state, view } = useContractView(number);
   const [dueKey, setDueKey] = useState("");
-  const [amountText, setAmountText] = useState("");
+  // Null follows the amount due; an emptied box must stay empty.
+  const [amountText, setAmountText] = useState<string | null>(null);
   const [method, setMethod] = useState<PaymentMethod>(PAYMENT_METHOD.Cash);
   const [receivedAt, setReceivedAt] = useState(() =>
     formatInstant(nowInstant())
@@ -104,7 +105,7 @@ export function RecordPaymentForm({ number }: { number: string }) {
     );
   }
 
-  const amount = amountText === "" ? due.amount : parseAmount(amountText);
+  const amount = amountText === null ? due.amount : parseAmount(amountText);
   const proposal = proposeAllocation(
     state,
     contract,
@@ -142,7 +143,7 @@ export function RecordPaymentForm({ number }: { number: string }) {
       return;
     }
     showToast(`Đã ghi ${formatMoney(amount)}, chứng từ ${voucher.trim()}`);
-    setAmountText("");
+    setAmountText(null);
     setVoucher("");
     setEvidence([]);
     setShares({});
@@ -163,7 +164,7 @@ export function RecordPaymentForm({ number }: { number: string }) {
             value={due.key}
             onValueChange={(value) => {
               setDueKey(value);
-              setAmountText("");
+              setAmountText(null);
               setShares({});
             }}
           />
@@ -172,9 +173,9 @@ export function RecordPaymentForm({ number }: { number: string }) {
               id="payment-amount"
               label="Số tiền thực nhận (đ)"
               inputMode="numeric"
-              value={amountText === "" ? formatNumber(due.amount) : amountText}
+              value={amountText ?? formatNumber(due.amount)}
               onChange={(event) => {
-                setAmountText(formatNumber(parseAmount(event.target.value)));
+                setAmountText(formatAmountText(event.target.value));
                 setShares({});
               }}
             />
@@ -226,9 +227,7 @@ export function RecordPaymentForm({ number }: { number: string }) {
                 onChange={(event) =>
                   setShares({
                     ...shares,
-                    [item.mealId]: formatNumber(
-                      parseAmount(event.target.value)
-                    ),
+                    [item.mealId]: formatAmountText(event.target.value),
                   })
                 }
               />

@@ -15,7 +15,7 @@ import type { components } from "@/lib/api/schema";
 import { createPaymentCheckout } from "@/lib/remote/contracts";
 import { refreshRemote } from "@/lib/remote/sync";
 import type { Contract } from "@/lib/backend/types";
-import { formatMoney, formatNumber } from "@/lib/format";
+import { formatAmountText, formatMoney, formatNumber } from "@/lib/format";
 import { useBusinessSettings } from "@/hooks/useBusinessSettings";
 import { submitCheckout } from "../../lib/submitCheckout";
 
@@ -262,11 +262,7 @@ export function PaymentCheckout({
           placeholder={formatNumber(chosen.range.min)}
           value={customText}
           onChange={(event) =>
-            setCustomText(
-              event.target.value === ""
-                ? ""
-                : formatNumber(parseAmount(event.target.value))
-            )
+            setCustomText(formatAmountText(event.target.value))
           }
           error={customText === "" ? null : rangeError}
           hint={`Từ ${formatMoney(chosen.range.min)} đến ${formatMoney(chosen.range.max)}.`}

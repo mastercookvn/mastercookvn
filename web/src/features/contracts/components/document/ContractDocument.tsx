@@ -5,8 +5,7 @@ import { PrintIcon } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
 import { siteConfig } from "@/config/site";
 import { BUSINESS_RULES } from "@/constants/settings";
-import { useToday } from "@/hooks/useToday";
-import { requiredDepositFor } from "@/lib/backend/rules";
+import { CONFIRMATION_METHOD } from "@/constants/statuses";
 import {
   formatInstant,
   formatInstantDate,
@@ -24,6 +23,8 @@ import { refundPolicyRows, refundRateLabel } from "@/lib/refundPolicy";
 
 import type { ContractView } from "../../lib/contractView";
 
+import { ContractChanges } from "./ContractChanges";
+
 const BLANK = "……………………………………";
 
 const fill = (value: string) => value || BLANK;
@@ -34,16 +35,23 @@ const percent = (rate: number) => formatPercent(rate, 0);
  * Printable service contract laid out the way Vietnamese contracts are
  * expected to read: national motto, legal bases, the two parties, numbered
  * articles, then both signatures. The browser's "Save as PDF" is the export.
+ * The body is the content recorded at issuance; later changes are appended.
  */
 export function ContractDocument({ view }: { view: ContractView }) {
   const { contract, confirmation, terms: settings } = view;
-  const meals = view.liveMeals;
-  const total = view.value;
-  const today = useToday();
+  const meals = [...(contract.issuedMeals ?? [])].sort((a, b) =>
+    a.startsAt.localeCompare(b.startsAt)
+  );
+  const total = contract.issuedTotal;
+  const [day, month, year] = formatInstantDate(contract.issuedAt).split("/");
   const legal = siteConfig.legal;
-  const deposit = meals.reduce(
-    (sum, meal) => sum + requiredDepositFor(meal.price.total, settings),
-    0
+  const depositOf = (value: number) =>
+    Math.ceil(Number((value * settings.minimumDepositRate).toFixed(2)));
+  const deposit = depositOf(total);
+  const compensations = new Map(
+    meals.flatMap((meal) =>
+      meal.compensations.map((item) => [item.equipmentName, item.unitPrice])
+    )
   );
 
   return (
@@ -87,10 +95,8 @@ export function ContractDocument({ view }: { view: ContractView }) {
         </ul>
 
         <p>
-          Hôm nay, ngày {today?.getDate() ?? BLANK} tháng{" "}
-          {today ? today.getMonth() + 1 : BLANK} năm{" "}
-          {today?.getFullYear() ?? BLANK}, tại {legal.signingPlace}, chúng tôi
-          gồm:
+          Hôm nay, ngày {day} tháng {month} năm {year}, tại {legal.signingPlace}
+          , chúng tôi gồm:
         </p>
 
         <section className="contract-doc-party">
@@ -101,7 +107,7 @@ export function ContractDocument({ view }: { view: ContractView }) {
             <dt>Số CCCD</dt>
             <dd>{BLANK}</dd>
             <dt>Địa chỉ</dt>
-            <dd>{BLANK}</dd>
+            <dd>{fill(contract.customerAddress ?? "")}</dd>
             <dt>Điện thoại</dt>
             <dd>{view.order?.customerPhone}</dd>
           </dl>
@@ -142,11 +148,14 @@ export function ContractDocument({ view }: { view: ContractView }) {
             số bàn bố trí là số bàn đặt cùng lúc khi khách ngồi theo nhiều lượt.
           </p>
           {meals.map((meal, index) => {
+            const current = view.meals.find((item) => item.id === meal.id);
+            const survey = current?.survey;
             const date = parseDayMonthYear(formatInstantDate(meal.startsAt));
             return (
               <div key={meal.id} className="contract-doc-meal">
                 <h3>
-                  1.{index + 1}. Bữa {index + 1}: {meal.name || meal.eventType}
+                  1.{index + 1}. Bữa {index + 1}:{" "}
+                  {current?.name || meal.eventType}
                 </h3>
                 <table>
                   <tbody>
@@ -182,7 +191,6 @@ export function ContractDocument({ view }: { view: ContractView }) {
                     <tr>
                       <th>Thực đơn</th>
                       <td>
-                        {meal.menuSetName ? `${meal.menuSetName}: ` : ""}
                         {meal.dishes
                           .map(
                             (dish) =>
@@ -204,6 +212,22 @@ export function ContractDocument({ view }: { view: ContractView }) {
                           : "Không"}
                       </td>
                     </tr>
+                    {survey ? (
+                      <tr>
+                        <th>Khảo sát địa điểm</th>
+                        <td>
+                          {[
+                            `Cách cơ sở ${survey.distanceKm} km`,
+                            ...survey.answers.map(
+                              ({ question, answer }) => `${question}: ${answer}`
+                            ),
+                            survey.notes,
+                          ]
+                            .filter(Boolean)
+                            .join("; ")}
+                        </td>
+                      </tr>
+                    ) : null}
                   </tbody>
                 </table>
               </div>
@@ -223,6 +247,7 @@ export function ContractDocument({ view }: { view: ContractView }) {
                 <th>Phụ thu</th>
                 <th>Thuế</th>
                 <th>Thành tiền</th>
+                <th>Cọc tối thiểu</th>
               </tr>
             </thead>
             <tbody>
@@ -235,6 +260,7 @@ export function ContractDocument({ view }: { view: ContractView }) {
                   <td>{formatMoney(meal.price.surcharge)}</td>
                   <td>{formatMoney(Math.round(meal.price.taxAmount))}</td>
                   <td>{formatMoney(meal.price.total)}</td>
+                  <td>{formatMoney(depositOf(meal.price.total))}</td>
                 </tr>
               ))}
             </tbody>
@@ -242,12 +268,20 @@ export function ContractDocument({ view }: { view: ContractView }) {
               <tr>
                 <td colSpan={6}>Tổng giá trị hợp đồng</td>
                 <td>{formatMoney(total)}</td>
+                <td>{formatMoney(deposit)}</td>
               </tr>
             </tfoot>
           </table>
           <p>
             <i>Bằng chữ: {moneyInWords(total)}.</i>
           </p>
+          {meals.map((meal, index) =>
+            meal.surchargeReason ? (
+              <p key={meal.id}>
+                Phụ thu bữa {index + 1}: {meal.surchargeReason}.
+              </p>
+            ) : null
+          )}
           <p>
             Giá trên đã gồm thuế giá trị gia tăng {percent(settings.taxRate)} và
             được giữ cố định; Bên B không tự tăng giá khi giá nguyên liệu hoặc
@@ -261,12 +295,12 @@ export function ContractDocument({ view }: { view: ContractView }) {
           <ol>
             <li>
               Trong {settings.temporaryHoldHours} giờ kể từ khi hợp đồng được
-              phát hành, Bên A đặt cọc từ {percent(settings.minimumDepositRate)}{" "}
-              đến {percent(settings.maximumDepositRate)} giá trị hợp đồng, tối
-              thiểu {formatMoney(deposit)} (
-              {moneyInWords(deposit).toLowerCase()}), bằng tiền mặt, chuyển
-              khoản hoặc thanh toán trực tuyến. Khoản cọc được xử lý theo Điều
-              328 Bộ luật Dân sự.
+              phát hành (chậm nhất {formatInstant(contract.depositDeadline)}),
+              Bên A đặt cọc từ {percent(settings.minimumDepositRate)} đến{" "}
+              {percent(settings.maximumDepositRate)} giá trị hợp đồng, tối thiểu{" "}
+              {formatMoney(deposit)} ({moneyInWords(deposit).toLowerCase()}),
+              bằng tiền mặt, chuyển khoản hoặc thanh toán trực tuyến. Khoản cọc
+              được xử lý theo Điều 328 Bộ luật Dân sự.
             </li>
             <li>
               Quá thời hạn trên mà chưa xác nhận hợp đồng và chưa đủ cọc thì Bên
@@ -345,6 +379,24 @@ export function ContractDocument({ view }: { view: ContractView }) {
             thất lạc do Bên A chịu trách nhiệm được bồi thường theo đơn giá đã
             chốt. Hư hỏng do nhân viên Bên B gây ra không tính cho Bên A.
           </p>
+          {compensations.size ? (
+            <table className="contract-doc-money">
+              <thead>
+                <tr>
+                  <th>Dụng cụ</th>
+                  <th>Đơn giá bồi thường</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...compensations].map(([name, unitPrice]) => (
+                  <tr key={name}>
+                    <td>{name}</td>
+                    <td>{formatMoney(unitPrice)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : null}
         </section>
 
         <section className="contract-doc-article">
@@ -389,7 +441,14 @@ export function ContractDocument({ view }: { view: ContractView }) {
         </section>
 
         <section className="contract-doc-article">
-          <h2>Điều 10. Giải quyết tranh chấp</h2>
+          <h2>Điều 10. Thỏa thuận khác</h2>
+          {contract.termsText?.split("\n").map((line, index) => (
+            <p key={index}>{line}</p>
+          ))}
+        </section>
+
+        <section className="contract-doc-article">
+          <h2>Điều 11. Giải quyết tranh chấp</h2>
           <p>
             Tranh chấp được giải quyết trước hết bằng thương lượng, hòa giải.
             Không thương lượng được thì một bên có quyền yêu cầu Tòa án nhân dân
@@ -398,7 +457,7 @@ export function ContractDocument({ view }: { view: ContractView }) {
         </section>
 
         <section className="contract-doc-article">
-          <h2>Điều 11. Điều khoản chung</h2>
+          <h2>Điều 12. Điều khoản chung</h2>
           <ol>
             <li>
               Hợp đồng có hiệu lực khi Bên A đã xác nhận (ký giấy hoặc xác nhận
@@ -421,9 +480,12 @@ export function ContractDocument({ view }: { view: ContractView }) {
             <small>(Ký, ghi rõ họ tên)</small>
             {confirmation ? (
               <small className="contract-doc-online-confirmation">
-                Đã xác nhận trực tuyến bằng tài khoản{" "}
-                {confirmation.accountPhone ?? confirmation.signerName} lúc{" "}
-                {formatInstant(confirmation.signedAt)}, phiên bản{" "}
+                {confirmation.method === CONFIRMATION_METHOD.Paper
+                  ? "Đã ký bản giấy"
+                  : `Đã xác nhận trực tuyến bằng tài khoản ${
+                      confirmation.accountPhone ?? confirmation.signerName
+                    }`}{" "}
+                lúc {formatInstant(confirmation.signedAt)}, phiên bản{" "}
                 {confirmation.version}
               </small>
             ) : (
@@ -438,6 +500,8 @@ export function ContractDocument({ view }: { view: ContractView }) {
             <b>{fill(legal.representative)}</b>
           </div>
         </footer>
+
+        <ContractChanges view={view} />
       </article>
     </div>
   );

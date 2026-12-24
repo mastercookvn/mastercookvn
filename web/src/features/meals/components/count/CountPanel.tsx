@@ -1,5 +1,6 @@
 "use client";
 
+import { CountInput } from "@/components/ui/CountInput";
 import { useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
@@ -82,23 +83,19 @@ function CountTable({
           line.issued,
           ...EDITABLE.map(({ key, label }) =>
             onChange ? (
-              <input
+              <CountInput
                 key={key}
                 id={`count-${lineIndex}-${key}`}
-                inputMode="numeric"
                 className={problem ? "input-cell has-error" : "input-cell"}
-                value={String(line[key])}
+                value={line[key]}
                 aria-label={`${label} ${line.equipmentName}`}
-                onFocus={(event) => event.currentTarget.select()}
-                onChange={(event) =>
+                onValueChange={(quantity) =>
                   onChange(
                     lines.map((current, index) =>
                       index === lineIndex
                         ? {
                             ...current,
-                            [key]:
-                              Number(event.target.value.replace(/\D/g, "")) ||
-                              0,
+                            [key]: quantity,
                           }
                         : current
                     )

@@ -12,7 +12,7 @@ import { useToast } from "@/components/ui/Toast";
 import { INGREDIENT_UNITS } from "@/constants/inventory";
 import { createIngredient, updateIngredient } from "@/lib/api/catalog";
 import { apiErrorMessage } from "@/lib/api/error";
-import { formatNumber } from "@/lib/format";
+import { formatAmountText, formatNumber } from "@/lib/format";
 import {
   LIVE_VALIDATION_MODE,
   parseAmountText,
@@ -130,10 +130,7 @@ export function IngredientForm({
           inputMode="numeric"
           {...register("price", {
             onChange: (event) =>
-              setValue(
-                "price",
-                formatNumber(parseAmountText(event.target.value))
-              ),
+              setValue("price", formatAmountText(event.target.value)),
           })}
           error={errors.price?.message}
         />

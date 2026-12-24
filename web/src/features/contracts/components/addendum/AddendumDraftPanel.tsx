@@ -1,5 +1,6 @@
 "use client";
 
+import { CountField } from "@/components/ui/CountInput";
 import { useCallback, useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
@@ -10,7 +11,6 @@ import { PanelHeader } from "@/components/ui/PanelHeader";
 import { SelectField } from "@/components/ui/SelectField";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TextareaField } from "@/components/ui/TextareaField";
-import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { BUSINESS_RULES } from "@/constants/settings";
 import {
@@ -143,17 +143,11 @@ export function AddendumDraftPanel({ number }: { number: string }) {
               còn ít nhất {settings.dishChangeDeadlineDays} ngày, đổi số bàn cần
               còn ít nhất {settings.tableChangeDeadlineDays} ngày.
             </p>
-            <TextField
+            <CountField
               id="addendum-tables"
               label="Số bàn ăn mới"
-              type="number"
-              min={1}
               value={servingTables}
-              onChange={(event) =>
-                setTables(
-                  Math.max(0, Math.floor(Number(event.target.value) || 0))
-                )
-              }
+              onValueChange={setTables}
               hint={`Ký ban đầu ${meal.originalServingTables} bàn, giảm tối đa ${Math.floor(meal.originalServingTables * settings.maximumTableReductionRate)} bàn.`}
             />
             <div className="l-grid l-grid-2">

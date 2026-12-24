@@ -16,7 +16,7 @@ import {
 import { recordMealRefund } from "@/lib/remote/contracts";
 import { nowInstant } from "@/lib/backend/client";
 import { formatInstant, toInstant } from "@/lib/backend/rules";
-import { formatMoney, formatNumber } from "@/lib/format";
+import { formatAmountText, formatMoney, formatNumber } from "@/lib/format";
 
 const parseAmount = (text: string) => Number(text.replace(/\D/g, "")) || 0;
 
@@ -85,7 +85,7 @@ export function RecordRefundDialog({
           inputMode="numeric"
           value={amountText}
           onChange={(event) =>
-            setAmountText(formatNumber(parseAmount(event.target.value)))
+            setAmountText(formatAmountText(event.target.value))
           }
           error={
             amount > remaining

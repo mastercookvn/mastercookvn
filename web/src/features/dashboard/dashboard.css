@@ -334,7 +334,7 @@
 
   .calendar-lunar {
     font-size: var(--text-12);
-    font-weight: 400;
+    font-weight: 600;
     color: var(--color-ink-subtle);
     font-variant-numeric: tabular-nums;
   }
@@ -374,11 +374,11 @@
   }
 
   .lunar-finder .field {
-    width: 110px;
+    width: 130px;
   }
 
   .lunar-finder .field:has(#lunar-month) {
-    width: 170px;
+    width: 200px;
   }
 
   .lunar-finder-result {

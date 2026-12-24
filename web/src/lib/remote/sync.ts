@@ -2,6 +2,7 @@
 
 import { apiErrorMessage } from "@/lib/api/error";
 import { updateDemoState, type DemoState } from "@/lib/demoStore";
+import { notifyApiError } from "@/lib/errorNotices";
 import type { Session } from "@/lib/session";
 
 import { forgetRecipes, loadRemoteState } from "./load";
@@ -48,6 +49,7 @@ async function load() {
     updateDemoState({ ...records, syncError: null, synced: true });
   } catch (error) {
     console.error("Could not load records from the API", error);
+    notifyApiError(error);
     updateDemoState({ syncError: apiErrorMessage(error), synced: true });
   }
 }

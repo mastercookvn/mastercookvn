@@ -3,7 +3,7 @@
 import { CloseIcon, PlusIcon } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
-import { formatMoney, formatNumber } from "@/lib/format";
+import { formatAmountText, formatMoney, formatNumber } from "@/lib/format";
 import { parseAmountText } from "@/lib/validation";
 
 import { parseQuantity } from "../../lib/inventoryMonth";
@@ -152,10 +152,7 @@ export function PurchaseLinesTable({
                   value={line.price}
                   onChange={(event) =>
                     update(index, {
-                      price:
-                        event.target.value.trim() === ""
-                          ? ""
-                          : formatNumber(parseAmountText(event.target.value)),
+                      price: formatAmountText(event.target.value),
                     })
                   }
                 />

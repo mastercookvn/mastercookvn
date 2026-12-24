@@ -1,5 +1,11 @@
 import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 
+import {
+  errorArea,
+  fieldLabel,
+  readableDetail,
+  validationMessage,
+} from "./errorText";
 import type { components } from "./schema";
 
 export type ApiProblem = components["schemas"]["ApiProblem"];
@@ -33,13 +39,18 @@ export class ApiError extends Error {
 
   readonly errorId: string | undefined;
 
-  constructor(status: number, problem: ApiProblem) {
-    super(problem.detail ?? problem.title ?? FALLBACK_MESSAGE);
+  /** Screen the failed request belongs to, from its URL. */
+  readonly area: string | undefined;
+
+  constructor(status: number, problem: ApiProblem, url = "") {
+    const detail = problem.detail ?? problem.title;
+    super(detail ? readableDetail(status, detail) : FALLBACK_MESSAGE);
     this.name = "ApiError";
     this.status = status;
     this.code = problem.code;
     this.violations = problem.errors ?? [];
     this.errorId = problem.errorId;
+    this.area = errorArea(url);
   }
 }
 
@@ -48,15 +59,21 @@ export async function problemFrom(response: Response): Promise<ApiError> {
   const problem: ApiProblem = isJson
     ? ((await response.json()) as ApiProblem)
     : { status: response.status, title: response.statusText };
-  return new ApiError(response.status, problem);
+  return new ApiError(response.status, problem, response.url);
 }
 
-/** Vietnamese message for any error thrown by an API call. */
+/** Vietnamese message for any error thrown by an API call, one line per rejected field. */
 export function apiErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
-    return error.errorId
-      ? `${error.message} (Mã lỗi: ${error.errorId})`
-      : error.message;
+    const lines = [
+      error.message,
+      ...error.violations.map(({ field, message = "" }) => {
+        const problem = validationMessage(message);
+        return `• ${field ? `${fieldLabel(field)}: ${problem}` : problem}`;
+      }),
+    ];
+    if (error.errorId) lines.push(`(Mã lỗi: ${error.errorId})`);
+    return lines.join(error.violations.length ? "\n" : " ");
   }
   if (error instanceof TypeError) return NETWORK_MESSAGE;
   return FALLBACK_MESSAGE;
@@ -77,7 +94,7 @@ export function applyFieldErrors<Values extends FieldValues>(
     if (!violation.field) continue;
     setError(toFormPath(violation.field) as Path<Values>, {
       type: "server",
-      message: violation.message,
+      message: validationMessage(violation.message ?? ""),
     });
   }
   return true;

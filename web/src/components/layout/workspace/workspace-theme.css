@@ -7,16 +7,16 @@
 
 /* `html` raises specificity over the unlayered workspace tokens in globals.css. */
 html [data-surface="workspace"] {
-  --color-workspace-canvas: oklch(0.978 0.005 240);
-  --color-workspace-line: oklch(0.915 0.012 240);
-  --color-workspace-line-soft: oklch(0.945 0.01 240);
+  --color-workspace-canvas: oklch(0.962 0.008 240);
+  --color-workspace-line: oklch(0.87 0.018 240);
+  --color-workspace-line-soft: oklch(0.905 0.014 240);
   --color-workspace-fill: oklch(0.95 0.01 230);
   --color-workspace-hover: oklch(0.965 0.01 230);
   --color-workspace-active: oklch(0.94 0.02 220);
 
   --color-workspace-sidebar: oklch(0.19 0.04 255);
-  --color-workspace-nav: oklch(0.88 0.02 230);
-  --color-workspace-nav-muted: oklch(0.88 0.02 230 / 0.55);
+  --color-workspace-nav: oklch(0.94 0.015 230);
+  --color-workspace-nav-muted: oklch(0.9 0.02 230 / 0.78);
   --color-workspace-nav-text: oklch(0.98 0 0);
   --color-workspace-nav-active: oklch(0.28 0.05 250);
   --color-workspace-nav-line: oklch(0.3 0.04 250);
@@ -27,13 +27,13 @@ html [data-surface="workspace"] {
   --color-workspace-accent-hover: oklch(0.66 0.17 55);
 
   --color-line: var(--color-workspace-line);
-  --color-line-strong: oklch(0.89 0.014 240);
-  --color-ink: oklch(0.22 0.04 250);
-  --color-ink-muted: oklch(0.5 0.03 250);
-  --color-ink-subtle: oklch(0.6 0.025 250);
-  --color-navy-900: oklch(0.22 0.04 250);
-  --color-primary: oklch(0.55 0.13 200);
-  --color-primary-hover: oklch(0.49 0.12 200);
+  --color-line-strong: oklch(0.82 0.022 240);
+  --color-ink: oklch(0.17 0.045 255);
+  --color-ink-muted: oklch(0.34 0.04 252);
+  --color-ink-subtle: oklch(0.45 0.035 250);
+  --color-navy-900: oklch(0.17 0.045 255);
+  --color-primary: oklch(0.48 0.11 210);
+  --color-primary-hover: oklch(0.42 0.1 210);
   --color-primary-soft: oklch(0.55 0.13 200 / 0.1);
   --color-blue-50: oklch(0.55 0.13 200 / 0.06);
   --color-blue-100: oklch(0.55 0.13 200 / 0.18);
@@ -73,8 +73,9 @@ html [data-surface="workspace"] {
   }
 
   [data-surface="workspace"] .workspace-nav-group {
-    padding-top: 18px;
+    padding-top: 14px;
     font-size: var(--text-11);
+    font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }
@@ -82,7 +83,7 @@ html [data-surface="workspace"] {
   [data-surface="workspace"] .workspace-nav-link {
     padding: 8px 12px;
     border-radius: 8px;
-    font-weight: 500;
+    font-weight: 600;
   }
 
   [data-surface="workspace"] .workspace-nav-link:hover {
@@ -143,25 +144,25 @@ html [data-surface="workspace"] {
 
   /* Topbar: frosted canvas so content reads under it while scrolling. */
   [data-surface="workspace"] .workspace-topbar {
-    height: 60px;
+    height: 52px;
     background: oklch(0.978 0.005 240 / 0.8);
     backdrop-filter: blur(8px);
   }
 
   [data-surface="workspace"] .workspace-search .input {
-    height: 36px;
+    height: 40px;
     border-radius: var(--radius-control);
   }
 
   [data-surface="workspace"] .workspace-main {
-    max-width: 1600px;
-    gap: 24px;
-    padding: 28px 32px 48px;
+    max-width: none;
+    gap: 12px;
+    padding: 14px 18px 24px;
   }
 
   [data-surface="workspace"] .h1-compact {
     font-size: var(--text-22);
-    font-weight: 600;
+    font-weight: 800;
     letter-spacing: -0.02em;
   }
 
@@ -182,17 +183,17 @@ html [data-surface="workspace"] {
   }
 
   [data-surface="workspace"] .stat-tile {
-    padding: 20px;
+    padding: 12px 16px;
     border-top: 1px solid var(--color-workspace-line);
   }
 
   [data-surface="workspace"] .stat-tile span {
     font-size: var(--text-13-5);
-    font-weight: 500;
+    font-weight: 700;
   }
 
   [data-surface="workspace"] .stat-tile b {
-    font-weight: 600;
+    font-weight: 800;
     letter-spacing: -0.02em;
   }
 
@@ -204,10 +205,10 @@ html [data-surface="workspace"] {
 
   /* Tabs: underline in primary, like the metro page tabs. */
   [data-surface="workspace"] .tab {
-    padding: 10px 16px;
+    padding: 8px 14px;
     border-radius: 0;
     color: var(--color-ink-muted);
-    font-weight: 500;
+    font-weight: 600;
   }
 
   [data-surface="workspace"] .tab:hover {
@@ -222,14 +223,14 @@ html [data-surface="workspace"] {
   }
 
   [data-surface="workspace"] .tab[aria-selected="true"] {
-    font-weight: 600;
+    font-weight: 800;
   }
 
   /* Buttons */
   [data-surface="workspace"] .btn {
     border-color: var(--color-line-strong);
     border-radius: var(--radius-control);
-    font-weight: 500;
+    font-weight: 700;
   }
 
   [data-surface="workspace"] .btn:hover {
@@ -276,7 +277,7 @@ html [data-surface="workspace"] {
   [data-surface="workspace"] .badge {
     border: 1px solid color-mix(in oklch, currentColor 18%, transparent);
     border-radius: 4px;
-    font-weight: 600;
+    font-weight: 700;
     padding: 2px 8px;
   }
 
@@ -306,8 +307,10 @@ html [data-surface="workspace"] {
   }
 
   [data-surface="workspace"] .table th {
-    background: oklch(0.95 0.01 230);
-    font-size: var(--text-12);
+    background: oklch(0.925 0.02 232);
+    color: var(--color-ink);
+    font-size: var(--text-13);
+    font-weight: 700;
     letter-spacing: normal;
     text-transform: none;
   }
@@ -355,5 +358,62 @@ html [data-surface="workspace"] {
     [data-surface="workspace"] .workspace-main {
       padding: 20px var(--gutter-right) 40px var(--gutter-left);
     }
+  }
+
+  /* Readability: the back office is scanned quickly, so records carry weight. */
+  [data-surface="workspace"] .table td {
+    font-weight: 500;
+  }
+
+  [data-surface="workspace"] .table td:first-child {
+    font-weight: 700;
+  }
+
+  [data-surface="workspace"] :is(.input, .input-cell, .select-trigger) {
+    font-weight: 600;
+  }
+
+  [data-surface="workspace"]
+    :is(.field > label, .field-legend, .search-picker-label) {
+    font-weight: 700;
+  }
+
+  [data-surface="workspace"]
+    :is(
+      .field-hint,
+      .page-title-meta,
+      .workspace-breadcrumb,
+      .section-description
+    ) {
+    font-weight: 500;
+  }
+
+  [data-surface="workspace"] .card-title {
+    font-weight: 800;
+  }
+
+  [data-surface="workspace"]
+    :is(.section-title, .drawer-title, .dialog-title, .calendar-title) {
+    font-weight: 800;
+  }
+
+  [data-surface="workspace"] .money-row > :last-child {
+    font-weight: 700;
+  }
+
+  [data-surface="workspace"] .money-row.is-total {
+    font-weight: 800;
+  }
+
+  [data-surface="workspace"] .workspace-nav-link[aria-current="page"] {
+    font-weight: 700;
+  }
+
+  [data-surface="workspace"] .workspace-logo b {
+    font-weight: 800;
+  }
+
+  [data-surface="workspace"] :is(.field-error, .addendum-compare tbody th) {
+    font-weight: 600;
   }
 }

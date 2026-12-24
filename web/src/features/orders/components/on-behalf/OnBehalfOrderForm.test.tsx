@@ -8,8 +8,8 @@ describe("OnBehalfOrderForm", () => {
   it("asks for meal hours and table counts instead of waves or trays", () => {
     render(<OnBehalfOrderForm formId="behalf" onSaved={vi.fn()} />);
 
-    expect(screen.getByLabelText("Số bàn ăn")).toHaveValue(10);
-    expect(screen.getByLabelText("Số bàn bày cùng lúc")).toHaveValue(10);
+    expect(screen.getByLabelText("Số bàn ăn")).toHaveValue("10");
+    expect(screen.getByLabelText("Số bàn bày cùng lúc")).toHaveValue("10");
     expect(screen.queryByText("Đặt mâm")).not.toBeInTheDocument();
   });
 

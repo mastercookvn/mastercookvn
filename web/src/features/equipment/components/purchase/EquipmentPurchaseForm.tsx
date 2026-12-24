@@ -14,7 +14,12 @@ import { useToast } from "@/components/ui/Toast";
 import { newIdempotencyKey } from "@/lib/api/client";
 import { createEquipmentPurchase } from "@/lib/api/equipment";
 import { ApiError, apiErrorMessage } from "@/lib/api/error";
-import { formatMoney, formatNumber, toIsoDate } from "@/lib/format";
+import {
+  formatAmountText,
+  formatMoney,
+  formatNumber,
+  toIsoDate,
+} from "@/lib/format";
 import { LIVE_VALIDATION_MODE, purchaseHeaderSchema } from "@/lib/validation";
 
 import { shortfall, type EquipmentStockView } from "../../lib/useEquipment";
@@ -230,10 +235,7 @@ export function EquipmentPurchaseForm({
                     placeholder="0"
                     onChange={(event) =>
                       update(index, {
-                        quantity:
-                          event.target.value === ""
-                            ? ""
-                            : formatNumber(parseInteger(event.target.value)),
+                        quantity: formatAmountText(event.target.value),
                       })
                     }
                   />
@@ -250,7 +252,7 @@ export function EquipmentPurchaseForm({
                     value={line.price}
                     onChange={(event) =>
                       update(index, {
-                        price: formatNumber(parseInteger(event.target.value)),
+                        price: formatAmountText(event.target.value),
                       })
                     }
                   />

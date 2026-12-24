@@ -177,7 +177,38 @@
 }
 
 [data-surface="workspace"] {
-  font-family: "MJ Blauer", var(--font-geist), system-ui, sans-serif;
+  font-family: var(--font-workspace), var(--font-geist), system-ui, sans-serif;
+  /* The back office reads larger and tighter than the shared scale. */
+  --text-10-5: 13px;
+  --text-11: 13px;
+  --text-11-5: 13.5px;
+  --text-12: 14px;
+  --text-12-5: 14.5px;
+  --text-13: 15px;
+  --text-13-5: 15.5px;
+  --text-14: 16px;
+  --text-14-5: 16.5px;
+  --text-15: 17px;
+  --text-15-5: 17.5px;
+  --text-17: 19px;
+  --text-18: 20px;
+  --text-20: 22px;
+  --text-22: 28px;
+  --text-24: 28px;
+  --text-27: 32px;
+  --text-caption: 14px;
+  --text-body-sm: 15.5px;
+  --text-body: 17px;
+  --text-body-lg: 19px;
+  --text-title-sm: 21px;
+  --text-title: 26px;
+  --text-headline: 32px;
+  --space-3: 10px;
+  --space-4: 12px;
+  --space-5: 16px;
+  --space-6: 20px;
+  --space-7: 28px;
+  --space-8: 40px;
   font-variant-numeric: tabular-nums;
   --color-line: var(--color-workspace-line);
   --color-line-strong: #d6d5cf;

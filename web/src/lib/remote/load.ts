@@ -43,6 +43,7 @@ import type {
   Addendum,
   Contract,
   DocumentConfirmation,
+  IssuedMeal,
   Meal,
   MealPrice,
   Order,
@@ -95,6 +96,15 @@ const toPrice = (price: Schemas["PriceBreakdown"] | undefined): MealPrice => ({
   total: price?.total ?? 0,
 });
 
+const toMealServices = (services: Schemas["MealServiceView"][] | undefined) =>
+  (services ?? []).map((service) => ({
+    serviceId: service.serviceId ?? "",
+    name: service.nameSnapshot ?? "",
+    unit: service.unitSnapshot ?? "",
+    quantity: service.quantity ?? 0,
+    unitPrice: service.unitPriceSnapshot ?? 0,
+  }));
+
 const toMealDishes = (dishes: Schemas["MealDishView"][] | undefined) =>
   (dishes ?? []).map((dish) => ({
     dishId: dish.dishId ?? "",
@@ -121,13 +131,7 @@ function toMeal(view: Schemas["MealView"]): Meal {
     plannedStaffByPosition: view.plannedStaffByPosition ?? {},
     menuSetName: null,
     dishes: toMealDishes(view.dishes),
-    services: (view.services ?? []).map((service) => ({
-      serviceId: service.serviceId ?? "",
-      name: service.nameSnapshot ?? "",
-      unit: service.unitSnapshot ?? "",
-      quantity: service.quantity ?? 0,
-      unitPrice: service.unitPriceSnapshot ?? 0,
-    })),
+    services: toMealServices(view.services),
     surcharge: view.price?.surcharge ?? 0,
     surchargeReason: view.price?.surchargeReason ?? "",
     survey: survey
@@ -149,6 +153,26 @@ function toMeal(view: Schemas["MealView"]): Meal {
     statusUpdatedAt: atOrNull(view.statusUpdatedAt),
   };
 }
+
+const toIssuedMeal = (
+  snapshot: Schemas["ContractMealSnapshot"]
+): IssuedMeal => ({
+  id: snapshot.mealId ?? "",
+  eventType: snapshot.eventType ?? "",
+  address: snapshot.address ?? "",
+  startsAt: at(snapshot.startsAt),
+  endsAt: at(snapshot.endsAt),
+  servingTables: snapshot.servingTables ?? 0,
+  setupTables: snapshot.setupTables ?? 0,
+  dishes: toMealDishes(snapshot.dishes),
+  services: toMealServices(snapshot.services),
+  price: toPrice(snapshot.price),
+  surchargeReason: snapshot.price?.surchargeReason ?? "",
+  compensations: (snapshot.compensationPrices ?? []).map((price) => ({
+    equipmentName: price.nameSnapshot ?? "",
+    unitPrice: price.unitPriceSnapshot ?? 0,
+  })),
+});
 
 const toOrder = (view: Schemas["OrderView"]): Order => ({
   id: view.id ?? "",
@@ -396,6 +420,9 @@ async function loadBooking(roles: readonly Role[], customer: boolean) {
         issuedTotal: view.originalTotalValue ?? 0,
         requiredDeposit: view.requiredDeposit,
         termsText: view.termsSnapshot,
+        terms: view.policySnapshot,
+        customerAddress: view.customerAddress,
+        issuedMeals: (view.issuedMeals ?? []).map(toIssuedMeal),
         status: (view.status ?? "") as ContractStatus,
       }))
     : stubContracts;

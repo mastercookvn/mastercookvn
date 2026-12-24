@@ -1,5 +1,6 @@
 "use client";
 
+import { CountInput } from "@/components/ui/CountInput";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -138,20 +139,17 @@ function IssueDraft({
           item.name,
           formatNumber(needed[index]),
           formatNumber(item.ready),
-          <input
+          <CountInput
             key="issued"
             id={`issue-${index}`}
-            inputMode="numeric"
             className={overReady[index] ? "input-cell has-error" : "input-cell"}
             value={quantities[index]}
             aria-label={`Thực xuất ${item.name}`}
             aria-invalid={overReady[index]}
-            onChange={(event) =>
+            onValueChange={(issued) =>
               setQuantities(
                 quantities.map((quantity, i) =>
-                  i === index
-                    ? Number(event.target.value.replace(/\D/g, "")) || 0
-                    : quantity
+                  i === index ? issued : quantity
                 )
               )
             }

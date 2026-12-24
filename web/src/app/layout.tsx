@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Merriweather } from "next/font/google";
 
+import { ErrorNotices } from "@/components/ui/ErrorNotices";
 import { siteConfig } from "@/config/site";
 
 import "./globals.css";
@@ -48,7 +49,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: MOTION_SCRIPT }} />
       </head>
-      <body className="min-h-full antialiased">{children}</body>
+      <body className="min-h-full antialiased">
+        {children}
+        <ErrorNotices />
+      </body>
     </html>
   );
 }

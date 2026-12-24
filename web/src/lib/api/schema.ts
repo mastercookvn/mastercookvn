@@ -3300,6 +3300,10 @@ export interface components {
       paid?: number;
       refunded?: number;
       balance?: number;
+      /** @description Customer address recorded at issuance. */
+      customerAddress?: string;
+      /** @description Business settings in force at issuance. */
+      policySnapshot?: components["schemas"]["BusinessSettingsInput"];
     };
     CancellationInput: {
       /** @description Unserved meals belonging to the same order. Select all meals to withdraw an entire pending order, even without a contract. For a contracted order, select individual meals or all remaining unserved meals. Service must not have begun. */

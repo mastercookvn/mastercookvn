@@ -6,6 +6,7 @@ import { AddressField } from "@/components/ui/AddressField";
 import { CheckboxLabel } from "@/components/ui/CheckboxLabel";
 import { EventDatePicker } from "@/components/ui/EventDatePicker";
 import { Field, fieldMessageId } from "@/components/ui/Field";
+import { CountField } from "@/components/ui/CountInput";
 import { TextField } from "@/components/ui/TextField";
 import { TimeInput } from "@/components/ui/TimeInput";
 import { NO_TABLE_SERVICE_LABEL } from "@/constants/booking";
@@ -17,7 +18,6 @@ import { formatDuration } from "@/lib/format";
 import type { MealInfoField } from "@/features/booking/lib/estimate";
 
 import { BookingMealCard } from "../flow/BookingMealCard";
-import { normalizeCountInput } from "../../lib/count";
 
 export function MealInfoCard({
   meal,
@@ -159,44 +159,30 @@ export function MealInfoCard({
       <div className="meal-field-group">
         <h4>Số bàn</h4>
         <div className="l-grid l-grid-2">
-          <TextField
+          <CountField
             id={`meal-serving-tables-${index}`}
             label="Số bàn ăn"
-            type="number"
-            min={settings.minimumServingTables}
-            inputMode="numeric"
             hint={`Mỗi bàn ăn tính cho ${BUSINESS_RULES.guestsPerStandardTable} người.`}
             value={meal.servingTables}
             error={errors.servingTables}
-            onFocus={(event) => event.currentTarget.select()}
-            onChange={(event) => {
-              const servingTables = normalizeCountInput(event.target.value);
-              onChange(
-                withoutTableService
-                  ? { servingTables }
-                  : {
-                      servingTables,
-                      setupTables: Math.min(meal.setupTables, servingTables),
-                    }
-              );
-            }}
+            onValueChange={(servingTables) => onChange({ servingTables })}
+            // Typing "25" passes through "2", which must not shrink the tables set up.
+            onCommit={() =>
+              meal.servingTables > 0 &&
+              meal.setupTables > meal.servingTables &&
+              onChange({ setupTables: meal.servingTables })
+            }
           />
           {withoutTableService ? null : (
-            <TextField
+            <CountField
               id={`meal-setup-tables-${index}`}
               label="Số bàn bày cùng lúc"
-              type="number"
-              min={1}
-              max={meal.servingTables}
-              inputMode="numeric"
               hint="Ít hơn số bàn ăn nếu khách ngồi theo nhiều lượt."
               value={meal.setupTables}
               error={errors.setupTables}
-              onFocus={(event) => event.currentTarget.select()}
-              onChange={(event) =>
-                onChange({
-                  setupTables: normalizeCountInput(event.target.value),
-                })
+              // Zero means "no table service", which has its own checkbox.
+              onValueChange={(setupTables) =>
+                setupTables > 0 && onChange({ setupTables })
               }
             />
           )}

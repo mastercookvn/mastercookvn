@@ -13,7 +13,7 @@ import {
 import { newIdempotencyKey } from "@/lib/api/client";
 import { ApiError, apiErrorMessage } from "@/lib/api/error";
 import { decidePriceProposal } from "@/lib/api/inventory";
-import { formatMoney, formatNumber } from "@/lib/format";
+import { formatAmountText, formatMoney, formatNumber } from "@/lib/format";
 import { parseAmountText } from "@/lib/validation";
 
 import type { PriceProposalLineView } from "../../lib/useInventory";
@@ -80,9 +80,7 @@ export function ProposalDecisionButtons({
           className="input-cell"
           aria-label={`Giá chỉnh cho ${line.ingredientName}`}
           value={price}
-          onChange={(event) =>
-            setPrice(formatNumber(parseAmountText(event.target.value)))
-          }
+          onChange={(event) => setPrice(formatAmountText(event.target.value))}
         />
         <Button
           size="sm"

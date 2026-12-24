@@ -14,19 +14,22 @@ import {
 
 import { Mascot, type MascotMood } from "@/components/brand/Mascot";
 import { CloseIcon } from "@/components/icons";
+import { notifyError } from "@/lib/errorNotices";
 import { FLASH_COOKIE, readFlash, type FlashTone } from "@/lib/flash";
 
 export type ToastTone = FlashTone;
 
-const TOAST_MS = { success: 3200, info: 3600, error: 5200 } as const;
+/** Errors are not mascot toasts: they stay in the top-right cards until closed. */
+type MascotTone = Exclude<ToastTone, "error">;
 
-const MOOD: Record<ToastTone, MascotMood> = {
+const TOAST_MS = { success: 3200, info: 3600 } as const;
+
+const MOOD: Record<MascotTone, MascotMood> = {
   success: "happy",
   info: "info",
-  error: "oops",
 };
 
-type Toast = { id: number; message: string; tone: ToastTone };
+type Toast = { id: number; message: string; tone: MascotTone };
 
 type ShowToast = (message: string, tone?: ToastTone) => void;
 
@@ -63,6 +66,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const show = useCallback<ShowToast>((message, tone = "success") => {
+    if (tone === "error") {
+      notifyError(message);
+      return;
+    }
     clearTimeout(timer.current);
     nextId.current += 1;
     setToast({ id: nextId.current, message, tone });
@@ -81,7 +88,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         <div
           key={toast.id}
           className={`toast toast-${toast.tone}`}
-          role={toast.tone === "error" ? "alert" : "status"}
+          role="status"
         >
           <Mascot mood={MOOD[toast.tone]} size={68} className="toast-mascot" />
           <p className="toast-bubble">{toast.message}</p>

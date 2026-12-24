@@ -1,5 +1,6 @@
 "use client";
 
+import { CountField } from "@/components/ui/CountInput";
 import { useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
@@ -27,7 +28,8 @@ import {
   toInstant,
 } from "@/lib/backend/rules";
 import type { Meal } from "@/lib/backend/types";
-import { formatMoney } from "@/lib/format";
+import { formatAmountText, formatMoney, formatNumber } from "@/lib/format";
+import { parseAmountText } from "@/lib/validation";
 
 import {
   useWorkspaceOrder,
@@ -71,7 +73,7 @@ function draftOf(meal: Meal, settings: BusinessSettings): Draft {
       ...suggestedStaff(meal, settings),
       ...meal.plannedStaffByPosition,
     },
-    surcharge: String(meal.surcharge),
+    surcharge: meal.surcharge ? formatNumber(meal.surcharge) : "",
     surchargeReason: meal.surchargeReason,
   };
 }
@@ -112,7 +114,7 @@ function SurveyForMeal({ order }: { order: WorkspaceOrder }) {
       equipmentStartsAt,
       equipmentEndsAt,
       plannedStaffByPosition: draft.staff,
-      surcharge: Math.max(0, Math.round(Number(draft.surcharge) || 0)),
+      surcharge: parseAmountText(draft.surcharge),
       surchargeReason: draft.surchargeReason,
     });
     showToast(
@@ -223,24 +225,14 @@ function SurveyForMeal({ order }: { order: WorkspaceOrder }) {
 
       <div className="l-grid l-grid-4">
         {STAFF_POSITIONS.map((position) => (
-          <TextField
+          <CountField
             key={position}
             id={`survey-staff-${position}`}
             label={`${STAFF_POSITION_LABEL[position]} dự kiến`}
-            type="number"
-            min={0}
             disabled={!editable}
             value={draft.staff[position]}
-            onChange={(event) =>
-              update({
-                staff: {
-                  ...draft.staff,
-                  [position]: Math.max(
-                    0,
-                    Math.floor(Number(event.target.value) || 0)
-                  ),
-                },
-              })
+            onValueChange={(count) =>
+              update({ staff: { ...draft.staff, [position]: count } })
             }
           />
         ))}
@@ -250,11 +242,13 @@ function SurveyForMeal({ order }: { order: WorkspaceOrder }) {
         <TextField
           id="survey-surcharge"
           label="Phụ thu thỏa thuận (đ)"
-          type="number"
-          min={0}
+          inputMode="numeric"
+          placeholder="0"
           disabled={!editable}
           value={draft.surcharge}
-          onChange={(event) => update({ surcharge: event.target.value })}
+          onChange={(event) =>
+            update({ surcharge: formatAmountText(event.target.value) })
+          }
         />
         <TextField
           id="survey-surcharge-reason"

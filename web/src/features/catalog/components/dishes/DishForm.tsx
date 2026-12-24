@@ -13,7 +13,12 @@ import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { Button } from "@/components/ui/Button";
 
-import { formatMoney, formatNumber, formatPercent } from "@/lib/format";
+import {
+  formatAmountText,
+  formatMoney,
+  formatNumber,
+  formatPercent,
+} from "@/lib/format";
 import { recipeCost, suggestedDishPrice } from "@/lib/pricing";
 import {
   amountTextSchema,
@@ -171,10 +176,7 @@ export function DishForm({
         inputMode="numeric"
         {...register("price", {
           onChange: (event) =>
-            setValue(
-              "price",
-              formatNumber(parseAmountText(event.target.value))
-            ),
+            setValue("price", formatAmountText(event.target.value)),
         })}
         error={errors.price?.message}
         hint="Quản lý chấp nhận giá gợi ý hoặc nhập giá khác. Hợp đồng đã chốt giữ giá cũ."

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
+import { notifyApiError } from "@/lib/errorNotices";
+
 export const RESOURCE_STATUS = {
   Loading: "loading",
   Ready: "ready",
@@ -37,6 +39,7 @@ export function useApiResource<Data>(load: () => Promise<Data>) {
       },
       (error: unknown) => {
         if (cancelled) return;
+        notifyApiError(error);
         setSettled({
           load,
           state: { status: RESOURCE_STATUS.Failed, error },

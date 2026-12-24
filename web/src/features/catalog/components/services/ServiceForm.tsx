@@ -7,11 +7,10 @@ import { z } from "zod";
 import { TextareaField } from "@/components/ui/TextareaField";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
-import { formatNumber } from "@/lib/format";
+import { formatAmountText, formatNumber } from "@/lib/format";
 import {
   amountTextSchema,
   LIVE_VALIDATION_MODE,
-  parseAmountText,
   requiredTextSchema,
 } from "@/lib/validation";
 import type { Service } from "@/models/catalog";
@@ -105,10 +104,7 @@ export function ServiceForm({
           inputMode="numeric"
           {...register("price", {
             onChange: (event) =>
-              setValue(
-                "price",
-                formatNumber(parseAmountText(event.target.value))
-              ),
+              setValue("price", formatAmountText(event.target.value)),
           })}
           error={errors.price?.message}
         />

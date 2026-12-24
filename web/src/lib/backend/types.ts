@@ -99,6 +99,24 @@ export type Order = {
   rejectionReason: string | null;
 };
 
+/** One meal as recorded at issuance; addenda and cancellations never change it. */
+export type IssuedMeal = Pick<
+  Meal,
+  | "id"
+  | "eventType"
+  | "address"
+  | "startsAt"
+  | "endsAt"
+  | "servingTables"
+  | "setupTables"
+  | "dishes"
+  | "services"
+  | "price"
+> & {
+  surchargeReason: string;
+  compensations: { equipmentName: string; unitPrice: number }[];
+};
+
 export type Contract = {
   id: string;
   number: string;
@@ -107,6 +125,8 @@ export type Contract = {
   version: string;
   requiredDeposit?: number;
   termsText?: string;
+  customerAddress?: string;
+  issuedMeals?: IssuedMeal[];
   issuedAt: Instant;
   depositDeadline: Instant;
   issuedTotal: number;
