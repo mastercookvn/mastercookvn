@@ -69,8 +69,9 @@ What does the user want?
 
 The scripts live inside this skill's `scripts/` folder (`.agents/skills/demo-setup-seeding/scripts/`),
 not in the repo root. Resolve their paths relative to the skill directory.
-All scripts are read-only or non-mutating by design: they never apply seeds,
-never start long-running services, and never print secret values.
+Preflight/dry-run scripts are read-only by design: they never apply seeds, never
+start long-running services and never print secret values. `seed-homelab.sh` is
+the only mutating script; it wraps the gated apply path and adds no new gates.
 
 - `scripts/env-preflight.sh` — checks mise/docker/pnpm, Compose service health and
   required environment variables (presence only). Run before local workflows.
@@ -79,6 +80,13 @@ never start long-running services, and never print secret values.
 - `scripts/homelab-preflight.sh` — read-only `kubectl` survey: context, namespace,
   deployments/digests, pod readiness, database service, Secret names (metadata
   only) and Flux application state. Run before any homelab step.
+- `scripts/seed-homelab.sh` — one-command seed Job against an owner-approved
+  homelab demo DB: reads the approved backend digest from `deploy/kustomization.yaml`,
+  renders a uniquely named Job (`secretKeyRef`, credentials never printed), waits
+  for Complete/Failed and prints the status lines. `--datasets` selects
+  `APP_SEED_CATALOG_DATASETS`; `--noop` re-runs the selection expecting
+  `ALREADY_APPLIED`/`SKIPPED` only and fails otherwise. It enforces nothing about
+  approval/preflight — those remain the caller's gates.
 
 ## Verification mindset
 

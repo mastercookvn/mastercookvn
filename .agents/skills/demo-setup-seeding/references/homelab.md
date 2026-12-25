@@ -46,6 +46,16 @@ unexpected or undocumented.
 4. Rollback is a manual approved GitOps change of digest+watermark together after
    drain and compatibility review — not a workflow button, not a DB downgrade.
 
+## Seed apply (one command)
+
+After an approved release is reconciled, the seed Job on the deployed demo DB is
+wrapped by `scripts/seed-homelab.sh`: digest from `deploy/kustomization.yaml`,
+unique Job name, `secretKeyRef postgres-credentials`, Complete/Failed wait, status
+lines printed (`--datasets showcase` etc.; `--noop` verifies `ALREADY_APPLIED`/
+`SKIPPED`). It is mutating and assumes the preflight + quiet-window gates from
+`references/seeding.md` / `docs/src/deploy/homelab-demo.md`; completed Jobs stay as
+evidence.
+
 ## Runtime configuration on the cluster
 
 - Web reads `API_PUBLIC_URL` at runtime; browser calls the API origin directly.

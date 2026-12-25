@@ -115,6 +115,12 @@ SPRING_PROFILES_ACTIVE=seed-catalog \
 Credentials in homelab Jobs come from `postgres-credentials` or a dedicated Secret
 via `secretKeyRef`; never place real passwords in commands or logs.
 
+For homelab targets, `scripts/seed-homelab.sh --datasets showcase [--noop]` wraps
+this: it reads the approved backend digest from `deploy/kustomization.yaml`,
+renders a uniquely named Job with `secretKeyRef`, waits for Complete/Failed and
+prints the status lines (`--noop` expects `ALREADY_APPLIED`/`SKIPPED` only).
+It does not replace the approval/preflight gates above.
+
 ## Step 3 — Read the result
 
 | Terminal status                                | Exit | Meaning                                              |
