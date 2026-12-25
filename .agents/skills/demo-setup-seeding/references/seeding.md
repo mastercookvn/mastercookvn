@@ -1,6 +1,6 @@
 # Demo data seeding (`seed-catalog`)
 
-Authoritative runbook: `backend/docs/catalog-seeding.md` (commands, statuses,
+Authoritative runbook: `docs/src/backend/catalog-seeding.md` (commands, statuses,
 conflict rules, release evidence status). This reference is the operational path;
 the runbook wins on any disagreement.
 

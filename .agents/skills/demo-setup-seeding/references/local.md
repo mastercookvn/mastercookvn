@@ -1,6 +1,6 @@
 # Local development environment
 
-Authoritative sources: root `AGENTS.md`, `backend/README.md`, `web/README.md`,
+Authoritative sources: root `AGENTS.md`, `docs/src/backend/development.md`, `web/README.md`,
 `web/AGENTS.md`. Tool versions come from `mise.toml` (Java 27, Node, pnpm).
 
 ## Workflow 1 — Fresh machine / fresh clone

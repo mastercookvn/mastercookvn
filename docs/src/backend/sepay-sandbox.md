@@ -1,3 +1,7 @@
+---
+order: 46
+---
+
 # SePay Payment Gateway Sandbox
 
 This integration is for the **publicly deployed teaching/demo application**.
@@ -8,7 +12,7 @@ Do not enable it against real customer accounting.
 
 ## Configure
 
-Load the placeholders from `.env.example` through your normal deployment secret
+Load the placeholders from `backend/.env.example` through your normal deployment secret
 configuration (copying a file alone does not load it into Spring):
 
 - `SEPAY_GATEWAY_ENABLED=true`

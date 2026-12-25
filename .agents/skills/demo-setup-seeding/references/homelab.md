@@ -25,7 +25,7 @@ unexpected or undocumented.
   digest against the approved one, not against assumptions.
 - **Migration history**: for an existing DB, inspect `flyway_schema_history`
   read-only first; no checksum repair, no renaming applied scripts, no resets.
-  Drain per `backend/AUTHENTICATION.md` before auth-protocol changes.
+  Drain per `docs/src/backend/authentication.md` before auth-protocol changes.
 - Public registration can link customers by known name+phone without ownership
   verification — accepted demo risk.
 
@@ -102,7 +102,7 @@ Provisioning/recovery runs as a one-off container (non-web `bootstrap-admin`
 profile) with `BACKEND_JAR` set to the image's jar and the password through an
 operator-only file mechanism — never arguments or logs. `provision` only before
 any manager assignment ever; `recover` needs `APP_BOOTSTRAP_ADMIN_ACCOUNT_ID` and
-zero ACTIVE managers. See `backend/README.md` § operator-only manager provisioning
+zero ACTIVE managers. See `docs/src/backend/development.md` § operator-only manager provisioning
 and `docs/src/deploy/homelab-demo.md` § Manager ban đầu.
 
 ## Demo login mapping (cluster)

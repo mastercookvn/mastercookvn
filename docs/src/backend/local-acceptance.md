@@ -1,67 +1,66 @@
-# Local backend acceptance
+---
+order: 45
+---
 
-Scope: the approved **local** catering backend plan, not production rollout.
-Work was performed inline on `main`, without delegated reviews, worktrees, database resets
-or changes to tracked Metals files. Review was by the implementing author, not an independent reviewer.
+# Local acceptance
+
+Scope: the approved **local** catering backend plan, not production rollout. Work was performed
+inline on `main`, reviewed by the implementing author, not an independent reviewer.
 
 ## Status and evidence boundary
 
-- A1–A5, B1–B3, C1–C6, D1–D6 and E1–E4 are committed and verified.
-- E5's five real-bearer HTTP journeys and all final parent gates passed on 2026-12-21.
+- A1–A5, B1–B3, C1–C6, D1–D6 and E1–E4 are committed and verified. E5's five real-bearer HTTP
+  journeys and all final parent gates passed on 2026-12-21.
 - C7's SePay adapter is committed and locally tested. An actual SePay Test mode callback was
   verified on 2026-12-22: a 100,000 VND payment succeeded, activated its contract and confirmed
-  both meals and equipment holds. Exactly one provider event/receipt and 100,000 VND of
-  allocations were observed. A well-formed callback with an invalid key returned 401.
-  **Provider retry deduplication and late-payment acceptance remain pending; C7 is not fully closed.**
-  The owner authorized a temporary callback-only Tailscale Funnel; other API paths returned 404.
-  No deployment credentials are included in this repository.
-- Final E5 evidence: 451 unit tests, 308 integration tests including the real storage smoke,
-  14 API-review tests, PMD zero and 632 Java files clean. Full integration took 7m42,
-  API review 2m18 and backend-check 1m12. No failures, errors or skipped tests.
-- Intentional `Review*Operations` implementations return 501 in DB-free `api-review`.
-  Application workflows must not select those implementations in `api`.
+  both meals and equipment holds; exactly one provider event/receipt and 100,000 VND of
+  allocations were observed; a well-formed callback with an invalid key returned 401. **Provider
+  retry deduplication and late-payment acceptance remain pending; C7 is not fully closed.** The
+  owner authorized a temporary callback-only Tailscale Funnel; other API paths returned 404.
+- Final E5 evidence: 451 unit tests, 308 integration tests including the real storage smoke, 14
+  API-review tests, PMD zero and 632 Java files clean. No failures, errors or skipped tests.
+- Intentional `Review*Operations` implementations return 501 in DB-free `api-review`; application
+  workflows must not select those implementations in `api`.
 
-The final fixture authenticates a safely seeded manager and registers its own customer through
-the public API. Catalog, equipment purchasing, staff, submission, survey, planning, acceptance,
-consent, money, service, recovery, cancellation, refunds, reviews and inventory operations use HTTP.
-No SQL changes business status to skip a transition. Controlled time advances only for expiry.
-Read-only SQL assertions inspect stock, holds and audit rows.
+## Final acceptance suite
 
-The five `BackendCompletionIT` scenarios are:
+The final fixture authenticates a safely seeded manager and registers its own customer through the
+public API. Catalog, equipment purchasing, staff, submission, survey, planning, acceptance,
+consent, money, service, recovery, cancellation, refunds, reviews and inventory operations use
+HTTP. No SQL changes business status to skip a transition; controlled time advances only for
+expiry; read-only SQL assertions inspect stock, holds and audit rows.
 
-1. `multiMealServedJourneyReconcilesAllLedgers`: two served meals, assignments, physical issue/count,
-   receipts, closure, review and exact served/cash reporting totals.
-2. `addendumAndPartialCancellationJourneyReconciles`: immutable consent, working-value increase,
+`BackendCompletionIT` runs five journeys through real controllers, bearer authentication and
+PostgreSQL. It creates its own customer, catalog, stock and staff through HTTP; only the initial
+manager identity is safely seeded. The real S3-compatible endpoint is required for this suite.
+
+1. `multiMealServedJourneyReconcilesAllLedgers` — two served meals, assignments, physical
+   issue/count, receipts, closure, review and exact served/cash reporting totals.
+2. `addendumAndPartialCancellationJourneyReconciles` — immutable consent, working-value increase,
    one cancelled retained obligation and completion of the remaining served meal.
-3. `expiredContractLateFundsRequireRefundNotCapacity`: expiry, actual manual receipt, real uploaded
-   refund evidence and refund, with no resurrection of capacity.
-4. `cancelledAfterIssueStillCountsAndSettles`: cancellation preserves issued stock and cannot
+3. `expiredContractLateFundsRequireRefundNotCapacity` — expiry, actual manual receipt, real
+   uploaded refund evidence and refund, with no resurrection of capacity.
+4. `cancelledAfterIssueStillCountsAndSettles` — cancellation preserves issued stock and cannot
    auto-close until physical recovery completes; the meal remains CANCELLED.
-5. `twoMonthCloseReopenAndReportsRemainConsistent`: exact weighted ingredient values, two sequential
-   closings, latest-first reopening, invalidated report metrics and retained closing evidence.
+5. `twoMonthCloseReopenAndReportsRemainConsistent` — exact weighted ingredient values, two
+   sequential closings, latest-first reopening, invalidated report metrics and retained closing
+   evidence.
 
-These are rollback-isolated HTTP integration tests. Flushing and clearing between successful
-requests reproduces commit visibility without claiming independent transactions. Feature-specific
-concurrency tests separately exercise committed competing requests.
+These are rollback-isolated HTTP integration tests: flushing/clearing between successful requests
+reproduces commit visibility without claiming independent transactions; feature-specific
+concurrency tests separately exercise committed competing requests. This is local acceptance, not
+deployment approval.
 
 ## Repeatable environment and commands
 
-Run from the repository root. Java and Maven run on the host. Use a **dedicated test database**,
-not the application database. This session's existing test service binds loopback port 15433:
+Run from the repository root; Java and Maven run on the host. Use a **dedicated test database**,
+not the application database:
 
 ```sh
 TEST_DATABASE_PORT=15433 docker compose -f backend/compose.yaml up -d --wait postgres
-```
-
-Root Compose's `rustfs` and `rustfs_bucket` services provide the local public assets bucket:
-
-```sh
 docker compose up -d --wait rustfs
 docker compose up -d rustfs_bucket
 ```
-
-Do not start unrelated Compose services or remove their volumes. The test port is configurable;
-the documented default 5433 may belong to another project. Set these environment variables locally:
 
 | Purpose                       | Variables                                                                                                   |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -74,10 +73,10 @@ the documented default 5433 may belong to another project. Set these environment
 | Actual SePay acceptance       | `SEPAY_ACCOUNT_NUMBER`, `SEPAY_BANK`, `SEPAY_WEBHOOK_API_KEY`                                               |
 | Explicit initial tax policy   | `BUSINESS_DEFAULT_TAX_RATE`                                                                                 |
 
-For this isolated database the URL is `jdbc:postgresql://localhost:15433/mastercookvn_test`.
-The storage write endpoint is `http://localhost:19000` and public base is
-`http://localhost:19000/assets`. Keep secrets in operator-controlled environment configuration,
-not committed files or command arguments. The default local tax value is not a statutory-rate claim.
+For this isolated database the URL is `jdbc:postgresql://localhost:15433/mastercookvn_test`; the
+storage write endpoint is `http://localhost:19000` and public base `http://localhost:19000/assets`.
+Keep secrets in operator-controlled environment configuration, not committed files or command
+arguments. The default local tax value is not a statutory-rate claim.
 
 Run sequentially, never concurrent Maven processes sharing `backend/target`:
 
@@ -89,28 +88,21 @@ STORAGE_SMOKE=true ./mvnw -B -ntp -pl backend -am -Pintegration-test verify
 just backend::check
 ```
 
-Every command must exit zero with its selected tests actually executed; test success before
-a PMD/format failure is not a passing gate. An unconfigured skipped storage smoke is not acceptance.
-The complete suite migrates a fresh schema and validates the existing test schema; applied
-migrations must not be rewritten. Do not use a database reset to hide a failure.
+Every command must exit zero with its selected tests actually executed; test success before a
+PMD/format failure is not a passing gate, and an unconfigured skipped storage smoke is not
+acceptance. The complete suite migrates a fresh schema and validates the existing test schema;
+applied migrations must not be rewritten, and a database reset must never be used to hide a failure.
+
+Fixture cleanup is exact: the HTTP fixture rolls back its business transaction; its separately
+committed manager seed and upload intent are cleaned only by their owned IDs, and completed refund
+evidence is deleted as the exact S3 object and its records before the manager. No bucket is emptied
+and no shared account, rate history or global manager guard is reset. If interrupted, inspect
+recorded IDs before any manual cleanup; do not issue broad deletes.
 
 For ordinary local API startup, configure the normal datasource and both authentication secrets,
-then use the `api` profile described in [README.md](README.md). Provision the first manager only
-through its documented non-web `bootstrap-admin` command and private password file. There is no
-default manager. Never combine `api`, `api-review` or operator profiles.
-
-### Fixture cleanup and public storage risk
-
-The HTTP fixture rolls back its business transaction. Its separately committed manager seed and
-upload intent are cleaned only by their exact owned IDs. Completed refund evidence is a real
-S3-compatible object; cleanup deletes that exact object and its upload/attachment records before
-the manager. No bucket is emptied and no shared account, rate history or global manager guard is reset.
-Feature concurrency fixtures similarly remove only their owned records. If interrupted, inspect
-their recorded IDs before any manual cleanup; do not issue broad deletes.
-
-The specification intentionally uses a public bucket, including signed documents and proofs.
-Knowing an object URL permits anonymous reads. This is a documented privacy risk, not an assertion
-that public evidence storage is appropriate for deployment.
+then use the `api` profile on [development](./development). Provision the first manager only
+through its documented non-web `bootstrap-admin` command and private password file; never combine
+`api`, `api-review` or operator profiles.
 
 ## All 38 use cases
 
@@ -160,29 +152,21 @@ execution. UC-DM-06 is retired and must not be recreated.
 
 ## Owner decisions and remaining work
 
-The [master plan](../docs/superpowers/plans/2026-12-17-backend-completion.md) is the decision register:
-immediate unpaid cancellation; 15-minute immutable paid previews with state-version revalidation;
-whole-order-only pre-contract withdrawal; immediate explicit food-cost acceptance with outdated
-provenance rather than rollback; one audited equipment-issue identity; SePay bank-transfer QR;
-atomic acceptance/issuance through both compatible routes; cancelled terminal contracts remain
-CANCELLED; fixed holiday/Tet dates and snapshotted rates. These are approved scope, not new defaults.
-
-Actual delivery evidence (2026-12-22, dedicated test database): payment request
-`21d16e16-c29b-434e-a0e6-68eccbb05fdd` produced transaction
-`601daf1b-7a86-482e-b471-bf0fbeb71dec` for contract
-`15fdcbdf-e24b-4966-a99d-c0a0db1b8721`. Authenticated API reads showed SUCCEEDED/ACTIVE;
-scoped database reads showed one provider event, one successful receipt, exact 100,000 VND
-receipt/allocation totals, two CONFIRMED meals and two CONFIRMED equipment reservations.
-The test operator and fixtures are recorded privately outside the repository for scoped cleanup;
-no account credentials, bank account number, webhook secret or bearer token is committed.
+The completion plan
+`docs/superpowers/plans/2026-12-17-backend-completion.md` is the decision
+register: immediate unpaid cancellation; 15-minute immutable paid previews with state-version
+revalidation; whole-order-only pre-contract withdrawal; immediate explicit food-cost acceptance
+with outdated provenance rather than rollback; one audited equipment-issue identity; SePay
+bank-transfer QR; atomic acceptance/issuance through both compatible routes; cancelled terminal
+contracts remain CANCELLED; fixed holiday/Tet dates and snapshotted rates. These are approved
+scope, not new defaults.
 
 Remaining external acceptance: resend the same successful provider event to establish retry
 deduplication, and deliver a separate late payment to establish refund/no-hold-revival behavior.
-Record provider/ledger evidence before closing C7. Deterministic repository tests do not replace
-those provider checks. The temporary forwarding proxy/backend are session processes, not an
-installed service; start them explicitly when needed and disable forwarding after testing.
-Do not open additional tunnels or public services without explicit authorization.
+Record provider/ledger evidence before closing C7; deterministic repository tests do not replace
+those provider checks. Any temporary forwarding proxy/backend are session processes, not installed
+services; do not open additional tunnels or public services without explicit authorization.
 
-Before any deployment, separately review HTTPS/trusted proxies, token persistence and XSS,
-no-OTP phone/name impersonation, public attachments, retention/backup/restore, operator recovery
-and secret rotation. There is no production-readiness claim or automatic push/merge authorization.
+Before any deployment, separately review HTTPS/trusted proxies, token persistence and XSS, no-OTP
+phone/name impersonation, public attachments, retention/backup/restore, operator recovery and
+secret rotation. There is no production-readiness claim or automatic push/merge authorization.

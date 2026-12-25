@@ -1,84 +1,89 @@
 # Backend development
 
-Read the root `AGENTS.md`, `backend/README.md`, and [ARCHITECTURE.md](ARCHITECTURE.md) as well as these instructions.
-Use [AUTHENTICATION.md](AUTHENTICATION.md) for the endpoint/error matrix and rollout/evidence checklist.
+Read the root `AGENTS.md` plus these instructions. Backend documentation lives in the docs site
+under `docs/src/backend/`: [architecture](../docs/src/backend/architecture.md),
+[implemented workflows](../docs/src/backend/workflows.md),
+[authentication](../docs/src/backend/authentication.md),
+[development/operations](../docs/src/backend/development.md),
+[local acceptance](../docs/src/backend/local-acceptance.md),
+[SePay sandbox](../docs/src/backend/sepay-sandbox.md) and the
+[catalog seeding runbook](../docs/src/backend/catalog-seeding.md).
 Drain instances and in-flight transactions before changing authentication lock/issuance protocols;
 rollback requires compatibility review and family revocation, not automatic schema downgrade.
 
 ## Specification and scope
 
-- Start with `docs/src/specification.md`, then the relevant use cases and workflows under `docs/src/business/` and the class model under `docs/src/models/`. Cite the BR/UC identifiers that govern a change.
-- Use an agreed API contract when one exists. The frontend's mocks, local storage and pricing tests are examples, not the backend specification. Resolve contradictions with the specification before implementation; phone/password authentication does not imply OTP.
-- Keep account/authentication routes and DTOs shared across `api` and `api-review`: `AuthenticationController` uses `AuthenticationOperations`, and `AccountController` uses `AccountOperations`. Select implementations by profile; do not duplicate controllers or branch on profiles inside endpoints. Preserve explicit operationIds and the 201 `LoginTokens` registration contract.
-- Registration and token issuance share a normal rollback transaction. Reject authenticated registrants; assign only CUSTOMER on the server. Link existing Customers only when canonical phone and whitespace-collapsed, case-insensitive, accent-sensitive names match; never overwrite existing profile/history. Use conflict-safe Customer insertion followed by a locked reread. Translate only recognized account phone/link constraints, then exit the failed transaction. Registration auditing records identities/time/action only; no credentials or profile data.
-- `api-review` remains a permissive, localhost-only, DB-free Swagger contract surface; its operations intentionally return 501. The separate localhost-only `api` profile implements the catering workflows and executable role/ownership checks listed in `README.md`. Never combine the profiles. Use `LOCAL_ACCEPTANCE.md` for local evidence and limitations: actual SePay Test mode acceptance remains pending, and local verification is not production approval.
-- `api` also serves Swagger and the approved public learning-only demo login (`/api/v1/demo`). Map roles to existing account UUIDs through `app.demo.accounts`; never auto-create managers or grant roles. Demo login locks/checks the ACTIVE account and actual selected role, then issues normal tokens in one transaction. Visitors receive the account's full real permissions, locally and when deployed. Keep this deliberate passwordless demo exception separate from ordinary phone/password authentication and absent from `api-review`; toolbar tokens stay in page memory.
-- Write Swagger summaries, descriptions and schema documentation in English, describing the API behavior without UC/BR/TS identifiers. Keep specification traceability in internal metadata; Vietnamese user data and application messages remain Vietnamese.
-- Keep documentation aligned with implemented behavior. Observe `docs/AGENTS.md` when changing docs, and never commit generated SVG diagrams.
-- Teaching online payments use explicit demo-only SePay Payment Gateway Sandbox configuration; see `SEPAY_SANDBOX.md`. Gateway IPNs use independent X-Secret-Key authentication and persisted channel identity, never the legacy bank-transfer webhook payload. Do not enable simulated receipts for real accounting.
-- Implement one complete use case at a time. The class diagram describes the domain; it is not a request to generate every entity, repository or CRUD endpoint.
+- Start with `docs/src/specification.md`, the relevant use cases/workflows under `docs/src/business/`
+  and the class model under `docs/src/models/`. Cite the BR/UC identifiers that govern a change.
+- Use an agreed API contract when one exists; the frontend's mocks, local storage and pricing tests
+  are examples, not the backend specification.
+- Keep account/authentication routes and DTOs shared across `api` and `api-review` through the
+  `*Operations` interfaces; select implementations by profile, never duplicate controllers or branch
+  inside endpoints. Preserve explicit operationIds and the 201 `LoginTokens` registration contract.
+- `api-review` is a permissive, localhost-only, DB-free Swagger contract surface returning 501;
+  never combine profiles. `api` serves Swagger and the approved passwordless demo-role login
+  (`app.demo.accounts` mapping, never auto-created managers); keep the demo exception separate from
+  phone/password authentication.
+- Write Swagger documentation in English without UC/BR/TS identifiers; Vietnamese stays for user
+  data and application messages. Observe `docs/AGENTS.md` when changing docs.
+- Implement one complete use case at a time; the class diagram describes the domain, not a request
+  to generate every entity, repository or CRUD endpoint.
 
-## Contract decisions
+## Contract decisions (owner resolved)
 
-Keep owner decisions aligned with the specification/use cases; unresolved questions are not additional business rules.
-
-- **Cancellation (owner resolved):** Selected meals without remaining paid funds cancel immediately in one command, with no staff approval. Paid previews retain their request-time tier for 15 minutes only; changed money, obligations or service state require a fresh preview rather than silently changing its result. A PENDING order without a contract permits whole-order withdrawal only.
-- **Target food cost timing (owner resolved):** Explicit manager acceptance takes effect immediately, preserving source period/closing key, target, actor and time. Reopening marks that provenance outdated without rolling the target back. There is no future-month acceptance scheduler; undefined actual food cost must not become a zero target.
-- **Cancelled equipment drafts (owner resolved):** Keep one issue identity per meal; create an audited new draft revision preserving the cancelled revision. Do not silently create a second physical issue or overwrite terminal history.
+- **Cancellation:** meals without remaining paid funds cancel immediately in one command. Paid
+  previews retain their request-time tier for 15 minutes only; changed money/obligations/service
+  state require a fresh preview. A PENDING order without a contract permits whole-order withdrawal only.
+- **Target food cost:** explicit manager acceptance takes effect immediately, preserving source
+  period/closing key, target, actor and time; reopening marks provenance outdated without rollback.
+  No future-month scheduler; undefined actual food cost must not become a zero target.
+- **Cancelled equipment drafts:** one issue identity per meal; create an audited new draft revision
+  preserving the cancelled revision. No second physical issue, no overwrite of terminal history.
 
 ## Java and Spring
 
-- Use the Java version in the root POM and mise configuration, the Maven wrapper, and the Spring Boot BOM. Check actual dependency versions before using APIs.
-- Use Context7 for current Spring Boot, Spring Security, JPA and Flyway documentation. Resolve the library first and prefer version-matched documentation. Confirm imports against the resolved jars when documentation targets another version; Boot 4 has modularized starters and test packages.
-- Keep code under `mastercookvn.mastercookvn`. Group new code by business feature, introducing controller/service/repository/DTO boundaries where needed rather than empty architectural layers.
-- Prefer constructor injection. Keep controllers responsible for HTTP mapping and request validation; put business rules and transaction boundaries in services/domain code.
-- `ARCHITECTURE.md` maps implemented services and their limits. Unimplemented operations fail explicitly; inject repositories and add transactions for real behavior, not unused wiring. `EntityRepository` deliberately exposes no delete operations.
-- Separate methods with two blank lines for readability; `eclipse-formatter.xml` preserves this spacing.
-- Separate fields with one blank line, keeping each field's annotations together; `eclipse-formatter.xml` enforces this spacing.
-- Use request/response DTOs (records when appropriate), not JPA entities, at the HTTP boundary. Use Jakarta Bean Validation for request shape and explicit business checks for state transitions.
-- Use a consistent Spring `ProblemDetail` error contract when introducing endpoints. Translate expected domain errors at the boundary, preserve useful diagnostics, and never swallow exceptions or expose internal stack traces to clients.
-- `ApplicationException` messages are public; keep them safe and Vietnamese: say what went wrong and what to do, never idempotency keys, field names, types or storage. `FrameworkExceptionResponses` replaces Spring's own text (binding, parsing, regex) with fixed Vietnamese text; never forward `getMessage()` or a binding failure's `getDefaultMessage()`. Translate only recognized persistence conflicts; unknown integrity failures remain server errors. MVC advice does not handle filter-chain or background failures; `SecurityProblemHandler` handles security filter failures separately.
-- When implementing use cases, introduce explicit, feature-owned exception types such as `OrderNotFoundException` or `InsufficientEquipmentException` for expected business failures. Do not represent all failures with generic exceptions or ad hoc message strings. Keep stable error codes and HTTP translation centralized; adapt the generic `ApplicationException` scaffold to support typed failures when needed, without adding HTTP annotations to domain/service exceptions.
-- Enforce role unions and record ownership on the server. Do not trust client-submitted roles, prices, payment status or resource availability.
-- Use the application `CurrentAccount` boundary for self-service actor IDs. Its security adapter accepts only authenticated `AccountPrincipal`; never substitute client body/query/header IDs. Current-account lookup reloads ACTIVE status and assigned roles in a read-only transaction and returns only `AccountView`, without minting tokens.
-- Declare `ApiAccess` on every application controller operation (an empty role list explicitly means public). Keep controller methods public/proxyable; missing metadata denies access outside review. Use `ApiRoles` for manager inheritance, not duplicated lists. This gate does not implement `owner=true` or field restrictions: enforce those in the service before returning/changing records. `CurrentAccountJwtConverter` revalidates the token family, account status and database roles on every bearer request; never replace that with client/JWT role claims.
-- Authentication is explicitly header/JSON-only: access JWT in `Authorization: Bearer`, refresh credential in JSON, no authentication cookies or servlet-session fallback. CSRF is disabled only under this transport contract; reassess it before introducing any automatically attached browser credentials. CORS is noncredentialed and limited to configured origins. Do not expose alternate unprotected controllers or static resources under `/api/v1/**`.
-- `AccountLoginService` verifies UC-TK-02 credentials; `TokenLifecycleService` issues, rotates and revokes token families. Keep servlet handling out of services. Sign-in holds one transaction across credential verification and issuance, with `noRollbackFor=InvalidCredentialsException` preserving failed counters. Lock accounts before families, never the reverse; refresh/logout first project the account ID, then lock account/family and reread credential relationships. `revokeAll` requires a caller transaction holding the account write lock and locks families in ascending UUID order. Store refresh hashes only and retain consumed hashes until family expiry. Replay revocation must commit despite `InvalidRefreshTokenException`; do not wrap refresh/logout in an outer default-rollback transaction. Do not log tokens or provide a default JWT signing secret.
-- `AccountService` administers internal accounts. Acquire the singleton administration guard, then lock all manager accounts plus actor/target in canonical UUID order. Refresh managed accounts only after all account locks are held, recheck the actor's ACTIVE manager permission, then count active managers before removal/locking. Bootstrap and all administrative writers share this protocol; TS27 takes only its account lock. Role changes, locking and password resets revoke families in the same transaction. Never grant CUSTOMER through internal endpoints; preserve existing CUSTOMER links, allowing an empty internal-role set only when CUSTOMER remains. Refuse linked-Customer phone changes. Lock optional Staff profiles and reject links owned by another account without creating Staff or requiring matching phones.
-- Manager provisioning/recovery is operator-only under the non-web `bootstrap-admin` profile, never combined with `api`/`api-review`. Normal API startup must not create managers. Require an owner-only password file in an operator-owned private directory; no password arguments, plaintext configuration, defaults, or secret-bearing logs. Provision only before any manager assignment; recovery requires zero ACTIVE managers and an existing manager-role target. Keep guard/account/family lock order, reset counters, revoke families, and audit operator actions without credentials. V8 retains assignment history; unknown legacy history requires preflight review.
-- Failed-login updates must commit even when `InvalidCredentialsException` is returned; serialize attempts with the account row lock. TS27 defaults to five attempts and requires manager unlocking, not a timer. Unlocking resets the counter but never restores revoked tokens. Manager password reset also resets the counter and revokes all families, without changing the account's ACTIVE/LOCKED status. Passwords use prefixed bcrypt hashes, never plaintext or `{noop}`; enforce `AccountIdentityPolicy` for password writes.
-- TS27 threshold locking revokes every token family in that same failed-login transaction. Keep the account lock before family locks and preserve the expected-failure commit; subsequent manager unlock must not resurrect old credentials.
-- Keep authentication abuse budgets before bearer validation and credential work, under `api` only. Require independent `AUTH_RATE_LIMIT_SECRET`; store HMAC bucket keys, never raw phones/IPs. Consume peer-IP quota before bounded 16 KiB body parsing, then canonical login-phone quota; blocked IPs must not allocate phone buckets. Independent transactions commit expected 429 counts despite later authentication failure. Preserve body replay, decoded-route coverage, UTF-8 JSON, safe no-store 429/413/415/500 responses, and never trust forwarded address headers without an explicitly reviewed proxy boundary.
-- Authentication cleanup runs only under `api`, hourly after an initial hour. Limit each run to ten batches of 500 families/counters per category. Delete only expired families, children before parents in one batch transaction; retain revoked-but-unexpired replay evidence. Lock selected families in UUID order without subsequently acquiring accounts. Retain rate windows for at least 24 hours after their end. Never purge audit events; log counts/failures rather than credential rows. Bounded selection before SKIP LOCKED may defer later candidates to another run.
-- Reuse `AccountIdentityPolicy` for canonical phones and new-password validation (at least 8 Unicode code points, at most 72 UTF-8 bytes, no trimming/normalization). Login keeps accepting shorter legacy passwords and translates `InvalidPhoneException` into generic `InvalidCredentialsException`; do not apply the new-password minimum during sign-in.
-- Keep atomic changes within a transaction. For capacity reservations, payments and monthly closing, explicitly design database constraints, locking and idempotency; application-side prechecks alone do not prevent concurrent conflicts.
-- Avoid Lombok `@Data` on JPA entities; do not generate equality, string output or traversal across lazy relationships accidentally.
+- Feature-based layered monolith under `mastercookvn.mastercookvn`; group by business feature.
+  Constructor injection; controllers do HTTP mapping/validation, services own business rules and
+  transaction boundaries. `ARCHITECTURE`-level rules are in `docs/src/backend/architecture.md`.
+- `ApplicationException` messages are public, safe and Vietnamese; `FrameworkExceptionResponses`
+  replaces Spring's own binding/parsing text. Introduce feature-owned exception types for expected
+  business failures; translate at the boundary. Never swallow exceptions.
+- Declare `ApiAccess` on every controller operation (empty list = public); `ApiRoles` for manager
+  inheritance. Enforce role unions and record ownership in services; never trust client-submitted
+  roles, prices, payment status or resource availability.
+- Authentication: header/JSON-only bearer JWT plus rotating refresh families, DB-backed
+  revalidation on every request, no cookies/sessions. Account-before-family lock order everywhere;
+  expected-failure commits (failed logins, refresh replay) must not roll back counters/revocations.
+  Manager administration/provisioning share the administration guard and canonical lock order.
+- Rate limits run before bearer validation under `api` with an independent
+  `AUTH_RATE_LIMIT_SECRET`; HMAC bucket keys only, never raw phones/IPs; connection peer, not
+  forwarded headers, without a reviewed proxy boundary.
+- Keep atomic changes within a transaction; capacity reservations, payments and monthly closing
+  need explicit database constraints, locking and idempotency — application prechecks alone do not
+  prevent concurrent conflicts.
+- Avoid Lombok `@Data` on JPA entities. Separate methods with two blank lines and fields with one
+  blank line; `eclipse-formatter.xml` preserves this spacing. Construction guidance: builders for
+  4+ field/optional-heavy DTOs and fixtures, `@Builder(toBuilder = true)` for immutable copies,
+  plain constructors/factories for simple 3-field records; never `@Builder` on `@Entity` classes.
 
 ## Domain and persistence
 
-- Follow the specification for UUID identifiers, statuses, historical snapshots and multi-meal contracts. Use enums/constants for stable domain values.
-- Use `BigDecimal` for exact money, unit prices, quantities and ratios, with explicit scale/rounding at the specified business boundary. Do not use binary floating point or round intermediate calculations arbitrarily. VND amounts and the nearest-500 meal-total rule are defined in the specification.
-- Model instants/time-zone-aware timestamps explicitly. Use `Asia/Ho_Chi_Minh` when deriving business dates/months, `YearMonth` for monthly periods, and an injectable `Clock` for time-dependent rules.
-- Add versioned Flyway SQL under `src/main/resources/db/migration/` when schema changes are needed. Do not rewrite applied migrations. Keep Hibernate in validation mode for integration tests and use migrations as schema authority.
-- Put uniqueness, referential integrity and essential invariants in PostgreSQL as well as validating requests. Keep migrations compatible with existing records and document any required backfill.
+- UUID identifiers, historical snapshots, multi-meal contracts per the specification; enums/constants
+  over string literals. `BigDecimal` for money/prices/quantities/ratios with explicit scale/rounding;
+  business dates in `Asia/Ho_Chi_Minh`, `YearMonth` for periods, injectable `Clock` for rules.
+- Versioned Flyway SQL under `src/main/resources/db/migration/`; never rewrite applied migrations.
+  Hibernate validates only — migrations are schema authority. Put uniqueness, referential integrity
+  and invariants in PostgreSQL too; document required backfills.
 
 ## Verification
 
-- Self-service password changes use `CurrentAccount`, lock the account before token families, verify the exact current password, enforce `AccountIdentityPolicy`, reset failed attempts, revoke all families, and audit in one transaction. Return 204 without replacement tokens; current-password mismatch is a typed 400 and does not increment TS27.
-
-- Add focused JUnit tests for actual domain behavior, especially rounding, deadline boundaries, transitions and idempotency. Prefer test-first for nontrivial rules; avoid tests that merely repeat accessors or framework behavior.
-- Name DB-free unit and MVC/security slice tests `*Test` or `*Tests`. Use the existing test starters, `@WebMvcTest`/MockMvc for HTTP boundaries and Spring Security test support for allowed/denied/ownership cases as endpoints are added.
-- Name PostgreSQL/full-context tests `*IT`. For persistence tests activate `integration-test` and use the separate test database documented in the README; the DB-free contract context uses `api-review`. Use real PostgreSQL for migrations, constraints and locking; do not substitute H2 for these guarantees.
-- When a use case needs concurrency guarantees, test competing transactions and retries against PostgreSQL. Keep test data isolated and repeatable; avoid relying on other tests' ordering or manual seed state.
-- Run `just backend::format` and `just backend::check` for backend changes, plus `./mvnw -B -ntp -pl backend -am -Pintegration-test verify` for persistence changes. Do not report integration tests as covered by the DB-free check. Report commands run, results, and concrete blockers.
-- For contract changes, also run `./mvnw -B -ntp -pl backend -am -Papi-review verify`; this checks the generated OpenAPI without PostgreSQL. For persistence tests use `-Pintegration-test verify` as documented in the README.
-- Use the repository Prettier/lint/typecheck checks for affected JS/TS/configuration files before committing. Maven compilation is the Java type check; Spotless is the Java formatting gate.
-- `just backend::lint` runs the focused production-source PMD rules in `pmd-ruleset.xml`; `just backend::check` and CI enforce them at `verify`. Keep checks strict: no blanket suppressions, legacy baseline or threshold increases to hide findings. PMD does not enforce builder use at call sites or inspect generated constructors; review those explicitly.
-
-## Object Construction & Builder Pattern (Java / Spring)
-
-- **Use Builders (`@Builder` / fluent builders)** when constructing DTOs, domain models, configs, or test fixtures with **4 or more fields**, **multiple optional parameters**, or **complex setup** where positional constructors hurt readability.
-- **Use `@Builder(toBuilder = true)` (or explicit `withX` copy methods)** when creating modified copies of immutable objects/records instead of mutating state or manually copying fields.
-- **Prefer standard constructors or static factory methods** (e.g., `UserDto.from(entity)`) for simple classes/records with **3 or fewer required fields** or straightforward 1-to-1 mappings.
-- **Do not use `@Builder` on JPA `@Entity` classes** unless paired with proper no-args/all-args constructors and carefully managed defaults/relationships; prefer controlled factory methods or constructors to protect entity invariants.
-- **Keep builder chains flat and readable:** Format each chained setter on its own line, and avoid embedding complex `if/else` branching inside builder chains—extract conditional logic into helper variables or methods beforehand.
+- Add focused JUnit tests for actual domain behavior (rounding, deadline boundaries, transitions,
+  idempotency); prefer test-first for nontrivial rules. DB-free unit/MVC slice tests `*Test`;
+  PostgreSQL/full-context tests `*IT` (`-Pintegration-test`, dedicated test database). Test
+  competing transactions against real PostgreSQL where concurrency guarantees matter.
+- Run `just backend::format` and `just backend::check` for backend changes, plus
+  `./mvnw -B -ntp -pl backend -am -Pintegration-test verify` for persistence changes. For contract
+  changes also run `./mvnw -B -ntp -pl backend -am -Papi-review verify`. Do not report integration
+  tests as covered by the DB-free check. `just backend::lint` runs PMD (strict, no blanket
+  suppressions or threshold raises). Report commands run, results, and concrete blockers.
+- Use Prettier/lint/typecheck for affected JS/TS/config files before committing.

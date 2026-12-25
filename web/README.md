@@ -19,7 +19,7 @@ Mở <http://localhost:3000>.
 
 Chưa có dữ liệu mẫu: danh mục, đơn, hợp đồng, nhân sự, kho đều bắt đầu trống. Dữ liệu nhập trên giao diện được giữ trong `localStorage` của trình duyệt (`src/lib/demoStore.ts`) cho đến khi có API; nút "Xóa dữ liệu cục bộ" ở sidebar xóa toàn bộ.
 
-Đăng nhập tại `/login` đi qua Spring (`POST /api/v1/auth/session`), nên cần chạy backend với profile `api` (xem `backend/README.md`) và có tài khoản trong database. Backend không tạo sẵn tài khoản nào. Tài khoản có vai trò nội bộ vào trang quản lý, tài khoản chỉ có vai trò khách vào trang tài khoản.
+Đăng nhập tại `/login` đi qua Spring (`POST /api/v1/auth/session`), nên cần chạy backend với profile `api` (xem `docs/src/backend/development.md`) và có tài khoản trong database. Backend không tạo sẵn tài khoản nào. Tài khoản có vai trò nội bộ vào trang quản lý, tài khoản chỉ có vai trò khách vào trang tài khoản.
 
 ## Lệnh
 

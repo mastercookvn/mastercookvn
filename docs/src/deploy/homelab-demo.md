@@ -30,7 +30,7 @@ môi trường production. Đăng ký công khai có thể liên kết khách h�
   kể cả integration test seed. Với database đã tồn tại, kiểm tra `flyway_schema_history`
   chỉ đọc và lịch sử V8 trước; cần chiến lược forward-only được duyệt cho đúng lịch sử.
   Không sửa checksum, giả lập lịch sử, đổi tên migration đã áp dụng hoặc reset dữ liệu.
-  Xem `backend/AUTHENTICATION.md` để drain API và giao dịch trước migration, tránh
+  Xem `docs/src/backend/authentication.md` để drain API và giao dịch trước migration, tránh
   chạy lẫn giao thức xác thực cũ/mới; rollback cũng cần drain và đánh giá tương thích.
 - Chưa có backup PostgreSQL theo phạm vi demo được chấp nhận: toàn bộ dữ liệu có thể
   mất khi node, đĩa hoặc volume hỏng. Nếu dữ liệu cần giữ lại, dừng và thống nhất
@@ -135,7 +135,7 @@ nằm trong browser-local state; seed database không tạo hay đồng bộ d�
 
 Sau khi hoàn tất các điều kiện trên và được phê duyệt triển khai:
 
-1. Kiểm tra target và lịch sử database; drain theo `backend/AUTHENTICATION.md`, sau đó
+1. Kiểm tra target và lịch sử database; drain theo `docs/src/backend/authentication.md`, sau đó
    chỉ định digest đã xác minh và Secret mã hóa. Review thay đổi ở cả hai repository.
    Commit và bỏ suspend Flux source/application có chủ đích theo quy trình GitOps được
    duyệt; không xóa namespace hoặc volume để thử lại.
@@ -157,12 +157,12 @@ Sau khi hoàn tất các điều kiện trên và được phê duyệt triển 
 5. Nếu lỗi, dừng rollout và điều tra. Rollback source cũ không được workflow release
    bình thường hỗ trợ: cần thay digest và watermark cùng nhau bằng thay đổi GitOps
    thủ công được duyệt, sau khi drain và review tương thích schema, xác thực và yêu cầu
-   thu hồi token family theo `backend/AUTHENTICATION.md`. Không tự downgrade schema,
+   thu hồi token family theo `docs/src/backend/authentication.md`. Không tự downgrade schema,
    reset database hoặc xóa PVC; rollback image không khôi phục dữ liệu đã mất.
 
 ## Manager ban đầu
 
-Theo [hướng dẫn cấp và khôi phục manager](https://github.com/mastercookvn/mastercookvn/blob/main/backend/README.md#operator-only-manager-provisioning-and-recovery)
+Theo [hướng dẫn cấp và khôi phục manager](../backend/development.md#operator-only-manager-provisioning-and-recovery)
 sau khi xác nhận target, migration và lịch sử manager. Thiết lập datasource bằng cơ chế
 quản lý secret của operator. Tạo tệp mật khẩu UTF-8 thông thường, chỉ owner đọc được,
 trong thư mục riêng của operator, không có newline cuối; không để mật khẩu trong shell
@@ -239,7 +239,7 @@ target/lịch sử migration/marker của các bộ được chọn/sáu account
 duyệt và cửa sổ yên tĩnh, dừng khi có xung đột; không xóa/sửa marker hoặc reset database
 để vượt qua xung đột. Nếu dữ liệu cần giữ, thống nhất phương án backup/restore trước khi chạy.
 
-Đọc [catalog seeding runbook](https://github.com/mastercookvn/mastercookvn/blob/main/backend/docs/catalog-seeding.md)
+Đọc [catalog seeding runbook](../backend/catalog-seeding.md)
 trước khi chạy: xác minh target, migration và dữ liệu hiện có, review rủi ro không có
 backup, và chọn maintenance window. Dry-run chỉ xác thực dữ liệu đóng gói; không kiểm tra
 xung đột database. Chỉ chạy apply với target demo được owner phê duyệt (cô lập hoặc

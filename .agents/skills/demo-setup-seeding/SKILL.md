@@ -24,7 +24,7 @@ procedures differ and mixing them is the classic failure.
 
 ## Non-negotiable rules
 
-These come from `backend/README.md`, `backend/docs/catalog-seeding.md` and
+These come from `docs/src/backend/development.md`, `docs/src/backend/catalog-seeding.md` and
 `docs/src/deploy/homelab-demo.md`, which remain the contract. If a doc and this
 skill disagree, the doc wins and the skill should be updated.
 
