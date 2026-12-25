@@ -80,6 +80,26 @@ spec:
                 secretKeyRef:
                   name: backend-credentials
                   key: sepay-webhook-api-key
+            - name: SEPAY_GATEWAY_MERCHANT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: backend-credentials
+                  key: sepay-gateway-merchant-id
+            - name: SEPAY_GATEWAY_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: backend-credentials
+                  key: sepay-gateway-secret-key
+            - name: SEPAY_GATEWAY_IPN_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: backend-credentials
+                  key: sepay-gateway-ipn-secret
+            - name: SEPAY_GATEWAY_FRONTEND_BASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: backend-credentials
+                  key: sepay-gateway-frontend-base-url
             - name: APP_CORS_ALLOWED_ORIGINS
               value: https://mastercookvn.kevinnitro.id.vn
             - name: STORAGE_ENDPOINT
