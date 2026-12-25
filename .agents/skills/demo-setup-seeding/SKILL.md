@@ -16,11 +16,11 @@ description: >
 Three distinct targets share one command surface. Identify the target first; the
 procedures differ and mixing them is the classic failure.
 
-| Target           | What it is                                                          | Read                    |
-| ---------------- | ------------------------------------------------------------------- | ----------------------- |
-| **Local dev**    | Host-run backend + frontend against local Compose PostgreSQL/RustFS | `references/local.md`   |
-| **Demo seeding** | Non-web `seed-catalog` command writing demo data to an isolated DB  | `references/seeding.md` |
-| **Homelab**      | kubectl/Flux operations on the deployed cluster                     | `references/homelab.md` |
+| Target           | What it is                                                                    | Read                    |
+| ---------------- | ----------------------------------------------------------------------------- | ----------------------- |
+| **Local dev**    | Host-run backend + frontend against local Compose PostgreSQL/RustFS           | `references/local.md`   |
+| **Demo seeding** | Non-web `seed-catalog` command writing demo data to an owner-approved demo DB | `references/seeding.md` |
+| **Homelab**      | kubectl/Flux operations on the deployed cluster                               | `references/homelab.md` |
 
 ## Non-negotiable rules
 
@@ -33,11 +33,13 @@ skill disagree, the doc wins and the skill should be updated.
    one. Ordinary `api` startup must never seed.
 2. **Dry-run never touches a database.** `APP_SEED_CATALOG_APPLY=false` (or omitted)
    validates packaged JSON only and exits. It proves nothing about DB state.
-3. **Apply only to an approved isolated target.** Never point a seed apply at the
-   API datasource (`jdbc:postgresql://postgres:5432/mastercookvn` or the
-   `postgres-credentials` Secret in the cluster), any DB with live traffic, or a
-   database whose provenance is unclear. Seed Jobs must use their own datasource URL
-   and Secret.
+3. **Apply only to an owner-approved demo target.** That may be the deployed
+   homelab demo DB (`jdbc:postgresql://postgres:5432/mastercookvn` with
+   `postgres-credentials`) or an isolated demo DB/restored copy. Never target
+   production or a database with unclear provenance. Credentials go through
+   env/`secretKeyRef`, never printed. Prefer `APP_SEED_CATALOG_DATASETS` for
+   missing datasets (e.g. `showcase`) instead of editing markers; selected
+   datasets still need matching version/checksum and dependencies.
 4. **Apply mutates.** It runs the full Flyway chain, locks core tables, writes
    settings/acceptances and changes current ingredient prices. It needs owner
    approval, a read-only preflight of the exact target, and a quiet window. Stop on
@@ -56,8 +58,8 @@ What does the user want?
 ├─ Run/develop the app locally ........... references/local.md
 │   └─ Fresh DB? run scripts/env-preflight.sh, follow local.md workflow 1–2
 ├─ Put demo data into a local database ... references/seeding.md
-│   └─ Dry-run is always safe; apply only to backend/compose.yaml test DB (or an
-│      approved isolated target), after the six-account preflight
+│   └─ Dry-run is always safe; apply only to an owner-approved demo target
+│      (local test DB, isolated homelab DB or deployed homelab demo DB), after preflight
 ├─ Deploy/release/operate the homelab .... references/homelab.md
 │   └─ Run scripts/homelab-preflight.sh first; mutating steps need the doc's gates
 └─ Diagnose a running deployment ......... references/homelab.md (verification)

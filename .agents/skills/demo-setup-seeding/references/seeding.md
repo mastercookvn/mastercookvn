@@ -25,6 +25,21 @@ activity.
 be applied before 2027-01-17 (PENDING orders whose meals passed can no longer be
 handled).
 
+## Dataset selection and dependencies
+
+By default all four datasets run. Set `APP_SEED_CATALOG_DATASETS` to a comma-separated
+subset of `catalog,operations,foodCost,showcase` (case-insensitive; blank, unknown or
+duplicate entries fail closed). Unselected datasets print `SKIPPED` and their markers,
+data, checksums and versions are not checked or changed. Selected markers must still
+match version and checksum; selected missing datasets still run collision checks.
+
+Dependencies: `foodCost` requires `catalog` present or selected in the same run;
+`showcase` requires `catalog` and `operations` present or selected. A missing dependency
+fails with `MISSING_DEPENDENCY` before anything is written. Use
+`APP_SEED_CATALOG_DATASETS=showcase` to add showcase to an existing demo DB whose older
+catalog marker has a different checksum, after preflight confirms catalog and
+operations data are active.
+
 ## Build and clean environment
 
 ```sh
@@ -37,7 +52,8 @@ Run the jar with **no command-line arguments** from a clean child environment:
 remove inherited `SPRING_APPLICATION_JSON`, profile/include/group, apply,
 datasource, config-location/import and logging overrides. Configure only through
 reviewed environment variables. Only literal `true`/`false` (case-insensitive) is
-accepted for `APP_SEED_CATALOG_APPLY`.
+accepted for `APP_SEED_CATALOG_APPLY`. `APP_SEED_CATALOG_DATASETS` is validated before
+database access.
 
 ## Step 1 — Dry-run (always safe, no DB)
 
@@ -46,32 +62,36 @@ scripts/seed-dry-run.sh            # or: SPRING_PROFILES_ACTIVE=seed-catalog \
                                    #      APP_SEED_CATALOG_APPLY=false java -jar "$BACKEND_JAR"
 ```
 
-Success prints per-dataset counts, `VALIDATED` and exits 0. This validates
-packaged data only: no credentials, migrations, schema drift, accounts, markers or
-collisions are checked. `VALIDATION_FAILED` or nonzero exit means stop.
+Success prints per-dataset counts, `VALIDATED` and exits 0. Dry-run validates all
+packaged datasets regardless of `APP_SEED_CATALOG_DATASETS`. It checks no credentials,
+migrations, schema drift, accounts, markers or collisions. `VALIDATION_FAILED` or
+nonzero exit means stop.
 
 ## Step 2 — Apply (mutating, gated)
 
 Apply runs the **full normal Flyway migration chain** (not just seed migrations),
-Hibernate schema validation, then the seed transaction: it locks core catalog,
-operational, customer/order, purchase/inventory, settings and proposal tables,
-writes a settings row and target-food-cost acceptance, and changes current
-ingredient prices (accepted/adjusted December proposal lines). A 60s transaction
-timeout and 10s local lock timeout apply; account/catalog writers may block.
+Hibernate schema validation, then selected seed transactions: it locks core catalog,
+operational, customer/order, purchase/inventory, settings and proposal tables, writes
+settings/acceptance and changes current ingredient prices. A 60s transaction timeout
+and 10s local lock timeout apply; account/catalog writers may block.
 
 Before apply, all of these must hold:
 
-1. **Approved isolated target**: a disposable demo DB or an approved restored copy.
-   Locally that is the dedicated test DB from `backend/compose.yaml`
-   (`jdbc:postgresql://localhost:5433/mastercookvn_test`). Credentials through
-   environment only; verify authentication works before DDL.
+1. **Owner-approved demo target**: an isolated disposable demo DB, an approved restored
+   copy, or the deployed homelab demo DB (`jdbc:postgresql://postgres:5432/mastercookvn`)
+   with explicit owner approval. Reusing homelab `postgres-credentials` via
+   `secretKeyRef` is allowed after approval; never print credentials or use a real
+   production target. Locally, `backend/compose.yaml` dedicated test DB is
+   `jdbc:postgresql://localhost:5433/mastercookvn_test`. Verify authentication before DDL.
 2. **Read-only preflight** of the exact target: database/user identity, migration
-   history (`flyway_schema_history`), the four markers, the six accounts below, and
-   absence of conflicts (any pre-existing inventory period, purchases or meals in
-   the demo months, a December proposal, existing settings/acceptances, customer/
-   order/menu-set/staff/phone identity collisions, changed catalog availability).
+   history (`flyway_schema_history`), selected dataset markers, the six accounts below
+   when any selected dataset is missing, and absence of conflicts for selected datasets
+   (pre-existing inventory periods, purchases or meals in demo months, December
+   proposal, settings/acceptances, customer/order/menu-set/staff/phone/catalog
+   collisions).
 3. **Owner approval and a quiet window.** Stop on any conflict; never adopt rows,
    delete markers, reset the DB, or bypass a safety check to make a retry succeed.
+   For an existing target with older markers, select only the missing datasets.
 
 ```sh
 SPRING_PROFILES_ACTIVE=seed-catalog \
@@ -82,31 +102,48 @@ SPRING_PROFILES_ACTIVE=seed-catalog \
   java -jar "$BACKEND_JAR"
 ```
 
+Example for adding only showcase to the approved homelab demo DB:
+
+```sh
+SPRING_PROFILES_ACTIVE=seed-catalog \
+  APP_SEED_CATALOG_APPLY=true \
+  APP_SEED_CATALOG_DATASETS=showcase \
+  SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/mastercookvn \
+  java -jar "$BACKEND_JAR"
+```
+
+Credentials in homelab Jobs come from `postgres-credentials` or a dedicated Secret
+via `secretKeyRef`; never place real passwords in commands or logs.
+
 ## Step 3 — Read the result
 
-| Terminal status             | Exit | Meaning                      |
-| --------------------------- | ---- | ---------------------------- |
-| `VALIDATED`                 | 0    | dry-run, no DB writes        |
-| `<dataset>=APPLIED`         | 0    | dataset and marker committed |
-| `<dataset>=ALREADY_APPLIED` | 0    | marker matched, no writes    |
-| anything else / nonzero     | ≠0   | stop and investigate         |
+| Terminal status                                | Exit | Meaning                                              |
+| ---------------------------------------------- | ---- | ---------------------------------------------------- |
+| `VALIDATED`                                    | 0    | dry-run, no DB writes                                |
+| `<dataset>=APPLIED`                            | 0    | dataset and marker committed                         |
+| `<dataset>=ALREADY_APPLIED`                    | 0    | selected marker matched, no writes                   |
+| `<dataset>=SKIPPED`                            | 0    | dataset not selected; marker/data/checksum untouched |
+| anything else / nonzero / `MISSING_DEPENDENCY` | ≠0   | stop and investigate                                 |
 
-All four statuses print independently. Catalog + operations + food-cost commit in
-one transaction with their markers; showcase commits separately after. A showcase
-conflict leaves the first three committed and exits nonzero with no `showcase=`
-line. Migrations are **not** rolled back by a later seed failure.
+All four statuses print independently. Selected missing catalog + operations +
+food-cost commit in one transaction with their markers; showcase commits separately.
+Unselected datasets are never checked or touched. Migrations are **not** rolled back
+by a later seed failure.
 
 ## Reruns, conflicts, recovery
 
-- Identical rerun → `ALREADY_APPLIED`, no writes, manager edits preserved.
-- Same version with a different checksum, or a new version, fails explicitly.
+- Identical selected rerun → `ALREADY_APPLIED`, no writes, manager edits preserved.
+- Unselected datasets → `SKIPPED`, even if their markers have older versions/checksums.
+- Same version with a different selected checksum, or a selected new version, fails
+  explicitly. To add missing datasets to an existing target, use dataset selection
+  after preflight; never edit markers or reset data to hide checksum drift.
 - Existing records that look like seed data without the marker are conflicts.
 - A failed combined transaction rolls back its inserts and all three markers
-  together; still, migrations and already-applied data are never auto-repaired.
-- Record handoff evidence: JAR SHA-256, dataset hashes, redacted target, command,
-  exit code and terminal statuses.
+  together; migrations and already-applied data are never auto-repaired.
+- Record handoff evidence: image/JAR digest, source commit, dataset hashes, selected
+  dataset list, redacted target, command, exit code and terminal statuses.
 
-## Account preflight (when at least one marker is missing)
+## Account preflight (when at least one selected marker is missing)
 
 These six accounts must exist with exactly these UUIDs, phones, `ACTIVE` status
 and roles (account IDs, not profile IDs; the seed never creates or modifies them):
@@ -121,12 +158,13 @@ and roles (account IDs, not profile IDs; the seed never creates or modifies them
 | `76ec493a-d125-48b0-a397-e85f612c904d` | `0900000005` | `HR_MANAGER`     |
 
 Preflight errors are deliberately generic; investigate without logging credentials
-or password hashes. If all markers already match, the no-op skips account checks.
+or password hashes. If all selected markers already match, the no-op skips account
+checks; if only `showcase` is selected and already applied, it returns
+`ALREADY_APPLIED` without account checks.
 
 ## Release-status caveat
 
 Historical evidence covers a catalog-only apply on PostgreSQL 18; the expanded
-suite and the current homelab marker state have not been verified. Check the
-runbook's current warnings and the
-[verification evidence](../../../docs/superpowers/verification/2026-12-13-backend-catalog-seeding.md)
+suite has not been verified in repo evidence. Check the runbook's current warnings and
+the [verification evidence](../../../docs/superpowers/verification/2026-12-13-backend-catalog-seeding.md)
 before any apply; do not guess checksums or treat marker mismatch as repairable.

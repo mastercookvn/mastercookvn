@@ -70,17 +70,21 @@ RustFS bucket/policy changes are separately approved steps.
 Follow `references/seeding.md` for the command itself, plus the cluster gates:
 
 1. Release the reviewed backend image first and verify the deployed digest.
-2. **Never** point the seed Job at `jdbc:postgresql://postgres:5432/mastercookvn`
-   or reuse the `postgres-credentials` Secret. The Job uses its own datasource URL
-   and Secret for the approved isolated demo database. Do not modify the API
-   Deployment or add the Job to the Kustomization.
-3. Use the one-off Job template in `docs/src/deploy/homelab-demo.md` — it has
-   deliberately unresolvable placeholders; replace every one with the approved
-   target after read-only confirmation that the database is not operational data.
-4. In the approved window: watch Job result and safe logs, verify each dataset
-   status independently (`catalog`, `operations`, `foodCost`, `showcase`), then run
-   one separate Job expecting all four `ALREADY_APPLIED`. Save digest, redacted
-   target, statuses and evidence; stop on error, never reset data.
+2. Owner may approve either the deployed homelab demo DB
+   (`jdbc:postgresql://postgres:5432/mastercookvn`, `postgres-credentials`) or an
+   isolated demo DB. Reusing the deployed API datasource/Secret is allowed after
+   approval; inject credentials via `secretKeyRef` and never print them. Never target
+   production or unclear provenance. Do not modify the API Deployment or add the Job
+   to the Kustomization.
+3. Use the one-off Job template in `docs/src/deploy/homelab-demo.md` — replace every
+   placeholder with the approved target. Optionally set `APP_SEED_CATALOG_DATASETS`
+   (subset of `catalog,operations,foodCost,showcase`) to apply only missing datasets,
+   e.g. `showcase`, without rechecking legacy markers. Dependencies and collisions are
+   still checked.
+4. In the approved window: watch Job result and safe logs, verify each selected dataset
+   independently (`ALREADY_APPLIED`/`APPLIED`; unselected print `SKIPPED`), then run one
+   separate Job expecting the same terminal statuses. Save digest, redacted target,
+   statuses and evidence; stop on error, never reset data.
 
 ## Manager bootstrap on the cluster
 
