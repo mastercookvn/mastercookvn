@@ -34,7 +34,7 @@ class CatalogSeedProcessIT {
 			assertThat(result.output()).contains("mode=dry-run", "VALIDATED", "version=" + seed.version(),
 					"checksum=" + seed.checksum(), "categories=" + seed.counts().categories(),
 					"dishes=" + seed.counts().dishes(), "ingredients=" + seed.counts().ingredients(),
-					"recipeLines=" + seed.counts().recipeLines(),
+					"recipeLines=" + seed.counts().recipeLines(), "foodCostVersion=food-cost-v1",
 					"Chưa kiểm tra xung đột trong database; chưa ghi dữ liệu.");
 			assertRedacted(result);
 			org.assertj.core.api.Assertions.assertThatThrownBy(trap::accept)
@@ -161,6 +161,7 @@ class CatalogSeedProcessIT {
 		try {
 			dataSource.setSchema(schema);
 			Flyway.configure().dataSource(dataSource).schemas(schema).defaultSchema(schema).load().migrate();
+			CatalogSeedTestDatabase.insertExpectedAccounts(jdbc);
 			var properties = Map.of("APP_SEED_CATALOG_APPLY", "true", "SPRING_DATASOURCE_URL",
 					url + (url.contains("?") ? "&" : "?") + "currentSchema=" + schema, "SPRING_DATASOURCE_USERNAME",
 					dataSource.getUsername(), "SPRING_DATASOURCE_PASSWORD", dataSource.getPassword(),
@@ -168,7 +169,7 @@ class CatalogSeedProcessIT {
 					"SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_SCHEMA", schema);
 			var first = launch(properties);
 			assertThat(first.exit()).withFailMessage(first.output()).isZero();
-			assertThat(first.output()).contains("APPLIED", "target=");
+			assertThat(first.output()).contains("catalog=APPLIED", "operations=APPLIED", "foodCost=APPLIED", "target=");
 			var seed = new CatalogSeedLoader().load();
 			assertThat(jdbc.queryForObject("SELECT count(*) FROM dish_categories", Integer.class))
 					.isEqualTo(seed.counts().categories());
@@ -178,11 +179,12 @@ class CatalogSeedProcessIT {
 					.isEqualTo(seed.counts().dishes());
 			assertThat(jdbc.queryForObject("SELECT count(*) FROM recipe_lines", Integer.class))
 					.isEqualTo(seed.counts().recipeLines());
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM catalog_seed_runs", Integer.class)).isEqualTo(1);
+			assertThat(jdbc.queryForObject("SELECT count(*) FROM catalog_seed_runs", Integer.class)).isEqualTo(3);
 			var before = snapshot(jdbc);
 			var second = launch(properties);
 			assertThat(second.exit()).withFailMessage(second.output()).isZero();
-			assertThat(second.output()).contains("ALREADY_APPLIED");
+			assertThat(second.output()).contains("catalog=ALREADY_APPLIED", "operations=ALREADY_APPLIED",
+					"foodCost=ALREADY_APPLIED");
 			assertThat(snapshot(jdbc)).isEqualTo(before);
 			jdbc.update("UPDATE catalog_seed_runs SET checksum = ?", "0".repeat(64));
 			before = snapshot(jdbc);

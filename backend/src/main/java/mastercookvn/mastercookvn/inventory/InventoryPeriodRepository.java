@@ -15,7 +15,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface InventoryPeriodRepository
-		extends EntityRepository<InventoryPeriod>, JpaSpecificationExecutor<InventoryPeriod> {
+		extends
+			EntityRepository<InventoryPeriod>,
+			JpaSpecificationExecutor<InventoryPeriod> {
 	Optional<InventoryPeriod> findByMonth(YearMonth month);
 
 

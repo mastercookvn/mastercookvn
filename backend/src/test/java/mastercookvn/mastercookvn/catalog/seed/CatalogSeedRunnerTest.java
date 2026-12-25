@@ -33,10 +33,28 @@ class CatalogSeedRunnerTest {
 		var loader = mock(CatalogSeedLoader.class);
 		var seed = new CatalogSeedLoader().load();
 		when(loader.load()).thenReturn(seed);
+		var operations = new CatalogSeedLoader().loadOperations();
+		when(loader.loadOperations()).thenReturn(operations);
+		var foodCost = new CatalogSeedLoader().loadFoodCost(seed);
+		when(loader.loadFoodCost(seed)).thenReturn(foodCost);
 		ObjectProvider<CatalogSeedApplier> provider = mock(ObjectProvider.class);
 		new CatalogSeedRunner(loader, provider, new MockEnvironment()).run(new DefaultApplicationArguments());
 		verify(loader).load();
+		verify(loader).loadOperations();
+		verify(loader).loadFoodCost(seed);
 		verifyNoInteractions(provider);
+	}
+
+
+	@Test
+	void usesPrevalidatedSnapshotWithoutReloading() {
+		var loader = mock(CatalogSeedLoader.class);
+		var packaged = new CatalogSeedLoader();
+		var catalog = packaged.load();
+		var inputs = new CatalogSeedInputs(catalog, packaged.loadOperations(), packaged.loadFoodCost(catalog));
+		ObjectProvider<CatalogSeedApplier> provider = mock(ObjectProvider.class);
+		new CatalogSeedRunner(loader, provider, new MockEnvironment(), inputs).run(new DefaultApplicationArguments());
+		verifyNoInteractions(loader, provider);
 	}
 
 
@@ -45,18 +63,22 @@ class CatalogSeedRunnerTest {
 		var loader = mock(CatalogSeedLoader.class);
 		var seed = new CatalogSeedLoader().load();
 		when(loader.load()).thenReturn(seed);
+		var operations = new CatalogSeedLoader().loadOperations();
+		when(loader.loadOperations()).thenReturn(operations);
+		var foodCost = new CatalogSeedLoader().loadFoodCost(seed);
+		when(loader.loadFoodCost(seed)).thenReturn(foodCost);
 		ObjectProvider<CatalogSeedApplier> provider = mock(ObjectProvider.class);
 		var applier = mock(CatalogSeedApplier.class);
 		when(provider.getObject()).thenReturn(applier);
-		when(applier.apply(seed)).thenReturn(CatalogSeedResult.builder().status(CatalogSeedResult.Status.APPLIED)
-				.version(seed.version()).checksum(seed.checksum()).counts(seed.counts()).build());
+		when(applier.apply(seed, operations, foodCost)).thenReturn(new CatalogSeedApplier.ApplyResult(
+				CatalogSeedResult.Status.APPLIED, CatalogSeedResult.Status.APPLIED, CatalogSeedResult.Status.APPLIED));
 		new CatalogSeedRunner(loader, provider,
 				new MockEnvironment().withProperty("app.seed.catalog.apply", "true").withProperty(
 						"spring.datasource.url",
 						"jdbc:postgresql://user:password-secret@localhost/demo?token=query-secret"))
 				.run(new DefaultApplicationArguments());
 		verify(loader).load();
-		verify(applier).apply(seed);
+		verify(applier).apply(seed, operations, foodCost);
 		assertThat(output).contains("mode=apply", "APPLIED", "target=[đã ẩn]").doesNotContain("password-secret",
 				"query-secret", "user:");
 	}

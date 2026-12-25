@@ -14,11 +14,20 @@ public class CatalogSeedRunner implements ApplicationRunner {
 
 	private final Environment environment;
 
+	private final CatalogSeedInputs inputs;
+
 	public CatalogSeedRunner(CatalogSeedLoader loader, ObjectProvider<CatalogSeedApplier> applier,
 			Environment environment) {
+		this(loader, applier, environment, null);
+	}
+
+
+	CatalogSeedRunner(CatalogSeedLoader loader, ObjectProvider<CatalogSeedApplier> applier, Environment environment,
+			CatalogSeedInputs inputs) {
 		this.loader = loader;
 		this.applier = applier;
 		this.environment = environment;
+		this.inputs = inputs;
 	}
 
 
@@ -27,26 +36,56 @@ public class CatalogSeedRunner implements ApplicationRunner {
 		if (args.getSourceArgs().length != 0) {
 			throw new IllegalStateException("seed-catalog không chấp nhận tham số dòng lệnh.");
 		}
-		ValidatedCatalogSeed seed;
+		var loaded = load();
+		boolean apply = Boolean.parseBoolean(environment.getProperty("app.seed.catalog.apply", "false"));
+		printSummary(loaded, apply);
+		if (apply) {
+			applySeed(loaded);
+		} else {
+			System.out.println("VALIDATED");
+			System.out.println("Chưa kiểm tra xung đột trong database; chưa ghi dữ liệu.");
+		}
+	}
+
+
+	private Loaded load() {
 		try {
-			seed = loader.load();
+			var seed = inputs == null ? loader.load() : inputs.catalog();
+			var operations = inputs == null ? loader.loadOperations() : inputs.operations();
+			var foodCost = inputs == null ? loader.loadFoodCost(seed) : inputs.foodCost();
+			return new Loaded(seed, operations, foodCost);
 		} catch (InvalidCatalogSeedException exception) {
 			System.err.println("VALIDATION_FAILED");
 			exception.issues().forEach(System.err::println);
 			throw exception;
 		}
-		boolean apply = Boolean.parseBoolean(environment.getProperty("app.seed.catalog.apply", "false"));
-		System.out.println("Dữ liệu demo; không phải bảng giá thương mại hoặc công thức được chuyên gia xác minh.");
+	}
+
+
+	private static void printSummary(Loaded loaded, boolean apply) {
+		var seed = loaded.catalog();
+		var operations = loaded.operations();
+		var foodCost = loaded.foodCost();
+		System.out.println(
+				"Dữ liệu demo; số lượng và giá không có tính thương mại, công thức chưa được chuyên gia xác minh.");
 		System.out.printf("mode=%s version=%s checksum=%s categories=%d dishes=%d ingredients=%d recipeLines=%d%n",
 				apply ? "apply" : "dry-run", seed.version(), seed.checksum(), seed.counts().categories(),
 				seed.counts().dishes(), seed.counts().ingredients(), seed.counts().recipeLines());
-		if (apply) {
-			System.out.println("target=" + safeTarget(environment.getProperty("spring.datasource.url", "")));
-			System.out.println(applier.getObject().apply(seed).status());
-		} else {
-			System.out.println("VALIDATED");
-			System.out.println("Chưa kiểm tra xung đột trong database; chưa ghi dữ liệu.");
-		}
+		System.out.printf("operationsVersion=%s checksum=%s equipment=%d staff=%d services=%d%n", operations.version(),
+				operations.checksum(), operations.equipment().size(), operations.staff().size(),
+				operations.services().size());
+		System.out.printf("foodCostVersion=%s checksum=%s purchases=%d periods=%d meals=%d proposalLines=%d%n",
+				foodCost.version(), foodCost.checksum(), foodCost.purchases().size(), foodCost.periods().size(),
+				foodCost.orders().stream().mapToInt(order -> order.meals().size()).sum(),
+				foodCost.proposal().lines().size());
+	}
+
+
+	private void applySeed(Loaded loaded) {
+		System.out.println("target=" + safeTarget(environment.getProperty("spring.datasource.url", "")));
+		var result = applier.getObject().apply(loaded.catalog(), loaded.operations(), loaded.foodCost());
+		System.out.printf("catalog=%s operations=%s foodCost=%s%n", result.catalog(), result.operations(),
+				result.foodCost());
 	}
 
 
@@ -65,5 +104,8 @@ public class CatalogSeedRunner implements ApplicationRunner {
 		} catch (URISyntaxException exception) {
 			return "[đã ẩn]";
 		}
+	}
+
+	private record Loaded(ValidatedCatalogSeed catalog, OperationsSeed operations, FoodCostSeed foodCost) {
 	}
 }

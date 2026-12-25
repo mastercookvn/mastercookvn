@@ -21,10 +21,15 @@ class CatalogSeedApplierIT {
 
 	private final ValidatedCatalogSeed seed = new CatalogSeedLoader().load();
 
+	private final OperationsSeed operations = new CatalogSeedLoader().loadOperations();
+
+	private final FoodCostSeed foodCost = new CatalogSeedLoader().loadFoodCost(seed);
+
 	@BeforeEach
 	void open() throws Exception {
 		db = new CatalogSeedTestDatabase();
 		db.migrate(null);
+		db.insertExpectedAccounts();
 	}
 
 
@@ -43,11 +48,10 @@ class CatalogSeedApplierIT {
 				VALUES (?, 'Unrelated manager service', 'piece', 500, true)
 				""", UUID.randomUUID());
 		var unrelated = db.unrelatedCounts();
-		var result = db.applier().apply(seed);
-		assertThat(result.status()).isEqualTo(CatalogSeedResult.Status.APPLIED);
-		assertThat(result.version()).isEqualTo(seed.version());
-		assertThat(result.checksum()).isEqualTo(seed.checksum());
-		assertThat(result.counts()).isEqualTo(seed.counts());
+		var result = db.applier().apply(seed, operations, foodCost);
+		assertThat(result.catalog()).isEqualTo(CatalogSeedResult.Status.APPLIED);
+		assertThat(result.operations()).isEqualTo(CatalogSeedResult.Status.APPLIED);
+		assertThat(result.foodCost()).isEqualTo(CatalogSeedResult.Status.APPLIED);
 		db.assertCatalogCounts(seed);
 		for (var category : seed.categories()) {
 			assertThat(
@@ -57,10 +61,15 @@ class CatalogSeedApplierIT {
 		}
 		for (var ingredient : seed.ingredients()) {
 			var row = db.jdbc.queryForMap("SELECT * FROM ingredients WHERE id = ?", id("ingredient", ingredient.key()));
+			var line = foodCost.proposal().lines().stream()
+					.filter(value -> value.ingredientId().equals(id("ingredient", ingredient.key()))).findFirst();
+			var selected = line.filter(value -> value.selectedPrice() != null);
 			assertThat(row).containsEntry("name", ingredient.name())
 					.containsEntry("standard_unit", ingredient.standardUnit())
-					.containsEntry("active", ingredient.active()).containsEntry("version", 0L);
-			assertThat((BigDecimal) row.get("current_price")).isEqualByComparingTo(ingredient.currentPrice());
+					.containsEntry("active", ingredient.active())
+					.containsEntry("version", selected.isPresent() ? 1L : 0L);
+			assertThat((BigDecimal) row.get("current_price")).isEqualByComparingTo(
+					selected.map(FoodCostSeed.ProposalLine::selectedPrice).orElse(ingredient.currentPrice()));
 		}
 		for (var dish : seed.dishes()) {
 			var row = db.jdbc.queryForMap("SELECT * FROM dishes WHERE id = ?", id("dish", dish.key()));
@@ -83,13 +92,21 @@ class CatalogSeedApplierIT {
 				.containsEntry("dish_count", seed.counts().dishes())
 				.containsEntry("recipe_line_count", seed.counts().recipeLines());
 		assertThat(marker.get("applied_at")).isNotNull();
-		assertThat(db.unrelatedCounts()).isEqualTo(unrelated);
+		var after = db.unrelatedCounts();
+		for (var table : java.util.List.of("equipment_types", "staff", "services", "customers", "orders", "meals",
+				"meal_dishes", "meal_prices", "ingredient_purchases", "ingredient_purchase_lines", "inventory_periods",
+				"inventory_lines", "business_settings", "deposit_refund_tiers", "target_food_cost_acceptances",
+				"price_proposal_batches", "price_proposal_lines")) {
+			unrelated.remove(table);
+			after.remove(table);
+		}
+		assertThat(after).isEqualTo(unrelated);
 	}
 
 
 	@Test
 	void sameReleaseIsNoOpAndPreservesManagerChanges() {
-		db.applier().apply(seed);
+		db.applier().apply(seed, operations, foodCost);
 		db.jdbc.update("UPDATE dishes SET name = 'Manager dish', standard_price = 123456, version = 4 WHERE id = ?",
 				id("dish", seed.dishes().getFirst().key()));
 		db.jdbc.update(
@@ -98,7 +115,8 @@ class CatalogSeedApplierIT {
 		db.jdbc.update("UPDATE dish_categories SET name = 'Manager category', active = false, version = 2 WHERE id = ?",
 				id("category", seed.categories().getFirst().key()));
 		var before = snapshot();
-		assertThat(db.applier().apply(seed).status()).isEqualTo(CatalogSeedResult.Status.ALREADY_APPLIED);
+		assertThat(db.applier().apply(seed, operations, foodCost).catalog())
+				.isEqualTo(CatalogSeedResult.Status.ALREADY_APPLIED);
 		assertThat(snapshot()).isEqualTo(before);
 		db.assertCatalogCounts(seed);
 	}
@@ -106,7 +124,7 @@ class CatalogSeedApplierIT {
 
 	@Test
 	void sameVersionDifferentChecksumFails() throws Exception {
-		db.applier().apply(seed);
+		db.applier().apply(seed, operations, foodCost);
 		var data = CatalogSeedLoaderTest.changed("provenance.json", root -> CatalogSeedLoaderTest
 				.first(root, "ingredientDecisions").put("rationale", "Alternate reviewed sample rationale"));
 		var alternate = CatalogSeedLoaderTest.loader(data).load();
@@ -187,15 +205,16 @@ class CatalogSeedApplierIT {
 				""".formatted(seed.counts().recipeLines() - 1));
 		db.jdbc.execute(
 				"CREATE TRIGGER reject_late_recipe BEFORE INSERT ON recipe_lines FOR EACH ROW EXECUTE FUNCTION reject_late_recipe()");
-		assertThatThrownBy(() -> db.applier().apply(seed)).isInstanceOf(DataAccessException.class).satisfies(error -> {
-			Throwable root = error;
-			while (root.getCause() != null) {
-				root = root.getCause();
-			}
-			assertThat(root).isInstanceOf(SQLException.class);
-			assertThat(((SQLException) root).getSQLState()).isEqualTo("P0001");
-			assertThat(root).hasMessageContaining("Test-owned late recipe failure");
-		});
+		assertThatThrownBy(() -> db.applier().apply(seed, operations, foodCost)).isInstanceOf(DataAccessException.class)
+				.satisfies(error -> {
+					Throwable root = error;
+					while (root.getCause() != null) {
+						root = root.getCause();
+					}
+					assertThat(root).isInstanceOf(SQLException.class);
+					assertThat(((SQLException) root).getSQLState()).isEqualTo("P0001");
+					assertThat(root).hasMessageContaining("Test-owned late recipe failure");
+				});
 		assertThat(snapshot()).isEqualTo(before);
 		assertThat(db.count("catalog_seed_runs")).isZero();
 	}
@@ -204,7 +223,8 @@ class CatalogSeedApplierIT {
 	@Test
 	void missingGuardFailsClosed() {
 		db.jdbc.update("DELETE FROM catalog_seed_guard");
-		assertThatThrownBy(() -> db.applier().apply(seed)).isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(() -> db.applier().apply(seed, operations, foodCost))
+				.isInstanceOf(IllegalStateException.class);
 		db.assertEmptyCatalog();
 	}
 
@@ -214,12 +234,26 @@ class CatalogSeedApplierIT {
 				db.jdbc.queryForList("SELECT * FROM ingredients ORDER BY id"),
 				db.jdbc.queryForList("SELECT * FROM dishes ORDER BY id"),
 				db.jdbc.queryForList("SELECT * FROM recipe_lines ORDER BY dish_id, ingredient_id"),
-				db.jdbc.queryForList("SELECT * FROM catalog_seed_runs ORDER BY family"));
+				db.jdbc.queryForList("SELECT * FROM catalog_seed_runs ORDER BY family"),
+				db.jdbc.queryForList("SELECT * FROM customers ORDER BY id"),
+				db.jdbc.queryForList("SELECT * FROM orders ORDER BY id"),
+				db.jdbc.queryForList("SELECT * FROM meals ORDER BY id"),
+				db.jdbc.queryForList("SELECT * FROM meal_dishes ORDER BY id"),
+				db.jdbc.queryForList("SELECT * FROM meal_prices ORDER BY id"),
+				db.jdbc.queryForList("SELECT * FROM ingredient_purchases ORDER BY id"),
+				db.jdbc.queryForList("SELECT * FROM ingredient_purchase_lines ORDER BY id"),
+				db.jdbc.queryForList("SELECT * FROM inventory_periods ORDER BY id"),
+				db.jdbc.queryForList("SELECT * FROM inventory_lines ORDER BY id"),
+				db.jdbc.queryForList("SELECT * FROM business_settings ORDER BY id"),
+				db.jdbc.queryForList("SELECT * FROM deposit_refund_tiers ORDER BY settings_id, minimum_days"),
+				db.jdbc.queryForList("SELECT * FROM target_food_cost_acceptances ORDER BY id"),
+				db.jdbc.queryForList("SELECT * FROM price_proposal_batches ORDER BY id"),
+				db.jdbc.queryForList("SELECT * FROM price_proposal_lines ORDER BY id"));
 	}
 
 
 	private void assertConflict(ValidatedCatalogSeed input, CatalogSeedConflictException.Reason reason) {
-		assertThatThrownBy(() -> db.applier().apply(input)).isInstanceOfSatisfying(CatalogSeedConflictException.class,
-				failure -> assertThat(failure.reason()).isEqualTo(reason));
+		assertThatThrownBy(() -> db.applier().apply(input, operations, foodCost)).isInstanceOfSatisfying(
+				CatalogSeedConflictException.class, failure -> assertThat(failure.reason()).isEqualTo(reason));
 	}
 }

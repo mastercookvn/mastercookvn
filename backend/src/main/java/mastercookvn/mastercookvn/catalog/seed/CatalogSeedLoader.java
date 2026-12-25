@@ -41,6 +41,16 @@ public final class CatalogSeedLoader {
 	}
 
 
+	public OperationsSeed loadOperations() {
+		return OperationsSeed.load(this);
+	}
+
+
+	public FoodCostSeed loadFoodCost(ValidatedCatalogSeed catalog) {
+		return FoodCostSeed.load(this, catalog);
+	}
+
+
 	CatalogSeedDataset readDataset() {
 		byte[] manifestBytes = bytes("manifest.json");
 		byte[] catalogBytes = bytes("catalog.json");
@@ -82,7 +92,7 @@ public final class CatalogSeedLoader {
 	}
 
 
-	private byte[] bytes(String resource) {
+	byte[] bytes(String resource) {
 		try (var stream = classLoader.getResourceAsStream(BASE + resource)) {
 			if (stream == null) {
 				throw new InvalidCatalogSeedException(List.of(resource + " [$] resource: missing classpath resource"));
@@ -94,7 +104,7 @@ public final class CatalogSeedLoader {
 	}
 
 
-	private static Cursor parse(String resource, byte[] bytes) {
+	static Cursor parse(String resource, byte[] bytes) {
 		try {
 			return new Cursor(resource, "$", JSON.readTree(bytes));
 		} catch (tools.jackson.core.JacksonException exception) {
@@ -228,7 +238,7 @@ public final class CatalogSeedLoader {
 				.missingSourcePrices(value.integer("missingSourcePrices")).dishPrices(mapped).build();
 	}
 
-	private record Cursor(String resource, String path, JsonNode node) {
+	record Cursor(String resource, String path, JsonNode node) {
 		void fields(String... names) {
 			if (node == null || !node.isObject()) {
 				throw invalid("expected object");

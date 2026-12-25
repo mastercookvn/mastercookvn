@@ -1,0 +1,428 @@
+{
+  "version": "food-cost-v1",
+  "countConvention": "OMITTED_CATALOG_INGREDIENTS_ZERO",
+  "customer": {
+    "id": "9ed3f004-4af4-4444-8000-000000000001",
+    "name": "Khách demo food cost",
+    "phone": "0900000091",
+    "contactAddress": "Hà Nội",
+    "notes": "Dữ liệu demo cho báo cáo food cost; không phải khách hàng thật."
+  },
+  "orders": [
+    {
+      "id": "9ed3f004-4af4-4444-8000-000000000002",
+      "code": "DT-FCDEMO-202610",
+      "customerId": "9ed3f004-4af4-4444-8000-000000000001",
+      "createdById": "8c1e3a56-27d4-4b90-a681-5ef932dc074b",
+      "channel": "ON_BEHALF",
+      "status": "ACCEPTED",
+      "createdAt": "2026-10-01T09:00:00+07:00",
+      "notes": "Đơn demo tháng 10.",
+      "meals": [
+        {
+          "id": "9ed3f004-4af4-4444-8000-000000000004",
+          "eventType": "Tiệc demo tháng 10",
+          "address": "Hà Nội",
+          "startsAt": "2026-10-15T11:00:00+07:00",
+          "endsAt": "2026-10-15T15:00:00+07:00",
+          "servingTables": 10,
+          "setupTables": 10,
+          "setupChairs": 100,
+          "contactName": "Khách demo food cost",
+          "contactPhone": "0900000091",
+          "status": "COMPLETED",
+          "statusUpdatedById": "5c80cb3a-9ff6-4382-b55e-86970b68d1b5",
+          "statusUpdatedAt": "2026-10-15T16:00:00+07:00",
+          "notes": "Bữa đã phục vụ xong dùng làm nguồn doanh thu tháng 10.",
+          "dishes": [
+            {
+              "dishKey": "ear-papaya-crackers"
+            },
+            {
+              "dishKey": "suckling-pig-buns"
+            }
+          ],
+          "price": {
+            "dishAmount": 20000000,
+            "serviceAmount": 0,
+            "deliveryFee": 0,
+            "surcharge": 0,
+            "surchargeReason": null,
+            "taxRate": 0,
+            "taxAmount": 0,
+            "roundingDifference": 0,
+            "total": 20000000
+          }
+        }
+      ]
+    },
+    {
+      "id": "9ed3f004-4af4-4444-8000-000000000003",
+      "code": "DT-FCDEMO-202611",
+      "customerId": "9ed3f004-4af4-4444-8000-000000000001",
+      "createdById": "8c1e3a56-27d4-4b90-a681-5ef932dc074b",
+      "channel": "ON_BEHALF",
+      "status": "ACCEPTED",
+      "createdAt": "2026-11-01T09:00:00+07:00",
+      "notes": "Đơn demo tháng 11.",
+      "meals": [
+        {
+          "id": "9ed3f004-4af4-4444-8000-000000000005",
+          "eventType": "Tiệc demo tháng 11",
+          "address": "Hà Nội",
+          "startsAt": "2026-11-20T11:00:00+07:00",
+          "endsAt": "2026-11-20T15:00:00+07:00",
+          "servingTables": 10,
+          "setupTables": 10,
+          "setupChairs": 100,
+          "contactName": "Khách demo food cost",
+          "contactPhone": "0900000091",
+          "status": "COMPLETED",
+          "statusUpdatedById": "5c80cb3a-9ff6-4382-b55e-86970b68d1b5",
+          "statusUpdatedAt": "2026-11-20T16:00:00+07:00",
+          "notes": "Bữa đã phục vụ xong dùng làm nguồn doanh thu tháng 11.",
+          "dishes": [
+            {
+              "dishKey": "special-seafood-hotpot"
+            },
+            {
+              "dishKey": "suckling-pig-buns"
+            }
+          ],
+          "price": {
+            "dishAmount": 24000000,
+            "serviceAmount": 0,
+            "deliveryFee": 0,
+            "surcharge": 0,
+            "surchargeReason": null,
+            "taxRate": 0,
+            "taxAmount": 0,
+            "roundingDifference": 0,
+            "total": 24000000
+          }
+        }
+      ]
+    }
+  ],
+  "purchases": [
+    {
+      "id": "9ed3f004-4af4-4444-8000-000000000099",
+      "code": "PN-202610-0001",
+      "enteredAt": "2026-10-10T09:00:00+07:00",
+      "supplierName": "Chợ đầu mối demo",
+      "supplierPhone": null,
+      "notes": "Phiếu nhập demo tháng 10.",
+      "enteredById": "ab5078e2-419c-46d3-8f65-72c190eab834",
+      "idempotencyKey": "9ed3f004-4af4-4444-8000-000000000070",
+      "lines": [
+        {
+          "ingredientKey": "pork-belly",
+          "quantity": 70000,
+          "unitPrice": 100
+        }
+      ]
+    },
+    {
+      "id": "9ed3f004-4af4-4444-8000-000000000010",
+      "code": "PN-202611-0001",
+      "enteredAt": "2026-11-05T09:00:00+07:00",
+      "supplierName": "Nhà cung cấp demo tháng 11",
+      "supplierPhone": null,
+      "notes": "Phiếu nhập demo tháng 11 - kỳ 1.",
+      "enteredById": "ab5078e2-419c-46d3-8f65-72c190eab834",
+      "idempotencyKey": "9ed3f004-4af4-4444-8000-000000000071",
+      "lines": [
+        {
+          "ingredientKey": "chicken",
+          "quantity": 10000,
+          "unitPrice": 60
+        },
+        {
+          "ingredientKey": "white-rice",
+          "quantity": 10000,
+          "unitPrice": 22
+        },
+        {
+          "ingredientKey": "oil",
+          "quantity": 5000,
+          "unitPrice": 43
+        },
+        {
+          "ingredientKey": "salt",
+          "quantity": 10000,
+          "unitPrice": 8
+        }
+      ]
+    },
+    {
+      "id": "9ed3f004-4af4-4444-8000-000000000011",
+      "code": "PN-202611-0002",
+      "enteredAt": "2026-11-15T09:00:00+07:00",
+      "supplierName": "Nhà cung cấp demo tháng 11",
+      "supplierPhone": null,
+      "notes": "Phiếu nhập demo tháng 11 - kỳ 2.",
+      "enteredById": "ab5078e2-419c-46d3-8f65-72c190eab834",
+      "idempotencyKey": "9ed3f004-4af4-4444-8000-000000000072",
+      "lines": [
+        {
+          "ingredientKey": "chicken",
+          "quantity": 10000,
+          "unitPrice": 70
+        },
+        {
+          "ingredientKey": "white-rice",
+          "quantity": 10000,
+          "unitPrice": 24
+        },
+        {
+          "ingredientKey": "oil",
+          "quantity": 5000,
+          "unitPrice": 44
+        },
+        {
+          "ingredientKey": "salt",
+          "quantity": 10000,
+          "unitPrice": 8
+        }
+      ]
+    },
+    {
+      "id": "9ed3f004-4af4-4444-8000-000000000012",
+      "code": "PN-202611-0003",
+      "enteredAt": "2026-11-25T09:00:00+07:00",
+      "supplierName": "Nhà cung cấp demo tháng 11",
+      "supplierPhone": null,
+      "notes": "Phiếu nhập demo tháng 11 - kỳ 3.",
+      "enteredById": "ab5078e2-419c-46d3-8f65-72c190eab834",
+      "idempotencyKey": "9ed3f004-4af4-4444-8000-000000000073",
+      "lines": [
+        {
+          "ingredientKey": "chicken",
+          "quantity": 10000,
+          "unitPrice": 80
+        },
+        {
+          "ingredientKey": "white-rice",
+          "quantity": 10000,
+          "unitPrice": 26
+        },
+        {
+          "ingredientKey": "oil",
+          "quantity": 5000,
+          "unitPrice": 45
+        },
+        {
+          "ingredientKey": "salt",
+          "quantity": 10000,
+          "unitPrice": 8
+        }
+      ]
+    }
+  ],
+  "periods": [
+    {
+      "id": "9ed3f004-4af4-4444-8000-000000000020",
+      "month": "2026-09",
+      "closeKey": "9ed3f004-4af4-4444-8000-000000000030",
+      "countedById": "ab5078e2-419c-46d3-8f65-72c190eab834",
+      "countedAt": "2026-09-30T17:00:00+07:00",
+      "closedById": "f62b190d-83a7-4c51-956e-0d742ab83916",
+      "closedAt": "2026-10-01T08:00:00+07:00",
+      "opening": [
+        {
+          "ingredientKey": "chicken",
+          "quantity": 10000,
+          "unitPrice": 60
+        }
+      ],
+      "counts": [
+        {
+          "ingredientKey": "chicken",
+          "quantity": 10000,
+          "notes": "Tồn demo cuối tháng 9."
+        }
+      ],
+      "dishRevenue": 0,
+      "consumptionCost": 0,
+      "actualFoodCost": null,
+      "ingredientProfit": 0
+    },
+    {
+      "id": "9ed3f004-4af4-4444-8000-000000000021",
+      "month": "2026-10",
+      "closeKey": "9ed3f004-4af4-4444-8000-000000000031",
+      "countedById": "ab5078e2-419c-46d3-8f65-72c190eab834",
+      "countedAt": "2026-10-31T17:00:00+07:00",
+      "closedById": "f62b190d-83a7-4c51-956e-0d742ab83916",
+      "closedAt": "2026-11-01T08:00:00+07:00",
+      "opening": [],
+      "counts": [
+        {
+          "ingredientKey": "chicken",
+          "quantity": 10000,
+          "notes": "Tồn demo cuối tháng 10."
+        },
+        {
+          "ingredientKey": "pork-belly",
+          "quantity": 0,
+          "notes": null
+        }
+      ],
+      "dishRevenue": 20000000,
+      "consumptionCost": 7000000,
+      "actualFoodCost": 0.35,
+      "ingredientProfit": 13000000
+    },
+    {
+      "id": "9ed3f004-4af4-4444-8000-000000000022",
+      "month": "2026-11",
+      "closeKey": "9ed3f004-4af4-4444-8000-000000000032",
+      "countedById": "ab5078e2-419c-46d3-8f65-72c190eab834",
+      "countedAt": "2026-11-30T17:00:00+07:00",
+      "closedById": "f62b190d-83a7-4c51-956e-0d742ab83916",
+      "closedAt": "2026-12-01T08:00:00+07:00",
+      "opening": [],
+      "counts": [
+        {
+          "ingredientKey": "chicken",
+          "quantity": 8000,
+          "notes": "Tồn demo cuối tháng 11."
+        },
+        {
+          "ingredientKey": "white-rice",
+          "quantity": 30000,
+          "notes": null
+        },
+        {
+          "ingredientKey": "oil",
+          "quantity": 15000,
+          "notes": null
+        },
+        {
+          "ingredientKey": "salt",
+          "quantity": 30000,
+          "notes": null
+        }
+      ],
+      "dishRevenue": 24000000,
+      "consumptionCost": 2160000,
+      "actualFoodCost": 0.09,
+      "ingredientProfit": 21840000
+    }
+  ],
+  "settings": {
+    "id": "9ed3f004-4af4-4444-8000-000000000040",
+    "targetFoodCost": 0.35,
+    "taxRate": 0,
+    "recommendedDishCount": 6,
+    "minimumDepositRate": 0.5,
+    "maximumDepositRate": 1,
+    "defaultEquipmentReserveRate": 0.1,
+    "quotationValidityDays": 7,
+    "temporaryHoldHours": 24,
+    "qrValidityMinutes": 15,
+    "minimumAdvanceBookingDays": 3,
+    "maximumAdvanceBookingDays": 90,
+    "minimumServingTables": 1,
+    "dishChangeDeadlineDays": 5,
+    "tableChangeDeadlineDays": 3,
+    "maximumTableReductionRate": 0.15,
+    "freeDeliveryRadiusKm": 10,
+    "deliveryFeePerKm": 15000,
+    "referenceRadiusKm": 20,
+    "staffArrivalBeforeHours": 3,
+    "equipmentCleaningBufferHours": 12,
+    "maximumWorkingHoursPerDay": 12,
+    "minimumRestHoursBetweenShifts": 8,
+    "setupTablesPerServer": 3,
+    "servingTablesPerCook": 5,
+    "minimumCooks": 2,
+    "driversPerTenTables": 2,
+    "compensationExemptLossRate": 0.01,
+    "moneyRoundingUnit": 500,
+    "maximumFailedLoginAttempts": 5,
+    "holidaySurchargeRate": 0.1,
+    "tetSurchargeRate": 0.2,
+    "effectiveAt": "2026-11-01T09:00:00+07:00",
+    "updatedById": "5c80cb3a-9ff6-4382-b55e-86970b68d1b5",
+    "depositRefundTiers": [
+      {
+        "minimumDays": 30,
+        "refundRate": 1
+      },
+      {
+        "minimumDays": 15,
+        "refundRate": 0.5
+      },
+      {
+        "minimumDays": 0,
+        "refundRate": 0
+      }
+    ]
+  },
+  "acceptance": {
+    "id": "9ed3f004-4af4-4444-8000-000000000041",
+    "sourcePeriodMonth": "2026-10",
+    "sourceCloseKey": "9ed3f004-4af4-4444-8000-000000000031",
+    "targetFoodCost": 0.35,
+    "effectiveAt": "2026-11-01T09:00:00+07:00",
+    "acceptedById": "5c80cb3a-9ff6-4382-b55e-86970b68d1b5",
+    "requestKey": "9ed3f004-4af4-4444-8000-000000000042"
+  },
+  "proposal": {
+    "id": "9ed3f004-4af4-4444-8000-000000000050",
+    "month": "2026-12",
+    "calculationAt": "2026-12-01T00:00:00+07:00",
+    "fromDate": "2026-11-01T00:00:00+07:00",
+    "toDate": "2026-12-01T00:00:00+07:00",
+    "createdAt": "2026-12-01T08:05:00+07:00",
+    "source": "SCHEDULED",
+    "status": "OPEN",
+    "lines": [
+      {
+        "id": "9ed3f004-4af4-4444-8000-000000000051",
+        "ingredientKey": "chicken",
+        "previousPrice": 100,
+        "proposedPrice": 71,
+        "selectedPrice": 71,
+        "status": "ACCEPTED",
+        "processedById": "5c80cb3a-9ff6-4382-b55e-86970b68d1b5",
+        "processedAt": "2026-12-02T09:00:00+07:00",
+        "decisionKey": "9ed3f004-4af4-4444-8000-000000000061"
+      },
+      {
+        "id": "9ed3f004-4af4-4444-8000-000000000052",
+        "ingredientKey": "white-rice",
+        "previousPrice": 20,
+        "proposedPrice": 24,
+        "selectedPrice": 25,
+        "status": "ADJUSTED",
+        "processedById": "5c80cb3a-9ff6-4382-b55e-86970b68d1b5",
+        "processedAt": "2026-12-02T09:05:00+07:00",
+        "decisionKey": "9ed3f004-4af4-4444-8000-000000000062"
+      },
+      {
+        "id": "9ed3f004-4af4-4444-8000-000000000053",
+        "ingredientKey": "oil",
+        "previousPrice": 40,
+        "proposedPrice": 44,
+        "selectedPrice": null,
+        "status": "SKIPPED",
+        "processedById": "5c80cb3a-9ff6-4382-b55e-86970b68d1b5",
+        "processedAt": "2026-12-02T09:10:00+07:00",
+        "decisionKey": "9ed3f004-4af4-4444-8000-000000000063"
+      },
+      {
+        "id": "9ed3f004-4af4-4444-8000-000000000054",
+        "ingredientKey": "salt",
+        "previousPrice": 8,
+        "proposedPrice": 8,
+        "selectedPrice": null,
+        "status": null,
+        "processedById": null,
+        "processedAt": null,
+        "decisionKey": null
+      }
+    ]
+  }
+}

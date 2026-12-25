@@ -63,6 +63,28 @@ final class CatalogSeedTestDatabase implements AutoCloseable {
 	}
 
 
+	void insertExpectedAccounts() {
+		insertExpectedAccounts(jdbc);
+	}
+
+
+	static void insertExpectedAccounts(JdbcTemplate jdbc) {
+		for (var account : java.util.List.of(
+				new String[]{"5c80cb3a-9ff6-4382-b55e-86970b68d1b5", "0909909909", "BRANCH_MANAGER"},
+				new String[]{"4a923c71-b658-4e8d-9f20-167a8c3d502e", "0900000001", "CUSTOMER"},
+				new String[]{"8c1e3a56-27d4-4b90-a681-5ef932dc074b", "0900000002", "CONSULTANT"},
+				new String[]{"f62b190d-83a7-4c51-956e-0d742ab83916", "0900000003", "ACCOUNTANT"},
+				new String[]{"ab5078e2-419c-46d3-8f65-72c190eab834", "0900000004", "STOREKEEPER"},
+				new String[]{"76ec493a-d125-48b0-a397-e85f612c904d", "0900000005", "HR_MANAGER"})) {
+			var id = UUID.fromString(account[0]);
+			jdbc.update("INSERT INTO accounts (id, phone, password_hash, display_name, status) VALUES (?, ?, ?, ?, ?)",
+					id, account[1], "test-only", "Fixture", "ACTIVE");
+			jdbc.update("INSERT INTO account_roles (account_id, role_id) SELECT ?, id FROM roles WHERE code = ?", id,
+					account[2]);
+		}
+	}
+
+
 	CatalogSeedApplier applier() {
 		if (context == null) {
 			context = new AnnotationConfigApplicationContext();
@@ -106,7 +128,7 @@ final class CatalogSeedTestDatabase implements AutoCloseable {
 		assertThat(count("ingredients")).isEqualTo(seed.counts().ingredients());
 		assertThat(count("dishes")).isEqualTo(seed.counts().dishes());
 		assertThat(count("recipe_lines")).isEqualTo(seed.counts().recipeLines());
-		assertThat(count("catalog_seed_runs")).isEqualTo(1);
+		assertThat(count("catalog_seed_runs")).isEqualTo(3);
 	}
 
 

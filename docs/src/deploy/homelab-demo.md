@@ -22,8 +22,9 @@ môi trường production. Đăng ký công khai có thể liên kết khách h�
 - Kiểm tra quyền Flux đọc repository ứng dụng `main`, quyền Actions ghi GHCR và đẩy
   `main`, quy tắc bảo vệ nhánh, quyền kéo image từ cluster và tính khả dụng của
   image. Không suy luận các quyền này từ cấu hình cục bộ.
-- `deploy/kustomization.yaml` còn hai tag `release-required`; phải thay bằng digest
-  đã được xác minh. PostgreSQL dùng `postgres:18`, tag có thể thay đổi: cũng cần pin
+- `deploy/kustomization.yaml` đã khai báo digest backend và web; xác minh digest thực tế
+  đang chạy và digest được duyệt, không suy luận từ repository. PostgreSQL dùng `postgres:18`,
+  tag có thể thay đổi: cũng cần pin
   digest đã xác minh trước rollout. Xác nhận local-path, scheduling và dung lượng.
 - Kiểm thử migration và khởi động API trên PostgreSQL 18 dùng một lần chưa hoàn tất,
   kể cả integration test seed. Với database đã tồn tại, kiểm tra `flyway_schema_history`
@@ -188,8 +189,34 @@ với API hoặc seed profile.
 ## Demo seed
 
 Profile riêng `seed-catalog` cung cấp 5 category, 195 dish, 222 ingredient và
-1.507 recipe line. Giá và công thức chỉ để minh họa, không được chuyên gia xác minh.
-Profile không tạo equipment type, kỳ kho, tài khoản, đơn hàng hoặc dữ liệu browser-local.
+1.507 recipe line; `operations-v1` bổ sung 4 equipment type, 11 Staff độc lập và
+3 service dọn dẹp, trang trí cổng, karaoke. `food-cost-v1` bổ sung demo food cost cố
+định cho ngày 2026-12-29, không tính mốc động theo đồng hồ: kỳ 09/2026 đã chốt không
+có doanh thu bữa (food cost thực tế chưa xác định), kỳ 10/2026 đã chốt 35% kèm chấp
+nhận food cost mục tiêu có hiệu lực ngay, kỳ 11/2026 đã chốt 9% không có chấp nhận,
+và đợt đề xuất giá 12/2026 đang mở với giá tăng/giảm/không đổi cùng một số quyết định
+chấp nhận, chỉnh, bỏ qua và chờ xử lý; hai đơn demo dùng kênh `ON_BEHALF` do tài
+khoản tư vấn tạo cho hồ sơ khách riêng, không tạo hoặc liên kết tài khoản. Seed tạo
+khách hàng, đơn, bữa đã phục vụ, phiếu nhập, kiểm kê, cấu hình và chấp nhận mục tiêu
+thật trong database; không tạo tài khoản, hợp đồng, thanh toán, menu set hoặc dữ liệu
+browser-local. `food-cost.json` ghi rõ `countConvention`
+`OMITTED_CATALOG_INGREDIENTS_ZERO`: mỗi kỳ liệt kê tường minh mọi nguyên liệu có tồn
+đầu hoặc phát sinh nhập (kể cả lượng đóng 0), các nguyên liệu còn lại được hiểu là 0
+có chủ đích và được ghi đủ dòng kiểm kê cho cả 222 nguyên liệu khi apply; validator
+từ chối nếu thiếu dòng kiểm kê cho nguyên liệu có hoạt động. Giá, số lượng, công thức
+và số điện thoại Staff là ví dụ phi thương mại; công thức chưa được chuyên gia xác
+minh. Bootstrap manager và cấp tài khoản là thao tác riêng; khởi động thông thường
+không chạy seed.
+
+**Cảnh báo apply:** apply không chỉ là ghi dữ liệu demo: lệnh chạy migration schema,
+khóa các bảng danh mục, vận hành, khách/đơn, nhập/kho, cấu hình và đề xuất giá, ghi
+cấu hình/chấp nhận food cost và thay đổi giá nguyên liệu hiện hành (theo dòng được
+chấp nhận/chỉnh trong đề xuất tháng 12). Chỉ dùng database demo cô lập dùng một lần
+hoặc bản khôi phục đã được duyệt; không chạy trên dữ liệu vận hành thật hoặc
+production. Phải preflight chỉ đọc target/lịch sử migration/marker/sáu account và xác
+nhận chưa có bất kỳ kỳ kho nào, cấu hình/chấp nhận, phiếu nhập/bữa trong các tháng
+demo, đợt đề xuất tháng 12 hoặc xung đột khách/đơn/danh mục; cần owner phê duyệt và
+cửa sổ yên tĩnh, dừng khi có xung đột.
 
 Đọc [catalog seeding runbook](https://github.com/mastercookvn/mastercookvn/blob/main/backend/docs/catalog-seeding.md)
 trước khi chạy: xác minh target, migration và dữ liệu hiện có, review rủi ro không có
@@ -197,7 +224,73 @@ backup, và chọn maintenance window. Dry-run chỉ xác thực dữ liệu đ�
 xung đột database. Chỉ chạy apply với phê duyệt target riêng và cấu hình datasource
 được bảo vệ. Không kết hợp profile này với API hoặc bootstrap.
 
-Homelab đã chạy `catalog-v1` trên PostgreSQL 18 và nhận `ALREADY_APPLIED` khi chạy lại;
-điều này không thay thế kiểm thử rollback và bảo toàn chỉnh sửa trên database dùng một lần.
-Marker khớp không khôi phục dữ liệu bị sửa hoặc xóa; marker khác gây lỗi. Không xóa marker
-hoặc catalog để vượt qua xung đột. Khởi động ứng dụng bình thường không chạy seed.
+Lịch sử ghi nhận homelab đã chạy catalog và nhận `ALREADY_APPLIED`, nhưng checksum trong
+runbook cũ khác manifest hiện tại; chưa kiểm tra marker thực tế. Kiểm thử PostgreSQL cho
+phiên bản mở rộng chưa chạy. Dừng rollout đến khi có database test dùng một lần được duyệt,
+integration suite đạt, và owner xác minh marker, account, migration, backup/restore và
+target thực tế bằng phương thức chỉ đọc được duyệt. Không đoán checksum, xóa marker hoặc
+catalog để vượt qua xung đột. Marker khớp không khôi phục dữ liệu đã bị sửa hoặc xóa.
+
+Trước thao tác ghi, xác nhận context, namespace, image digest đang chạy, service PostgreSQL
+và tên/key Secret chỉ bằng metadata; không hiển thị nội dung Secret. `deploy/backend.yaml`
+tham chiếu `jdbc:postgresql://postgres:5432/mastercookvn` và Secret `postgres-credentials`
+với key `username`, `password` cho API vận hành; cấu hình repository không chứng minh
+cluster đang khớp và **không được dùng datasource hoặc Secret đó cho seed Job**. Đối chiếu
+cả ba marker, sáu account và toàn bộ migration đang chờ, bao gồm lịch sử V8.
+Account preflight chạy khi ít nhất một dataset chưa có marker; không sửa tài khoản để
+vượt kiểm tra. Không chạy Job khi bất kỳ điều kiện nào chưa rõ hoặc chưa được duyệt.
+
+Sau khi hoàn tất các gate và release image theo workflow ở trên, operator có thể review
+Job một lần dưới đây. Đây chỉ là mẫu với placeholder cố ý không thể phân giải; **không
+được áp dụng nguyên trạng**. Phải thay namespace, digest image đã được duyệt, datasource
+URL và Secret bằng đúng target database demo cô lập đã được owner phê duyệt, với
+preflight chỉ đọc xác nhận database đó không phải dữ liệu vận hành. Seed Job phải dùng
+datasource URL riêng và Secret riêng cho database demo/khôi phục; tuyệt đối không trỏ
+tới `jdbc:postgresql://postgres:5432/mastercookvn` hoặc tái sử dụng Secret
+`postgres-credentials` của API. Không thêm Job vào Kustomization hoặc thay Deployment
+API. Xác nhận lại target, datasource và Secret cụ thể với cluster trước khi sử dụng.
+
+```yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: catalog-seed-REPLACE-WITH-UNIQUE-ID
+  namespace: replace-with-isolated-demo-namespace
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: seed
+          image: ghcr.io/mastercookvn/mastercookvn/backend@sha256:REPLACE-WITH-APPROVED-DIGEST
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: seed-catalog
+            - name: APP_SEED_CATALOG_APPLY
+              value: "true"
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://replace-with-isolated-demo-host.invalid:5432/replace_with_isolated_demo_db
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: replace-with-isolated-demo-db-secret
+                  key: username
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: replace-with-isolated-demo-db-secret
+                  key: password
+```
+
+Mọi placeholder trên phải được thay bằng giá trị của target demo cô lập đã được duyệt;
+không sửa nhanh URL thành service database production của cluster. Trong maintenance
+window được duyệt, theo dõi kết quả Job và log an toàn; xác minh `catalog`, `operations`
+và `foodCost` riêng, dữ liệu mới và catalog cũ không đổi, rồi chạy lại một Job riêng để
+xác minh cả ba `ALREADY_APPLIED`. Seed food cost dừng an toàn
+khi đã có bất kỳ kỳ kho nào (trước, trong hoặc sau các tháng demo), phiếu nhập, bữa,
+cấu hình/chấp nhận food cost, đợt đề xuất tháng 12 hoặc giá nguyên liệu liên quan khác
+dữ liệu demo; không ghi đè dữ liệu quản lý. Lưu
+digest, target đã ẩn thông tin nhạy cảm, trạng thái và bằng chứng; dừng khi lỗi, không
+reset dữ liệu. Flyway có thể ghi migration trước transaction seed và không được rollback
+cùng transaction đó.

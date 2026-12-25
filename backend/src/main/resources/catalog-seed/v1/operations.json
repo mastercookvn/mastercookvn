@@ -1,0 +1,181 @@
+{
+  "version": "operations-v1",
+  "equipment": [
+    {
+      "id": "9ed3f001-4af4-4444-8000-000000000001",
+      "name": "Ghế tiệc",
+      "unit": "cái",
+      "basis": "PERSON",
+      "rate": 1,
+      "reserve": 0.1,
+      "minimum": 50,
+      "compensation": 180000,
+      "owned": 500,
+      "ready": 500,
+      "inUse": 0,
+      "damaged": 0,
+      "active": true
+    },
+    {
+      "id": "9ed3f001-4af4-4444-8000-000000000002",
+      "name": "Bàn tiệc",
+      "unit": "bàn",
+      "basis": "SETUP_TABLE",
+      "rate": 1,
+      "reserve": 0.1,
+      "minimum": 10,
+      "compensation": 800000,
+      "owned": 80,
+      "ready": 80,
+      "inUse": 0,
+      "damaged": 0,
+      "active": true
+    },
+    {
+      "id": "9ed3f001-4af4-4444-8000-000000000003",
+      "name": "Bộ âm thanh",
+      "unit": "bộ",
+      "basis": "MEAL",
+      "rate": 1,
+      "reserve": 0,
+      "minimum": 1,
+      "compensation": 5000000,
+      "owned": 5,
+      "ready": 5,
+      "inUse": 0,
+      "damaged": 0,
+      "active": true
+    },
+    {
+      "id": "9ed3f001-4af4-4444-8000-000000000004",
+      "name": "Cổng trang trí",
+      "unit": "bộ",
+      "basis": "MANUAL",
+      "rate": null,
+      "reserve": 0,
+      "minimum": 1,
+      "compensation": 2500000,
+      "owned": 5,
+      "ready": 5,
+      "inUse": 0,
+      "damaged": 0,
+      "active": true
+    }
+  ],
+  "staff": [
+    {
+      "id": "9ed3f002-4af4-4444-8000-000000000001",
+      "name": "Nguyễn Minh An",
+      "phone": "0918000001",
+      "type": "PERMANENT",
+      "position": "COOK",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "9ed3f002-4af4-4444-8000-000000000002",
+      "name": "Trần Thanh Bình",
+      "phone": "0918000002",
+      "type": "PERMANENT",
+      "position": "COOK",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "9ed3f002-4af4-4444-8000-000000000003",
+      "name": "Lê Hoàng Chi",
+      "phone": "0918000003",
+      "type": "TEMPORARY",
+      "position": "COOK",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "9ed3f002-4af4-4444-8000-000000000004",
+      "name": "Phạm Ngọc Dung",
+      "phone": "0918000004",
+      "type": "PERMANENT",
+      "position": "SERVER",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "9ed3f002-4af4-4444-8000-000000000005",
+      "name": "Võ Gia Hân",
+      "phone": "0918000005",
+      "type": "TEMPORARY",
+      "position": "SERVER",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "9ed3f002-4af4-4444-8000-000000000006",
+      "name": "Đặng Quốc Khánh",
+      "phone": "0918000006",
+      "type": "TEMPORARY",
+      "position": "SERVER",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "9ed3f002-4af4-4444-8000-000000000007",
+      "name": "Bùi Thảo Lan",
+      "phone": "0918000007",
+      "type": "TEMPORARY",
+      "position": "SERVER",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "9ed3f002-4af4-4444-8000-000000000008",
+      "name": "Đỗ Đức Long",
+      "phone": "0918000008",
+      "type": "PERMANENT",
+      "position": "DRIVER",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "9ed3f002-4af4-4444-8000-000000000009",
+      "name": "Hồ Nhật Nam",
+      "phone": "0918000009",
+      "type": "TEMPORARY",
+      "position": "DRIVER",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "9ed3f002-4af4-4444-8000-000000000010",
+      "name": "Ngô Mai Phương",
+      "phone": "0918000010",
+      "type": "PERMANENT",
+      "position": "COUNTER",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "9ed3f002-4af4-4444-8000-000000000011",
+      "name": "Dương Hải Quân",
+      "phone": "0918000011",
+      "type": "TEMPORARY",
+      "position": "COUNTER",
+      "status": "ACTIVE"
+    }
+  ],
+  "services": [
+    {
+      "id": "9ed3f003-4af4-4444-8000-000000000001",
+      "name": "Dọn dẹp",
+      "description": "Dọn dẹp sau tiệc; giá minh họa.",
+      "unit": "lần",
+      "unitPrice": 800000,
+      "active": true
+    },
+    {
+      "id": "9ed3f003-4af4-4444-8000-000000000002",
+      "name": "Trang trí cổng",
+      "description": "Trang trí cổng tiệc; giá minh họa.",
+      "unit": "gói",
+      "unitPrice": 1500000,
+      "active": true
+    },
+    {
+      "id": "9ed3f003-4af4-4444-8000-000000000003",
+      "name": "Karaoke",
+      "description": "Thiết bị karaoke cho tiệc; giá minh họa.",
+      "unit": "gói",
+      "unitPrice": 1200000,
+      "active": true
+    }
+  ]
+}

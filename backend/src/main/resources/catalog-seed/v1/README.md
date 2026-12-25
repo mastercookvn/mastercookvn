@@ -97,9 +97,40 @@ provenanceSha256 = SHA256(raw provenance.json)
 datasetChecksum = SHA256(UTF8("catalog-v1\n" + catalogSha256 + "\n" + provenanceSha256 + "\n"))
 ```
 
-Do not include the manifest in its own checksum. The future runtime consumer must
-recompute the hashes instead of trusting the declarations. This task ships no loader
-or database apply mechanism.
+## Additional packaged families
+
+Released files `operations.json` and `food-cost.json` are independent immutable
+families in the same packaged directory, not part of the catalog checksum:
+
+- `operations.json`: family `operations`, version `operations-v1`, raw SHA-256
+  `b418d837a5e5782a3f325fddb1cddad746712d04e998ec07e9dde16b30f9bea7`.
+  Equipment, unlinked staff and services are sample data only.
+- `food-cost.json`: family `food-cost`, version `food-cost-v1`, raw SHA-256
+  `af6de316aed9f0b77432bf0508749bb0bf63d96711a7a3a1a07b6b8b63f4fd60`.
+  Fixed September–November 2026 closed inventory periods, October target-food-cost
+  acceptance, and the open December 2026 price proposal use source purchases, meal
+  revenue records, count lines and decisions. Dates are fixed for the 2026-12-29
+  demo, not derived from the clock. Food-cost seed quantities are in each catalog
+  ingredient's standard unit; `chicken` follows the documented NL01 example in grams
+  (10 kg opening/600,000 VND, 30 kg purchased/2,100,000 VND, 8 kg closing/540,000 VND,
+  2,160,000 VND consumption against 24,000,000 VND dish revenue). It creates no
+  accounts, contracts, payments or equipment issues.
+
+  The two orders use channel `ON_BEHALF` and are created by the existing
+  `CONSULTANT` account for a separate customer profile; no account is created or
+  linked. The file declares `countConvention` `OMITTED_CATALOG_INGREDIENTS_ZERO`:
+  each period explicitly lists every ingredient with opening or purchase activity
+  (including explicit zeroes), while omitted catalog ingredients are intentionally
+  zero and are materialized as full count rows for all 222 ingredients. The loader
+  rejects a missing count for any ingredient with opening or purchase activity;
+  applying the seed also materializes the omitted zero count rows and is restricted
+  to isolated/restored demo databases with explicit preflight as described in the
+  runbook.
+
+Both files are loaded only through the isolated `seed-catalog` profile and tracked
+with separate `catalog_seed_runs` markers. Do not format or regenerate them to bypass
+checksum or conflict failures. The catalog hash and `catalog.json`/`provenance.json`
+remain unchanged; the marker family/checksum is the conflict authority.
 
 Before freezing a replacement dataset, review every source mapping, recipe identity,
 unit, alias, price and duplicate decision; preserve originals and explain changes.

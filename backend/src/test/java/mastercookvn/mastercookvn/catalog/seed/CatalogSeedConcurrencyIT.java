@@ -15,10 +15,15 @@ import org.junit.jupiter.api.Test;
 class CatalogSeedConcurrencyIT {
 	private final ValidatedCatalogSeed seed = new CatalogSeedLoader().load();
 
+	private final OperationsSeed operations = new CatalogSeedLoader().loadOperations();
+
+	private final FoodCostSeed foodCost = new CatalogSeedLoader().loadFoodCost(seed);
+
 	@Test
 	void twoSeparateTransactionsApplyExactlyOnce() throws Exception {
 		try (var db = new CatalogSeedTestDatabase()) {
 			db.migrate(null);
+			db.insertExpectedAccounts();
 			var applier = db.applier();
 			var executor = Executors.newFixedThreadPool(2);
 			var ready = new CountDownLatch(2);
@@ -30,12 +35,12 @@ class CatalogSeedConcurrencyIT {
 				var first = executor.submit(() -> {
 					ready.countDown();
 					assertThat(start.await(5, TimeUnit.SECONDS)).isTrue();
-					return applier.apply(seed);
+					return applier.apply(seed, operations, foodCost);
 				});
 				var second = executor.submit(() -> {
 					ready.countDown();
 					assertThat(start.await(5, TimeUnit.SECONDS)).isTrue();
-					return applier.apply(seed);
+					return applier.apply(seed, operations, foodCost);
 				});
 				assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
 				start.countDown();
@@ -43,10 +48,20 @@ class CatalogSeedConcurrencyIT {
 				assertThat(first.isDone()).isFalse();
 				assertThat(second.isDone()).isFalse();
 				blocker.commit();
-				assertThat(java.util.List.of(first.get(30, TimeUnit.SECONDS).status(),
-						second.get(30, TimeUnit.SECONDS).status())).containsExactlyInAnyOrder(
-								CatalogSeedResult.Status.APPLIED, CatalogSeedResult.Status.ALREADY_APPLIED);
+				var firstResult = first.get(30, TimeUnit.SECONDS);
+				var secondResult = second.get(30, TimeUnit.SECONDS);
+				assertThat(java.util.List.of(firstResult.catalog(), secondResult.catalog())).containsExactlyInAnyOrder(
+						CatalogSeedResult.Status.APPLIED, CatalogSeedResult.Status.ALREADY_APPLIED);
+				assertThat(java.util.List.of(firstResult.operations(), secondResult.operations()))
+						.containsExactlyInAnyOrder(CatalogSeedResult.Status.APPLIED,
+								CatalogSeedResult.Status.ALREADY_APPLIED);
+				assertThat(java.util.List.of(firstResult.foodCost(), secondResult.foodCost()))
+						.containsExactlyInAnyOrder(CatalogSeedResult.Status.APPLIED,
+								CatalogSeedResult.Status.ALREADY_APPLIED);
 				db.assertCatalogCounts(seed);
+				assertThat(db.count("equipment_types")).isEqualTo(operations.equipment().size());
+				assertThat(db.count("staff")).isEqualTo(operations.staff().size());
+				assertThat(db.count("services")).isEqualTo(operations.services().size());
 				assertThat(db.jdbc.queryForObject("""
 						SELECT count(*) FROM (SELECT dish_id, ingredient_id FROM recipe_lines
 						GROUP BY dish_id, ingredient_id HAVING count(*) > 1) duplicates
@@ -64,6 +79,7 @@ class CatalogSeedConcurrencyIT {
 	void managerInsertBlocksSeedThenCommittedCanonicalCollisionIsDetected() throws Exception {
 		try (var db = new CatalogSeedTestDatabase()) {
 			db.migrate(null);
+			db.insertExpectedAccounts();
 			var applier = db.applier();
 			var executor = Executors.newSingleThreadExecutor();
 			try (var manager = db.transaction()) {
@@ -76,7 +92,7 @@ class CatalogSeedConcurrencyIT {
 				var started = new CountDownLatch(1);
 				var application = executor.submit(() -> {
 					started.countDown();
-					return applier.apply(seed);
+					return applier.apply(seed, operations, foodCost);
 				});
 				assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
 				db.awaitBlockedBy(CatalogSeedTestDatabase.pid(manager));
@@ -102,6 +118,7 @@ class CatalogSeedConcurrencyIT {
 	void lockTimeoutIsBoundedAndRollsBackWithoutPartialRows() throws Exception {
 		try (var db = new CatalogSeedTestDatabase()) {
 			db.migrate(null);
+			db.insertExpectedAccounts();
 			var applier = db.applier();
 			var executor = Executors.newSingleThreadExecutor();
 			try (var manager = db.transaction()) {
@@ -109,7 +126,7 @@ class CatalogSeedConcurrencyIT {
 					statement.execute("LOCK TABLE recipe_lines IN ROW EXCLUSIVE MODE");
 				}
 				long started = System.nanoTime();
-				var application = executor.submit(() -> applier.apply(seed));
+				var application = executor.submit(() -> applier.apply(seed, operations, foodCost));
 				db.awaitBlockedBy(CatalogSeedTestDatabase.pid(manager));
 				assertThatThrownBy(() -> application.get(20, TimeUnit.SECONDS)).isInstanceOf(ExecutionException.class)
 						.satisfies(error -> {
@@ -124,7 +141,8 @@ class CatalogSeedConcurrencyIT {
 						Duration.ofSeconds(20));
 				manager.rollback();
 				db.assertEmptyCatalog();
-				assertThat(applier.apply(seed).status()).isEqualTo(CatalogSeedResult.Status.APPLIED);
+				assertThat(applier.apply(seed, operations, foodCost).catalog())
+						.isEqualTo(CatalogSeedResult.Status.APPLIED);
 				db.assertCatalogCounts(seed);
 			} finally {
 				executor.shutdownNow();

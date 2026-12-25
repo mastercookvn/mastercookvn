@@ -61,7 +61,7 @@ public final class CatalogSeedValidator {
 	}
 
 
-	private static String canonical(String name) {
+	static String canonical(String name) {
 		if (name == null) {
 			return "";
 		}

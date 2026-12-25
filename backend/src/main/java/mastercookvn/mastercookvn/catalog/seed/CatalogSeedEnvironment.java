@@ -45,6 +45,17 @@ public class CatalogSeedEnvironment implements EnvironmentPostProcessor, Ordered
 		} catch (RuntimeException exception) {
 			throw new IllegalStateException("Cấu hình seed-catalog không hợp lệ.");
 		}
+		try {
+			var loader = new CatalogSeedLoader();
+			var catalog = loader.load();
+			var inputs = new CatalogSeedInputs(catalog, loader.loadOperations(), loader.loadFoodCost(catalog));
+			environment.getPropertySources()
+					.addFirst(new MapPropertySource("catalogSeedInputs", Map.of("validated", inputs)));
+		} catch (InvalidCatalogSeedException exception) {
+			System.err.println("VALIDATION_FAILED");
+			exception.issues().forEach(System.err::println);
+			throw exception;
+		}
 	}
 
 

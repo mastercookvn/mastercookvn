@@ -20,8 +20,11 @@ import static mastercookvn.mastercookvn.catalog.seed.CatalogSeedIds.id;
 public class CatalogSeedStore {
 	private final JdbcTemplate jdbc;
 
+	private final FoodCostSeedStore foodCostStore;
+
 	public CatalogSeedStore(JdbcTemplate jdbc) {
 		this.jdbc = jdbc;
+		this.foodCostStore = new FoodCostSeedStore(jdbc);
 	}
 
 
@@ -58,6 +61,148 @@ public class CatalogSeedStore {
 		jdbc.execute("LOCK TABLE ingredients IN SHARE ROW EXCLUSIVE MODE");
 		jdbc.execute("LOCK TABLE dishes IN SHARE ROW EXCLUSIVE MODE");
 		jdbc.execute("LOCK TABLE recipe_lines IN SHARE ROW EXCLUSIVE MODE");
+	}
+
+
+	public void lockOperations() {
+		jdbc.execute("LOCK TABLE equipment_types IN SHARE ROW EXCLUSIVE MODE");
+		jdbc.execute("LOCK TABLE staff IN SHARE ROW EXCLUSIVE MODE");
+		jdbc.execute("LOCK TABLE services IN SHARE ROW EXCLUSIVE MODE");
+	}
+
+
+	public void assertAccounts() {
+		jdbc.execute("LOCK TABLE accounts IN EXCLUSIVE MODE");
+		var accounts = java.util.List
+				.of(new ExpectedAccount("5c80cb3a-9ff6-4382-b55e-86970b68d1b5", "0909909909", "BRANCH_MANAGER"),
+						new ExpectedAccount("4a923c71-b658-4e8d-9f20-167a8c3d502e", "0900000001", "CUSTOMER"),
+						new ExpectedAccount("8c1e3a56-27d4-4b90-a681-5ef932dc074b", "0900000002", "CONSULTANT"),
+						new ExpectedAccount("f62b190d-83a7-4c51-956e-0d742ab83916", "0900000003", "ACCOUNTANT"),
+						new ExpectedAccount("ab5078e2-419c-46d3-8f65-72c190eab834", "0900000004", "STOREKEEPER"),
+						new ExpectedAccount("76ec493a-d125-48b0-a397-e85f612c904d", "0900000005", "HR_MANAGER"))
+				.stream().sorted(java.util.Comparator.comparing(account -> account.id().toString())).toList();
+		for (var account : accounts) {
+			assertAccount(account);
+		}
+		jdbc.execute("LOCK TABLE account_roles IN SHARE MODE");
+		jdbc.execute("LOCK TABLE roles IN SHARE MODE");
+		for (var account : accounts) {
+			var count = jdbc.queryForObject("""
+					SELECT count(*) FROM account_roles ar JOIN roles r ON r.id = ar.role_id
+					WHERE ar.account_id = ? AND r.code = ?
+					""", Integer.class, account.id(), account.role());
+			if (count == null || count != 1) {
+				throw new CatalogSeedConflictException(CatalogSeedConflictException.Reason.ACCOUNT_PREFLIGHT_FAILED);
+			}
+		}
+	}
+
+
+	private void assertAccount(ExpectedAccount account) {
+		var rows = jdbc.queryForList("SELECT phone, status FROM accounts WHERE id = ? FOR UPDATE", account.id());
+		if (rows.size() != 1 || !account.phone().equals(rows.getFirst().get("phone"))
+				|| !"ACTIVE".equals(rows.getFirst().get("status"))) {
+			throw new CatalogSeedConflictException(CatalogSeedConflictException.Reason.ACCOUNT_PREFLIGHT_FAILED);
+		}
+	}
+
+
+	public void assertNoCollisions(OperationsSeed dataset) {
+		for (var person : dataset.staff()) {
+			var count = jdbc.queryForObject("SELECT count(*) FROM accounts WHERE phone = ?", Integer.class,
+					person.phone());
+			if (count == null || count != 0) {
+				throw new CatalogSeedConflictException(
+						CatalogSeedConflictException.Reason.EXISTING_OPERATIONS_CONFLICT);
+			}
+		}
+		assertOperationsCollisions("equipment_types",
+				dataset.equipment().stream().map(OperationsSeed.Equipment::id).collect(Collectors.toSet()),
+				dataset.equipment().stream().map(value -> canonical(value.name())).collect(Collectors.toSet()),
+				Set.of());
+		assertOperationsCollisions("staff",
+				dataset.staff().stream().map(OperationsSeed.Person::id).collect(Collectors.toSet()),
+				dataset.staff().stream().map(value -> canonical(value.name())).collect(Collectors.toSet()),
+				dataset.staff().stream().map(OperationsSeed.Person::phone).collect(Collectors.toSet()));
+		assertOperationsCollisions("services",
+				dataset.services().stream().map(OperationsSeed.Service::id).collect(Collectors.toSet()),
+				dataset.services().stream().map(value -> canonical(value.name())).collect(Collectors.toSet()),
+				Set.of());
+	}
+
+
+	private void assertOperationsCollisions(String table, Set<UUID> ids, Set<String> names, Set<String> phones) {
+		var columns = table.equals("staff") ? "id, name, phone" : "id, name";
+		for (var row : jdbc.queryForList("SELECT " + columns + " FROM " + table)) {
+			if (ids.contains(row.get("id")) || names.contains(canonical((String) row.get("name")))
+					|| (row.get("phone") != null && phones.contains(row.get("phone")))) {
+				throw new CatalogSeedConflictException(
+						CatalogSeedConflictException.Reason.EXISTING_OPERATIONS_CONFLICT);
+			}
+		}
+	}
+
+
+	public void insertOperations(OperationsSeed dataset) {
+		for (var item : dataset.equipment()) {
+			jdbc.update(
+					"""
+							INSERT INTO equipment_types (id, version, name, unit, basis, rate, reserve, minimum,
+							compensation, owned, ready, in_use, damaged, active) VALUES (?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+							""",
+					item.id(), item.name(), item.unit(), item.basis().name(), item.rate(), item.reserve(),
+					item.minimum(), item.compensation(), item.owned(), item.ready(), item.inUse(), item.damaged(),
+					item.active());
+		}
+		for (var person : dataset.staff()) {
+			jdbc.update(
+					"INSERT INTO staff (id, version, name, phone, type, position, status) VALUES (?, 0, ?, ?, ?, ?, ?)",
+					person.id(), person.name(), person.phone(), person.type().name(), person.position().name(),
+					person.status());
+		}
+		for (var service : dataset.services()) {
+			jdbc.update("""
+					INSERT INTO services (id, version, name, description, unit, unit_price, active)
+					VALUES (?, 0, ?, ?, ?, ?, ?)
+					""", service.id(), service.name(), service.description(), service.unit(), service.unitPrice(),
+					service.active());
+		}
+	}
+
+
+	public void insertOperationsRun(OperationsSeed dataset) {
+		jdbc.update("""
+				INSERT INTO catalog_seed_runs (family, version, checksum, applied_at,
+				category_count, ingredient_count, dish_count, recipe_line_count)
+				VALUES ('operations', ?, ?, current_timestamp, 0, 0, 0, 0)
+				""", dataset.version(), dataset.checksum());
+	}
+
+
+	private record ExpectedAccount(UUID id, String phone, String role) {
+		ExpectedAccount(String id, String phone, String role) {
+			this(UUID.fromString(id), phone, role);
+		}
+	}
+
+
+	public void lockFoodCost() {
+		foodCostStore.lock();
+	}
+
+
+	public void assertNoCollisions(FoodCostSeed seed, ValidatedCatalogSeed catalog, boolean catalogMissing) {
+		foodCostStore.assertNoCollisions(seed, catalog, catalogMissing);
+	}
+
+
+	public void insertFoodCost(FoodCostSeed seed) {
+		foodCostStore.insert(seed);
+	}
+
+
+	public void insertFoodCostRun(FoodCostSeed seed) {
+		foodCostStore.insertRun(seed);
 	}
 
 
