@@ -214,54 +214,68 @@ bữa, đơn hai bữa mỗi bữa 10 bàn, bữa phục vụ hai lượt 30 bà
 chưa có khảo sát, hợp đồng hoặc thanh toán để đi tiếp quy trình từ đầu. Bộ này ghi trong
 transaction riêng sau ba bộ kia; cần apply trước 17/01/2027.
 
+`APP_SEED_CATALOG_DATASETS` chọn tập con của `catalog,operations,foodCost,showcase` (mặc định cả
+bốn; tên không phân biệt hoa thường, mục rỗng/trùng/không biết bị từ chối). Bộ không chọn in
+`SKIPPED`, không bị kiểm tra marker/checksum và không bị ghi. `foodCost` cần `catalog` hiện có
+hoặc được chọn cùng lượt; `showcase` cần `catalog` và `operations` hiện có hoặc được chọn cùng
+lượt; thiếu dependency dừng với `MISSING_DEPENDENCY` trước khi ghi bất kỳ dữ liệu nào. Trên database
+homelab đã seed trước đó với marker catalog/operations cũ, có thể dùng
+`APP_SEED_CATALOG_DATASETS=showcase` sau preflight để bổ sung riêng showcase mà không sửa hay đối
+chiếu checksum của các marker cũ.
+
 **Cảnh báo apply:** apply không chỉ là ghi dữ liệu demo: lệnh chạy migration schema,
 khóa các bảng danh mục, vận hành, khách/đơn, nhập/kho, cấu hình và đề xuất giá, ghi
 cấu hình/chấp nhận food cost và thay đổi giá nguyên liệu hiện hành (theo dòng được
-chấp nhận/chỉnh trong đề xuất tháng 12). Chỉ dùng database demo cô lập dùng một lần
-hoặc bản khôi phục đã được duyệt; không chạy trên dữ liệu vận hành thật hoặc
-production. Phải preflight chỉ đọc target/lịch sử migration/marker/sáu account và xác
-nhận chưa có bất kỳ kỳ kho nào, cấu hình/chấp nhận, phiếu nhập/bữa trong các tháng
-demo, đợt đề xuất tháng 12 hoặc xung đột khách/đơn/danh mục; cần owner phê duyệt và
-cửa sổ yên tĩnh, dừng khi có xung đột.
+chấp nhận/chỉnh trong đề xuất tháng 12). Chỉ dùng database demo được owner phê duyệt:
+database cô lập dùng một lần, bản khôi phục demo đã duyệt, hoặc database demo homelab đang
+triển khai (`mastercookvn`) khi có phê duyệt rõ ràng. Với database homelab đang triển khai,
+được phép dùng datasource `jdbc:postgresql://postgres:5432/mastercookvn` và Secret
+`postgres-credentials` hiện có của API cho Job seed sau khi xác nhận target; luôn inject
+credentials qua `secretKeyRef`/biến môi trường, không in giá trị ra lệnh, log hay output.
+Không chạy trên dữ liệu vận hành thật hoặc production. Phải preflight chỉ đọc
+target/lịch sử migration/marker của các bộ được chọn/sáu account và xác nhận không có xung
+đột với dữ liệu hiện có (kỳ kho, cấu hình/chấp nhận, phiếu nhập/bữa trong các tháng demo,
+đợt đề xuất tháng 12 hoặc xung đột khách/đơn/menu-set/nhân sự/danh mục); cần owner phê
+duyệt và cửa sổ yên tĩnh, dừng khi có xung đột; không xóa/sửa marker hoặc reset database
+để vượt qua xung đột. Nếu dữ liệu cần giữ, thống nhất phương án backup/restore trước khi chạy.
 
 Đọc [catalog seeding runbook](https://github.com/mastercookvn/mastercookvn/blob/main/backend/docs/catalog-seeding.md)
 trước khi chạy: xác minh target, migration và dữ liệu hiện có, review rủi ro không có
 backup, và chọn maintenance window. Dry-run chỉ xác thực dữ liệu đóng gói; không kiểm tra
-xung đột database. Chỉ chạy apply với phê duyệt target riêng và cấu hình datasource
-được bảo vệ. Không kết hợp profile này với API hoặc bootstrap.
+xung đột database. Chỉ chạy apply với target demo được owner phê duyệt (cô lập hoặc
+deployed homelab), datasource/Secret cấu hình qua biến môi trường hoặc `secretKeyRef`.
+Không kết hợp profile này với API hoặc bootstrap.
 
-Lịch sử ghi nhận homelab đã chạy catalog và nhận `ALREADY_APPLIED`, nhưng checksum trong
-runbook cũ khác manifest hiện tại; chưa kiểm tra marker thực tế. Kiểm thử PostgreSQL cho
-phiên bản mở rộng chưa chạy. Dừng rollout đến khi có database test dùng một lần được duyệt,
-integration suite đạt, và owner xác minh marker, account, migration, backup/restore và
-target thực tế bằng phương thức chỉ đọc được duyệt. Không đoán checksum, xóa marker hoặc
-catalog để vượt qua xung đột. Marker khớp không khôi phục dữ liệu đã bị sửa hoặc xóa.
+Lịch sử ghi nhận homelab đã chạy catalog, operations và food-cost; marker catalog cũ có thể khác
+checksum manifest hiện tại. Không sửa checksum, xóa marker hoặc reset dữ liệu để ép khớp. Khi thêm
+bộ mới vào database đã seed, sau preflight dùng `APP_SEED_CATALOG_DATASETS` chọn đúng bộ còn thiếu
+(ví dụ `showcase`) để giữ nguyên các marker cũ. Trước thay đổi seed/migration, chạy kiểm thử
+integration trên PostgreSQL 18 dùng một lần hoặc target demo đã duyệt; dừng khi có xung đột.
 
 Trước thao tác ghi, xác nhận context, namespace, image digest đang chạy, service PostgreSQL
 và tên/key Secret chỉ bằng metadata; không hiển thị nội dung Secret. `deploy/backend.yaml`
 tham chiếu `jdbc:postgresql://postgres:5432/mastercookvn` và Secret `postgres-credentials`
-với key `username`, `password` cho API vận hành; cấu hình repository không chứng minh
-cluster đang khớp và **không được dùng datasource hoặc Secret đó cho seed Job**. Đối chiếu
-cả bốn marker, sáu account và toàn bộ migration đang chờ, bao gồm lịch sử V8.
-Account preflight chạy khi ít nhất một dataset chưa có marker; không sửa tài khoản để
-vượt kiểm tra. Không chạy Job khi bất kỳ điều kiện nào chưa rõ hoặc chưa được duyệt.
+với key `username`, `password` cho API vận hành. Với phê duyệt rõ ràng của owner, seed Job có thể
+dùng chính datasource và Secret này trên database demo homelab, hoặc dùng datasource/Secret riêng
+cho database demo cô lập; luôn xác nhận lại target với cluster trước khi chạy. Đối chiếu marker
+của các bộ được chọn, sáu account và toàn bộ migration đang chờ, bao gồm lịch sử V8.
+Account preflight chạy khi có bộ được chọn chưa có marker; không sửa tài khoản để vượt kiểm tra.
+Không chạy Job khi bất kỳ điều kiện nào chưa rõ hoặc chưa được duyệt.
 
 Sau khi hoàn tất các gate và release image theo workflow ở trên, operator có thể review
-Job một lần dưới đây. Đây chỉ là mẫu với placeholder cố ý không thể phân giải; **không
-được áp dụng nguyên trạng**. Phải thay namespace, digest image đã được duyệt, datasource
-URL và Secret bằng đúng target database demo cô lập đã được owner phê duyệt, với
-preflight chỉ đọc xác nhận database đó không phải dữ liệu vận hành. Seed Job phải dùng
-datasource URL riêng và Secret riêng cho database demo/khôi phục; tuyệt đối không trỏ
-tới `jdbc:postgresql://postgres:5432/mastercookvn` hoặc tái sử dụng Secret
-`postgres-credentials` của API. Không thêm Job vào Kustomization hoặc thay Deployment
-API. Xác nhận lại target, datasource và Secret cụ thể với cluster trước khi sử dụng.
+Job một lần dưới đây. Thay namespace, tên Job, digest image đã được duyệt và target
+datasource/Secret bằng giá trị đã xác minh; ví dụ dưới dùng database demo homelab và
+`postgres-credentials` sau khi owner phê duyệt. Với database cô lập hãy thay bằng
+datasource/Secret riêng. Có thể bật `APP_SEED_CATALOG_DATASETS` để chỉ áp dụng các bộ cần thêm
+(ví dụ `showcase`); mặc định cả bốn. Không thêm Job vào Kustomization hoặc sửa Deployment API
+để chạy seed.
 
 ```yaml
 apiVersion: batch/v1
 kind: Job
 metadata:
   name: catalog-seed-REPLACE-WITH-UNIQUE-ID
-  namespace: replace-with-isolated-demo-namespace
+  namespace: mastercookvn
 spec:
   backoffLimit: 0
   template:
@@ -275,25 +289,29 @@ spec:
               value: seed-catalog
             - name: APP_SEED_CATALOG_APPLY
               value: "true"
+            # Tùy chọn: chỉ áp dụng các bộ cần thêm, ví dụ showcase
+            # - name: APP_SEED_CATALOG_DATASETS
+            #   value: showcase
             - name: SPRING_DATASOURCE_URL
-              value: jdbc:postgresql://replace-with-isolated-demo-host.invalid:5432/replace_with_isolated_demo_db
+              value: jdbc:postgresql://postgres:5432/mastercookvn
             - name: SPRING_DATASOURCE_USERNAME
               valueFrom:
                 secretKeyRef:
-                  name: replace-with-isolated-demo-db-secret
+                  name: postgres-credentials
                   key: username
             - name: SPRING_DATASOURCE_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: replace-with-isolated-demo-db-secret
+                  name: postgres-credentials
                   key: password
 ```
 
-Mọi placeholder trên phải được thay bằng giá trị của target demo cô lập đã được duyệt;
-không sửa nhanh URL thành service database production của cluster. Trong maintenance
-window được duyệt, theo dõi kết quả Job và log an toàn; xác minh `catalog`, `operations`
-và `foodCost` riêng, dữ liệu mới và catalog cũ không đổi, rồi chạy lại một Job riêng để
-xác minh cả ba `ALREADY_APPLIED`. Seed food cost dừng an toàn
+Mọi placeholder tên Job/digest phải được thay bằng giá trị đã xác minh; nếu dùng database cô lập,
+thay URL và Secret bằng target riêng đã được duyệt. Trong maintenance window được duyệt, theo dõi
+kết quả Job và log an toàn; xác minh riêng từng bộ được chọn (`catalog`, `operations`, `foodCost`,
+`showcase`) và các bộ không chọn báo `SKIPPED`, dữ liệu mới và catalog cũ không đổi, rồi chạy lại
+một Job riêng để xác minh trạng thái mong đợi (`ALREADY_APPLIED` cho bộ đã áp dụng, `SKIPPED` cho
+bộ không chọn). Seed food cost dừng an toàn
 khi đã có bất kỳ kỳ kho nào (trước, trong hoặc sau các tháng demo), phiếu nhập, bữa,
 cấu hình/chấp nhận food cost, đợt đề xuất tháng 12 hoặc giá nguyên liệu liên quan khác
 dữ liệu demo; không ghi đè dữ liệu quản lý. Lưu
