@@ -1,0 +1,99 @@
+# Homelab demo operations
+
+Authoritative procedure: `docs/src/deploy/homelab-demo.md` (Vietnamese). It is the
+contract; this reference is a working map. Ownership: this repo owns `deploy/`
+(PostgreSQL, backend, web, route, image digests, SOPS secrets); the homelab repo
+owns namespace, Flux sources/Kustomizations under `kubernetes/apps/mastercookvn/`,
+gateway, RustFS and shared SOPS config.
+
+## Preflight first
+
+Run `scripts/homelab-preflight.sh` before anything else. It prints context,
+namespace, deployment images/digests, pod readiness, the database service and
+Secret names — metadata only, never secret contents. Stop if anything is
+unexpected or undocumented.
+
+## Standing risks (from the doc)
+
+- **No approved demo backup**: node/disk/volume loss can take all data. Do not
+  delete PVCs or the namespace for rollback; `ReadWriteOnce` has no fencing, so
+  never scale PostgreSQL beyond one replica or force-delete pods.
+- **Public bucket**: `mastercookvn-assets` is anonymously readable. Only
+  non-sensitive test data belongs there; HTTPS is not production hardening.
+- **Digest pinning**: `deploy/kustomization.yaml` pins backend/web image digests
+  and PostgreSQL `postgres:18` needs a verified digest too. Verify the running
+  digest against the approved one, not against assumptions.
+- **Migration history**: for an existing DB, inspect `flyway_schema_history`
+  read-only first; no checksum repair, no renaming applied scripts, no resets.
+  Drain per `backend/AUTHENTICATION.md` before auth-protocol changes.
+- Public registration can link customers by known name+phone without ownership
+  verification — accepted demo risk.
+
+## Release flow (approved rollout only)
+
+1. GitHub Actions: run `Backend` or `Web` from `main` with `release=true`
+   (optional tag, default commit SHA). The workflow tests, publishes to GHCR and
+   updates the digest + source watermark in `deploy/.image-sources.yaml` on
+   `main`. Watch both the publish and the GitOps push; publish success does not
+   imply the push succeeded. No automatic `latest`; avoid overlapping rebuilds of
+   the same source (watermark cannot distinguish them).
+2. Let Flux reconcile (suspend/unsuspend deliberately per GitOps process; never
+   delete the namespace or volumes to retry). Verify: source/Kustomization
+   revision, pod status/events, logs free of secrets, running digest == approved.
+3. TCP probes and `/api/health` prove nothing about functional readiness; check
+   API, CORS (`APP_CORS_ALLOWED_ORIGINS` = exact web origin), login, upload and
+   browser flows with test data.
+4. Rollback is a manual approved GitOps change of digest+watermark together after
+   drain and compatibility review — not a workflow button, not a DB downgrade.
+
+## Runtime configuration on the cluster
+
+- Web reads `API_PUBLIC_URL` at runtime; browser calls the API origin directly.
+  `NEXT_PUBLIC_SITE_URL` is baked at build.
+- Media flow (`/api/media/<key>` → 15-min presigned GET) needs the `MEDIA_S3_*`
+  variables and an externally reachable endpoint; do not change the hostname after
+  signing. Backend uses the internal S3 endpoint
+  `http://rustfs-svc.rustfs.svc.cluster.local:9000` and returns public URLs under
+  `https://rustfs-api.kevinnitro.id.vn/mastercookvn-assets`.
+- Rate limiting trusts the direct peer address, not forwarded headers.
+
+## Secrets and RustFS
+
+Secrets (`postgres-credentials`, `backend-credentials`) are SOPS/age-encrypted
+under `deploy/*.sops.yaml`; edit via the Neovim SOPS bindings described in the
+doc, in a trusted environment, never plaintext in Git/logs/history.
+`jwt-secret` and `auth-rate-limit-secret` are independent ≥32-byte values.
+RustFS bucket/policy changes are separately approved steps.
+
+## Seeding the homelab
+
+Follow `references/seeding.md` for the command itself, plus the cluster gates:
+
+1. Release the reviewed backend image first and verify the deployed digest.
+2. **Never** point the seed Job at `jdbc:postgresql://postgres:5432/mastercookvn`
+   or reuse the `postgres-credentials` Secret. The Job uses its own datasource URL
+   and Secret for the approved isolated demo database. Do not modify the API
+   Deployment or add the Job to the Kustomization.
+3. Use the one-off Job template in `docs/src/deploy/homelab-demo.md` — it has
+   deliberately unresolvable placeholders; replace every one with the approved
+   target after read-only confirmation that the database is not operational data.
+4. In the approved window: watch Job result and safe logs, verify each dataset
+   status independently (`catalog`, `operations`, `foodCost`, `showcase`), then run
+   one separate Job expecting all four `ALREADY_APPLIED`. Save digest, redacted
+   target, statuses and evidence; stop on error, never reset data.
+
+## Manager bootstrap on the cluster
+
+Provisioning/recovery runs as a one-off container (non-web `bootstrap-admin`
+profile) with `BACKEND_JAR` set to the image's jar and the password through an
+operator-only file mechanism — never arguments or logs. `provision` only before
+any manager assignment ever; `recover` needs `APP_BOOTSTRAP_ADMIN_ACCOUNT_ID` and
+zero ACTIVE managers. See `backend/README.md` § operator-only manager provisioning
+and `docs/src/deploy/homelab-demo.md` § Manager ban đầu.
+
+## Demo login mapping (cluster)
+
+`app.demo.accounts.<ROLE>=<account-uuid>` must be provided in the API deployment
+configuration; the mapping UI (roles endpoint, one-click toolbar) then issues real
+tokens for those accounts. Reviewers get the accounts' full real permissions and
+can write the real demo DB — choose accounts accordingly.
