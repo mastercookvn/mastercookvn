@@ -821,17 +821,23 @@ For homelab deployment and manager provisioning, see
 
 See the [catalog seeding runbook](docs/catalog-seeding.md) for commands, prerequisites,
 conflict recovery and [release evidence](../docs/superpowers/verification/2026-12-13-backend-catalog-seeding.md).
-The isolated, non-web `seed-catalog` profile validates fixed packaged JSON by default,
+The non-web `seed-catalog` profile validates fixed packaged JSON by default,
 without a database, JWT or object-storage secrets. It never seeds on ordinary startup.
 Only explicit `APP_SEED_CATALOG_APPLY=true` enables database migrations and seed writes;
 never combine it with `api`, `api-review` or `bootstrap-admin`.
+The command may target an owner-approved demo database, including the deployed homelab
+demo DB with existing `postgres-credentials` after explicit approval and read-only
+preflight; credentials must come from Secret references/environment variables and never
+be printed. Set `APP_SEED_CATALOG_DATASETS` (default all four) to a subset such as
+`showcase` to apply only missing datasets without rechecking legacy markers; unselected
+datasets print `SKIPPED`. Dependencies (`foodCost` needs catalog; `showcase` needs
+catalog and operations) are checked before writes.
 It also contains independent equipment, unlinked staff and service samples, plus a
 fixed food-cost demo with September–November 2026 closed periods and a December 2026
 open price proposal built from source records; it does not provision accounts or
 bootstrap a manager. The sample prices, phones and recipes are not verified commercial
-data. A historical catalog-only homelab run does not establish that the current marker
-matches. The expanded PostgreSQL integration suite has not run; target approval,
-database preflight and acceptance are required before rollout.
+data. Target approval, read-only database preflight and integration verification are
+required before rollout.
 
 ## Local database
 

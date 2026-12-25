@@ -87,7 +87,8 @@ class CatalogSeedProcessIT {
 					Map.of("SPRING_PROFILES_ACTIVE", "seed-catalog,bootstrap-admin"),
 					Map.of("SPRING_MAIN_WEB_APPLICATION_TYPE", "servlet"),
 					Map.of("APP_SEED_CATALOG_APPLY", "true", "SPRING_FLYWAY_ENABLED", "false"),
-					Map.of("APP_SEED_CATALOG_APPLY", "true", "SPRING_JPA_HIBERNATE_DDL_AUTO", "update"))) {
+					Map.of("APP_SEED_CATALOG_APPLY", "true", "SPRING_JPA_HIBERNATE_DDL_AUTO", "update"),
+					Map.of("APP_SEED_CATALOG_APPLY", "true", "APP_SEED_CATALOG_DATASETS", "unknown"))) {
 				var properties = new LinkedHashMap<>(settings);
 				properties.put("SPRING_DATASOURCE_URL", database);
 				var result = launch(properties);

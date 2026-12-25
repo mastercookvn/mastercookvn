@@ -116,6 +116,33 @@ class ShowcaseSeedApplierIT {
 
 
 	@Test
+	void appliesShowcaseWhenEarlierCatalogMarkerChecksumDiffers() {
+		db.jdbc.update("UPDATE catalog_seed_runs SET checksum = ? WHERE family = 'catalog'", "9e2e".repeat(16));
+		var markerBefore = db.jdbc.queryForMap("SELECT * FROM catalog_seed_runs WHERE family = 'catalog'");
+		var dishesBefore = db.jdbc.queryForList("SELECT * FROM dishes ORDER BY id");
+
+		assertThat(db.applier().applyShowcase(showcase)).isEqualTo(CatalogSeedResult.Status.APPLIED);
+		assertThat(db.jdbc.queryForMap("SELECT * FROM catalog_seed_runs WHERE family = 'catalog'"))
+				.isEqualTo(markerBefore);
+		assertThat(db.jdbc.queryForList("SELECT * FROM dishes ORDER BY id")).isEqualTo(dishesBefore);
+		assertThat(db.count("menu_sets")).isEqualTo(showcase.menuSets().size());
+	}
+
+
+	@Test
+	void missingBaseDependencyFailsWithoutShowcaseWrites() {
+		db.jdbc.update("DELETE FROM catalog_seed_runs WHERE family = 'operations'");
+		var before = db.unrelatedCounts();
+
+		assertThatThrownBy(() -> db.applier().applyShowcase(showcase))
+				.isInstanceOfSatisfying(CatalogSeedConflictException.class, conflict -> assertThat(conflict.reason())
+						.isEqualTo(CatalogSeedConflictException.Reason.MISSING_DEPENDENCY));
+		assertThat(db.unrelatedCounts()).isEqualTo(before);
+		assertThat(db.count("menu_sets")).isZero();
+	}
+
+
+	@Test
 	void changedChecksumIsRejected() {
 		db.applier().applyShowcase(showcase);
 		db.jdbc.update("UPDATE catalog_seed_runs SET checksum = ? WHERE family = 'showcase'", "0".repeat(64));

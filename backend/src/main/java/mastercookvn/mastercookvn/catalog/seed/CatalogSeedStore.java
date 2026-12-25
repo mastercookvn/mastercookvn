@@ -59,6 +59,13 @@ public class CatalogSeedStore {
 	}
 
 
+	public void assertBaseDatasets() {
+		if (findRun("catalog").isEmpty() || findRun("operations").isEmpty()) {
+			throw new CatalogSeedConflictException(CatalogSeedConflictException.Reason.MISSING_DEPENDENCY);
+		}
+	}
+
+
 	public void lockCatalog() {
 		jdbc.execute("LOCK TABLE dish_categories IN SHARE ROW EXCLUSIVE MODE");
 		jdbc.execute("LOCK TABLE ingredients IN SHARE ROW EXCLUSIVE MODE");

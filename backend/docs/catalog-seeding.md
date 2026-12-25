@@ -5,11 +5,18 @@
 This is an explicitly invoked demo/test operation, never automatic on normal startup.
 The approved design implements BR03/BR04 and UC-DM-01/03 without changing pricing policy.
 Read the [release evidence](../../docs/superpowers/verification/2026-12-13-backend-catalog-seeding.md)
-before delivery: the remaining PostgreSQL acceptance checks are not green.
-Historical evidence reports a catalog-only apply and no-op rerun on PostgreSQL 18.
-It does not establish that the current packaged checksum matches the homelab marker.
-The expanded command's PostgreSQL integration suite has not run; do not roll it out
-until that suite and the target-specific checks below are complete and approved.
+before delivery. Historical evidence reports a catalog-only apply and no-op rerun on
+PostgreSQL 18. It does not establish that older packaged checksums match every existing
+database marker; do not rewrite markers to make them match.
+
+The `seed-catalog` profile may target an **owner-approved demo database**: an isolated
+disposable database, an approved restored copy, or the deployed homelab demo database
+(`mastercookvn`) with the owner's explicit approval. Reusing the deployed API datasource
+and `postgres-credentials` Secret on the homelab is allowed in that case; inject credentials
+through Secret references or environment variables, never command-line arguments or logs.
+Never apply to production or to a database with unclear provenance. Run the relevant
+PostgreSQL integration tests when changing seeding code or data, and perform the read-only
+target preflight below before every apply.
 
 The fixed `catalog-v1` dataset accounts for 200 source rows and contains 5 categories,
 222 ingredients, 195 dishes and 1,507 recipe lines. Quantities and selling prices are
@@ -23,13 +30,17 @@ cd5a761d38eb8ce889a5234dacebfd2aa007c7bc787ada2f25b751fbd7576c8b
 ```
 
 An earlier runbook recorded `9e2ec4faa4f99b121f607b3c82398320c1d1920e0df03bac0e34c28e2c83c796`.
-The actual homelab marker has not been inspected; investigate the discrepancy rather
-than assuming either value is installed or changing a marker.
+Markers created by that release remain valid as history; the seed never edits them. If an
+existing target has earlier markers with a different checksum, leave those datasets selected
+out (`APP_SEED_CATALOG_DATASETS`) and add only the missing dataset(s) after preflight. For
+example, `APP_SEED_CATALOG_DATASETS=showcase` adds showcase without rechecking or changing
+the earlier catalog marker. Do not assume either checksum is installed; inspect markers
+read-only first.
 
 The released files are `src/main/resources/catalog-seed/v1/{manifest,catalog,provenance}.json`.
 The manifest records original source and curated-file hashes. Provenance records every
-source-row mapping, merges, corrections, recipe assumptions and price decisions.
-The original root `dish.csv` is unchanged and is not runtime input. Do not format,
+source-row mapping, merges, corrections, recipe assumptions and price decisions. The
+original root `dish.csv` is unchanged and is not runtime input. Do not format,
 regenerate or hand-edit released JSON to bypass a checksum failure.
 The command only reads packaged JSON, never arbitrary CSV or a directory of operator data.
 
@@ -83,7 +94,26 @@ thirteen unlinked staff profiles (`0918000012`–`0918000024`), five services, f
 issue. Order dates are fixed: apply it before 2027-01-17, because `PENDING` orders whose meals
 have passed can no longer be handled.
 
-Before any missing dataset is applied, these existing accounts must each have the
+### Dataset selection and dependencies
+
+By default the command processes all four datasets: `catalog`, `operations`, `foodCost` and
+`showcase`. Set `APP_SEED_CATALOG_DATASETS` to a comma-separated subset (case-insensitive;
+blank entries, unknown names and duplicates fail closed). An unselected dataset prints
+`SKIPPED`; its marker, data, checksum and version are not checked or changed. A selected
+existing marker must still match the packaged version and checksum, and a selected missing
+dataset still runs collision checks and writes.
+
+Dependencies are checked before writes:
+
+- `foodCost` requires `catalog` to be present in the database or selected in the same apply.
+- `showcase` requires `catalog` and `operations` to be present or selected in the same apply.
+
+A missing dependency fails with `MISSING_DEPENDENCY` before any selected dataset is
+written; nothing is committed. Use selection to add `showcase` to an existing deployed
+demo database whose earlier catalog marker has a different checksum, after confirming the
+existing catalog and operations data are valid and active.
+
+Before any selected missing dataset is applied, these existing accounts must each have the
 specified UUID, phone, `ACTIVE` status and role:
 
 | Account UUID                           | Phone        | Required role    |
@@ -96,9 +126,11 @@ specified UUID, phone, `ACTIVE` status and role:
 | `76ec493a-d125-48b0-a397-e85f612c904d` | `0900000005` | `HR_MANAGER`     |
 
 These are account IDs, not staff or customer profile IDs. The seed never creates,
-links, unlocks or changes accounts, passwords or roles. If all markers already match,
-the no-op skips account preflight. A preflight error is general and does not identify
-the failing account; investigate securely without logging credentials or password hashes.
+links, unlocks or changes accounts, passwords or roles. If all selected datasets already
+have matching markers, the no-op skips account preflight. A preflight error is general and
+does not identify the failing account; investigate without logging credentials or password
+hashes. If only `showcase` is selected and already applied, it returns `ALREADY_APPLIED`
+without account checks.
 
 External dish images are stored HTTP(S) URLs, not uploaded attachments. The backend
 does not fetch, proxy, inspect MIME types or test image availability. Broken hotlinks
@@ -118,8 +150,8 @@ export BACKEND_JAR="$PWD/backend/target/backend-0.0.1-SNAPSHOT.jar"
 ```
 
 The artifact name is confirmed by `backend/pom.xml` (`backend`, inherited version
-`0.0.1-SNAPSHOT`) and actual build output. `package` builds the executable JAR but
-does **not** execute the PMD/Spotless checks bound to `verify`; a successful package
+`0.0.1-SNAPSHOT`) and actual build output. `package` builds the executable JAR but does
+**not** execute the PMD/Spotless checks bound to `verify`; a successful package
 is not release approval. Run the required gates listed in the evidence report.
 Any code, resource, dependency, build or configuration change invalidates affected
 old evidence; rebuild, hash and repeat the relevant proof for the delivery artifact.
@@ -132,6 +164,8 @@ through reviewed environment variables. No JWT, storage or upload credentials ar
 Never combine `seed-catalog` with `api`, `api-review` or `bootstrap-admin`, or force web mode.
 Only literal boolean `true` or `false` (case-insensitive, without padding) is accepted
 for the apply setting; empty, misspelled or unresolved values fail closed.
+`APP_SEED_CATALOG_DATASETS` is validated before database initialization; omit it to
+process all four datasets.
 
 ## Default: data-only validation
 
@@ -147,6 +181,8 @@ Omitting the apply setting also defaults to false. Explicit false is recommended
 so an inherited apply setting cannot silently select writes.
 This mode starts no HTTP server, connects to no database, runs no migrations and
 does not initialize JWT, object storage or Quartz. It exits naturally.
+Selection is validated but dry-run always validates all packaged datasets; it does not
+filter validation by `APP_SEED_CATALOG_DATASETS`.
 
 Expected successful output includes the demo disclaimer and:
 
@@ -165,33 +201,33 @@ Invalid data reports `VALIDATION_FAILED` with safe issues and a nonzero exit.
 Profile, configuration and startup failures also exit nonzero; do not interpret an
 earlier summary or the absence of verbose framework logs as success.
 
-## Explicit apply: separately approved isolated target only
+## Explicit apply: owner-approved demo target
 
-**Warning:** apply is a mutating operation and is not suitable for live/production
-or shared operational data. It runs the Flyway schema migrations before the seed
-transaction, locks core catalog, operational, customer/order, purchase/inventory,
-settings and proposal tables, inserts demo records, writes a business-settings row
-and target-food-cost acceptance, and changes current ingredient prices through
-accepted/adjusted proposal lines (`chicken` to 71 VND/g and `white-rice` to 25 VND/g).
-Use only an isolated disposable demo database or a restored copy covered by an
-approved backup; do not use a database with live traffic or real business records.
-Before apply, perform explicit read-only preflight of the exact target/database/user,
-all migration history, markers, the six accounts/roles, and the absence of any
-pre-existing inventory period (earlier, demo or later month), business settings or
-acceptance, purchases or meals in the seeded months, a December proposal, customer
-or order collisions, and relevant catalog changes. Obtain explicit owner approval
-and schedule a quiet window. Stop on any conflict; never adopt existing rows,
-overwrite manager data, delete markers, reset the database or bypass safety checks.
+**Warning:** apply is a mutating operation and is not suitable for production,
+real business data or an unapproved shared operational database. It runs the Flyway
+schema migrations before the seed transaction, locks core catalog, operational,
+customer/order, purchase/inventory, settings and proposal tables, inserts demo records,
+writes a business-settings row and target-food-cost acceptance, and changes current
+ingredient prices through accepted/adjusted proposal lines (`chicken` to 71 VND/g and
+`white-rice` to 25 VND/g). Use only an owner-approved demo database or restored demo copy.
+There is no accepted backup for the homelab demo; if data matters, agree on a backup and
+restore procedure before running. Reusing the deployed API datasource and
+`postgres-credentials` on the homelab is allowed only after explicit owner approval and
+read-only confirmation of the exact target.
 
-The previous disposable acceptance target, `localhost:5433/mastercookvn_test`, failed
-authentication before DDL. Do not retry, try other credentials, fall back to port
-5432, reset a database or change services without operator approval. Existing dedicated-test setup is documented in the
-[backend README](../README.md#dedicated-test-database-with-compose); no alternate
-provisioning procedure is introduced here.
+Before apply, all of these must hold:
 
-After separate approval, verify the exact database/user and provenance before DDL.
-Supply real secrets through the existing secure environment mechanism, never logs.
-The following credentials are **local disposable-test examples only**:
+1. **Owner approval and a quiet window.** Confirm the exact database, role, datasource
+   URL and credentials mechanism; if using Kubernetes, inject credentials with
+   `secretKeyRef` and never display Secret contents.
+2. **Read-only preflight** of the exact target: database/user identity, migration
+   history (`flyway_schema_history`), markers for the selected datasets, the six accounts
+   when any selected dataset is missing, and absence of conflicts for selected datasets
+   (existing inventory periods, purchases, meals, settings/acceptances, December proposal,
+   customer/order/menu-set/staff/phone/catalog availability collisions).
+3. **Stop on any conflict.** Never adopt existing rows, overwrite manager data, delete
+   or rewrite markers, reset the database or bypass a safety check to make a retry succeed.
+   For a target with earlier dataset markers, select only the missing dataset(s).
 
 ```sh
 SPRING_PROFILES_ACTIVE=seed-catalog \
@@ -202,68 +238,92 @@ SPRING_PROFILES_ACTIVE=seed-catalog \
   java -jar "$BACKEND_JAR"
 ```
 
+To apply only missing datasets (for example showcase on a homelab demo DB whose older
+catalog marker is intentionally left untouched):
+
+```sh
+SPRING_PROFILES_ACTIVE=seed-catalog \
+  APP_SEED_CATALOG_APPLY=true \
+  APP_SEED_CATALOG_DATASETS=showcase \
+  SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/mastercookvn \
+  java -jar "$BACKEND_JAR"
+```
+
+Credentials in that example still come from the selected operator/Kubernetes Secret
+references; never put a real password in the command. The previous disposable local
+acceptance target, `localhost:5433/mastercookvn_test`, failed authentication before DDL.
+Verify credentials before DDL instead of retrying with guessed values or changing services
+without operator approval; the dedicated-test setup is in the
+[backend README](../README.md#dedicated-test-database-with-compose).
+
 Apply uses the normal datasource and the **full normal Flyway migration chain**,
 not just seed migrations: V11 adds external-image exclusivity; V12 adds the seed guard
-and run marker. Review all pending migrations and existing data first (including V4's
-refusal of fractional whole-VND values). Hibernate validates the complete mapped schema
-before the runner. Disabling validation/migrations, baselining, alternate migration
-locations/credentials and schema-generation overrides are rejected.
-Migration changes are not rolled back by a later catalog transaction failure.
+and run marker; V13–V33 add the inventory, attachment, booking, contract, payment,
+staffing, review and payment-gateway schema. Review all pending migrations and existing
+data first (including V4's refusal of fractional whole-VND values). Hibernate validates
+the complete mapped schema before the runner. Disabling validation/migrations,
+baselining, alternate migration locations/credentials and schema-generation overrides
+are rejected. Migration changes are not rolled back by a later catalog transaction failure.
 
-Schedule a quiet window: the combined READ_COMMITTED transaction has a 60-second
-timeout and 10-second local lock timeout. It serializes on the seed guard, then locks
-accounts and role tables for preflight, catalog tables when needed, operational
-tables when needed, and food-cost source, period, settings and proposal tables when
-needed. Account and catalog writers may block or time out; incompatible
-lock ordering can cause a deadlock and rollback. PostgreSQL locking, rollback and
-concurrency behavior still require acceptance on an approved disposable test target.
-The command prints the data summary followed by a redacted target, for example
+Schedule a quiet window: the combined selected base transaction has a 60-second timeout
+and 10-second local lock timeout. It serializes on the seed guard, locks accounts and role
+tables when selected missing datasets need preflight, catalog tables when catalog is
+applied, operational tables when operations is applied, and food-cost source, period,
+settings and proposal tables when food cost is applied. PostgreSQL locking, rollback and
+concurrency behavior should be exercised on an approved test target when changing these
+paths. The command prints the data summary followed by a redacted target, for example
 `target=localhost:5433/mastercookvn_test` (no credentials/query parameters).
 Unsupported target forms print `[đã ẩn]`; this is not a substitute for target approval.
 
-| Terminal status                                                                                                    | Exit    | Meaning                                       |
-| ------------------------------------------------------------------------------------------------------------------ | ------- | --------------------------------------------- |
-| `VALIDATED`                                                                                                        | 0       | Data-only dry-run; no DB preflight or writes. |
-| `catalog=APPLIED` / `operations=APPLIED` / `foodCost=APPLIED` / `showcase=APPLIED`                                 | 0       | The named dataset and marker committed.       |
-| `catalog=ALREADY_APPLIED` / `operations=ALREADY_APPLIED` / `foodCost=ALREADY_APPLIED` / `showcase=ALREADY_APPLIED` | 0       | Matching marker; no writes to that dataset.   |
-| Validation/configuration/startup/conflict failure                                                                  | Nonzero | Stop and investigate; no success claim.       |
+| Terminal status                                                                                                    | Exit    | Meaning                                                   |
+| ------------------------------------------------------------------------------------------------------------------ | ------- | --------------------------------------------------------- |
+| `VALIDATED`                                                                                                        | 0       | Data-only dry-run; no DB preflight or writes.             |
+| `catalog=APPLIED` / `operations=APPLIED` / `foodCost=APPLIED` / `showcase=APPLIED`                                 | 0       | The named selected dataset and marker committed.          |
+| `catalog=ALREADY_APPLIED` / `operations=ALREADY_APPLIED` / `foodCost=ALREADY_APPLIED` / `showcase=ALREADY_APPLIED` | 0       | Selected matching marker; no writes to that dataset.      |
+| `catalog=SKIPPED` / `operations=SKIPPED` / `foodCost=SKIPPED` / `showcase=SKIPPED`                                 | 0       | Dataset was not selected; no marker/data check or writes. |
+| Validation/configuration/startup/conflict/dependency failure                                                       | Nonzero | Stop and investigate; no success claim.                   |
 
-Apply prints all four statuses independently; for example, an existing matching
-catalog can report `catalog=ALREADY_APPLIED operations=APPLIED foodCost=APPLIED`.
-Catalog, operations and food-cost datasets that still lack markers share one transaction
-with their markers. The showcase follows in a second transaction: if it conflicts, the first
-three stay committed, the command exits nonzero and no `showcase=` line is printed. Earlier
-catalog-only or catalog-plus-operations observations do not prove the expanded
-operation or its rollback behavior. The food-cost seed also refuses to replace
-existing settings or acceptances, and refuses conflicts with periods, purchases,
-meals or the December proposal; it does not adopt or overwrite manager data.
+Apply prints all four statuses independently. Selected missing catalog, operations and
+food-cost datasets share one transaction with their markers; if none of those three is
+selected, that transaction is skipped. A missing dependency — including a selected showcase
+whose catalog or operations base is neither present nor selected — is rejected before that
+transaction writes anything. The showcase follows in a second transaction; if it conflicts
+there after the base datasets have committed, that committed work stays committed, the
+command exits nonzero and its terminal error/status is not a success claim. The food-cost
+seed refuses to replace existing settings or acceptances, and refuses conflicts with
+periods, purchases, meals or the December proposal; it does not adopt or overwrite manager
+data. Migrations run before the seed transaction and are not rolled back with it.
 
 ## Reruns, conflicts and recovery
 
-- Matching family/version/checksum returns `ALREADY_APPLIED` without recreating or
+- Matching selected family/version/checksum returns `ALREADY_APPLIED` without recreating or
   overwriting rows. Manager edits are preserved; rerun is not a repair operation.
-- Same version with a different checksum fails. A new version also fails explicitly:
-  this command is not an upgrade mechanism.
-- Existing stable IDs, names or seed-looking records without the matching marker
+  Unselected datasets return `SKIPPED` and are left untouched.
+- Same version with a different checksum, or a selected new version, fails explicitly.
+  A mismatched marker for an unselected dataset does not block applying another missing
+  dataset; select only what should be applied. Do not edit markers to hide historical
+  checksum drift.
+- Existing stable IDs, names or seed-looking records without the matching selected marker
   are conflicts. Data-only validation cannot predict these. For the food-cost demo,
-  any pre-existing inventory period (earlier, demo or later month), existing
-  purchases, meals or a December proposal, existing settings or target-food-cost
-  acceptances, a matching customer/order identity, or catalog ingredients whose
-  active set or relevant prices changed are also conflicts. Stop, retain safe output/exit code and artifact/dataset hashes, and review the
-  approved target, provenance and existing catalog with the owner. Do not adopt
-  existing records as seed-owned, delete markers, clear catalog tables, overwrite
-  manager edits or reset the DB to make a retry succeed.
+  any pre-existing inventory period (earlier, demo or later month), existing purchases,
+  meals or a December proposal, existing settings or target-food-cost acceptances, a
+  matching customer/order identity, or catalog ingredients whose active set or relevant
+  prices changed are also conflicts. Stop, retain safe output/exit code and
+  artifact/dataset hashes, and review the target, provenance and existing catalog with the
+  owner. Do not adopt existing records as seed-owned, delete markers, clear catalog
+  tables, overwrite manager edits or reset the DB to make a retry succeed.
 - For the showcase, an existing menu set, equipment, staff, service, customer, account or
   order with the same name, phone or code is a conflict, and so is a menu-set dish that is
-  no longer available or whose category is no longer active.
+  no longer available or whose category is no longer active. Showcase also requires
+  catalog and operations markers/data; missing dependencies fail before any writes.
 - A failed combined seed transaction rolls back its inserts and all three markers
-  together. This guarantee still requires live PostgreSQL acceptance; preceding migrations are separate.
+  together. Migration history and already-applied data are never auto-repaired.
   Arbitrary removal of successfully seeded data later is unsupported, particularly
   once other business records reference it. Obtain a separately reviewed change instead.
-- Authentication, lock timeout or schema validation failures are not permission
+- Authentication, lock timeout, schema validation or dependency failures are not permission
   to bypass safety pins. Resolve the cause through the owner before any approved retry.
 
-For handoff, record the JAR SHA-256, manifest/source hashes, reviewed configuration,
-redacted target, command, exit code and terminal status. Keep unit, real-process,
-packaged-JAR and PostgreSQL evidence separate. Do not claim that hotlinks, recipes or
-prices were verified by these checks.
+For handoff, record the JAR/image digest, source commit, manifest/dataset hashes, selected
+dataset list, reviewed configuration, redacted target, command, exit code and terminal
+statuses for every run. Keep unit, real-process, packaged-JAR and PostgreSQL evidence
+separate. Do not claim that hotlinks, recipes or prices were verified by these checks.

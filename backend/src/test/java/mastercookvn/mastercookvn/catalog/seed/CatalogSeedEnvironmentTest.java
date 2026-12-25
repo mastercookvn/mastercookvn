@@ -111,6 +111,23 @@ class CatalogSeedEnvironmentTest {
 
 
 	@Test
+	void acceptsDatasetSelectionProperty() {
+		var env = seed(Map.of("app.seed.catalog.datasets", "catalog, OPERATIONS, foodCost, showcase"));
+		guard.postProcessEnvironment(env, new SpringApplication());
+	}
+
+
+	@ParameterizedTest
+	@ValueSource(strings = {"", " ", "unknown", "catalog,", "catalog,catalog", "food-cost"})
+	void rejectsInvalidDatasetSelection(String value) {
+		var env = seed(Map.of("app.seed.catalog.datasets", value));
+		assertThatThrownBy(() -> guard.postProcessEnvironment(env, new SpringApplication()))
+				.isInstanceOf(IllegalStateException.class).hasNoCause()
+				.hasMessage("Cấu hình seed-catalog không hợp lệ.");
+	}
+
+
+	@Test
 	void applyResolvesToEffectiveHibernateValidation() {
 		var env = seed(Map.of("app.seed.catalog.apply", "true"));
 		guard.postProcessEnvironment(env, new SpringApplication());

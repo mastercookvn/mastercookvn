@@ -95,10 +95,17 @@ public class CatalogSeedRunner implements ApplicationRunner {
 
 	private void applySeed(Loaded loaded) {
 		System.out.println("target=" + safeTarget(environment.getProperty("spring.datasource.url", "")));
-		var result = applier.getObject().apply(loaded.catalog(), loaded.operations(), loaded.foodCost());
+		var selection = CatalogSeedSelection.parse(environment.getProperty(CatalogSeedSelection.PROPERTY));
+		var writer = applier.getObject();
+		var result = selection.includesAnyBase()
+				? writer.apply(loaded.catalog(), loaded.operations(), loaded.foodCost(), selection)
+				: CatalogSeedApplier.ApplyResult.skipped();
 		System.out.printf("catalog=%s operations=%s foodCost=%s%n", result.catalog(), result.operations(),
 				result.foodCost());
-		System.out.printf("showcase=%s%n", applier.getObject().applyShowcase(loaded.showcase()));
+		var showcase = selection.includes(CatalogSeedSelection.Part.SHOWCASE)
+				? writer.applyShowcase(loaded.showcase())
+				: CatalogSeedResult.Status.SKIPPED;
+		System.out.printf("showcase=%s%n", showcase);
 	}
 
 

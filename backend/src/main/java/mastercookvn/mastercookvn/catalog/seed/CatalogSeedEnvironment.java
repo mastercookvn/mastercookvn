@@ -62,6 +62,7 @@ public class CatalogSeedEnvironment implements EnvironmentPostProcessor, Ordered
 
 
 	private void enforce(ConfigurableEnvironment environment) {
+		CatalogSeedSelection.parse(environment.getProperty(CatalogSeedSelection.PROPERTY));
 		validateCommandIntent(environment);
 		var mode = environment.getProperty("app.seed.catalog.apply", "false");
 		if (!"true".equalsIgnoreCase(mode) && !"false".equalsIgnoreCase(mode)) {

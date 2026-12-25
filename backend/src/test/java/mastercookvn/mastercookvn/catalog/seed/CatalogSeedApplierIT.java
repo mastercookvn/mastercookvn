@@ -221,6 +221,42 @@ class CatalogSeedApplierIT {
 
 
 	@Test
+	void selectionAppliesOnlySelectedMissingBaseDatasets() {
+		var result = db.applier().apply(seed, operations, foodCost, CatalogSeedSelection.parse("operations"));
+		assertThat(result.catalog()).isEqualTo(CatalogSeedResult.Status.SKIPPED);
+		assertThat(result.operations()).isEqualTo(CatalogSeedResult.Status.APPLIED);
+		assertThat(result.foodCost()).isEqualTo(CatalogSeedResult.Status.SKIPPED);
+		assertThat(db.count("dish_categories")).isZero();
+		assertThat(db.count("equipment_types")).isEqualTo(operations.equipment().size());
+		assertThat(db.count("catalog_seed_runs")).isEqualTo(1);
+		assertThat(db.jdbc.queryForMap("SELECT version, checksum FROM catalog_seed_runs WHERE family = 'operations'"))
+				.containsEntry("version", operations.version()).containsEntry("checksum", operations.checksum());
+	}
+
+
+	@Test
+	void selectedFoodCostRequiresCatalogDependency() {
+		var before = snapshot();
+		assertThatThrownBy(() -> db.applier().apply(seed, operations, foodCost, CatalogSeedSelection.parse("foodCost")))
+				.isInstanceOfSatisfying(CatalogSeedConflictException.class, conflict -> assertThat(conflict.reason())
+						.isEqualTo(CatalogSeedConflictException.Reason.MISSING_DEPENDENCY));
+		assertThat(snapshot()).isEqualTo(before);
+	}
+
+
+	@Test
+	void selectedShowcaseRequiresBaseDependenciesBeforeAnyWrite() {
+		var before = snapshot();
+		assertThatThrownBy(
+				() -> db.applier().apply(seed, operations, foodCost, CatalogSeedSelection.parse("catalog,showcase")))
+				.isInstanceOfSatisfying(CatalogSeedConflictException.class, conflict -> assertThat(conflict.reason())
+						.isEqualTo(CatalogSeedConflictException.Reason.MISSING_DEPENDENCY));
+		assertThat(snapshot()).isEqualTo(before);
+		assertThat(db.count("catalog_seed_runs")).isZero();
+	}
+
+
+	@Test
 	void missingGuardFailsClosed() {
 		db.jdbc.update("DELETE FROM catalog_seed_guard");
 		assertThatThrownBy(() -> db.applier().apply(seed, operations, foodCost))

@@ -77,18 +77,73 @@ class CatalogSeedRunnerTest {
 		ObjectProvider<CatalogSeedApplier> provider = mock(ObjectProvider.class);
 		var applier = mock(CatalogSeedApplier.class);
 		when(provider.getObject()).thenReturn(applier);
-		when(applier.apply(seed, operations, foodCost)).thenReturn(new CatalogSeedApplier.ApplyResult(
-				CatalogSeedResult.Status.APPLIED, CatalogSeedResult.Status.APPLIED, CatalogSeedResult.Status.APPLIED));
+		when(applier.apply(seed, operations, foodCost, CatalogSeedSelection.all()))
+				.thenReturn(new CatalogSeedApplier.ApplyResult(CatalogSeedResult.Status.APPLIED,
+						CatalogSeedResult.Status.APPLIED, CatalogSeedResult.Status.APPLIED));
+		when(applier.applyShowcase(showcase)).thenReturn(CatalogSeedResult.Status.APPLIED);
 		new CatalogSeedRunner(loader, provider,
 				new MockEnvironment().withProperty("app.seed.catalog.apply", "true").withProperty(
 						"spring.datasource.url",
 						"jdbc:postgresql://user:password-secret@localhost/demo?token=query-secret"))
 				.run(new DefaultApplicationArguments());
 		verify(loader).load();
-		verify(applier).apply(seed, operations, foodCost);
+		verify(applier).apply(seed, operations, foodCost, CatalogSeedSelection.all());
 		verify(applier).applyShowcase(showcase);
 		assertThat(output).contains("mode=apply", "APPLIED", "target=[đã ẩn]").doesNotContain("password-secret",
 				"query-secret", "user:");
+	}
+
+
+	@Test
+	void selectingShowcaseOnlySkipsBaseDatasets(CapturedOutput output) {
+		var loader = mock(CatalogSeedLoader.class);
+		var seed = new CatalogSeedLoader().load();
+		when(loader.load()).thenReturn(seed);
+		var operations = new CatalogSeedLoader().loadOperations();
+		when(loader.loadOperations()).thenReturn(operations);
+		var foodCost = new CatalogSeedLoader().loadFoodCost(seed);
+		when(loader.loadFoodCost(seed)).thenReturn(foodCost);
+		var showcase = new CatalogSeedLoader().loadShowcase(seed, operations);
+		when(loader.loadShowcase(seed, operations)).thenReturn(showcase);
+		ObjectProvider<CatalogSeedApplier> provider = mock(ObjectProvider.class);
+		var applier = mock(CatalogSeedApplier.class);
+		when(provider.getObject()).thenReturn(applier);
+		when(applier.applyShowcase(showcase)).thenReturn(CatalogSeedResult.Status.APPLIED);
+		new CatalogSeedRunner(loader, provider,
+				new MockEnvironment().withProperty("app.seed.catalog.apply", "true")
+						.withProperty(CatalogSeedSelection.PROPERTY, "showcase")
+						.withProperty("spring.datasource.url", "jdbc:postgresql://localhost:5432/mastercookvn"))
+				.run(new DefaultApplicationArguments());
+		verify(applier, never()).apply(any(), any(), any(), any());
+		verify(applier).applyShowcase(showcase);
+		assertThat(output).contains("catalog=SKIPPED operations=SKIPPED foodCost=SKIPPED", "showcase=APPLIED");
+	}
+
+
+	@Test
+	void selectingBaseOnlySkipsShowcase(CapturedOutput output) {
+		var loader = mock(CatalogSeedLoader.class);
+		var seed = new CatalogSeedLoader().load();
+		when(loader.load()).thenReturn(seed);
+		var operations = new CatalogSeedLoader().loadOperations();
+		when(loader.loadOperations()).thenReturn(operations);
+		var foodCost = new CatalogSeedLoader().loadFoodCost(seed);
+		when(loader.loadFoodCost(seed)).thenReturn(foodCost);
+		var showcase = new CatalogSeedLoader().loadShowcase(seed, operations);
+		when(loader.loadShowcase(seed, operations)).thenReturn(showcase);
+		ObjectProvider<CatalogSeedApplier> provider = mock(ObjectProvider.class);
+		var applier = mock(CatalogSeedApplier.class);
+		when(provider.getObject()).thenReturn(applier);
+		var selection = CatalogSeedSelection.parse("operations");
+		when(applier.apply(seed, operations, foodCost, selection)).thenReturn(new CatalogSeedApplier.ApplyResult(
+				CatalogSeedResult.Status.SKIPPED, CatalogSeedResult.Status.APPLIED, CatalogSeedResult.Status.SKIPPED));
+		new CatalogSeedRunner(loader, provider,
+				new MockEnvironment().withProperty("app.seed.catalog.apply", "true")
+						.withProperty(CatalogSeedSelection.PROPERTY, "operations"))
+				.run(new DefaultApplicationArguments());
+		verify(applier).apply(seed, operations, foodCost, selection);
+		verify(applier, never()).applyShowcase(any());
+		assertThat(output).contains("catalog=SKIPPED operations=APPLIED foodCost=SKIPPED", "showcase=SKIPPED");
 	}
 
 
