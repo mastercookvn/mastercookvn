@@ -44,6 +44,16 @@ export type ReportRange = {
 const monthLabel = (month: string) =>
   `${month.slice(5, 7)}/${month.slice(0, 4)}`;
 
+const SELECTABLE_MONTHS = 36;
+
+/** Months a report can start or end in, newest first. */
+export const monthOptions = (now: Date) =>
+  Array.from({ length: SELECTABLE_MONTHS }, (_, index) => {
+    const date = new Date(now.getFullYear(), now.getMonth() - index, 1);
+    const value = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    return { value, label: monthLabel(value) };
+  });
+
 /** "01/2026" as "1/26", so a year of months fits under a chart. */
 export const shortMonth = (month: string) =>
   `${Number(month.slice(0, 2))}/${month.slice(-2)}`;

@@ -37,7 +37,8 @@ public class ReviewRecords {
 
 	public UUID claim(UUID actor, UUID key, UUID meal, ReviewInput input) {
 		if (key == null) {
-			throw new ApplicationException(Kind.INVALID_INPUT, "INVALID_REVIEW", "Thiếu khóa yêu cầu đánh giá.");
+			throw new ApplicationException(Kind.INVALID_INPUT, "INVALID_REVIEW",
+					"Yêu cầu chưa đủ thông tin. Vui lòng tải lại trang và thử lại.");
 		}
 		String hash = fingerprint(meal + ":" + json.writeValueAsString(input));
 		jdbc.update("""
@@ -49,7 +50,7 @@ public class ReviewRecords {
 				""", (row, index) -> {
 			if (!hash.equals(row.getString("fingerprint"))) {
 				throw new ApplicationException(Kind.CONFLICT, "REVIEW_REPLAY_CONFLICT",
-						"Yêu cầu có khóa đã dùng cho nội dung đánh giá khác.");
+						"Yêu cầu này đã được gửi với nội dung khác. Vui lòng tải lại trang và thử lại.");
 			}
 			return row.getObject("review_id", UUID.class);
 		}, actor, key);

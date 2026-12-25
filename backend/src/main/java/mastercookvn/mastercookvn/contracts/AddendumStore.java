@@ -46,7 +46,8 @@ public class AddendumStore {
 				select fingerprint,addendum_id from addendum_requests where actor_id = ? and request_key = ? for update
 				""", (row, index) -> {
 			if (!fingerprint.equals(row.getString("fingerprint"))) {
-				throw new BookingConflictException("Nội dung khác với khóa yêu cầu phụ lục đã dùng.");
+				throw new BookingConflictException(
+						"Yêu cầu này đã được gửi với nội dung khác. Vui lòng tải lại trang và thử lại.");
 			}
 			return row.getObject("addendum_id", UUID.class);
 		}, request.actor(), request.key());

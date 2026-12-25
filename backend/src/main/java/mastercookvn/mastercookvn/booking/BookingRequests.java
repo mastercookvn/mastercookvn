@@ -27,7 +27,7 @@ public class BookingRequests {
 
 	public UUID claim(UUID actor, UUID key, Object payload) {
 		if (key == null) {
-			throw new InvalidBookingException("Thiếu khóa gửi yêu cầu.");
+			throw new InvalidBookingException("Yêu cầu chưa đủ thông tin. Vui lòng tải lại trang và thử lại.");
 		}
 		String digest = digest(payload);
 		jdbc.update("""
@@ -39,7 +39,8 @@ public class BookingRequests {
 				where actor_id = ? and request_key = ? for update
 				""", (row, index) -> {
 			if (!digest.equals(row.getString("fingerprint"))) {
-				throw new BookingConflictException("Nội dung đã thay đổi với cùng khóa gửi yêu cầu.");
+				throw new BookingConflictException(
+						"Yêu cầu này đã được gửi với nội dung khác. Vui lòng tải lại trang và thử lại.");
 			}
 			return row.getObject("order_id", UUID.class);
 		}, actor, key);

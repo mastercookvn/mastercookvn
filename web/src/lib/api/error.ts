@@ -69,7 +69,8 @@ export function apiErrorMessage(error: unknown): string {
       error.message,
       ...error.violations.map(({ field, message = "" }) => {
         const problem = validationMessage(message);
-        return `• ${field ? `${fieldLabel(field)}: ${problem}` : problem}`;
+        const label = field ? fieldLabel(field) : "";
+        return `• ${label ? `${label}: ${problem}` : `Một mục ${problem}`}`;
       }),
     ];
     if (error.errorId) lines.push(`(Mã lỗi: ${error.errorId})`);

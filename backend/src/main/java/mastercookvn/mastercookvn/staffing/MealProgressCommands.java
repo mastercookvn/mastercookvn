@@ -35,7 +35,7 @@ public class MealProgressCommands {
 	public MealProgressView advance(UUID meal, UUID key, ProgressInput input) {
 		access.require(Role.CONSULTANT, Role.STOREKEEPER);
 		if (key == null || input == null || input.action() == null) {
-			throw new BookingConflictException("Thiếu khóa yêu cầu hoặc bước phục vụ.");
+			throw new BookingConflictException("Yêu cầu chưa đủ thông tin. Vui lòng tải lại trang và thử lại.");
 		}
 		expiry.expire();
 		var order = records.order(meal);

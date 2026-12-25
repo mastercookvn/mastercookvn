@@ -36,7 +36,8 @@ public class FoodCostAcceptances {
 
 	public SettingsDtos.TargetFoodCostAcceptanceView accept(String source, UUID key) {
 		if (key == null) {
-			throw new ApplicationException(Kind.INVALID_INPUT, "INVALID_FOOD_COST_ACCEPTANCE", "Cần khóa yêu cầu.");
+			throw new ApplicationException(Kind.INVALID_INPUT, "INVALID_FOOD_COST_ACCEPTANCE",
+					"Yêu cầu chưa đủ thông tin. Vui lòng tải lại trang và thử lại.");
 		}
 		var month = month(source);
 		actor.lockWrites();

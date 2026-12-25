@@ -1,7 +1,12 @@
 "use client";
 
-import type { ReportRange } from "../../lib/revenueReport";
+import { useState } from "react";
 
+import { Select } from "@/components/ui/Select";
+
+import { monthOptions, type ReportRange } from "../../lib/revenueReport";
+
+/** Month lists rather than `<input type="month">`, which Safari shows as a free text box. */
 export function ReportFilters({
   range,
   onChange,
@@ -9,35 +14,28 @@ export function ReportFilters({
   range: ReportRange;
   onChange: (range: ReportRange) => void;
 }) {
-  const setMonth = (patch: Partial<ReportRange>) => {
-    const next = { ...range, ...patch };
-    if (next.fromMonth && next.toMonth && next.fromMonth <= next.toMonth) {
-      onChange(next);
-    }
-  };
+  const [months] = useState(() => monthOptions(new Date()));
 
   return (
     <>
-      <label className="toolbar-field">
+      <div className="toolbar-field">
         Từ tháng
-        <input
-          type="month"
-          className="input"
-          defaultValue={range.fromMonth}
-          max={range.toMonth}
-          onChange={(event) => setMonth({ fromMonth: event.target.value })}
+        <Select
+          aria-label="Từ tháng"
+          options={months.filter(({ value }) => value <= range.toMonth)}
+          value={range.fromMonth}
+          onValueChange={(fromMonth) => onChange({ ...range, fromMonth })}
         />
-      </label>
-      <label className="toolbar-field">
+      </div>
+      <div className="toolbar-field">
         đến tháng
-        <input
-          type="month"
-          className="input"
-          defaultValue={range.toMonth}
-          min={range.fromMonth}
-          onChange={(event) => setMonth({ toMonth: event.target.value })}
+        <Select
+          aria-label="Đến tháng"
+          options={months.filter(({ value }) => value >= range.fromMonth)}
+          value={range.toMonth}
+          onValueChange={(toMonth) => onChange({ ...range, toMonth })}
         />
-      </label>
+      </div>
     </>
   );
 }

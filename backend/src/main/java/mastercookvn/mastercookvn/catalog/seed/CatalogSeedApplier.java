@@ -39,6 +39,25 @@ public class CatalogSeedApplier {
 	}
 
 
+	/**
+	 * Runs in its own transaction, after the datasets it refers to are in place.
+	 */
+	@Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED, timeout = 60)
+	public CatalogSeedResult.Status applyShowcase(ShowcaseSeed showcase) {
+		store.lockGuard();
+		var run = store.findRun("showcase");
+		checkMarker(run, showcase.version(), showcase.checksum());
+		if (run.isPresent()) {
+			return CatalogSeedResult.Status.ALREADY_APPLIED;
+		}
+		store.assertAccounts();
+		store.lockShowcase();
+		store.assertNoCollisions(showcase);
+		store.insertShowcase(showcase);
+		return CatalogSeedResult.Status.APPLIED;
+	}
+
+
 	private void prepare(ValidatedCatalogSeed dataset, OperationsSeed operations, FoodCostSeed foodCost,
 			Missing missing) {
 		lockMissing(missing);

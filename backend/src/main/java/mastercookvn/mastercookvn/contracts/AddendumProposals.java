@@ -37,7 +37,7 @@ public class AddendumProposals {
 
 	public AddendumView create(UUID meal, UUID key, AddendumInput input) {
 		if (key == null) {
-			throw new BookingConflictException("Cần khóa yêu cầu phụ lục.");
+			throw new BookingConflictException("Yêu cầu chưa đủ thông tin. Vui lòng tải lại trang và thử lại.");
 		}
 		var contract = context.meal(meal);
 		var request = new AddendumStore.Request(context.actor(), key, meal, input);

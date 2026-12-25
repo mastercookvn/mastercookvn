@@ -48,7 +48,8 @@ public class ContractIssuance {
 		context.requireConsultant();
 		drafts.validate(input);
 		if (key == null) {
-			throw new mastercookvn.mastercookvn.booking.InvalidBookingException("Thiếu khóa phát hành.");
+			throw new mastercookvn.mastercookvn.booking.InvalidBookingException(
+					"Yêu cầu chưa đủ thông tin. Vui lòng tải lại trang và thử lại.");
 		}
 		context.expire();
 		var meals = records.lock(orderId);

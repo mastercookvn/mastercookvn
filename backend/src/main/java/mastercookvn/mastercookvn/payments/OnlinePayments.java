@@ -35,7 +35,7 @@ public class OnlinePayments {
 
 	public OnlinePaymentView create(UUID contractId, UUID key, OnlinePaymentInput input) {
 		if (key == null) {
-			throw new PaymentValidationException("Thiếu khóa yêu cầu thanh toán.");
+			throw new PaymentValidationException("Yêu cầu chưa đủ thông tin. Vui lòng tải lại trang và thử lại.");
 		}
 		var contract = context.customerContract(contractId);
 		var actor = context.actor();
@@ -43,7 +43,8 @@ public class OnlinePayments {
 		var replay = requests.find(actor, key);
 		if (replay.isPresent()) {
 			if (!fingerprint.equals(replay.get().fingerprint())) {
-				throw new PaymentConflictException("Nội dung không khớp khóa yêu cầu thanh toán.");
+				throw new PaymentConflictException(
+						"Yêu cầu này đã được gửi với nội dung khác. Vui lòng tải lại trang và thử lại.");
 			}
 			return policy.view(replay.get(), context.now());
 		}

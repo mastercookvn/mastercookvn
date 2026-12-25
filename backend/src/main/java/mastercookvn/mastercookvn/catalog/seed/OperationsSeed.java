@@ -75,10 +75,14 @@ public final class OperationsSeed {
 		byte[] bytes = loader.bytes("operations.json");
 		Cursor root = CatalogSeedLoader.parse("operations.json", bytes);
 		root.fields("version", "equipment", "staff", "services");
-		var seed = new OperationsSeed(root.text("version"), CatalogSeedLoader.sha256(bytes),
-				root.list("equipment", OperationsSeed::equipment), root.list("staff", OperationsSeed::person),
-				root.list("services", OperationsSeed::service));
-		seed.validate();
+		return read(root, "operations-v1", CatalogSeedLoader.sha256(bytes));
+	}
+
+
+	static OperationsSeed read(Cursor root, String expectedVersion, String checksum) {
+		var seed = new OperationsSeed(root.text("version"), checksum, root.list("equipment", OperationsSeed::equipment),
+				root.list("staff", OperationsSeed::person), root.list("services", OperationsSeed::service));
+		seed.validate(root.resource(), expectedVersion);
 		return seed;
 	}
 
@@ -112,7 +116,7 @@ public final class OperationsSeed {
 	}
 
 
-	private static UUID uuid(Cursor value) {
+	static UUID uuid(Cursor value) {
 		try {
 			String text = value.text();
 			UUID id = UUID.fromString(text);
@@ -135,16 +139,17 @@ public final class OperationsSeed {
 	}
 
 
-	private void validate() {
-		require("operations-v1".equals(version), "version");
-		require(!equipment.isEmpty() && !staff.isEmpty() && !services.isEmpty(), "collections");
+	private void validate(String resource, String expectedVersion) {
+		require(resource, expectedVersion.equals(version), "version");
+		require(resource, !equipment.isEmpty() && !staff.isEmpty() && !services.isEmpty(), "collections");
 		Set<UUID> ids = new HashSet<>();
 		Set<String> names = new HashSet<>();
 		for (Equipment item : equipment) {
-			require(ids.add(item.id()) && unique(names, item.name()) && nonblank(item.unit()), "equipment identity");
-			require(item.active() && item.minimum() >= 0 && item.owned() >= 0 && item.ready() == item.owned()
+			require(resource, ids.add(item.id()) && unique(names, item.name()) && nonblank(item.unit()),
+					"equipment identity");
+			require(resource, item.active() && item.minimum() >= 0 && item.owned() >= 0 && item.ready() == item.owned()
 					&& item.inUse() == 0 && item.damaged() == 0, "equipment stock");
-			require(number(item.compensation(), 24, 0) && number(item.reserve(), 18, 8)
+			require(resource, number(item.compensation(), 24, 0) && number(item.reserve(), 18, 8)
 					&& (item.rate() == null ? item.basis() == EquipmentBasis.MANUAL : number(item.rate(), 24, 6)),
 					"equipment values");
 		}
@@ -152,12 +157,14 @@ public final class OperationsSeed {
 		Set<String> phones = new HashSet<>(
 				List.of("0909909909", "0900000001", "0900000002", "0900000003", "0900000004", "0900000005"));
 		for (Person person : staff) {
-			require(ids.add(person.id()) && unique(names, person.name()) && person.phone().matches("0[0-9]{9}")
-					&& phones.add(person.phone()) && Staff.ACTIVE_STATUS.equals(person.status()), "staff identity");
+			require(resource,
+					ids.add(person.id()) && unique(names, person.name()) && person.phone().matches("0[0-9]{9}")
+							&& phones.add(person.phone()) && Staff.ACTIVE_STATUS.equals(person.status()),
+					"staff identity");
 		}
 		names.clear();
 		for (Service service : services) {
-			require(ids.add(service.id()) && unique(names, service.name()) && nonblank(service.unit())
+			require(resource, ids.add(service.id()) && unique(names, service.name()) && nonblank(service.unit())
 					&& nonblank(service.description()) && service.active() && number(service.unitPrice(), 24, 0),
 					"service values");
 		}
@@ -183,9 +190,9 @@ public final class OperationsSeed {
 	}
 
 
-	private static void require(boolean condition, String field) {
+	private static void require(String resource, boolean condition, String field) {
 		if (!condition) {
-			throw new InvalidCatalogSeedException(List.of("operations.json [$] " + field + ": invalid or duplicate"));
+			throw new InvalidCatalogSeedException(List.of(resource + " [$] " + field + ": invalid or duplicate"));
 		}
 	}
 }

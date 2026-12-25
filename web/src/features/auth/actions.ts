@@ -7,6 +7,7 @@ import { ROUTES } from "@/constants/routes";
 import { registerCustomer, signIn, signOut } from "@/lib/api/accountTokens";
 import { API_ERROR_CODE, apiErrorMessage, ApiError } from "@/lib/api/error";
 import { clearLogin, readRefreshToken, saveLogin } from "@/lib/auth";
+import { validationMessage } from "@/lib/api/errorText";
 import { encodeFlash, FLASH_COOKIE, type FlashKey } from "@/lib/flash";
 import { sessionFromAccount, type Session } from "@/lib/session";
 
@@ -111,7 +112,7 @@ export async function register(
         fieldErrors: Object.fromEntries(
           error.violations.map((violation) => [
             violation.field,
-            violation.message,
+            validationMessage(violation.message ?? ""),
           ])
         ),
       };

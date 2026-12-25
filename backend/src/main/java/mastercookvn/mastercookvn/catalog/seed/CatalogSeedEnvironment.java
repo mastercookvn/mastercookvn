@@ -48,7 +48,9 @@ public class CatalogSeedEnvironment implements EnvironmentPostProcessor, Ordered
 		try {
 			var loader = new CatalogSeedLoader();
 			var catalog = loader.load();
-			var inputs = new CatalogSeedInputs(catalog, loader.loadOperations(), loader.loadFoodCost(catalog));
+			var operations = loader.loadOperations();
+			var inputs = new CatalogSeedInputs(catalog, operations, loader.loadFoodCost(catalog),
+					loader.loadShowcase(catalog, operations));
 			environment.getPropertySources()
 					.addFirst(new MapPropertySource("catalogSeedInputs", Map.of("validated", inputs)));
 		} catch (InvalidCatalogSeedException exception) {

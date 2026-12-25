@@ -27,7 +27,7 @@ public class RefundRequests {
 
 	public UUID claim(UUID actor, UUID key, UUID contract, PaymentDtos.RefundInput input) {
 		if (key == null) {
-			throw new PaymentValidationException("Thiếu khóa chống ghi trùng.");
+			throw new PaymentValidationException("Yêu cầu chưa đủ thông tin. Vui lòng tải lại trang và thử lại.");
 		}
 		var fingerprint = digest(contract + ":" + json.writeValueAsString(input));
 		jdbc.update("""
@@ -39,7 +39,8 @@ public class RefundRequests {
 				where actor_id = ? and request_key = ? for update
 				""", actor, key);
 		if (!fingerprint.equals(row.get("fingerprint"))) {
-			throw new PaymentConflictException("Yêu cầu có khóa đã được dùng cho nội dung hoàn tiền khác.");
+			throw new PaymentConflictException(
+					"Yêu cầu này đã được gửi với nội dung khác. Vui lòng tải lại trang và thử lại.");
 		}
 		return (UUID) row.get("transaction_id");
 	}

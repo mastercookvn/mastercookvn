@@ -51,7 +51,7 @@ class OnlinePaymentIT extends ContractWorkflowFixture {
 		assertThat(payments.online(issued.id(), key, input(null, null))).isEqualTo(original);
 		assertThatThrownBy(
 				() -> payments.online(issued.id(), key, new OnlinePaymentInput(new BigDecimal("150000"), null, null)))
-				.isInstanceOf(ApplicationException.class).hasMessageContaining("khóa");
+				.isInstanceOf(ApplicationException.class).hasMessageContaining("nội dung khác");
 	}
 
 

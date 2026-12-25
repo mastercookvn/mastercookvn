@@ -37,11 +37,14 @@ class CatalogSeedRunnerTest {
 		when(loader.loadOperations()).thenReturn(operations);
 		var foodCost = new CatalogSeedLoader().loadFoodCost(seed);
 		when(loader.loadFoodCost(seed)).thenReturn(foodCost);
+		var showcase = new CatalogSeedLoader().loadShowcase(seed, operations);
+		when(loader.loadShowcase(seed, operations)).thenReturn(showcase);
 		ObjectProvider<CatalogSeedApplier> provider = mock(ObjectProvider.class);
 		new CatalogSeedRunner(loader, provider, new MockEnvironment()).run(new DefaultApplicationArguments());
 		verify(loader).load();
 		verify(loader).loadOperations();
 		verify(loader).loadFoodCost(seed);
+		verify(loader).loadShowcase(seed, operations);
 		verifyNoInteractions(provider);
 	}
 
@@ -51,7 +54,9 @@ class CatalogSeedRunnerTest {
 		var loader = mock(CatalogSeedLoader.class);
 		var packaged = new CatalogSeedLoader();
 		var catalog = packaged.load();
-		var inputs = new CatalogSeedInputs(catalog, packaged.loadOperations(), packaged.loadFoodCost(catalog));
+		var operations = packaged.loadOperations();
+		var inputs = new CatalogSeedInputs(catalog, operations, packaged.loadFoodCost(catalog),
+				packaged.loadShowcase(catalog, operations));
 		ObjectProvider<CatalogSeedApplier> provider = mock(ObjectProvider.class);
 		new CatalogSeedRunner(loader, provider, new MockEnvironment(), inputs).run(new DefaultApplicationArguments());
 		verifyNoInteractions(loader, provider);
@@ -67,6 +72,8 @@ class CatalogSeedRunnerTest {
 		when(loader.loadOperations()).thenReturn(operations);
 		var foodCost = new CatalogSeedLoader().loadFoodCost(seed);
 		when(loader.loadFoodCost(seed)).thenReturn(foodCost);
+		var showcase = new CatalogSeedLoader().loadShowcase(seed, operations);
+		when(loader.loadShowcase(seed, operations)).thenReturn(showcase);
 		ObjectProvider<CatalogSeedApplier> provider = mock(ObjectProvider.class);
 		var applier = mock(CatalogSeedApplier.class);
 		when(provider.getObject()).thenReturn(applier);
@@ -79,6 +86,7 @@ class CatalogSeedRunnerTest {
 				.run(new DefaultApplicationArguments());
 		verify(loader).load();
 		verify(applier).apply(seed, operations, foodCost);
+		verify(applier).applyShowcase(showcase);
 		assertThat(output).contains("mode=apply", "APPLIED", "target=[đã ẩn]").doesNotContain("password-secret",
 				"query-secret", "user:");
 	}

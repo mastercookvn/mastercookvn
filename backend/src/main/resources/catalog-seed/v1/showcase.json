@@ -1,0 +1,484 @@
+{
+  "version": "showcase-v1",
+  "equipment": [
+    {
+      "id": "9ed3f001-4af4-4444-8000-000000000005",
+      "name": "Bộ chén đũa muỗng",
+      "unit": "bộ",
+      "basis": "PERSON",
+      "rate": 1,
+      "reserve": 0.1,
+      "minimum": 100,
+      "compensation": 45000,
+      "owned": 600,
+      "ready": 600,
+      "inUse": 0,
+      "damaged": 0,
+      "active": true
+    },
+    {
+      "id": "9ed3f001-4af4-4444-8000-000000000006",
+      "name": "Ly thủy tinh",
+      "unit": "cái",
+      "basis": "PERSON",
+      "rate": 1,
+      "reserve": 0.1,
+      "minimum": 100,
+      "compensation": 20000,
+      "owned": 600,
+      "ready": 600,
+      "inUse": 0,
+      "damaged": 0,
+      "active": true
+    },
+    {
+      "id": "9ed3f001-4af4-4444-8000-000000000007",
+      "name": "Khăn trải bàn",
+      "unit": "cái",
+      "basis": "SETUP_TABLE",
+      "rate": 1,
+      "reserve": 0.1,
+      "minimum": 20,
+      "compensation": 90000,
+      "owned": 120,
+      "ready": 120,
+      "inUse": 0,
+      "damaged": 0,
+      "active": true
+    },
+    {
+      "id": "9ed3f001-4af4-4444-8000-000000000008",
+      "name": "Bếp ga mini",
+      "unit": "cái",
+      "basis": "SETUP_TABLE",
+      "rate": 1,
+      "reserve": 0.1,
+      "minimum": 10,
+      "compensation": 250000,
+      "owned": 100,
+      "ready": 100,
+      "inUse": 0,
+      "damaged": 0,
+      "active": true
+    },
+    {
+      "id": "9ed3f001-4af4-4444-8000-000000000009",
+      "name": "Thùng giữ nhiệt",
+      "unit": "cái",
+      "basis": "MEAL",
+      "rate": 2,
+      "reserve": 0,
+      "minimum": 4,
+      "compensation": 900000,
+      "owned": 20,
+      "ready": 20,
+      "inUse": 0,
+      "damaged": 0,
+      "active": true
+    }
+  ],
+  "staff": [
+    {
+      "id": "9ed3f002-4af4-4444-8000-000000000012",
+      "name": "Nguyễn Thị Kim Oanh",
+      "phone": "0918000012",
+      "type": "PERMANENT",
+      "position": "SERVER",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "9ed3f002-4af4-4444-8000-000000000013",
+      "name": "Trần Đức Huy",
+      "phone": "0918000013",
+      "type": "PERMANENT",
+      "position": "SERVER",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "9ed3f002-4af4-4444-8000-000000000014",
+      "name": "Lê Thị Bích Ngọc",
+      "phone": "0918000014",
+      "type": "TEMPORARY",
+      "position": "SERVER",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "9ed3f002-4af4-4444-8000-000000000015",
+      "name": "Phan Văn Tài",
+      "phone": "0918000015",
+      "type": "TEMPORARY",
+      "position": "SERVER",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "9ed3f002-4af4-4444-8000-000000000016",
+      "name": "Hoàng Thanh Trúc",
+      "phone": "0918000016",
+      "type": "TEMPORARY",
+      "position": "SERVER",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "9ed3f002-4af4-4444-8000-000000000017",
+      "name": "Vũ Quốc Việt",
+      "phone": "0918000017",
+      "type": "TEMPORARY",
+      "position": "SERVER",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "9ed3f002-4af4-4444-8000-000000000018",
+      "name": "Đinh Văn Phúc",
+      "phone": "0918000018",
+      "type": "PERMANENT",
+      "position": "COOK",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "9ed3f002-4af4-4444-8000-000000000019",
+      "name": "Mai Thị Hồng",
+      "phone": "0918000019",
+      "type": "PERMANENT",
+      "position": "COOK",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "9ed3f002-4af4-4444-8000-000000000020",
+      "name": "Trương Quang Vinh",
+      "phone": "0918000020",
+      "type": "TEMPORARY",
+      "position": "COOK",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "9ed3f002-4af4-4444-8000-000000000021",
+      "name": "Lý Văn Hòa",
+      "phone": "0918000021",
+      "type": "PERMANENT",
+      "position": "DRIVER",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "9ed3f002-4af4-4444-8000-000000000022",
+      "name": "Cao Minh Tuấn",
+      "phone": "0918000022",
+      "type": "PERMANENT",
+      "position": "DRIVER",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "9ed3f002-4af4-4444-8000-000000000023",
+      "name": "Tạ Đình Khôi",
+      "phone": "0918000023",
+      "type": "TEMPORARY",
+      "position": "DRIVER",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "9ed3f002-4af4-4444-8000-000000000024",
+      "name": "Phùng Gia Bảo",
+      "phone": "0918000024",
+      "type": "TEMPORARY",
+      "position": "DRIVER",
+      "status": "ACTIVE"
+    }
+  ],
+  "services": [
+    {
+      "id": "9ed3f003-4af4-4444-8000-000000000004",
+      "name": "Rạp che và bạt sân",
+      "description": "Dựng rạp che nắng mưa cho khu vực đặt bàn, tháo dỡ sau tiệc.",
+      "unit": "gói",
+      "unitPrice": 3500000,
+      "active": true
+    },
+    {
+      "id": "9ed3f003-4af4-4444-8000-000000000005",
+      "name": "MC dẫn chương trình",
+      "description": "Một MC dẫn chương trình trong suốt buổi tiệc.",
+      "unit": "buổi",
+      "unitPrice": 2000000,
+      "active": true
+    },
+    {
+      "id": "9ed3f003-4af4-4444-8000-000000000006",
+      "name": "Hoa tươi trên bàn tiệc",
+      "description": "Bình hoa tươi nhỏ đặt giữa mỗi bàn.",
+      "unit": "bàn",
+      "unitPrice": 120000,
+      "active": true
+    },
+    {
+      "id": "9ed3f003-4af4-4444-8000-000000000007",
+      "name": "Chụp ảnh sự kiện",
+      "description": "Một thợ ảnh chụp buổi tiệc và giao ảnh đã chỉnh sửa.",
+      "unit": "buổi",
+      "unitPrice": 2500000,
+      "active": true
+    },
+    {
+      "id": "9ed3f003-4af4-4444-8000-000000000008",
+      "name": "Múa lân khai tiệc",
+      "description": "Một tiết mục múa lân mở màn, khoảng 15 phút.",
+      "unit": "tiết mục",
+      "unitPrice": 3000000,
+      "active": true
+    }
+  ],
+  "menuSets": [
+    {
+      "id": "9ed3f005-4af4-4444-8000-000000000001",
+      "name": "Set cưới truyền thống",
+      "description": "Thực đơn cưới quen vị, dễ hợp khẩu vị cả họ hai bên.",
+      "dishKeys": [
+        "shrimp-pork-lotus-salad",
+        "seafood-spring-roll",
+        "chicken-shiitake-soup",
+        "white-sticky-rice-roast-chicken",
+        "soy-steamed-fish",
+        "mixed-pork-rib-soup",
+        "mixed-fruit-platter",
+        "hue-royal-herbal-tea"
+      ]
+    },
+    {
+      "id": "9ed3f005-4af4-4444-8000-000000000002",
+      "name": "Set cưới sang trọng",
+      "description": "Hải sản và heo sữa quay cho tiệc cưới cần sự trang trọng.",
+      "dishKeys": [
+        "five-color-beef-salad",
+        "crab-scallop-soup",
+        "suckling-pig-buns",
+        "hong-kong-steamed-grouper",
+        "beer-steamed-shrimp",
+        "special-seafood-hotpot",
+        "lotus-longan-dessert",
+        "hue-royal-herbal-tea"
+      ]
+    },
+    {
+      "id": "9ed3f005-4af4-4444-8000-000000000003",
+      "name": "Set hương vị Huế",
+      "description": "Các món Huế quen thuộc, từ tré, nem lụi đến chè sen Tịnh Tâm.",
+      "dishKeys": [
+        "fig-shrimp-pork-salad",
+        "hue-fermented-pork",
+        "hue-grilled-pork-skewers",
+        "hue-crispy-pancake",
+        "am-phu-rice",
+        "hue-beef-noodles",
+        "tinh-tam-lotus-dessert",
+        "hue-royal-herbal-tea"
+      ]
+    },
+    {
+      "id": "9ed3f005-4af4-4444-8000-000000000004",
+      "name": "Set miền Tây sông nước",
+      "description": "Món đồng quê miền Tây với cá lóc, lươn và bông điên điển.",
+      "dishKeys": [
+        "small-shrimp-sesbania-salad",
+        "shrimp-spring-roll",
+        "lemongrass-lac-snails",
+        "snow-salt-roasted-snakehead",
+        "pineapple-duck-stew",
+        "eel-blossom-sour-soup",
+        "coconut-jelly"
+      ]
+    },
+    {
+      "id": "9ed3f005-4af4-4444-8000-000000000005",
+      "name": "Set gia đình ấm cúng",
+      "description": "Vừa ý người lớn lẫn trẻ nhỏ, hợp thôi nôi, sinh nhật, mừng thọ.",
+      "dishKeys": [
+        "chicken-banana-blossom-salad",
+        "corn-chicken-shiitake-soup",
+        "net-spring-roll",
+        "roast-ribs-fried-sticky-rice",
+        "sweet-sour-crispy-tilapia",
+        "mushroom-seafood-egg-noodle-hotpot",
+        "caramel-flan"
+      ]
+    },
+    {
+      "id": "9ed3f005-4af4-4444-8000-000000000006",
+      "name": "Set liên hoan công ty",
+      "description": "Món nướng, chiên và lẩu dễ dùng chung cho tiệc đông người.",
+      "dishKeys": [
+        "thai-seafood-salad",
+        "crispy-squid",
+        "garlic-butter-beef",
+        "garlic-roast-chicken",
+        "chili-salt-grilled-shrimp",
+        "field-crab-beef-hotpot",
+        "pineapple-watermelon-platter"
+      ]
+    }
+  ],
+  "orders": [
+    {
+      "id": "9ed3f007-4af4-4444-8000-000000000001",
+      "code": "DT-2027-0001",
+      "customer": {
+        "id": "9ed3f006-4af4-4444-8000-000000000001",
+        "name": "Nguyễn Thu Hà",
+        "phone": "0900000101",
+        "contactAddress": "Quận Thanh Xuân, Hà Nội"
+      },
+      "createdAt": "2026-12-21T09:30:00+07:00",
+      "notes": "Cưới hai ngày, mỗi nhà đãi một bữa riêng.",
+      "meals": [
+        {
+          "id": "9ed3f008-4af4-4444-8000-000000000001",
+          "eventType": "Tiệc cưới nhà gái",
+          "address": "Quận Thanh Xuân, Hà Nội",
+          "startsAt": "2027-01-23T16:00:00+07:00",
+          "endsAt": "2027-01-23T20:00:00+07:00",
+          "servingTables": 10,
+          "setupTables": 10,
+          "menuSetId": "9ed3f005-4af4-4444-8000-000000000001",
+          "services": [
+            {
+              "serviceId": "9ed3f003-4af4-4444-8000-000000000002",
+              "quantity": 1
+            },
+            {
+              "serviceId": "9ed3f003-4af4-4444-8000-000000000006",
+              "quantity": 10
+            }
+          ],
+          "notes": null
+        },
+        {
+          "id": "9ed3f008-4af4-4444-8000-000000000002",
+          "eventType": "Tiệc cưới nhà trai",
+          "address": "Quận Cầu Giấy, Hà Nội",
+          "startsAt": "2027-01-24T10:00:00+07:00",
+          "endsAt": "2027-01-24T14:00:00+07:00",
+          "servingTables": 10,
+          "setupTables": 10,
+          "menuSetId": "9ed3f005-4af4-4444-8000-000000000002",
+          "services": [
+            {
+              "serviceId": "9ed3f003-4af4-4444-8000-000000000002",
+              "quantity": 1
+            },
+            {
+              "serviceId": "9ed3f003-4af4-4444-8000-000000000006",
+              "quantity": 10
+            },
+            {
+              "serviceId": "9ed3f003-4af4-4444-8000-000000000005",
+              "quantity": 1
+            }
+          ],
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": "9ed3f007-4af4-4444-8000-000000000002",
+      "code": "DT-2027-0002",
+      "customer": {
+        "id": "9ed3f006-4af4-4444-8000-000000000002",
+        "name": "Trần Quốc Bảo",
+        "phone": "0900000102",
+        "contactAddress": "Quận Đống Đa, Hà Nội"
+      },
+      "createdAt": "2026-12-22T14:00:00+07:00",
+      "notes": "Tất niên cho nhân viên và gia đình.",
+      "meals": [
+        {
+          "id": "9ed3f008-4af4-4444-8000-000000000003",
+          "eventType": "Tiệc tất niên công ty",
+          "address": "Quận Đống Đa, Hà Nội",
+          "startsAt": "2027-01-29T17:00:00+07:00",
+          "endsAt": "2027-01-29T21:00:00+07:00",
+          "servingTables": 20,
+          "setupTables": 20,
+          "menuSetId": "9ed3f005-4af4-4444-8000-000000000006",
+          "services": [
+            {
+              "serviceId": "9ed3f003-4af4-4444-8000-000000000005",
+              "quantity": 1
+            },
+            {
+              "serviceId": "9ed3f003-4af4-4444-8000-000000000003",
+              "quantity": 1
+            },
+            {
+              "serviceId": "9ed3f003-4af4-4444-8000-000000000001",
+              "quantity": 1
+            }
+          ],
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": "9ed3f007-4af4-4444-8000-000000000003",
+      "code": "DT-2027-0003",
+      "customer": {
+        "id": "9ed3f006-4af4-4444-8000-000000000003",
+        "name": "Phạm Minh Châu",
+        "phone": "0900000103",
+        "contactAddress": "Quận Ba Đình, Hà Nội"
+      },
+      "createdAt": "2026-12-22T19:15:00+07:00",
+      "notes": null,
+      "meals": [
+        {
+          "id": "9ed3f008-4af4-4444-8000-000000000004",
+          "eventType": "Tiệc thôi nôi",
+          "address": "Quận Ba Đình, Hà Nội",
+          "startsAt": "2027-01-17T10:30:00+07:00",
+          "endsAt": "2027-01-17T13:30:00+07:00",
+          "servingTables": 5,
+          "setupTables": 5,
+          "menuSetId": "9ed3f005-4af4-4444-8000-000000000005",
+          "services": [
+            {
+              "serviceId": "9ed3f003-4af4-4444-8000-000000000007",
+              "quantity": 1
+            },
+            {
+              "serviceId": "9ed3f003-4af4-4444-8000-000000000001",
+              "quantity": 1
+            }
+          ],
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": "9ed3f007-4af4-4444-8000-000000000004",
+      "code": "DT-2027-0004",
+      "customer": {
+        "id": "9ed3f006-4af4-4444-8000-000000000004",
+        "name": "Lê Văn Khánh",
+        "phone": "0900000104",
+        "contactAddress": "Quận Hoàn Kiếm, Hà Nội"
+      },
+      "createdAt": "2026-12-23T10:00:00+07:00",
+      "notes": null,
+      "meals": [
+        {
+          "id": "9ed3f008-4af4-4444-8000-000000000005",
+          "eventType": "Tiệc mừng thọ",
+          "address": "Quận Hoàn Kiếm, Hà Nội",
+          "startsAt": "2027-03-07T10:00:00+07:00",
+          "endsAt": "2027-03-07T14:00:00+07:00",
+          "servingTables": 30,
+          "setupTables": 15,
+          "menuSetId": "9ed3f005-4af4-4444-8000-000000000003",
+          "services": [
+            {
+              "serviceId": "9ed3f003-4af4-4444-8000-000000000001",
+              "quantity": 1
+            }
+          ],
+          "notes": "Sân chỉ đặt được 15 bàn nên phục vụ 30 bàn thành hai lượt."
+        }
+      ]
+    }
+  ]
+}

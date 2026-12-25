@@ -51,6 +51,11 @@ public final class CatalogSeedLoader {
 	}
 
 
+	public ShowcaseSeed loadShowcase(ValidatedCatalogSeed catalog, OperationsSeed operations) {
+		return ShowcaseSeed.load(this, catalog, operations);
+	}
+
+
 	CatalogSeedDataset readDataset() {
 		byte[] manifestBytes = bytes("manifest.json");
 		byte[] catalogBytes = bytes("catalog.json");

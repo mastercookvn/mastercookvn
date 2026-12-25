@@ -35,7 +35,7 @@ public class AssignmentRecords {
 
 	public UUID replay(UUID actor, UUID key, UUID meal, AssignmentInput input) {
 		if (key == null) {
-			throw new BookingConflictException("Thiếu khóa chống ghi trùng.");
+			throw new BookingConflictException("Yêu cầu chưa đủ thông tin. Vui lòng tải lại trang và thử lại.");
 		}
 		String fingerprint = fingerprint(meal + ":" + json.writeValueAsString(input));
 		jdbc.update("""
@@ -47,7 +47,8 @@ public class AssignmentRecords {
 				where actor_id = ? and request_key = ? for update
 				""", (row, index) -> {
 			if (!fingerprint.equals(row.getString("fingerprint"))) {
-				throw new BookingConflictException("Yêu cầu có khóa đã dùng với nội dung khác.");
+				throw new BookingConflictException(
+						"Yêu cầu này đã được gửi với nội dung khác. Vui lòng tải lại trang và thử lại.");
 			}
 			return row.getObject("assignment_id", UUID.class);
 		}, actor, key);

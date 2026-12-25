@@ -169,7 +169,8 @@ class CatalogSeedProcessIT {
 					"SPRING_JPA_PROPERTIES_HIBERNATE_DEFAULT_SCHEMA", schema);
 			var first = launch(properties);
 			assertThat(first.exit()).withFailMessage(first.output()).isZero();
-			assertThat(first.output()).contains("catalog=APPLIED", "operations=APPLIED", "foodCost=APPLIED", "target=");
+			assertThat(first.output()).contains("catalog=APPLIED", "operations=APPLIED", "foodCost=APPLIED",
+					"showcase=APPLIED", "target=");
 			var seed = new CatalogSeedLoader().load();
 			assertThat(jdbc.queryForObject("SELECT count(*) FROM dish_categories", Integer.class))
 					.isEqualTo(seed.counts().categories());
@@ -179,12 +180,12 @@ class CatalogSeedProcessIT {
 					.isEqualTo(seed.counts().dishes());
 			assertThat(jdbc.queryForObject("SELECT count(*) FROM recipe_lines", Integer.class))
 					.isEqualTo(seed.counts().recipeLines());
-			assertThat(jdbc.queryForObject("SELECT count(*) FROM catalog_seed_runs", Integer.class)).isEqualTo(3);
+			assertThat(jdbc.queryForObject("SELECT count(*) FROM catalog_seed_runs", Integer.class)).isEqualTo(4);
 			var before = snapshot(jdbc);
 			var second = launch(properties);
 			assertThat(second.exit()).withFailMessage(second.output()).isZero();
 			assertThat(second.output()).contains("catalog=ALREADY_APPLIED", "operations=ALREADY_APPLIED",
-					"foodCost=ALREADY_APPLIED");
+					"foodCost=ALREADY_APPLIED", "showcase=ALREADY_APPLIED");
 			assertThat(snapshot(jdbc)).isEqualTo(before);
 			jdbc.update("UPDATE catalog_seed_runs SET checksum = ?", "0".repeat(64));
 			before = snapshot(jdbc);

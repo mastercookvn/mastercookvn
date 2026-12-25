@@ -66,7 +66,7 @@ public class CancellationService {
 					.charge(BigDecimal.ZERO).build();
 			var draft = calculation.calculate(order, input, timing);
 			if (!value.contentVersion().equals(records.version(draft))) {
-				throw new BookingConflictException("Nghĩa vụ hoặc trạng thái đã thay đổi; hãy tạo preview hủy mới.");
+				throw new BookingConflictException("Số tiền hoặc trạng thái bữa đã thay đổi; hãy tạo yêu cầu hủy mới.");
 			}
 			value = records.apply(value, command.actor());
 		}

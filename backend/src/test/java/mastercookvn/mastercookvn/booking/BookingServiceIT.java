@@ -127,7 +127,7 @@ class BookingServiceIT {
 		var first = bookings.createOrder(key, new CustomerOrderInput(null, List.of(meal())));
 		assertThatThrownBy(() -> bookings.createOrder(key, new CustomerOrderInput("Khác", List.of(meal()))))
 				.isInstanceOf(mastercookvn.mastercookvn.application.ApplicationException.class)
-				.hasMessageContaining("khóa");
+				.hasMessageContaining("nội dung khác");
 		assertThat(jdbc.queryForObject("select count(*) from orders where id = ?", Long.class, first.id()))
 				.isEqualTo(1);
 	}

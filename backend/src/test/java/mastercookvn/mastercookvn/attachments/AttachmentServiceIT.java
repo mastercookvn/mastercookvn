@@ -97,7 +97,7 @@ class AttachmentServiceIT {
 		UUID key = UUID.randomUUID();
 		service.upload(key, AttachmentPurpose.DISH_IMAGE, png(1));
 		assertThatThrownBy(() -> service.upload(key, AttachmentPurpose.DISH_IMAGE, png(2)))
-				.hasMessageContaining("khóa");
+				.hasMessageContaining("nội dung khác");
 		verify(storage, times(1)).put(anyString(), any());
 	}
 
@@ -107,7 +107,7 @@ class AttachmentServiceIT {
 		UUID key = UUID.randomUUID();
 		var first = service.upload(key, AttachmentPurpose.DISH_IMAGE, png(1));
 		assertThatThrownBy(() -> service.upload(key, AttachmentPurpose.PAYMENT_EVIDENCE, png(1)))
-				.hasMessageContaining("khóa");
+				.hasMessageContaining("nội dung khác");
 		actor.id = secondActor;
 		var second = service.upload(key, AttachmentPurpose.DISH_IMAGE, png(1));
 		assertThat(second.id()).isNotEqualTo(first.id());

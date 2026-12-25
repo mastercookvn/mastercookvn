@@ -58,7 +58,8 @@ public class ContractIssuanceRecords {
 				where actor_id = ? and request_key = ? for update
 				""", (row, index) -> {
 			if (!request.digest().equals(row.getString("fingerprint"))) {
-				throw new BookingConflictException("Nội dung đã thay đổi với cùng khóa phát hành.");
+				throw new BookingConflictException(
+						"Yêu cầu này đã được gửi với nội dung khác. Vui lòng tải lại trang và thử lại.");
 			}
 			var contractId = row.getObject("contract_id", UUID.class);
 			return contractId == null

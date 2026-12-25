@@ -65,7 +65,7 @@ profile, two completed meals with dish and price snapshots, four purchase receip
 with 13 lines, three closed periods materialized with count lines for every catalog
 ingredient, one settings row with refund tiers and the acceptance provenance, and
 the December proposal batch and lines. It creates no account links, contracts,
-payments, equipment issues, menu sets or account changes. All three datasets and
+payments, equipment issues, menu sets or account changes. These three datasets and
 their markers commit in one transaction.
 
 `food-cost.json` declares `countConvention`: `OMITTED_CATALOG_INGREDIENTS_ZERO`.
@@ -74,6 +74,14 @@ including explicit zero counts; catalog ingredients with no such activity are
 deliberately omitted and materialized as zero count rows for all 222 ingredients
 when applied. Validation rejects an omitted count for any ingredient with opening
 or purchase activity, so omission cannot silently zero stock.
+
+The independent `showcase-v1` resource builds on the catalog and operations datasets and
+applies after them in its own transaction. It adds six menu sets, five equipment types,
+thirteen unlinked staff profiles (`0918000012`–`0918000024`), five services, four customers
+(`0900000101`–`0900000104`) and four `PENDING` on-behalf orders with five `PLANNED` meals from
+2027-01-17 to 2027-03-07. It creates no survey, contract, payment, assignment or equipment
+issue. Order dates are fixed: apply it before 2027-01-17, because `PENDING` orders whose meals
+have passed can no longer be handled.
 
 Before any missing dataset is applied, these existing accounts must each have the
 specified UUID, phone, `ACTIVE` status and role:
@@ -146,6 +154,7 @@ Expected successful output includes the demo disclaimer and:
 mode=dry-run version=catalog-v1 checksum=cd5a761d38eb8ce889a5234dacebfd2aa007c7bc787ada2f25b751fbd7576c8b categories=5 dishes=195 ingredients=222 recipeLines=1507
 operationsVersion=operations-v1 checksum=<raw operations.json SHA-256> equipment=4 staff=11 services=3
 foodCostVersion=food-cost-v1 checksum=af6de316aed9f0b77432bf0508749bb0bf63d96711a7a3a1a07b6b8b63f4fd60 purchases=4 periods=3 meals=2 proposalLines=4
+showcaseVersion=showcase-v1 checksum=9a8c7f1e137151aeafa1b66472e068509e3aedca18752b33a6834632f125df64 menuSets=6 equipment=5 staff=13 services=5 orders=4 meals=5
 VALIDATED
 Chưa kiểm tra xung đột trong database; chưa ghi dữ liệu.
 ```
@@ -212,16 +221,18 @@ The command prints the data summary followed by a redacted target, for example
 `target=localhost:5433/mastercookvn_test` (no credentials/query parameters).
 Unsupported target forms print `[đã ẩn]`; this is not a substitute for target approval.
 
-| Terminal status                                                                       | Exit    | Meaning                                       |
-| ------------------------------------------------------------------------------------- | ------- | --------------------------------------------- |
-| `VALIDATED`                                                                           | 0       | Data-only dry-run; no DB preflight or writes. |
-| `catalog=APPLIED` / `operations=APPLIED` / `foodCost=APPLIED`                         | 0       | The named dataset and marker committed.       |
-| `catalog=ALREADY_APPLIED` / `operations=ALREADY_APPLIED` / `foodCost=ALREADY_APPLIED` | 0       | Matching marker; no writes to that dataset.   |
-| Validation/configuration/startup/conflict failure                                     | Nonzero | Stop and investigate; no success claim.       |
+| Terminal status                                                                                                    | Exit    | Meaning                                       |
+| ------------------------------------------------------------------------------------------------------------------ | ------- | --------------------------------------------- |
+| `VALIDATED`                                                                                                        | 0       | Data-only dry-run; no DB preflight or writes. |
+| `catalog=APPLIED` / `operations=APPLIED` / `foodCost=APPLIED` / `showcase=APPLIED`                                 | 0       | The named dataset and marker committed.       |
+| `catalog=ALREADY_APPLIED` / `operations=ALREADY_APPLIED` / `foodCost=ALREADY_APPLIED` / `showcase=ALREADY_APPLIED` | 0       | Matching marker; no writes to that dataset.   |
+| Validation/configuration/startup/conflict failure                                                                  | Nonzero | Stop and investigate; no success claim.       |
 
-Apply prints all three statuses independently; for example, an existing matching
+Apply prints all four statuses independently; for example, an existing matching
 catalog can report `catalog=ALREADY_APPLIED operations=APPLIED foodCost=APPLIED`.
-Datasets that still lack markers and their markers share one transaction. Earlier
+Catalog, operations and food-cost datasets that still lack markers share one transaction
+with their markers. The showcase follows in a second transaction: if it conflicts, the first
+three stay committed, the command exits nonzero and no `showcase=` line is printed. Earlier
 catalog-only or catalog-plus-operations observations do not prove the expanded
 operation or its rollback behavior. The food-cost seed also refuses to replace
 existing settings or acceptances, and refuses conflicts with periods, purchases,
@@ -242,6 +253,9 @@ meals or the December proposal; it does not adopt or overwrite manager data.
   approved target, provenance and existing catalog with the owner. Do not adopt
   existing records as seed-owned, delete markers, clear catalog tables, overwrite
   manager edits or reset the DB to make a retry succeed.
+- For the showcase, an existing menu set, equipment, staff, service, customer, account or
+  order with the same name, phone or code is a conflict, and so is a menu-set dish that is
+  no longer available or whose category is no longer active.
 - A failed combined seed transaction rolls back its inserts and all three markers
   together. This guarantee still requires live PostgreSQL acceptance; preceding migrations are separate.
   Arbitrary removal of successfully seeded data later is unsupported, particularly

@@ -51,7 +51,8 @@ public class MealProgressRecords {
 			var original = replay.getFirst();
 			if (!command.meal().equals(original.get("meal_id"))
 					|| !command.action().name().equals(original.get("action"))) {
-				throw new BookingConflictException("Yêu cầu có khóa trùng nhưng khác bữa hoặc bước phục vụ.");
+				throw new BookingConflictException(
+						"Yêu cầu này đã được gửi với nội dung khác. Vui lòng tải lại trang và thử lại.");
 			}
 			return json.readValue((String) original.get("content_snapshot"), MealProgressView.class);
 		}

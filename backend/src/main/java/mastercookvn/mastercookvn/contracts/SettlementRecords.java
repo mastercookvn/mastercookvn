@@ -64,13 +64,14 @@ public class SettlementRecords {
 
 	public ContractDtos.SettlementView replay(UUID meal, UUID key) {
 		if (key == null) {
-			throw new BookingConflictException("Cần khóa chống lặp khi đóng quyết toán.");
+			throw new BookingConflictException("Yêu cầu chưa đủ thông tin. Vui lòng tải lại trang và thử lại.");
 		}
 		return jdbc.query(
 				"select meal_id,content_snapshot from settlement_commands where actor_id = ? and request_key = ?",
 				(row, index) -> {
 					if (!meal.equals(row.getObject("meal_id", UUID.class))) {
-						throw new BookingConflictException("Yêu cầu có khóa này thuộc bữa khác.");
+						throw new BookingConflictException(
+								"Yêu cầu này đã được gửi với nội dung khác. Vui lòng tải lại trang và thử lại.");
 					}
 					return json.readValue(row.getString("content_snapshot"), ContractDtos.SettlementView.class);
 				}, current.requireAccountId(), key).stream().findFirst().orElse(null);

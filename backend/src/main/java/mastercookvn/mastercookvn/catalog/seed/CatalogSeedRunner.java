@@ -53,12 +53,23 @@ public class CatalogSeedRunner implements ApplicationRunner {
 			var seed = inputs == null ? loader.load() : inputs.catalog();
 			var operations = inputs == null ? loader.loadOperations() : inputs.operations();
 			var foodCost = inputs == null ? loader.loadFoodCost(seed) : inputs.foodCost();
-			return new Loaded(seed, operations, foodCost);
+			var showcase = inputs == null ? loader.loadShowcase(seed, operations) : inputs.showcase();
+			return new Loaded(seed, operations, foodCost, showcase);
 		} catch (InvalidCatalogSeedException exception) {
 			System.err.println("VALIDATION_FAILED");
 			exception.issues().forEach(System.err::println);
 			throw exception;
 		}
+	}
+
+
+	private static void printShowcase(ShowcaseSeed showcase) {
+		System.out.printf(
+				"showcaseVersion=%s checksum=%s menuSets=%d equipment=%d staff=%d services=%d orders=%d meals=%d%n",
+				showcase.version(), showcase.checksum(), showcase.menuSets().size(),
+				showcase.operations().equipment().size(), showcase.operations().staff().size(),
+				showcase.operations().services().size(), showcase.orders().size(),
+				showcase.orders().stream().mapToInt(order -> order.meals().size()).sum());
 	}
 
 
@@ -78,6 +89,7 @@ public class CatalogSeedRunner implements ApplicationRunner {
 				foodCost.version(), foodCost.checksum(), foodCost.purchases().size(), foodCost.periods().size(),
 				foodCost.orders().stream().mapToInt(order -> order.meals().size()).sum(),
 				foodCost.proposal().lines().size());
+		printShowcase(loaded.showcase());
 	}
 
 
@@ -86,6 +98,7 @@ public class CatalogSeedRunner implements ApplicationRunner {
 		var result = applier.getObject().apply(loaded.catalog(), loaded.operations(), loaded.foodCost());
 		System.out.printf("catalog=%s operations=%s foodCost=%s%n", result.catalog(), result.operations(),
 				result.foodCost());
+		System.out.printf("showcase=%s%n", applier.getObject().applyShowcase(loaded.showcase()));
 	}
 
 
@@ -106,6 +119,7 @@ public class CatalogSeedRunner implements ApplicationRunner {
 		}
 	}
 
-	private record Loaded(ValidatedCatalogSeed catalog, OperationsSeed operations, FoodCostSeed foodCost) {
+	private record Loaded(ValidatedCatalogSeed catalog, OperationsSeed operations, FoodCostSeed foodCost,
+			ShowcaseSeed showcase) {
 	}
 }

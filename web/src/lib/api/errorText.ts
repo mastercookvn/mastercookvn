@@ -80,6 +80,7 @@ const FIELD_LABEL: Record<string, string> = {
   equipmentStartsAt: "Dụng cụ từ",
   eventType: "Loại tiệc",
   from: "Từ ngày",
+  fromMonth: "Từ tháng",
   imageId: "Ảnh",
   name: "Tên",
   notes: "Ghi chú",
@@ -101,25 +102,35 @@ const FIELD_LABEL: Record<string, string> = {
   task: "Công việc",
   temporaryPassword: "Mật khẩu tạm",
   terms: "Điều khoản hợp đồng",
+  to: "Đến ngày",
+  toMonth: "Đến tháng",
   transactionDate: "Ngày giao dịch",
   type: "Loại",
   unit: "Đơn vị",
   unitPrice: "Đơn giá",
 };
 
-/** "meals[0].servingTables" becomes "Bữa 1, Số bàn ăn". */
+/** "meals[0].servingTables" becomes "Bữa 1, Số bàn ăn". Names without a label are left out. */
 export function fieldLabel(path: string): string {
   return path
     .split(".")
     .map((part) => {
       const [, name, index] = /^([^[]+)(?:\[(\d+)\])?/.exec(part) ?? [];
       if (index !== undefined) {
-        return `${ITEM_LABEL[name] ?? name} ${Number(index) + 1}`;
+        return `${ITEM_LABEL[name] ?? "Mục"} ${Number(index) + 1}`;
       }
-      return FIELD_LABEL[name] ?? ITEM_LABEL[name] ?? part;
+      return FIELD_LABEL[name] ?? ITEM_LABEL[name];
     })
+    .filter(Boolean)
     .join(", ");
 }
+
+const TECHNICAL_TEXT =
+  /\b(?:java|javax|jakarta|org|com|tools)\.\w+|\w+Exception\b|\bSQL\b|\bconstraint\b/i;
+
+/** Text from a framework or the database: English only, or naming code. Never shown to users. */
+const isTechnical = (text: string) =>
+  /^[\x20-\x7e\s]*$/.test(text) || TECHNICAL_TEXT.test(text);
 
 /** Default messages of Spring's validator, which has no Vietnamese bundle. */
 const VALIDATION_MESSAGES: [RegExp, string][] = [
@@ -136,7 +147,8 @@ const VALIDATION_MESSAGES: [RegExp, string][] = [
 
 export function validationMessage(message: string): string {
   const known = VALIDATION_MESSAGES.find(([pattern]) => pattern.test(message));
-  return known ? message.replace(known[0], known[1]) : message;
+  if (known) return message.replace(known[0], known[1]);
+  return isTechnical(message) ? "chưa hợp lệ" : message;
 }
 
 const STATUS_MESSAGE: Record<number, string> = {
@@ -150,8 +162,8 @@ const STATUS_MESSAGE: Record<number, string> = {
   503: "Máy chủ đang tạm ngưng. Vui lòng thử lại sau.",
 };
 
-/** Spring's own answers ("Failed to read request") are English; ours are Vietnamese. */
-export function readableDetail(status: number, detail: string): string {
-  const isEnglish = /^[\x20-\x7e]*$/.test(detail);
-  return isEnglish ? (STATUS_MESSAGE[status] ?? detail) : detail;
-}
+/** Our own messages are Vietnamese; anything else is replaced by one for the status. */
+export const readableDetail = (status: number, detail: string): string =>
+  isTechnical(detail)
+    ? (STATUS_MESSAGE[status] ?? "Có lỗi xảy ra. Vui lòng thử lại.")
+    : detail;

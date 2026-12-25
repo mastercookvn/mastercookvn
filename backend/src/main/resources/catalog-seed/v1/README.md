@@ -99,8 +99,8 @@ datasetChecksum = SHA256(UTF8("catalog-v1\n" + catalogSha256 + "\n" + provenance
 
 ## Additional packaged families
 
-Released files `operations.json` and `food-cost.json` are independent immutable
-families in the same packaged directory, not part of the catalog checksum:
+Released files `operations.json`, `food-cost.json` and `showcase.json` are independent
+immutable families in the same packaged directory, not part of the catalog checksum:
 
 - `operations.json`: family `operations`, version `operations-v1`, raw SHA-256
   `b418d837a5e5782a3f325fddb1cddad746712d04e998ec07e9dde16b30f9bea7`.
@@ -127,7 +127,21 @@ families in the same packaged directory, not part of the catalog checksum:
   to isolated/restored demo databases with explicit preflight as described in the
   runbook.
 
-Both files are loaded only through the isolated `seed-catalog` profile and tracked
+- `showcase.json`: family `showcase`, version `showcase-v1`, raw SHA-256
+  `9a8c7f1e137151aeafa1b66472e068509e3aedca18752b33a6834632f125df64`.
+  It fills the screens the other datasets leave empty: six available menu sets of
+  seven or eight dishes, five more equipment types, thirteen more unlinked staff (enough
+  crew for two ten-table meals on one day), five more services, and four `PENDING`
+  on-behalf orders with five `PLANNED` meals between January and March 2027. The orders
+  cover one meal, two meals of ten tables each, and a meal served in two sittings
+  (30 serving tables on 15 setup tables). They have no survey, contract or payment, so the
+  normal workflow starts from them. Meal prices are the sum of the dish and service
+  snapshots; none of the dates carries a holiday surcharge and delivery stays zero until
+  the survey. Menu sets avoid the six dishes whose external image is known to be broken.
+  Customer names, phones `0900000101`–`0900000104`, staff phones `0918000012`–`0918000024`
+  and service prices are fictional.
+
+These files are loaded only through the isolated `seed-catalog` profile and tracked
 with separate `catalog_seed_runs` markers. Do not format or regenerate them to bypass
 checksum or conflict failures. The catalog hash and `catalog.json`/`provenance.json`
 remain unchanged; the marker family/checksum is the conflict authority.

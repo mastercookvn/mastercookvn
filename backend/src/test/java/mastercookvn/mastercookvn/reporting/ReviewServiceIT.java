@@ -99,7 +99,7 @@ class ReviewServiceIT extends ContractWorkflowFixture {
 		var first = reporting.review(meal, key, new ReviewInput(5, null));
 		assertThat(reporting.review(meal, key, new ReviewInput(5, null))).isEqualTo(first);
 		assertThatThrownBy(() -> reporting.review(meal, key, new ReviewInput(3, null)))
-				.isInstanceOf(ApplicationException.class).hasMessageContaining("khóa");
+				.isInstanceOf(ApplicationException.class).hasMessageContaining("nội dung khác");
 		assertThatThrownBy(() -> reporting.review(meal, UUID.randomUUID(), new ReviewInput(5, null)))
 				.isInstanceOf(ApplicationException.class);
 		assertThat(jdbc.queryForObject("select count(*) from reviews where meal_id = ?", Long.class, meal)).isOne();

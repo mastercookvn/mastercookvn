@@ -39,7 +39,7 @@ public class CancellationRequestRepository {
 
 	public UUID replay(Command command) {
 		if (command.key() == null) {
-			throw new BookingConflictException("Thiếu khóa chống lặp.");
+			throw new BookingConflictException("Yêu cầu chưa đủ thông tin. Vui lòng tải lại trang và thử lại.");
 		}
 		jdbc.update("""
 				insert into cancellation_commands(actor_id,request_key,kind,fingerprint) values (?,?,?,?)
@@ -51,7 +51,8 @@ public class CancellationRequestRepository {
 						""",
 				(row, number) -> {
 					if (!command.kind().equals(row.getString(1)) || !command.fingerprint().equals(row.getString(2))) {
-						throw new BookingConflictException("Nội dung khác với yêu cầu đã dùng cùng khóa.");
+						throw new BookingConflictException(
+								"Yêu cầu này đã được gửi với nội dung khác. Vui lòng tải lại trang và thử lại.");
 					}
 					return row.getObject(3, UUID.class);
 				}, command.actor(), command.key());

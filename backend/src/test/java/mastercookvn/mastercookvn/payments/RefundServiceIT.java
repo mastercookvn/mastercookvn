@@ -130,7 +130,7 @@ class RefundServiceIT extends ContractWorkflowFixture {
 		var key = UUID.randomUUID();
 		payments.refund(issued.id(), key, refund("500000"));
 		assertThatThrownBy(() -> payments.refund(issued.id(), key, refund("400000")))
-				.isInstanceOf(ApplicationException.class).hasMessageContaining("khóa");
+				.isInstanceOf(ApplicationException.class).hasMessageContaining("nội dung khác");
 	}
 
 

@@ -89,7 +89,31 @@ class ApiErrorBoundaryTest {
 
 	@Test
 	void malformedRequestNeverReachesService() throws Exception {
-		mvc.perform(get("/api/v1/orders/not-a-uuid")).andExpect(status().isBadRequest());
+		mvc.perform(get("/api/v1/orders/not-a-uuid")).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.detail").value("Yêu cầu không hợp lệ."))
+				.andExpect(content().string(not(containsString("UUID"))));
+		verifyNoInteractions(service);
+	}
+
+
+	@Test
+	void unreadableFilterValueIsDescribedWithoutJavaTypesOrTheRejectedValue() throws Exception {
+		mvc.perform(get("/api/v1/orders").param("mealFrom", "2026--01")).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.detail").value("Dữ liệu đầu vào không hợp lệ."))
+				.andExpect(jsonPath("$.errors[0].field").value("mealFrom"))
+				.andExpect(jsonPath("$.errors[0].message").value("sai định dạng"))
+				.andExpect(content().string(not(containsString("java"))))
+				.andExpect(content().string(not(containsString("springframework"))))
+				.andExpect(content().string(not(containsString("2026--01"))));
+		verifyNoInteractions(service);
+	}
+
+
+	@Test
+	void malformedBodyDoesNotExposeParserDetails() throws Exception {
+		mvc.perform(post("/api/v1/orders").header("Idempotency-Key", "00000000-0000-0000-0000-000000000001")
+				.contentType("application/json").content("{\"customer\": [")).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.detail").value("Yêu cầu không hợp lệ."));
 		verifyNoInteractions(service);
 	}
 

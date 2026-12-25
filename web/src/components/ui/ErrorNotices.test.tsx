@@ -28,6 +28,23 @@ describe("apiErrorMessage", () => {
     const error = new ApiError(400, { detail: "Failed to read request" });
     expect(apiErrorMessage(error)).toBe("Yêu cầu không hợp lệ.");
   });
+
+  it("never shows framework or database text", () => {
+    const error = new ApiError(409, {
+      detail: "Lỗi org.postgresql.util.PSQLException: duplicate key",
+      errors: [
+        {
+          field: "from",
+          message:
+            "Failed to convert value of type 'java.lang.String' to required type 'java.time.LocalDate'",
+        },
+        { field: "internalColumn", message: "must not be null" },
+      ],
+    });
+    expect(apiErrorMessage(error)).toBe(
+      "Có lỗi xảy ra. Vui lòng thử lại.\n• Từ ngày: chưa hợp lệ\n• Một mục chưa nhập"
+    );
+  });
 });
 
 describe("ErrorNotices", () => {

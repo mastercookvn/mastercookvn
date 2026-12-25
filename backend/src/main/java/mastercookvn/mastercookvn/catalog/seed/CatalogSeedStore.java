@@ -22,9 +22,12 @@ public class CatalogSeedStore {
 
 	private final FoodCostSeedStore foodCostStore;
 
+	private final ShowcaseSeedStore showcaseStore;
+
 	public CatalogSeedStore(JdbcTemplate jdbc) {
 		this.jdbc = jdbc;
 		this.foodCostStore = new FoodCostSeedStore(jdbc);
+		this.showcaseStore = new ShowcaseSeedStore(jdbc);
 	}
 
 
@@ -206,6 +209,24 @@ public class CatalogSeedStore {
 	}
 
 
+	public void lockShowcase() {
+		lockOperations();
+		showcaseStore.lock();
+	}
+
+
+	public void assertNoCollisions(ShowcaseSeed seed) {
+		assertNoCollisions(seed.operations());
+		showcaseStore.assertNoCollisions(seed);
+	}
+
+
+	public void insertShowcase(ShowcaseSeed seed) {
+		insertOperations(seed.operations());
+		showcaseStore.insert(seed);
+	}
+
+
 	public void assertNoCollisions(ValidatedCatalogSeed dataset) {
 		assertNoCollisions("dish_categories",
 				dataset.categories().stream().map(value -> id("category", value.key())).collect(Collectors.toSet()),
@@ -228,7 +249,7 @@ public class CatalogSeedStore {
 	}
 
 
-	private static String canonical(String name) {
+	static String canonical(String name) {
 		return Normalizer.normalize(name, Normalizer.Form.NFC).replaceAll("(?U)[\\s\\p{javaWhitespace}]+", " ").strip()
 				.toLowerCase(Locale.ROOT);
 	}

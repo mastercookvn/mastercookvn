@@ -208,6 +208,12 @@ và số điện thoại Staff là ví dụ phi thương mại; công thức ch�
 minh. Bootstrap manager và cấp tài khoản là thao tác riêng; khởi động thông thường
 không chạy seed.
 
+`showcase-v1` bổ sung phần các bộ trên để trống: 6 set thực đơn, 5 equipment type, 13 Staff,
+5 service và 4 đơn `ON_BEHALF` đang chờ xử lý với 5 bữa từ 17/01/2027 đến 07/03/2027 (đơn một
+bữa, đơn hai bữa mỗi bữa 10 bàn, bữa phục vụ hai lượt 30 bàn ăn trên 15 bàn dựng). Các đơn
+chưa có khảo sát, hợp đồng hoặc thanh toán để đi tiếp quy trình từ đầu. Bộ này ghi trong
+transaction riêng sau ba bộ kia; cần apply trước 17/01/2027.
+
 **Cảnh báo apply:** apply không chỉ là ghi dữ liệu demo: lệnh chạy migration schema,
 khóa các bảng danh mục, vận hành, khách/đơn, nhập/kho, cấu hình và đề xuất giá, ghi
 cấu hình/chấp nhận food cost và thay đổi giá nguyên liệu hiện hành (theo dòng được
@@ -236,7 +242,7 @@ và tên/key Secret chỉ bằng metadata; không hiển thị nội dung Secret
 tham chiếu `jdbc:postgresql://postgres:5432/mastercookvn` và Secret `postgres-credentials`
 với key `username`, `password` cho API vận hành; cấu hình repository không chứng minh
 cluster đang khớp và **không được dùng datasource hoặc Secret đó cho seed Job**. Đối chiếu
-cả ba marker, sáu account và toàn bộ migration đang chờ, bao gồm lịch sử V8.
+cả bốn marker, sáu account và toàn bộ migration đang chờ, bao gồm lịch sử V8.
 Account preflight chạy khi ít nhất một dataset chưa có marker; không sửa tài khoản để
 vượt kiểm tra. Không chạy Job khi bất kỳ điều kiện nào chưa rõ hoặc chưa được duyệt.
 
