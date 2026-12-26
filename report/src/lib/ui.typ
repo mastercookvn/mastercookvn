@@ -10,9 +10,12 @@
   caption,
   height: auto,
 ) = figure(
-  image(
-    image-src,
-    height: height,
+  box(
+    stroke: 0.5pt,
+    image(
+      image-src,
+      height: height,
+    ),
   ),
   caption: caption,
 )

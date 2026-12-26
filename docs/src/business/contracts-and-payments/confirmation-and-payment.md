@@ -61,6 +61,19 @@ sequenceDiagram
     end
 ```
 
+## Online payment screens
+
+| Bước             | Màn hình                        | Khách thấy và làm                                                                                               |
+| ---------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Chọn số tiền     | Hợp đồng của khách              | Chọn hoặc nhập số tiền trong giới hạn, bấm **Thanh toán**.                                                      |
+| Chọn phương thức | Cổng SePay Sandbox              | Trang của SePay, ngoài ứng dụng; hiện mã đơn hàng, số tiền và các phương thức thanh toán.                       |
+| Quét mã          | Cổng SePay Sandbox, VietQR      | Hiện mã QR, tài khoản ngân hàng giả lập, nội dung chuyển khoản; bấm "Giả lập thanh toán" hoặc hủy.              |
+| Chờ xác nhận     | Trang kết quả `/payment-return` | Hiện số tiền và thông báo đang chờ; tự đọc lại trạng thái từ máy chủ mỗi 4 giây.                                |
+| Đã nhận          | Trang kết quả                   | Hiện "Đã nhận thanh toán" và nút về tài khoản. Hợp đồng cập nhật số đã trả; đủ cọc bổ sung thì phụ lục áp dụng. |
+| Hết hạn          | Trang kết quả                   | Nhắc kiểm tra hợp đồng trước khi thử lại nếu đã thanh toán.                                                     |
+
+Khi yêu cầu còn hạn (TS07) mà khách mở lại hợp đồng, thẻ thanh toán hiện số tiền, mã thanh toán, thời gian còn lại, nút **Thanh toán** và **Đổi số tiền**.
+
 ## Scope
 
 UC liên quan: UC-HD-02, UC-HD-03, UC-HD-04. Tra tại [danh mục chung](../use-case-catalog.md).

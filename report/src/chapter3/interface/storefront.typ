@@ -1,10 +1,15 @@
 #import "../../lib/ui.typ" as ui
 
+#show par: it => block(sticky: true, it)
+
 === Thiết kế giao diện trang chủ
 
 `/` giới thiệu dịch vụ và dẫn khách đến các nội dung đặt tiệc.
 
-#block(width: 100%, height: 4cm, stroke: 0.5pt)[]
+#ui.ui-figure(
+  "/assets/images/interface/home.jpg",
+  [Giao diện trang chủ],
+)
 
 
 #figure(
@@ -26,7 +31,10 @@
 
 `/menu` cho khách tìm và xem món ăn hoặc set thực đơn.
 
-#block(width: 100%, height: 4cm, stroke: 0.5pt)[]
+#ui.ui-figure(
+  "/assets/images/interface/menu.jpg",
+  [Giao diện thực đơn],
+)
 
 
 #figure(
@@ -45,7 +53,10 @@
 
 `/services` giới thiệu dịch vụ đi kèm và chính sách.
 
-#block(width: 100%, height: 4cm, stroke: 0.5pt)[]
+#ui.ui-figure(
+  "/assets/images/interface/services.jpg",
+  [Giao diện dịch vụ và chính sách],
+)
 
 
 #figure(
@@ -64,7 +75,10 @@
 
 `/login` tiếp nhận thông tin xác thực của khách và nhân viên.
 
-#block(width: 100%, height: 4cm, stroke: 0.5pt)[]
+#ui.ui-figure(
+  "/assets/images/interface/login.jpg",
+  [Giao diện đăng nhập và tạo tài khoản],
+)
 
 
 #figure(
@@ -85,7 +99,10 @@
 
 `/lookup` cho khách tra cứu tình trạng đơn theo thông tin liên hệ.
 
-#block(width: 100%, height: 4cm, stroke: 0.5pt)[]
+#ui.ui-figure(
+  "/assets/images/interface/lookup.jpg",
+  [Giao diện tra cứu đơn],
+)
 
 
 #figure(
@@ -104,7 +121,10 @@
 
 `/account` dành cho khách đã đăng nhập; phiên khác được chuyển đến đăng nhập.
 
-#block(width: 100%, height: 4cm, stroke: 0.5pt)[]
+#ui.ui-figure(
+  "/assets/images/interface/account.jpg",
+  [Giao diện tài khoản khách],
+)
 
 
 #figure(
@@ -125,7 +145,10 @@
 
 `/contracts/[number]/document` hiển thị bản tài liệu hợp đồng độc lập.
 
-#block(width: 100%, height: 4cm, stroke: 0.5pt)[]
+#ui.ui-figure(
+  "/assets/images/interface/contract-document.jpg",
+  [Giao diện tài liệu hợp đồng],
+)
 
 
 #figure(

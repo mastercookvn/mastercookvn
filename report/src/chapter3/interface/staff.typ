@@ -1,10 +1,15 @@
 #import "../../lib/ui.typ" as ui
 
+#show par: it => block(sticky: true, it)
+
 === Thiết kế giao diện tổng quan nội bộ
 
 `/admin` tập trung công việc và lịch tiệc cho nhân viên.
 
-#block(width: 100%, height: 4cm, stroke: 0.5pt)[]
+#ui.ui-figure(
+  "/assets/images/interface/admin-dashboard.jpg",
+  [Giao diện tổng quan nội bộ],
+)
 
 
 #figure(
@@ -23,7 +28,10 @@
 
 `/admin/orders` cho tư vấn và kế toán theo dõi đơn.
 
-#block(width: 100%, height: 4cm, stroke: 0.5pt)[]
+#ui.ui-figure(
+  "/assets/images/interface/admin-orders.jpg",
+  [Giao diện danh sách đơn đặt tiệc],
+)
 
 
 #figure(
@@ -41,7 +49,10 @@
 
 `/admin/orders/[code]` hỗ trợ xem đơn và quyết định nhận toàn đơn.
 
-#block(width: 100%, height: 4cm, stroke: 0.5pt)[]
+#ui.ui-figure(
+  "/assets/images/interface/admin-order-detail.jpg",
+  [Giao diện chi tiết đơn],
+)
 
 
 #figure(
@@ -68,7 +79,10 @@
 
 `/admin/contracts` cho tư vấn và kế toán theo dõi hợp đồng.
 
-#block(width: 100%, height: 4cm, stroke: 0.5pt)[]
+#ui.ui-figure(
+  "/assets/images/interface/admin-contracts.jpg",
+  [Giao diện danh sách hợp đồng],
+)
 
 
 #figure(
@@ -86,7 +100,10 @@
 
 `/admin/contracts/[number]` hỗ trợ theo dõi và xử lý hợp đồng.
 
-#block(width: 100%, height: 4cm, stroke: 0.5pt)[]
+#ui.ui-figure(
+  "/assets/images/interface/admin-contract-detail.jpg",
+  [Giao diện chi tiết hợp đồng nội bộ],
+)
 
 
 #figure(
@@ -127,7 +144,10 @@
 
 `/admin/meals/[id]` theo dõi và xử lý từng bữa.
 
-#block(width: 100%, height: 4cm, stroke: 0.5pt)[]
+#ui.ui-figure(
+  "/assets/images/interface/admin-meal.jpg",
+  [Giao diện vận hành bữa],
+)
 
 
 #figure(
@@ -160,7 +180,10 @@
 
 `/admin/staff` quản lý hồ sơ nhân viên; nhân sự và quản lý cơ sở có quyền.
 
-#block(width: 100%, height: 4cm, stroke: 0.5pt)[]
+#ui.ui-figure(
+  "/assets/images/interface/admin-staff.jpg",
+  [Giao diện nhân sự],
+)
 
 
 #figure(
@@ -178,7 +201,10 @@
 
 `/admin/ingredients` quản lý nhập, kiểm kê và giá nguyên liệu.
 
-#block(width: 100%, height: 4cm, stroke: 0.5pt)[]
+#ui.ui-figure(
+  "/assets/images/interface/admin-ingredients.jpg",
+  [Giao diện nguyên liệu],
+)
 
 
 #figure(
@@ -214,7 +240,10 @@
 
 `/admin/equipment` hỗ trợ thủ kho theo dõi và xử lý dụng cụ.
 
-#block(width: 100%, height: 4cm, stroke: 0.5pt)[]
+#ui.ui-figure(
+  "/assets/images/interface/admin-equipment.jpg",
+  [Giao diện dụng cụ],
+)
 
 
 #figure(
@@ -239,7 +268,10 @@
 
 `/admin/catalog` dành cho quản lý cơ sở quản lý danh mục.
 
-#block(width: 100%, height: 4cm, stroke: 0.5pt)[]
+#ui.ui-figure(
+  "/assets/images/interface/admin-catalog.jpg",
+  [Giao diện thực đơn và dịch vụ nội bộ],
+)
 
 
 #figure(
@@ -261,7 +293,10 @@
 
 `/admin/reports` trình bày số liệu theo vai trò.
 
-#block(width: 100%, height: 4cm, stroke: 0.5pt)[]
+#ui.ui-figure(
+  "/assets/images/interface/admin-reports.jpg",
+  [Giao diện báo cáo],
+)
 
 
 #figure(
@@ -281,7 +316,10 @@
 
 `/admin/settings` quản lý mật khẩu và thiết lập nội bộ.
 
-#block(width: 100%, height: 4cm, stroke: 0.5pt)[]
+#ui.ui-figure(
+  "/assets/images/interface/admin-settings.jpg",
+  [Giao diện cài đặt],
+)
 
 
 #figure(

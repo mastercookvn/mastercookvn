@@ -1,12 +1,17 @@
 #import "../../lib/ui.typ" as ui
 
+#show par: it => block(sticky: true, it)
+
 === Thiết kế giao diện tạo đơn đặt tiệc
 
 Tuyến `/booking` chia giao diện thành các bước thông tin tiệc, người đặt, chọn
 món, dịch vụ và xem lại. Một đơn gồm ít nhất một bữa, mỗi bữa có thông tin riêng
 @br-multi-meal.
 
-#block(width: 100%, height: 4cm, stroke: 0.5pt)[]
+#ui.ui-figure(
+  "/assets/images/interface/booking.jpg",
+  [Giao diện tạo đơn đặt tiệc],
+)
 
 #figure(
   ui.ui-table(
@@ -53,7 +58,10 @@ Tuyến `/account/contracts/[number]` hiển thị thông tin và thao tác tư�
 trạng thái thực tế. Theo @br-deposit, hợp đồng có hiệu lực khi khách xác nhận và
 cọc đủ trong thời hạn; hai việc có thể thực hiện theo thứ tự bất kỳ.
 
-#block(width: 100%, height: 4cm, stroke: 0.5pt)[]
+#ui.ui-figure(
+  "/assets/images/interface/customer-contract.jpg",
+  [Giao diện xem và xác nhận hợp đồng],
+)
 
 #figure(
   ui.ui-table(
@@ -96,10 +104,10 @@ cọc đủ trong thời hạn; hai việc có thể thực hiện theo thứ t�
       [Thẻ thanh toán hiện khi có quyết toán chưa đóng của bữa chờ quyết toán
         hoặc có số dư âm; số dư âm hiện thông báo hoàn tiền, số dư bằng không
         báo đã thanh toán đủ. Với khoản cần trả, chọn số tiền hợp lệ và bấm
-        Thanh toán để tạo mã; mã còn hạn có nút Đổi số tiền, mã hết hạn có nút
-        Tạo mã QR mới. Nếu thiếu cấu hình tài khoản ngân hàng, hiện thông báo
-        lỗi. Nút Thử nghiệm: báo đã nhận tiền giả lập thông báo từ dịch vụ thanh
-        toán, không phải xác nhận thanh toán thực.],
+        Thanh toán để mở cổng SePay Sandbox. Khi yêu cầu còn hạn, thẻ hiện số
+        tiền, mã thanh toán, thời gian còn lại, nút Thanh toán và Đổi số tiền.
+        Sau khi rời cổng, trang kết quả thanh toán tự đọc lại trạng thái từ máy
+        chủ và báo đã nhận thanh toán khi giao dịch thành công.],
     ),
     ui.column(
       [Thay đổi],
@@ -125,4 +133,52 @@ cọc đủ trong thời hạn; hai việc có thể thực hiện theo thứ t�
     ),
   ),
   caption: [Đặc tả các thao tác theo thẻ của hợp đồng khách],
+)
+
+Luồng thanh toán trực tuyến được minh họa bằng khoản cọc bổ sung của một phụ lục
+tăng bàn. Khách đồng ý thay đổi, chọn số tiền và bấm Thanh toán để sang cổng
+SePay Sandbox; giao dịch ở cổng này là mô phỏng, không chuyển tiền thật.
+
+#ui.ui-figure(
+  "/assets/images/interface/payment-choose.jpg",
+  [Giao diện chọn số tiền cọc bổ sung],
+  height: 8.3cm,
+)
+
+Trên cổng, khách chọn chuyển khoản qua VietQR. Trang hiển thị mã QR, số tiền,
+tài khoản ngân hàng giả lập và nội dung chuyển khoản; nút Giả lập thanh toán
+thay cho việc quét mã bằng ứng dụng ngân hàng.
+
+#ui.ui-figure(
+  "/assets/images/interface/payment-qr.jpg",
+  [Giao diện mã VietQR tại cổng SePay Sandbox],
+  height: 8.3cm,
+)
+
+Sau khi cổng báo thành công, khách được đưa về tuyến `/payment-return`. Trang
+này đọc trạng thái từ máy chủ và chỉ báo đã nhận thanh toán khi giao dịch đã
+được ghi.
+
+#ui.ui-figure(
+  "/assets/images/interface/payment-result.jpg",
+  [Giao diện kết quả thanh toán],
+  height: 8.3cm,
+)
+
+Khi đủ cọc bổ sung, phụ lục được áp dụng: hợp đồng cập nhật số bàn, tổng giá trị
+và số tiền đã trả.
+
+#ui.ui-figure(
+  "/assets/images/interface/payment-contract-updated.jpg",
+  [Giao diện hợp đồng sau khi thanh toán cọc bổ sung],
+  height: 8.3cm,
+)
+
+Với bữa đã trả đủ, thẻ Thanh toán hiển thị số còn phải thu bằng không và thông
+báo đã thanh toán đủ.
+
+#ui.ui-figure(
+  "/assets/images/interface/payment-paid-full.jpg",
+  [Giao diện thanh toán khi bữa tiệc đã trả đủ],
+  height: 8.3cm,
 )
