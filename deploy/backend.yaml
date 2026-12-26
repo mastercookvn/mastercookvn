@@ -14,7 +14,6 @@ kind: Deployment
 metadata:
   name: backend
 spec:
-  replicas: 1
   strategy:
     type: Recreate
   selector:

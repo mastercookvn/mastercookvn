@@ -8,6 +8,7 @@ resources:
   - backend-demo-config.yaml
   - backend.yaml
   - web.yaml
+  - keda.yaml
   - routes.yaml
 images:
   - name: ghcr.io/mastercookvn/mastercookvn/backend

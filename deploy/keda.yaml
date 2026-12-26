@@ -1,0 +1,72 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/http.keda.sh/interceptorroute_v1beta1.json
+apiVersion: http.keda.sh/v1beta1
+kind: InterceptorRoute
+metadata:
+  name: web
+spec:
+  target:
+    service: web
+    port: 3000
+  rules:
+    - hosts:
+        - mastercookvn.kevinnitro.id.vn
+  scalingMetric:
+    concurrency:
+      targetValue: 100
+  timeouts:
+    readiness: 60s
+    request: 120s
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/http.keda.sh/interceptorroute_v1beta1.json
+apiVersion: http.keda.sh/v1beta1
+kind: InterceptorRoute
+metadata:
+  name: backend
+spec:
+  target:
+    service: backend
+    port: 8080
+  rules:
+    - hosts:
+        - mastercookvn-api.kevinnitro.id.vn
+  scalingMetric:
+    concurrency:
+      targetValue: 100
+  timeouts:
+    readiness: 180s
+    request: 240s
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/controlplaneio-fluxcd/schema-catalog/main/catalog/keda.sh/scaledobject_v1alpha1.json
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: web
+spec:
+  scaleTargetRef:
+    name: web
+  minReplicaCount: 0
+  maxReplicaCount: 1
+  cooldownPeriod: 900 # 15m idle, then scale to zero
+  triggers:
+    - type: external-push
+      metadata:
+        scalerAddress: keda-add-ons-http-external-scaler.keda:9090
+        interceptorRoute: web
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/controlplaneio-fluxcd/schema-catalog/main/catalog/keda.sh/scaledobject_v1alpha1.json
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: backend
+spec:
+  scaleTargetRef:
+    name: backend
+  minReplicaCount: 0
+  maxReplicaCount: 1
+  cooldownPeriod: 1800 # 30m idle, then scale to zero
+  triggers:
+    - type: external-push
+      metadata:
+        scalerAddress: keda-add-ons-http-external-scaler.keda:9090
+        interceptorRoute: backend
