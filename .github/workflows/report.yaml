@@ -3,6 +3,7 @@ name: Report
 on:
   push:
     branches: [main]
+    tags: ["report@v*"]
     paths: &paths
       - "report/**"
       - "justfile"
@@ -17,6 +18,8 @@ permissions:
 jobs:
   report:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
       - uses: typst-community/setup-typst@v5
@@ -43,3 +46,16 @@ jobs:
           path: report/build/mastercookvn.pdf
           archive: false
           if-no-files-found: error
+      - name: Create Release
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/report@v')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          files: |
+            report/build/mastercookvn.pdf
+            report/build/index.html
+          fail_on_unmatched_files: true
