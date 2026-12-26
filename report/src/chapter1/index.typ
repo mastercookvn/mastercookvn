@@ -124,8 +124,8 @@ không quản lý xe và chuyến vận chuyển, chấm công, nghỉ phép, đ
 hay tính lương.
 
 Không hỗ trợ dời ngày hoặc hoãn tiệc, phát sinh món, bàn ăn hay dịch vụ trong
-lúc phục vụ, hóa đơn điện tử và theo dõi nguyên liệu theo lô hoặc hạn dùng.
-Bản triển khai công khai chỉ phục vụ học tập và trình diễn; thanh toán trực tuyến
+lúc phục vụ, hóa đơn điện tử và theo dõi nguyên liệu theo lô hoặc hạn dùng. Bản
+triển khai công khai chỉ phục vụ học tập và trình diễn; thanh toán trực tuyến
 dùng SePay Payment Gateway Sandbox để mô phỏng, không chuyển tiền thật.
 
 ==== Xác định đối tượng

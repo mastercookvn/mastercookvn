@@ -65,8 +65,8 @@
         thời hạn @ts-qr; trả dữ liệu biểu mẫu đã ký để mở cổng Sandbox.
       + Khách bấm *Thanh toán*, mô phỏng tại SePay Payment Gateway Sandbox,
         không chuyển tiền thật.
-      + Kiểm tra nguồn, môi trường, mã tham chiếu, mã giao dịch, số tiền, tiền tệ
-        và trạng thái IPN; ghi thành công một lần, phân bổ và tính lại số dư,
+      + Kiểm tra nguồn, môi trường, mã tham chiếu, mã giao dịch, số tiền, tiền
+        tệ và trạng thái IPN; ghi thành công một lần, phân bổ và tính lại số dư,
         hiệu lực.
     ],
     alternate-flow: [Giao dịch thất bại hoặc hủy thì thử lại; cọc bổ sung đủ thì
@@ -83,8 +83,8 @@
 
 Bản học tập mô phỏng ngay trên trang thanh toán, không cần thao tác mô phỏng
 riêng tại trang quản trị SePay và không dùng thông báo chuyển khoản ngân hàng.
-Khi trình duyệt quay về, giao diện chỉ đọc và kiểm tra định kỳ trạng thái từ
-máy chủ; chuyển hướng không phải bằng chứng thanh toán thành công.
+Khi trình duyệt quay về, giao diện chỉ đọc và kiểm tra định kỳ trạng thái từ máy
+chủ; chuyển hướng không phải bằng chứng thanh toán thành công.
 
 UC-HD-04 là cách thu độc lập với thanh toán trực tuyến, không đòi hỏi giao dịch
 QR trước đó. Khi đã nhận tiền mặt hoặc chuyển khoản ngoài luồng, kế toán ghi số
