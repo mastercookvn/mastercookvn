@@ -10,7 +10,7 @@
   .hero-slides {
     position: absolute;
     inset: -8% 0;
-    z-index: -1;
+    z-index: 2;
   }
 
   .hero-slides-clip {
@@ -48,6 +48,10 @@
     opacity: 1;
   }
 
+  .hero-slide img {
+    filter: brightness(0.68) saturate(0.82) contrast(1.08);
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     .hero-slide.is-active img {
       animation: hero-zoom 7s linear both;
@@ -60,6 +64,7 @@
 
   .hero-inner {
     position: relative;
+    z-index: 3;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
@@ -290,6 +295,7 @@
   }
 
   .journey-stage .media img {
+    filter: brightness(0.72) saturate(0.84) contrast(1.06);
     transform: scale(1.05);
     transition: transform 1.4s var(--ease-out-soft);
   }

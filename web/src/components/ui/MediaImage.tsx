@@ -27,14 +27,19 @@ export function MediaImage({
   priority?: boolean;
 }) {
   const mediaSrc = useMediaSrc(imageKey);
-  const src = sourceUrl ?? mediaSrc;
+  const localFallback =
+    imageKey && !imageKey.startsWith("http") ? `/images/${imageKey}` : null;
+  const src =
+    sourceUrl ??
+    (process.env.NODE_ENV !== "production" ? localFallback : mediaSrc);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const renderedSrc = failedSrc === src && localFallback ? localFallback : src;
 
-  if (!src || failedSrc === src) return fallback;
+  if (!renderedSrc || failedSrc === renderedSrc) return fallback;
 
   return (
     <Image
-      src={src}
+      src={renderedSrc}
       alt={alt}
       fill
       sizes={sizes}
@@ -43,8 +48,8 @@ export function MediaImage({
       unoptimized
       className="object-cover"
       onError={() => {
-        console.warn(`Media ${imageKey ?? src} could not be loaded`);
-        setFailedSrc(src);
+        console.warn(`Media ${imageKey ?? renderedSrc} could not be loaded`);
+        setFailedSrc(renderedSrc);
       }}
     />
   );
