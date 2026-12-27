@@ -40,7 +40,7 @@ export function toMealInput(meal: BookingMeal, contact: BookingContact) {
     setupChairs: meal.setupTables * SEATS_PER_TABLE,
     ...(meal.mode === MENU_MODE.Set
       ? { menuSetId: meal.setId }
-      : { dishIds: meal.dishIds }),
+      : { dishIds: [...new Set(meal.dishIds)] }),
     services: meal.services.filter((service) => service.quantity > 0),
     contactName: contact.name.trim(),
     contactPhone: toLocalPhone(contact.phone),

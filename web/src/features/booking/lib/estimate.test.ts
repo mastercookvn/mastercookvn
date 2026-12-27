@@ -155,6 +155,13 @@ describe("booking estimate", () => {
     ).toEqual(["Chọn ít nhất một món."]);
   });
 
+  it("flags a draft dish missing from the catalog even with another valid dish", () => {
+    const draft = meal({ mode: MENU_MODE.Custom, dishIds: ["goi", "missing"] });
+    expect(mealMenuErrors(draft, catalog).join(" ")).toContain(
+      "Món không còn trong danh mục"
+    );
+  });
+
   it("prices by the standard table, not by guests", () => {
     const set = estimateMeal(
       meal({ servingTables: 10 }),
