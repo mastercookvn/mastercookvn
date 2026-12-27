@@ -20,6 +20,7 @@ import {
   phoneSchema,
 } from "@/lib/validation";
 import type { Dish, MenuSet, Service } from "@/models/catalog";
+import { selectedMenu } from "./selectedMenu";
 
 /** What the customer can pick right now, as managed in the admin catalog. */
 export type BookingCatalog = {
@@ -119,15 +120,14 @@ export function mealMenuErrors(
       ? [`${set.name} đang tạm ngưng, hãy chọn set khác.`]
       : [];
   }
-  const stopped = catalog.dishes.filter(
-    (dish) => meal.dishIds.includes(dish.id) && dish.active === false
-  );
+  const selection = selectedMenu(meal.dishIds, catalog.dishes);
+  const stopped = selection.filter((item) => item.unavailable);
   const errors = stopped.length
     ? [
-        `Món tạm ngưng: ${stopped.map((dish) => dish.name).join(", ")}. Hãy bỏ các món này và chọn món khác.`,
+        `${stopped.map((dish) => dish.label).join(", ")}. Hãy bỏ các món này và chọn món khác.`,
       ]
     : [];
-  if (meal.dishIds.length - stopped.length === 0) {
+  if (!selection.length) {
     errors.push("Chọn ít nhất một món.");
   }
   return errors;

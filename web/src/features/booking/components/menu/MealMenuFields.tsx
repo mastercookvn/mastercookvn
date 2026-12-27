@@ -9,6 +9,7 @@ import { useDemoState, type BookingMeal } from "@/lib/demoStore";
 import { MenuSetDishList } from "@/features/menu/components/sets/MenuSetDishList";
 
 import { MenuSetSelect } from "./MenuSetSelect";
+import { selectedMenu } from "../../lib/selectedMenu";
 
 const MODE_OPTIONS = Object.values(MENU_MODE).map((value) => ({
   value,
@@ -58,13 +59,32 @@ export function MealMenuFields({
           />
         </>
       ) : (
-        <DishPicker
-          dishes={allDishes.filter((dish) => dish.active)}
-          selectedIds={meal.dishIds}
-          onChange={(dishIds) => onChange({ dishIds })}
-          label="Tìm món để thêm vào thực đơn"
-          emptyText={`Chưa chọn món nào, gõ tên món để tìm. Nên chọn từ ${recommendedDishCount} món.`}
-        />
+        <>
+          {selectedMenu(meal.dishIds, allDishes)
+            .filter((item) => item.unavailable)
+            .map(({ id, label }) => (
+              <p key={id}>
+                {label}{" "}
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChange({
+                      dishIds: meal.dishIds.filter((value) => value !== id),
+                    })
+                  }
+                >
+                  Bỏ món
+                </button>
+              </p>
+            ))}
+          <DishPicker
+            dishes={allDishes.filter((dish) => dish.active)}
+            selectedIds={meal.dishIds}
+            onChange={(dishIds) => onChange({ dishIds })}
+            label="Tìm món để thêm vào thực đơn"
+            emptyText={`Chưa chọn món nào, gõ tên món để tìm. Nên chọn từ ${recommendedDishCount} món.`}
+          />
+        </>
       )}
     </>
   );

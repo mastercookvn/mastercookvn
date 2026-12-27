@@ -8,6 +8,7 @@ import { formatLunarLong, solarToLunar } from "@/lib/lunar";
 import { useDemoState, type BookingMeal } from "@/lib/demoStore";
 
 import { mealTitle } from "@/features/booking/lib/mealTitle";
+import { selectedMenu } from "../../lib/selectedMenu";
 
 export function EstimateMealSummary({
   meal,
@@ -22,12 +23,12 @@ export function EstimateMealSummary({
   const services = useDemoState((state) => state.services);
   const menuSets = useDemoState((state) => state.menuSets);
   const date = parseDayMonthYear(meal.date);
+  const selection = selectedMenu(meal.dishIds, dishes);
   const menu =
     meal.mode === MENU_MODE.Set
       ? (menuSets.find((set) => set.id === meal.setId)?.name ?? "Chưa chọn set")
-      : `Tự chọn ${meal.dishIds.length} món: ${dishes
-          .filter((dish) => meal.dishIds.includes(dish.id))
-          .map((dish) => dish.name)
+      : `Tự chọn ${selection.length} món: ${selection
+          .map((dish) => dish.label)
           .join(", ")}`;
   const chosenServices = meal.services.flatMap((line) => {
     const service = services.find((item) => item.id === line.serviceId);
