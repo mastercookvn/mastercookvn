@@ -3,6 +3,8 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import type { ComponentProps, ReactNode } from "react";
 
+import { useSurface } from "@/components/layout/Surface";
+
 import { Button } from "./Button";
 
 type DialogProps = {
@@ -27,10 +29,7 @@ export function Dialog({
   confirmDisabled = false,
   children,
 }: DialogProps) {
-  const container =
-    typeof document === "undefined"
-      ? undefined
-      : (document.querySelector<HTMLElement>("[data-surface]") ?? undefined);
+  const container = useSurface();
 
   return (
     <BaseDialog.Root open={open} onOpenChange={onOpenChange}>

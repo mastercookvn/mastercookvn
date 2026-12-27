@@ -2,14 +2,14 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { Alert } from "@/components/ui/Alert";
-import { SelectField } from "@/components/ui/SelectField";
+import { SuggestField } from "@/components/ui/SuggestField";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
-import { INGREDIENT_UNITS, unitName } from "@/constants/inventory";
+import { INGREDIENT_UNITS, unitCode, unitName } from "@/constants/inventory";
 import { createIngredient, updateIngredient } from "@/lib/api/catalog";
 import { apiErrorMessage } from "@/lib/api/error";
 import { formatAmountText, formatNumber } from "@/lib/format";
@@ -30,6 +30,7 @@ const ingredientSchema = (others: IngredientView[]) =>
         ),
       "Đã có nguyên liệu này"
     ),
+    unit: requiredTextSchema("đơn vị chuẩn"),
     price: z
       .string()
       .trim()
@@ -50,14 +51,16 @@ export function IngredientForm({
   onSaved: () => void;
 }) {
   const showToast = useToast();
-  const [unit, setUnit] = useState(
-    ingredient?.standardUnit ?? INGREDIENT_UNITS[0]
-  );
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const units = INGREDIENT_UNITS.includes(unit)
-    ? INGREDIENT_UNITS
-    : [unit, ...INGREDIENT_UNITS];
+  // The edited ingredient's own unit comes first so saving never respells it.
+  const unitsInUse = [ingredient, ...ingredients].flatMap(
+    (item) => item?.standardUnit ?? []
+  );
+  const unitSuggestions = [
+    ...new Set([...unitsInUse, ...INGREDIENT_UNITS].map(unitName)),
+  ];
   const {
+    control,
     register,
     handleSubmit,
     setValue,
@@ -71,15 +74,16 @@ export function IngredientForm({
     mode: LIVE_VALIDATION_MODE,
     defaultValues: {
       name: ingredient?.name ?? "",
+      unit: unitName(ingredient?.standardUnit),
       price: ingredient ? formatNumber(ingredient.currentPrice ?? 0) : "",
     },
   });
 
-  const save = handleSubmit(async ({ name, price }) => {
+  const save = handleSubmit(async ({ name, unit, price }) => {
     setSubmitError(null);
     const body = {
       name,
-      standardUnit: unit,
+      standardUnit: unitCode(unit, unitsInUse),
       currentPrice: price,
       active: ingredient?.active ?? true,
     };
@@ -112,17 +116,26 @@ export function IngredientForm({
         error={errors.name?.message}
       />
       <div className="l-grid l-grid-2">
-        <SelectField
-          id="ingredient-unit"
-          label="Đơn vị chuẩn"
-          options={units.map((value) => ({ value, label: unitName(value) }))}
-          value={unit}
-          onValueChange={setUnit}
-          hint={
-            ingredient
-              ? "Không đổi được đơn vị khi nguyên liệu đã có định lượng, phiếu nhập hoặc kiểm kê."
-              : undefined
-          }
+        <Controller
+          control={control}
+          name="unit"
+          render={({ field }) => (
+            <SuggestField
+              id="ingredient-unit"
+              label="Đơn vị chuẩn"
+              placeholder="Chọn hoặc gõ đơn vị"
+              suggestions={unitSuggestions}
+              value={field.value}
+              onValueChange={field.onChange}
+              onBlur={field.onBlur}
+              error={errors.unit?.message}
+              hint={
+                ingredient
+                  ? "Không đổi được đơn vị khi nguyên liệu đã có định lượng, phiếu nhập hoặc kiểm kê."
+                  : undefined
+              }
+            />
+          )}
         />
         <TextField
           id="ingredient-price"

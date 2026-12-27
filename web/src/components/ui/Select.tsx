@@ -2,6 +2,7 @@
 
 import { Select as BaseSelect } from "@base-ui/react/select";
 
+import { useSurface } from "@/components/layout/Surface";
 import { CheckIcon, ChevronIcon } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
@@ -40,10 +41,7 @@ export function Select({
   const items = options.map((option) =>
     typeof option === "string" ? { value: option, label: option } : option
   );
-  const container =
-    typeof document === "undefined"
-      ? undefined
-      : (document.querySelector<HTMLElement>("[data-surface]") ?? undefined);
+  const container = useSurface();
 
   return (
     <BaseSelect.Root

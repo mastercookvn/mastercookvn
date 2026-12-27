@@ -2,6 +2,7 @@
 
 import { Menu } from "@base-ui/react/menu";
 
+import { useSurface } from "@/components/layout/Surface";
 import { MoreIcon } from "@/components/icons";
 
 export type RowMenuItem = {
@@ -19,10 +20,7 @@ export function RowMenu({
   label: string;
   items: RowMenuItem[];
 }) {
-  const container =
-    typeof document === "undefined"
-      ? undefined
-      : (document.querySelector<HTMLElement>("[data-surface]") ?? undefined);
+  const container = useSurface();
 
   return (
     <span

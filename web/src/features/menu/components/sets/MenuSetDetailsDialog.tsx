@@ -3,6 +3,7 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { useState } from "react";
 
+import { useSurface } from "@/components/layout/Surface";
 import { CloseIcon } from "@/components/icons";
 import { BUSINESS_RULES } from "@/constants/settings";
 import { formatMoney } from "@/lib/format";
@@ -21,10 +22,7 @@ export function MenuSetDetailsDialog({
   courses: readonly DishCourse[];
 }) {
   const [open, setOpen] = useState(false);
-  const container =
-    typeof document === "undefined"
-      ? undefined
-      : (document.querySelector<HTMLElement>("[data-surface]") ?? undefined);
+  const container = useSurface();
 
   return (
     <BaseDialog.Root open={open} onOpenChange={setOpen}>

@@ -14,6 +14,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { useSurface } from "@/components/layout/Surface";
 import {
   ArrowIcon,
   BookIcon,
@@ -195,10 +196,7 @@ export function SiteSearch() {
     go(option);
   };
 
-  const container =
-    typeof document === "undefined"
-      ? undefined
-      : (document.querySelector<HTMLElement>("[data-surface]") ?? undefined);
+  const container = useSurface();
 
   return (
     <Dialog.Root

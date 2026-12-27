@@ -4,6 +4,7 @@ import { Menu } from "@base-ui/react/menu";
 import Link from "next/link";
 import { useTransition, type ReactNode } from "react";
 
+import { useSurface } from "@/components/layout/Surface";
 import { ChevronIcon, LogoutIcon, UserIcon } from "@/components/icons";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import { ROUTES } from "@/constants/routes";
@@ -25,10 +26,7 @@ export function SiteAccountMenu({
   notice?: ReactNode;
 }) {
   const [signingOut, startSignOut] = useTransition();
-  const container =
-    typeof document === "undefined"
-      ? undefined
-      : (document.querySelector<HTMLElement>("[data-surface]") ?? undefined);
+  const container = useSurface();
 
   return (
     <Menu.Root>

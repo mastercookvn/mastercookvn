@@ -3,6 +3,7 @@
 import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
 import { useRef, useState } from "react";
 
+import { useSurface } from "@/components/layout/Surface";
 import { CheckIcon, ChevronIcon } from "@/components/icons";
 import { foldText, matchesSearch } from "@/lib/search";
 import { cn } from "@/lib/utils";
@@ -35,10 +36,7 @@ export function Combobox({
 }: ComboboxProps) {
   const [query, setQuery] = useState("");
   const highlighted = useRef<ComboboxOption | undefined>(undefined);
-  const container =
-    typeof document === "undefined"
-      ? undefined
-      : (document.querySelector<HTMLElement>("[data-surface]") ?? undefined);
+  const container = useSurface();
 
   const startsWithQuery = (option: ComboboxOption) =>
     foldText(option.label).startsWith(foldText(query.trim()));

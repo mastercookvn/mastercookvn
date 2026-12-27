@@ -3,6 +3,7 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import type { ReactNode } from "react";
 
+import { useSurface } from "@/components/layout/Surface";
 import { CloseIcon } from "@/components/icons";
 
 import { Button } from "./Button";
@@ -37,10 +38,7 @@ export function Drawer({
   footerStart?: ReactNode;
   children: ReactNode;
 }) {
-  const container =
-    typeof document === "undefined"
-      ? undefined
-      : (document.querySelector<HTMLElement>("[data-surface]") ?? undefined);
+  const container = useSurface();
 
   return (
     <BaseDialog.Root open={open} onOpenChange={onOpenChange}>

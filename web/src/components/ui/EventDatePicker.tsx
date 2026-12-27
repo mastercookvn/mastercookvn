@@ -3,6 +3,7 @@
 import { Popover } from "@base-ui/react/popover";
 import { useRef, useState, type KeyboardEvent } from "react";
 
+import { useSurface } from "@/components/layout/Surface";
 import { CalendarIcon, ChevronIcon } from "@/components/icons";
 import { CheckboxLabel } from "@/components/ui/CheckboxLabel";
 import { Select } from "@/components/ui/Select";
@@ -205,10 +206,7 @@ function DatePicker({
     next.scrollIntoView({ block: "nearest", inline: "nearest" });
   };
 
-  const container =
-    typeof document === "undefined"
-      ? undefined
-      : (document.querySelector<HTMLElement>("[data-surface]") ?? undefined);
+  const container = useSurface();
 
   return (
     <Popover.Root
