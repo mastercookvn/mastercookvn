@@ -29,6 +29,10 @@
     background: none;
   }
 
+  .auth-media .media img {
+    filter: brightness(0.68) saturate(0.82) contrast(1.08);
+  }
+
   .auth-media .media::after {
     content: "";
     position: absolute;
