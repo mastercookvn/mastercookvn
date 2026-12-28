@@ -25,6 +25,11 @@
           "CODEGRAPH_TELEMETRY": "0",
         },
       },
+      "sepay": {
+        "type": "remote",
+        "url": "https://my.sepay.vn/mcp",
+        "disabled": true,
+      },
     },
   },
 }
