@@ -6,8 +6,7 @@ import {
   type BusinessSettings,
 } from "@/constants/settings";
 import { STAFF_POSITION, type StaffPosition } from "@/constants/staffing";
-import { formatPercent, parseDayMonthYear } from "@/lib/format";
-import { solarToLunar } from "@/lib/lunar";
+import { formatPercent } from "@/lib/format";
 import type { EquipmentType } from "@/models/equipment";
 
 import type {
@@ -122,32 +121,6 @@ export function calculateMealPrice({
     total,
   };
 }
-
-/** BR04: fixed holiday lists, solar as dd/MM and lunar as [day, month]; the rate is a sample. */
-const SOLAR_HOLIDAYS = ["01/01", "30/04", "01/05", "02/09"];
-const LUNAR_HOLIDAYS: [number, number][] = [
-  [1, 1],
-  [2, 1],
-  [3, 1],
-  [10, 3],
-];
-export const HOLIDAY_SURCHARGE_RATE = 0.05;
-
-export function isHoliday(date: string) {
-  const solar = parseDayMonthYear(date);
-  if (!solar) return false;
-  const lunar = solarToLunar(solar);
-  return (
-    SOLAR_HOLIDAYS.includes(date.slice(0, 5)) ||
-    (!lunar.isLeap &&
-      LUNAR_HOLIDAYS.some(
-        ([day, month]) => lunar.day === day && lunar.month === month
-      ))
-  );
-}
-
-export const holidaySurchargeFor = (date: string, dishAmount: number) =>
-  isHoliday(date) ? Math.round(dishAmount * HOLIDAY_SURCHARGE_RATE) : 0;
 
 /** BR03, BR13: per-person items use serving tables × 10; an empty reserve uses TS04. */
 export function equipmentDemand(

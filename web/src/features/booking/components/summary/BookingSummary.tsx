@@ -12,27 +12,26 @@ import { type BookingMeal } from "@/lib/demoStore";
 
 import { mealTitle } from "@/features/booking/lib/mealTitle";
 
-import type { MealEstimate } from "@/features/booking/lib/estimate";
+import type { useBookingEstimate } from "@/features/booking/lib/useBookingEstimate";
+
+import { EstimateStatus } from "./EstimateStatus";
 
 export function BookingSummary({
   meals,
-  estimates,
+  quote,
   problems,
   listProblems,
   children,
 }: {
   meals: BookingMeal[];
-  estimates: MealEstimate[];
+  quote: ReturnType<typeof useBookingEstimate>;
   problems: string[];
   /** Steps whose fields mark their own errors only need the count here. */
   listProblems: boolean;
   children: ReactNode;
 }) {
   const settings = useBusinessSettings();
-  const total = estimates.reduce(
-    (sum, item) => sum + (item.price?.total ?? 0),
-    0
-  );
+  const { estimates, total, loading, error, retry } = quote;
   const deposit = estimates.reduce(
     (sum, item) =>
       sum + (item.price ? requiredDepositFor(item.price.total, settings) : 0),
@@ -50,15 +49,24 @@ export function BookingSummary({
           key={index}
           label={mealTitle(meals[index], `Bữa ${index + 1}`)}
           value={
-            item.price ? formatMoney(item.price.total) : "Chưa đủ thông tin"
+            item.price
+              ? formatMoney(item.price.total)
+              : item.errors.length
+                ? "Chưa đủ thông tin"
+                : "—"
           }
         />
       ))}
-      <MoneyRow label="Tổng" value={<NumberTicker value={total} />} total />
+      <MoneyRow
+        label="Tổng"
+        value={total === null ? "—" : <NumberTicker value={total} />}
+        total
+      />
       <MoneyRow
         label={`Cọc tối thiểu ${formatPercent(settings.minimumDepositRate, 0)}`}
-        value={formatMoney(deposit)}
+        value={total === null ? "—" : formatMoney(deposit)}
       />
+      <EstimateStatus loading={loading} error={error} retry={retry} />
       <p className="text-small text-soft">
         Đây là giá dự kiến, chưa gồm phí vận chuyển. Giá chính thức được ghi
         trong hợp đồng.

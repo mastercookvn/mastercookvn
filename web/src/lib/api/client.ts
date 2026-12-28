@@ -38,6 +38,7 @@ export type ApiRequest = {
   /** Create one per user action and reuse it when retrying that action. */
   idempotencyKey?: string;
   signal?: AbortSignal;
+  reportError?: boolean;
 };
 
 /** Answer of POST /api/auth/token. */
@@ -203,8 +204,11 @@ export async function apiRequest<Result>(request: ApiRequest): Promise<Result> {
   try {
     return await sendAsAccount<Result>(request);
   } catch (error) {
-    // A failed command always gets a card; reads are reported by the screen's loader.
-    if (request.method !== HTTP_METHOD.Get && !request.signal?.aborted) {
+    if (
+      request.method !== HTTP_METHOD.Get &&
+      request.reportError !== false &&
+      !request.signal?.aborted
+    ) {
       notifyApiError(error);
     }
     throw error;

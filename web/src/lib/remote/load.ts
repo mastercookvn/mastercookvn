@@ -10,7 +10,13 @@ import {
   type ContractStatus,
 } from "@/constants/statuses";
 import { listStaff, listStaffAssignments } from "@/lib/api/staffing";
-import { getMeal, getOrder, listMeals, listOrders } from "@/lib/api/booking";
+import {
+  getMeal,
+  getOrder,
+  listMeals,
+  listOrders,
+  toMealPrice,
+} from "@/lib/api/booking";
 import {
   listDishCategories,
   getRecipe,
@@ -50,7 +56,6 @@ import type {
   DocumentConfirmation,
   IssuedMeal,
   Meal,
-  MealPrice,
   Order,
 } from "@/lib/backend/types";
 import type { DemoState } from "@/lib/demoStore";
@@ -89,17 +94,6 @@ async function optional<T>(request: Promise<T>, fallback: T): Promise<T> {
 const all = <T>(
   page: (page: number) => Promise<{ items?: T[]; hasNext?: boolean }>
 ) => optional(fetchAllPages(page), [] as T[]);
-
-const toPrice = (price: Schemas["PriceBreakdown"] | undefined): MealPrice => ({
-  dishAmount: price?.dishAmount ?? 0,
-  serviceAmount: price?.serviceAmount ?? 0,
-  deliveryFee: price?.deliveryFee ?? 0,
-  surcharge: price?.surcharge ?? 0,
-  taxRate: price?.taxRate ?? 0,
-  taxAmount: price?.taxAmount ?? 0,
-  roundingDifference: price?.roundingDifference ?? 0,
-  total: price?.total ?? 0,
-});
 
 const toMealServices = (services: Schemas["MealServiceView"][] | undefined) =>
   (services ?? []).map((service) => ({
@@ -152,7 +146,7 @@ function toMeal(view: Schemas["MealView"]): Meal {
         }
       : null,
     compensationPrices: {},
-    price: toPrice(view.price),
+    price: toMealPrice(view.price),
     status: view.status ?? MEAL_STATUS.Planned,
     statusUpdatedBy: null,
     statusUpdatedAt: atOrNull(view.statusUpdatedAt),
@@ -171,7 +165,7 @@ const toIssuedMeal = (
   setupTables: snapshot.setupTables ?? 0,
   dishes: toMealDishes(snapshot.dishes),
   services: toMealServices(snapshot.services),
-  price: toPrice(snapshot.price),
+  price: toMealPrice(snapshot.price),
   surchargeReason: snapshot.price?.surchargeReason ?? "",
   compensations: (snapshot.compensationPrices ?? []).map((price) => ({
     equipmentName: price.nameSnapshot ?? "",

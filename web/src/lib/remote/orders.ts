@@ -26,7 +26,7 @@ import { mutate, once } from "./mutate";
 
 const SEATS_PER_TABLE = BUSINESS_RULES.guestsPerStandardTable;
 
-export function toMealInput(meal: BookingMeal, contact: BookingContact) {
+export function toMealInput(meal: BookingMeal, contact?: BookingContact) {
   const startsAt = toInstant(meal.date, meal.startTime);
   const endsAt = toInstant(meal.date, meal.endTime);
   if (!startsAt || !endsAt) throw new Error("Ngày giờ của bữa không hợp lệ.");
@@ -42,9 +42,11 @@ export function toMealInput(meal: BookingMeal, contact: BookingContact) {
       ? { menuSetId: meal.setId }
       : { dishIds: [...new Set(meal.dishIds)] }),
     services: meal.services.filter((service) => service.quantity > 0),
-    contactName: contact.name.trim(),
-    contactPhone: toLocalPhone(contact.phone),
-    notes: meal.name.trim(),
+    ...(contact && {
+      contactName: contact.name.trim(),
+      contactPhone: toLocalPhone(contact.phone),
+      notes: meal.name.trim(),
+    }),
   };
 }
 

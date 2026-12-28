@@ -2,19 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import { MENU_MODE } from "@/constants/booking";
 import { DEFAULT_BUSINESS_SETTINGS } from "@/constants/settings";
-import { formatDayMonthYear } from "@/lib/format";
-import { lunarToSolar } from "@/lib/lunar";
 import { NEW_BOOKING_MEAL, type BookingMeal } from "@/lib/demoStore";
 import type { Dish, MenuSet } from "@/models/catalog";
 
 import {
   contactErrors,
-  estimateMeal,
-  isHoliday,
   mealInfoErrors,
   mealInfoFieldErrors,
   mealMenuErrors,
-  mealMenuWarnings,
 } from "./estimate";
 
 const dish = (id: string, price: number): Dish => ({
@@ -44,7 +39,7 @@ const MENU_SETS: MenuSet[] = [
   },
 ];
 
-const catalog = { dishes: DISHES, menuSets: MENU_SETS, services: [] };
+const catalog = { dishes: DISHES, menuSets: MENU_SETS };
 const TODAY = new Date("2026-11-29T09:00:00+07:00");
 
 const meal = (patch: Partial<BookingMeal>): BookingMeal => ({
@@ -61,10 +56,7 @@ describe("booking estimate", () => {
     expect(mealInfoErrors(meal({}), TODAY, DEFAULT_BUSINESS_SETTINGS)).toEqual(
       []
     );
-    expect(
-      estimateMeal(meal({}), catalog, TODAY, DEFAULT_BUSINESS_SETTINGS).price
-        ?.total
-    ).toBeGreaterThan(0);
+    expect(mealMenuErrors(meal({}), catalog)).toEqual([]);
   });
 
   it("books between 3 and 90 days ahead (TS08, TS09)", () => {
@@ -140,13 +132,9 @@ describe("booking estimate", () => {
     expect(errors).toContain("Vui lòng nhập địa chỉ.");
   });
 
-  it("only warns below the recommended dish count (TS01)", () => {
+  it("accepts a custom menu below the recommended dish count (TS01)", () => {
     const custom = meal({ mode: MENU_MODE.Custom, dishIds: ["goi"] });
     expect(mealMenuErrors(custom, catalog)).toEqual([]);
-    expect(mealMenuWarnings(custom, DEFAULT_BUSINESS_SETTINGS)).toHaveLength(1);
-    expect(
-      estimateMeal(custom, catalog, TODAY, DEFAULT_BUSINESS_SETTINGS).price
-    ).not.toBeNull();
   });
 
   it("rejects an empty custom menu", () => {
@@ -168,16 +156,6 @@ describe("booking estimate", () => {
     ).toContain("Súp cua (không còn trong danh mục)");
   });
 
-  it("prices by the standard table, not by guests", () => {
-    const set = estimateMeal(
-      meal({ servingTables: 10 }),
-      catalog,
-      TODAY,
-      DEFAULT_BUSINESS_SETTINGS
-    );
-    expect(set.price?.dishAmount).toBe((320 + 280 + 420 + 150) * 1000 * 10);
-  });
-
   it("validates the contact phone", () => {
     expect(
       contactErrors({ name: "Mai", phone: "0903 123 456", note: "" })
@@ -196,12 +174,5 @@ describe("booking estimate", () => {
     expect(
       mealMenuErrors(meal({ mode: MENU_MODE.Set, setId: "sumvay" }), stopped)
     ).toEqual(["Set Sum Vầy đang tạm ngưng, hãy chọn set khác."]);
-  });
-
-  it("knows solar and lunar holidays", () => {
-    const tet = lunarToSolar(1, 1, 2027);
-    expect(isHoliday("30/04/2027")).toBe(true);
-    expect(tet && isHoliday(formatDayMonthYear(tet))).toBe(true);
-    expect(isHoliday("15/06/2027")).toBe(false);
   });
 });

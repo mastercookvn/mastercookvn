@@ -23,10 +23,10 @@ import { ServicesStep } from "@/features/booking/components/services/ServicesSte
 import { BookingSummary } from "@/features/booking/components/summary/BookingSummary";
 import {
   contactErrors,
-  estimateMeal,
   mealInfoErrors,
   mealMenuErrors,
 } from "@/features/booking/lib/estimate";
+import { useBookingEstimate } from "@/features/booking/lib/useBookingEstimate";
 
 import {
   MealPagerProvider,
@@ -66,16 +66,20 @@ function BookingSteps({ customer }: { customer: SignedInCustomer }) {
   const meals = useDemoState((state) => state.estimate);
   const pager = useMealPager(meals.length);
   const dishes = useDemoState((state) => state.dishes);
-  const services = useDemoState((state) => state.services);
   const menuSets = useDemoState((state) => state.menuSets);
-  const catalog = { dishes, services, menuSets };
+  const catalog = { dishes, menuSets };
   const savedContact = useDemoState((state) => state.bookingContact);
   const contact = customer ? { ...savedContact, ...customer } : savedContact;
   const today = useToday();
   const settings = useBusinessSettings();
-  const estimates = meals.map((meal) =>
-    estimateMeal(meal, catalog, today, settings)
+  const quote = useBookingEstimate(
+    meals,
+    catalog,
+    today,
+    settings,
+    loaded && param !== BOOKING_STEP.Sent
   );
+  const { estimates } = quote;
 
   const requested = Math.max(
     0,
@@ -225,7 +229,7 @@ function BookingSteps({ customer }: { customer: SignedInCustomer }) {
         </div>
         <BookingSummary
           meals={meals}
-          estimates={estimates}
+          quote={quote}
           problems={showErrors ? problems : []}
           listProblems={
             step === BOOKING_STEP.Review || step === BOOKING_STEP.Menu

@@ -1,14 +1,32 @@
+import type { MealPrice } from "@/lib/backend/types";
+
 import { apiRequest, HTTP_METHOD } from "./client";
 import type { BodyOf, QueryOf, ResultOf } from "./operations";
+import type { components } from "./schema";
 
 // UC-DT-01..06: estimates, orders, meals, surveys, resource plans and acceptance.
 
-export const estimatePrice = (body: BodyOf<"estimate">) =>
+export const estimatePrice = (body: BodyOf<"estimate">, signal?: AbortSignal) =>
   apiRequest<ResultOf<"estimate">>({
     method: HTTP_METHOD.Post,
     path: "/estimates",
     body,
+    signal,
+    reportError: false,
   });
+
+export const toMealPrice = (
+  price: components["schemas"]["PriceBreakdown"] | undefined
+): MealPrice => ({
+  dishAmount: price?.dishAmount ?? 0,
+  serviceAmount: price?.serviceAmount ?? 0,
+  deliveryFee: price?.deliveryFee ?? 0,
+  surcharge: price?.surcharge ?? 0,
+  taxRate: price?.taxRate ?? 0,
+  taxAmount: price?.taxAmount ?? 0,
+  roundingDifference: price?.roundingDifference ?? 0,
+  total: price?.total ?? 0,
+});
 
 export const createOrder = (
   body: BodyOf<"createOrder">,

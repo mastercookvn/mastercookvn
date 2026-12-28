@@ -46,8 +46,7 @@ export function OnBehalfOrderForm({
   const [showErrors, setShowErrors] = useState(false);
   const dishes = useDemoState((state) => state.dishes);
   const menuSets = useDemoState((state) => state.menuSets);
-  const services = useDemoState((state) => state.services);
-  const catalog = { dishes, menuSets, services };
+  const catalog = { dishes, menuSets };
   const form = useForm({
     resolver: zodResolver(onBehalfSchema),
     mode: LIVE_VALIDATION_MODE,

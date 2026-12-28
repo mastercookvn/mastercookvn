@@ -5,7 +5,7 @@ import { MealPriceBreakdown } from "@/components/ui/MealPriceBreakdown";
 import { BOOKING_STEP, type BookingStep } from "@/constants/booking";
 import { type BookingContact, type BookingMeal } from "@/lib/demoStore";
 
-import type { MealEstimate } from "@/features/booking/lib/estimate";
+import type { MealEstimate } from "@/features/booking/lib/useBookingEstimate";
 
 import { EstimateMealSummary } from "./EstimateMealSummary";
 
