@@ -124,6 +124,14 @@ class ApiReviewContractIT {
 
 
 	@Test
+	void surveyAgreementIsExposedSeparatelyFromTheMealPrice() {
+		assertThat(api.at("/components/schemas/SurveyView/properties").propertyNames()).contains("agreedSurcharge",
+				"surchargeReason");
+		assertThat(api.at("/components/schemas/PriceBreakdown/properties").propertyNames()).contains("surcharge");
+	}
+
+
+	@Test
 	void authContractUsesBearerAndJsonRefreshRatherThanCookies() throws Exception {
 		var schemes = api.path("components").path("securitySchemes");
 		assertThat(schemes.path("bearerAuth").path("scheme").asString()).isEqualTo("bearer");

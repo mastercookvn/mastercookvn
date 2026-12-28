@@ -132,8 +132,8 @@ function toMeal(view: Schemas["MealView"]): Meal {
     menuSetName: null,
     dishes: toMealDishes(view.dishes),
     services: toMealServices(view.services),
-    surcharge: view.price?.surcharge ?? 0,
-    surchargeReason: view.price?.surchargeReason ?? "",
+    surcharge: survey?.agreedSurcharge ?? 0,
+    surchargeReason: survey?.surchargeReason ?? "",
     survey: survey
       ? {
           distanceKm: survey.distanceKm ?? 0,

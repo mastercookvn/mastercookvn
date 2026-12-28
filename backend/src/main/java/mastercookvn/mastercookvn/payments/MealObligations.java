@@ -3,6 +3,7 @@ package mastercookvn.mastercookvn.payments;
 import java.math.BigDecimal;
 import java.util.UUID;
 import mastercookvn.mastercookvn.contracts.ContractDtos.AddendumMealContent;
+import mastercookvn.mastercookvn.contracts.SettlementBalances;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -17,25 +18,24 @@ public class MealObligations {
 
 	private final JsonMapper json;
 
-	public MealObligations(JdbcTemplate jdbc, JsonMapper json) {
+	private final SettlementBalances settlements;
+
+	public MealObligations(JdbcTemplate jdbc, JsonMapper json, SettlementBalances settlements) {
 		this.jdbc = jdbc;
 		this.json = json;
-	}
-
-
-	public BigDecimal current(UUID meal) {
-		return jdbc.queryForObject("select total from meal_prices where meal_id = ?", BigDecimal.class, meal);
+		this.settlements = settlements;
 	}
 
 
 	public BigDecimal receivable(UUID meal) {
-		var result = current(meal);
+		var settlement = settlements.view(meal);
+		var result = settlement.currentValue();
 		for (var content : jdbc.queryForList("""
 				select content_after from addenda where meal_id = ? and status in ('PENDING','AWAITING_EXTRA_DEPOSIT')
 				""", String.class, meal)) {
 			result = result.max(json.readValue(content, AddendumMealContent.class).price().total());
 		}
-		return result;
+		return result.add(settlement.compensation());
 	}
 
 

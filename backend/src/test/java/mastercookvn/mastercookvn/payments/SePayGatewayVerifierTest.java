@@ -2,7 +2,12 @@ package mastercookvn.mastercookvn.payments;
 
 import static org.assertj.core.api.Assertions.*;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.BadCredentialsException;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -27,12 +32,37 @@ class SePayGatewayVerifierTest {
 
 
 	@Test
-	void rejectsNonPaymentAndMismatchedCurrencyAmountAndStatus() {
+	void rejectsNonPaymentAndMismatchedCurrencyAndStatus() {
 		for (var pair : new String[][]{{"ORDER_PAID", "TRANSACTION_VOID"}, {"CAPTURED", "CANCELLED"},
-				{"APPROVED", "DECLINED"}, {"PAYMENT", "REFUND"}, {"VND", "USD"}, {"\"100000.00\"", "\"99999\""},
-				{"68da43da2d9de", ""}}) {
+				{"APPROVED", "DECLINED"}, {"PAYMENT", "REFUND"}, {"VND", "USD"}, {"68da43da2d9de", ""}}) {
 			assertThatThrownBy(() -> verifier.verify("ipn-fixture", payload(body().replace(pair[0], pair[1]))))
 					.isInstanceOf(PaymentValidationException.class);
+		}
+	}
+
+
+	@Test
+	void rejectsAndLogsBothAmountsWhenTheyDiffer() {
+		var notification = payload(
+				body().replace("\"transaction_amount\":\"100000\"", "\"transaction_amount\":\"99999\""));
+		var logger = (Logger) LoggerFactory.getLogger(SePayGatewayVerifier.class);
+		var originalLevel = logger.getLevel();
+		var messages = new ListAppender<ILoggingEvent>();
+		messages.start();
+		logger.setLevel(Level.WARN);
+		logger.addAppender(messages);
+		try {
+			assertThatThrownBy(() -> verifier.verify("ipn-fixture", notification))
+					.isInstanceOf(PaymentValidationException.class);
+			assertThat(messages.list).singleElement().satisfies(event -> {
+				assertThat(event.getLevel()).isEqualTo(Level.WARN);
+				assertThat(event.getFormattedMessage()).contains("order_amount=100000", "transaction_amount=99999")
+						.doesNotContain("ipn-fixture");
+			});
+		} finally {
+			logger.detachAppender(messages);
+			logger.setLevel(originalLevel);
+			messages.stop();
 		}
 	}
 

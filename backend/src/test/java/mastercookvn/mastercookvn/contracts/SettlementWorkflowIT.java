@@ -73,6 +73,11 @@ class SettlementWorkflowIT extends ContractWorkflowFixture {
 		assertThat(value.compensation()).isEqualByComparingTo("100000");
 		assertThat(value.payments()).isEqualByComparingTo("10500000");
 		assertThat(value.balance()).isEqualByComparingTo("-400000");
+		assertThat(jdbc.queryForObject("""
+				select f.amount from payment_refund_obligations f
+				join payment_allocations a on a.id = f.allocation_id
+				where a.meal_id = ?
+				""", BigDecimal.class, meal)).isEqualByComparingTo("400000");
 		http().perform(get("/api/v1/meals/{id}/settlement", meal)).andExpect(status().isOk())
 				.andExpect(jsonPath("$.balance").value(-400000));
 		http().perform(post("/api/v1/meals/{id}/settlement/closure", meal).header("Idempotency-Key", UUID.randomUUID()))
@@ -92,6 +97,28 @@ class SettlementWorkflowIT extends ContractWorkflowFixture {
 				.andExpect(status().isOk()).andExpect(jsonPath("$.closed").value(true));
 		assertThat(jdbc.queryForObject("select status from meals where id = ?", String.class, meal))
 				.isEqualTo("COMPLETED");
+	}
+
+
+	@Test
+	void canCollectConfirmedEquipmentCompensationInTheSettlementBalance() {
+		activate();
+		var meal = first();
+		var issue = issue();
+		step(MealProgress.START_SERVICE);
+		step(MealProgress.FINISH_SERVICE);
+		role("STOREKEEPER");
+		equipment.count(issue.id(), UUID.randomUUID(), new CountInput(NOW, true,
+				List.of(new CountLineInput(issue.lines().getFirst().id(), 0, 0, 1, 1, "Mất"))));
+		var balance = new BigDecimal("5100000");
+		role("CUSTOMER");
+		assertThat(
+				payments.online(issued.id(), UUID.randomUUID(), new OnlinePaymentInput(balance, meal, null)).amount())
+				.isEqualByComparingTo(balance);
+		role("ACCOUNTANT");
+		payments.manual(issued.id(), UUID.randomUUID(), new ManualPaymentInput(balance, ManualPaymentMethod.CASH, NOW,
+				"SERVED-COMPENSATION", null, List.of(new AllocationInput(meal, balance))));
+		assertThat(contracts.settlement(meal).balance()).isZero();
 	}
 
 

@@ -96,7 +96,10 @@ public final class BookingDtos {
 	}
 	@Builder
 	public record SurveyView(UUID id, UUID mealId, BigDecimal distanceKm, String notes, List<SurveyAnswerInput> answers,
-			BigDecimal deliveryFee, UUID recordedById, OffsetDateTime recordedAt) {
+			BigDecimal deliveryFee,
+			@Schema(description = "Agreed site surcharge, excluding automatic holiday surcharges.") BigDecimal agreedSurcharge,
+			@Schema(description = "Reason entered for the agreed site surcharge.") String surchargeReason,
+			UUID recordedById, OffsetDateTime recordedAt) {
 	}
 	public record EquipmentDemandInput(@NotNull UUID equipmentTypeId, @NotNull @PositiveOrZero Integer quantity) {
 	}

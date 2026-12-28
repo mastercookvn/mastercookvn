@@ -215,6 +215,34 @@ class SurveyServiceIT {
 	}
 
 
+	@Test
+	void editingATetSurveyRoundTripsOnlyTheAgreedSurcharge() {
+		var date = OffsetDateTime.parse("2027-02-06T11:00:00+07:00");
+		var input = MealInput.builder().eventType("Tiệc Tết").address("Địa điểm").startsAt(date)
+				.endsAt(date.plusHours(3)).servingTables(1).setupTables(1).setupChairs(10)
+				.dishIds(List.of(order.meals().getFirst().dishes().getFirst().dishId())).services(List.of()).build();
+		role("CUSTOMER");
+		var meal = bookings.createOrder(UUID.randomUUID(), new CustomerOrderInput(null, List.of(input))).meals()
+				.getFirst();
+		assertThat(meal.price().surcharge()).isEqualByComparingTo("20000");
+		assertThat(meal.survey()).isNull();
+		role("CONSULTANT");
+		var request = new SurveyInput(BigDecimal.TEN, null, List.of(new SurveyAnswerInput(0, "Điện", "Có")),
+				new BigDecimal("5000"), "Phụ thu tầng cao");
+		bookings.survey(meal.id(), request);
+		entities.flush();
+		entities.clear();
+		var loaded = bookings.meal(meal.id());
+		var survey = tools.jackson.databind.json.JsonMapper.builder().build().valueToTree(loaded.survey());
+		assertThat(survey.path("agreedSurcharge").asInt()).isEqualTo(5000);
+		assertThat(survey.path("surchargeReason").asString()).isEqualTo("Phụ thu tầng cao");
+		assertThat(loaded.price().surcharge()).isEqualByComparingTo("25000");
+		bookings.survey(meal.id(), new SurveyInput(request.distanceKm(), request.notes(), request.answers(),
+				survey.path("agreedSurcharge").decimalValue(), survey.path("surchargeReason").asString()));
+		assertThat(bookings.meal(meal.id()).price().total()).isEqualByComparingTo("125000");
+	}
+
+
 	private static SurveyInput survey(String distance) {
 		return new SurveyInput(new BigDecimal(distance), "Hiện trường", List.of(new SurveyAnswerInput(0, "Điện", "Có")),
 				BigDecimal.ZERO, null);

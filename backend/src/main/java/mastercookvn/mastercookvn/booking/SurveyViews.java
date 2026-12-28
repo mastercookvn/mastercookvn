@@ -41,6 +41,7 @@ public class SurveyViews {
 		return surveys.stream().collect(Collectors.toMap(s -> s.getMeal().getId(), s -> SurveyView.builder()
 				.id(s.getId()).mealId(s.getMeal().getId()).distanceKm(s.getDistanceKm()).notes(s.getNotes())
 				.recordedById(s.getRecordedBy().getId()).recordedAt(s.getRecordedAt())
+				.agreedSurcharge(s.getAgreedSurcharge()).surchargeReason(s.getSurchargeReason())
 				.deliveryFee(prices.getOrDefault(s.getMeal().getId(), BigDecimal.ZERO))
 				.answers(answers.getOrDefault(s.getId(), List.of()).stream()
 						.map(a -> new SurveyAnswerInput(a.getSortOrder(), a.getQuestion(), a.getAnswer())).toList())

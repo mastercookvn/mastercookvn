@@ -2551,6 +2551,10 @@ export interface components {
       notes?: string;
       answers?: components["schemas"]["SurveyAnswerInput"][];
       deliveryFee?: number;
+      /** @description Agreed site surcharge, excluding automatic holiday surcharges. */
+      agreedSurcharge?: number;
+      /** @description Reason entered for the agreed site surcharge. */
+      surchargeReason?: string;
       /** Format: uuid */
       recordedById?: string;
       /** Format: date-time */

@@ -8,6 +8,8 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.ResolverStyle;
 import mastercookvn.mastercookvn.application.BusinessClock;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -15,6 +17,8 @@ import org.springframework.security.authentication.BadCredentialsException;
 @Lazy
 @Component
 public class SePayGatewayVerifier {
+	private static final Logger log = LoggerFactory.getLogger(SePayGatewayVerifier.class);
+
 	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss")
 			.withResolverStyle(ResolverStyle.STRICT);
 
@@ -37,6 +41,9 @@ public class SePayGatewayVerifier {
 		validateOrder(order);
 		validateTransaction(transaction);
 		if (order.order_amount().compareTo(transaction.transaction_amount()) != 0) {
+			log.warn(
+					"SePay Sandbox IPN amount mismatch: order.id={} transaction.id={} order_amount={} transaction_amount={}",
+					order.id(), transaction.id(), order.order_amount(), transaction.transaction_amount());
 			throw new PaymentValidationException("Số tiền đơn hàng và giao dịch không khớp.");
 		}
 		try {
