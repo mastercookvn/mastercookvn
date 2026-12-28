@@ -227,7 +227,9 @@ function BookingSteps({ customer }: { customer: SignedInCustomer }) {
           meals={meals}
           estimates={estimates}
           problems={showErrors ? problems : []}
-          listProblems={step === BOOKING_STEP.Review}
+          listProblems={
+            step === BOOKING_STEP.Review || step === BOOKING_STEP.Menu
+          }
         >
           <div className="booking-actions">
             {current > 0 ? (
