@@ -18,7 +18,7 @@ export async function MealPage({ id }: { id: string }) {
       panels={{
         progress: (
           <RemoteDataGate>
-            <ProgressStepper id={id} />
+            <ProgressStepper id={id} roles={roles} />
           </RemoteDataGate>
         ),
         staffing: (

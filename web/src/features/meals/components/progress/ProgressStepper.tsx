@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { MEAL_STATUS_META } from "@/constants/labels";
-import { STAFF_POSITIONS, STAFF_POSITION_LABEL } from "@/constants/staffing";
+import { hasAnyRole, ROLE, type Role } from "@/constants/roles";
 import {
   CONTRACT_STATUS,
   EQUIPMENT_ISSUE_STATUS,
@@ -15,7 +15,6 @@ import {
   type MealStatus,
 } from "@/constants/statuses";
 import { advanceMealProgress } from "@/lib/remote/operations";
-import { plannedStaff } from "@/lib/backend/capacity";
 import { formatInstant } from "@/lib/backend/rules";
 import { contractOfMeal, issueOf } from "@/lib/backend/selectors";
 
@@ -29,7 +28,13 @@ const ADVANCE_LABEL: Partial<Record<MealStatus, string>> = {
 };
 
 /** Meal state diagram: one step forward at a time, only while the contract is active. */
-export function ProgressStepper({ id }: { id: string }) {
+export function ProgressStepper({
+  id,
+  roles,
+}: {
+  id: string;
+  roles: readonly Role[];
+}) {
   const showToast = useToast();
   const { state, meal } = useOperationMeal(id);
   if (!meal) return null;
@@ -40,14 +45,26 @@ export function ProgressStepper({ id }: { id: string }) {
   }
 
   const contract = contractOfMeal(state, meal);
-  const issue = issueOf(state, meal.id);
-  const planned = plannedStaff(meal, state.businessSettings.values);
-  const assigned = state.staffAssignments.filter(
-    (assignment) => assignment.mealId === meal.id
-  );
+  const canReadIssue = hasAnyRole(roles, [ROLE.Storekeeper]);
+  const issue = canReadIssue ? issueOf(state, meal.id) : undefined;
+  const equipmentIssued =
+    issue?.status === EQUIPMENT_ISSUE_STATUS.Issued ||
+    issue?.status === EQUIPMENT_ISSUE_STATUS.Counted;
   const stage = MEAL_PROGRESS.indexOf(meal.status);
   const action = ADVANCE_LABEL[meal.status];
   const active = contract?.status === CONTRACT_STATUS.Active;
+
+  let finishHint: string | undefined;
+  if (meal.status === MEAL_STATUS.Serving) {
+    if (!canReadIssue) {
+      finishHint =
+        "Nếu đã xuất dụng cụ, bữa sẽ chuyển sang chờ kiểm đếm; nếu không, bữa sẽ chuyển sang chờ quyết toán.";
+    } else if (equipmentIssued) {
+      finishHint = "Bữa đã xuất dụng cụ nên sẽ chuyển sang chờ kiểm đếm.";
+    } else {
+      finishHint = "Bữa chưa xuất dụng cụ nên sẽ chuyển sang chờ quyết toán.";
+    }
+  }
 
   return (
     <>
@@ -67,39 +84,20 @@ export function ProgressStepper({ id }: { id: string }) {
         ))}
       </ol>
 
-      <div className="l-grid l-grid-decision">
-        <section className="card l-stack gap-2">
-          <h2 className="card-title card-title-flush">Chuẩn bị cho bữa</h2>
-          {STAFF_POSITIONS.filter((position) => planned[position] > 0).map(
-            (position) => {
-              const count = assigned.filter(
-                (assignment) => assignment.position === position
-              ).length;
-              return (
-                <div key={position} className="check-row">
-                  <span>
-                    {STAFF_POSITION_LABEL[position]} {count} /{" "}
-                    {planned[position]} người
-                  </span>
-                  {count >= planned[position] ? (
-                    <Badge tone="good">Đủ</Badge>
-                  ) : (
-                    <Badge tone="wait">Thiếu {planned[position] - count}</Badge>
-                  )}
-                </div>
-              );
-            }
-          )}
-          <div className="check-row">
-            <span>Phiếu xuất dụng cụ</span>
-            {issue?.status === EQUIPMENT_ISSUE_STATUS.Issued ||
-            issue?.status === EQUIPMENT_ISSUE_STATUS.Counted ? (
-              <Badge tone="good">Đã xuất</Badge>
-            ) : (
-              <Badge tone="wait">Chưa xuất</Badge>
-            )}
-          </div>
-        </section>
+      <div className={canReadIssue ? "l-grid l-grid-decision" : undefined}>
+        {canReadIssue ? (
+          <section className="card l-stack gap-2">
+            <h2 className="card-title card-title-flush">Chuẩn bị cho bữa</h2>
+            <div className="check-row">
+              <span>Phiếu xuất dụng cụ</span>
+              {equipmentIssued ? (
+                <Badge tone="good">Đã xuất</Badge>
+              ) : (
+                <Badge tone="wait">Chưa xuất</Badge>
+              )}
+            </div>
+          </section>
+        ) : null}
 
         <aside className="card l-stack gap-2">
           <h2 className="card-title card-title-flush">Bước tiếp theo</h2>
@@ -126,10 +124,7 @@ export function ProgressStepper({ id }: { id: string }) {
               </Button>
               <p className="text-small text-soft">
                 Không nhảy bước, không lùi trạng thái.
-                {meal.status === MEAL_STATUS.Serving &&
-                issue?.status !== EQUIPMENT_ISSUE_STATUS.Issued
-                  ? " Bữa không xuất dụng cụ nên kết thúc sẽ chuyển thẳng sang chờ quyết toán."
-                  : ""}
+                {finishHint ? ` ${finishHint}` : null}
               </p>
             </>
           ) : (
