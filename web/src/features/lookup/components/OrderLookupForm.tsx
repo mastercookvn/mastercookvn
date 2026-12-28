@@ -17,18 +17,10 @@ import {
 } from "@/lib/validation";
 
 import { OrderCard } from "@/features/account/components/orders/OrderCard";
-import {
-  useCustomerOrders,
-  type CustomerOrder,
-} from "@/features/account/lib/useCustomerOrders";
+import { useCustomerOrders } from "@/features/account/lib/useCustomerOrders";
 
-type LookupResult =
-  | { kind: "found"; order: CustomerOrder; phone: string }
-  | { kind: "missing" }
-  | null;
-
-const normalizeCode = (code: string) =>
-  code.trim().toUpperCase().replaceAll(" ", "");
+/** Codes are matched without case or spaces, as customers copy or retype them. */
+const normalizeCode = (code: string) => code.replace(/\s/g, "").toLowerCase();
 
 const lookupSchema = z.object({
   phone: phoneSchema,
@@ -37,7 +29,9 @@ const lookupSchema = z.object({
 
 export function OrderLookupForm() {
   const orders = useCustomerOrders();
-  const [result, setResult] = useState<LookupResult>(null);
+  const [wanted, setWanted] = useState<z.infer<typeof lookupSchema> | null>(
+    null
+  );
   const {
     register,
     handleSubmit,
@@ -48,24 +42,16 @@ export function OrderLookupForm() {
     defaultValues: { phone: "", code: "" },
   });
 
-  // Placeholder for GET /orders/lookup, which the backend does not offer yet.
-  const lookUp = handleSubmit(({ phone: localPhone, code: wanted }) => {
-    const order = orders.find(
-      (item) =>
-        (item.orderCode === wanted || item.contractNumber === wanted) &&
-        phoneSchema.safeParse(item.phone).data === localPhone
-    );
-    setResult(
-      order ? { kind: "found", order, phone: localPhone } : { kind: "missing" }
-    );
-  });
+  const lookUp = handleSubmit(setWanted);
 
-  const detailHref = (order: CustomerOrder, localPhone: string) => {
-    const target = order.contractNumber
-      ? ROUTES.contract(order.contractNumber)
-      : ROUTES.account;
-    return `${ROUTES.login}?next=${encodeURIComponent(target)}&phone=${localPhone}`;
-  };
+  const found = wanted
+    ? orders.find(
+        (order) =>
+          [order.orderCode, order.contractNumber].some(
+            (code) => code && normalizeCode(code) === wanted.code
+          ) && phoneSchema.safeParse(order.phone).data === wanted.phone
+      )
+    : undefined;
 
   return (
     <div className="lookup">
@@ -83,7 +69,7 @@ export function OrderLookupForm() {
         <TextField
           id="lookup-code"
           label="Mã đơn"
-          hint="Có trong tin nhắn chúng tôi gửi bạn."
+          hint="Có trên từng đơn trong trang tài khoản."
           {...register("code")}
           error={errors.code?.message}
         />
@@ -93,37 +79,20 @@ export function OrderLookupForm() {
       </form>
 
       <div className="l-stack" aria-live="polite">
-        {result?.kind === "missing" ? (
+        {wanted && !found ? (
           <Alert tone="error">
             Không tìm thấy đơn. Hãy kiểm tra lại, hoặc gọi cho chúng tôi để được
             hỗ trợ.
           </Alert>
         ) : null}
-        {result?.kind === "found" ? (
-          <>
-            <OrderCard
-              order={result.order}
-              actions={
-                <ButtonLink
-                  href={detailHref(result.order, result.phone)}
-                  variant="primary"
-                >
-                  Đăng nhập để xem chi tiết
-                </ButtonLink>
-              }
-            />
-            <p className="text-small text-soft">
-              Đăng nhập bằng số điện thoại này để xem chi tiết và thanh toán.
-            </p>
-          </>
-        ) : null}
-        {result === null ? (
+        {found ? <OrderCard order={found} /> : null}
+        {wanted ? null : (
           <div className="lookup-hint">
-            <b>Đã có tài khoản?</b>
+            <b>Không nhớ mã đơn?</b>
             <p>Tất cả đơn đặt bằng số của bạn đều có trong trang tài khoản.</p>
             <ButtonLink href={ROUTES.account}>Xem đơn của tôi</ButtonLink>
           </div>
-        ) : null}
+        )}
       </div>
     </div>
   );

@@ -39,7 +39,7 @@ export function LoginForm() {
   } = useForm({
     resolver: zodResolver(loginSchema),
     mode: LIVE_VALIDATION_MODE,
-    defaultValues: { phone: params.get("phone") ?? "", password: "" },
+    defaultValues: { phone: "", password: "" },
   });
   const values = useWatch({ control });
 

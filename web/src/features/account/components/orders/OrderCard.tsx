@@ -22,6 +22,9 @@ export function OrderCard({
           {order.badge}
         </div>
         <p className="order-card-title">{order.mealNames.join(", ")}</p>
+        <p className="text-soft text-small break-all">
+          Mã đơn: <span className="select-all">{order.orderCode}</span>
+        </p>
         <p className="text-soft text-small">
           Ngày tiệc: {order.dates.join(", ")}
         </p>
