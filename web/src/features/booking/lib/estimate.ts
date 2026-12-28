@@ -120,7 +120,7 @@ export function mealMenuErrors(
       ? [`${set.name} đang tạm ngưng, hãy chọn set khác.`]
       : [];
   }
-  const selection = selectedMenu(meal.dishIds, catalog.dishes);
+  const selection = selectedMenu(meal.dishIds, catalog.dishes, meal.dishNames);
   const stopped = selection.filter((item) => item.unavailable);
   const errors = stopped.length
     ? [

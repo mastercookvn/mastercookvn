@@ -23,7 +23,7 @@ export function EstimateMealSummary({
   const services = useDemoState((state) => state.services);
   const menuSets = useDemoState((state) => state.menuSets);
   const date = parseDayMonthYear(meal.date);
-  const selection = selectedMenu(meal.dishIds, dishes);
+  const selection = selectedMenu(meal.dishIds, dishes, meal.dishNames);
   const menu =
     meal.mode === MENU_MODE.Set
       ? (menuSets.find((set) => set.id === meal.setId)?.name ?? "Chưa chọn set")

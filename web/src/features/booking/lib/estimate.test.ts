@@ -160,6 +160,12 @@ describe("booking estimate", () => {
     expect(mealMenuErrors(draft, catalog).join(" ")).toContain(
       "Món không còn trong danh mục"
     );
+    expect(
+      mealMenuErrors(
+        { ...draft, dishNames: { missing: "Súp cua" } },
+        catalog
+      ).join(" ")
+    ).toContain("Súp cua (không còn trong danh mục)");
   });
 
   it("prices by the standard table, not by guests", () => {

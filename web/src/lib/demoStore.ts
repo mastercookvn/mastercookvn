@@ -32,6 +32,7 @@ export type BookingMeal = {
   mode: MenuMode;
   setId: string;
   dishIds: string[];
+  dishNames?: Record<string, string>;
   services: { serviceId: string; quantity: number }[];
 };
 
