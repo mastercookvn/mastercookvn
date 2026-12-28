@@ -270,10 +270,14 @@ columns (V6); issue confirmation and draft cancellation replay by state. Stock c
 `equipment_types` rows in ascending id order. Stock for a confirmed count and the cleaning window
 follow BR13/TS19: returned reservations stay active (`issued=false`) until their window ends.
 
-Drafts own editable revisions and cancellation under one issue identity per meal; a cancelled draft
-can be revised without creating a second physical issue, and every draft/cancellation/issue snapshot
-is retained with ordered revision, actor and time (V28). Counting retains the cleaning window,
-preserves a cancelled meal's status and uses signed compensation prices, not mutable catalog prices.
+`GET /api/v1/meals/{mealId}/equipment-issue-plan` reads held quantities by equipment type ID for
+storekeepers without creating a draft, including manual quantities and an empty map for a meal
+without reservations. Drafts own editable revisions and cancellation under one issue identity per
+meal; a cancelled draft can be revised without creating a second physical issue, and every
+draft/cancellation/issue snapshot is retained with ordered revision, actor and time (V28). Counting
+retains the cleaning window, preserves a cancelled meal's status and uses signed compensation
+prices retained per issue line, including zero, not mutable catalog prices; a missing snapshot
+price is reported and blocks confirmation.
 Evidence: `EquipmentServiceIT`, `EquipmentWorkflowIT`, `EquipmentCountConcurrencyIT`,
 `EquipmentConcurrencyIT`.
 
@@ -303,7 +307,10 @@ command — closure itself never changes settings. Evidence: `InventoryServiceIT
 
 ## Effective business settings (UC-DM-07)
 
-`GET /api/v1/booking-policy` exposes only customer-facing parameters. Manager-only `GET`/`PUT
+`GET /api/v1/booking-policy` exposes only customer-facing parameters. Read-only
+`GET /api/v1/operational-policy` exposes effective staffing and equipment-count parameters
+(TS18, TS20–TS25) to HR managers, storekeepers and manager inheritance, omitting food-cost and
+security settings. Manager-only `GET`/`PUT
 /api/v1/business-settings` read and append effective settings versions; existing rows and issued
 contract snapshots are not rewritten. Invalid ranges or incomplete, duplicate, decreasing refund
 tiers are rejected before persistence; tiers must cover day zero. Before the first saved version,

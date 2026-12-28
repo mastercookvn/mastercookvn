@@ -158,19 +158,23 @@
     ui.column([Tiến độ], [Thẻ], [Tư vấn và thủ kho xem điều kiện, chuyển bước
       theo trạng thái bữa; nút chuyển bị khóa nếu hợp đồng chưa có hiệu lực.]),
 
-    ui.column([Phân công], [Thẻ], [Nhân sự thêm, bỏ hoặc sửa dòng nhân viên, vị
-      trí, nhiệm vụ và thời gian rồi lưu; chỉ bật lưu khi có thay đổi.]),
+    ui.column([Phân công], [Thẻ], [Khi bữa đã xác nhận, nhân sự thêm, bỏ hoặc
+      sửa dòng nhân viên, vị trí, nhiệm vụ và thời gian rồi lưu; chỉ bật lưu khi
+      có thay đổi và báo lỗi trên người không khớp vị trí. Khi bữa đã bắt đầu
+      chuẩn bị, phân công đã lưu chỉ hiển thị để xem.]),
 
-    ui.column([Xuất dụng cụ], [Thẻ], [Thủ kho nhập số thực xuất hoặc đặt lại
-      theo số giữ; chỉ xuất khi có ít nhất một dụng cụ và không dòng nào vượt số
-      sẵn sàng. Phiếu mở khi bữa đã xác nhận hoặc đang chuẩn bị; phiếu đã xuất
-      hoặc kiểm đếm được hiển thị để xem.]),
+    ui.column([Xuất dụng cụ], [Thẻ], [Cột Cần lấy theo số giữ của bữa và nút đặt
+      lại theo số giữ; thủ kho nhập số thực xuất, khôi phục số đã nhập trên
+      phiếu nháp nếu có. Chỉ xuất khi có ít nhất một dụng cụ và không dòng nào
+      vượt số sẵn sàng. Phiếu mở khi bữa đã xác nhận hoặc đang chuẩn bị; phiếu
+      đã xuất hoặc kiểm đếm được hiển thị để xem.]),
 
     ui.column([Kiểm đếm], [Thẻ], [Khi bữa chờ kiểm đếm hoặc đã hủy và có phiếu
       đã xuất, thủ kho nhập số tốt, hư, mất, phần khách chịu, người kiểm đếm,
-      ghi chú và ảnh rồi xác nhận. Nút bị khóa nếu dòng không hợp lệ hoặc thiếu
-      người kiểm đếm; biên bản đã xác nhận chỉ hiển thị kết quả. Quản lý cơ sở
-      có quyền các thẻ.]),
+      ghi chú và ảnh rồi xác nhận; giá chốt và tiền xem trước lấy theo hợp đồng,
+      ghi chú trùng được gộp lại. Nút bị khóa nếu dòng không hợp lệ, thiếu giá
+      chốt hoặc thiếu người kiểm đếm; biên bản đã xác nhận chỉ hiển thị kết quả.
+      Quản lý cơ sở có quyền các thẻ.]),
   ),
   caption: [Đặc tả giao diện vận hành bữa],
 )
