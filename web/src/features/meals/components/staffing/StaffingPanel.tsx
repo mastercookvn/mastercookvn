@@ -9,6 +9,7 @@ import { CloseIcon, PlusIcon } from "@/components/icons";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { DataTable } from "@/components/ui/DataTable";
 import { PanelToolbar } from "@/components/ui/PanelToolbar";
 import { Select } from "@/components/ui/Select";
 import { TimeSelect } from "@/components/ui/TimeSelect";
@@ -46,11 +47,6 @@ export type DraftRow = {
   from: string;
   to: string;
 };
-
-const EDITABLE: readonly string[] = [
-  MEAL_STATUS.Confirmed,
-  MEAL_STATUS.Preparing,
-];
 
 export const toAssignmentInputs = (
   meal: Pick<Meal, "startsAt" | "endsAt">,
@@ -119,11 +115,6 @@ function propose(state: DemoState, meal: Meal): DraftRow[] {
 export function StaffingPanel({ id }: { id: string }) {
   const { state, meal } = useOperationMeal(id);
   if (!meal) return null;
-  if (!EDITABLE.includes(meal.status)) {
-    return (
-      <MealStageNotice message="Chỉ phân công khi bữa đã xác nhận hoặc đang chuẩn bị." />
-    );
-  }
   const saved: DraftRow[] = state.staffAssignments
     .filter((assignment) => assignment.mealId === meal.id)
     .map((assignment) => ({
@@ -133,6 +124,27 @@ export function StaffingPanel({ id }: { id: string }) {
       from: formatInstantTime(assignment.startsAt),
       to: formatInstantTime(assignment.endsAt),
     }));
+  if (meal.status !== MEAL_STATUS.Confirmed) {
+    return (
+      <>
+        <MealStageNotice message="Chỉ phân công khi bữa đã xác nhận và chưa bắt đầu chuẩn bị." />
+        {meal.status === MEAL_STATUS.Preparing && saved.length ? (
+          <DataTable
+            label="Phân công đã lưu"
+            columns={["Vị trí", "Nhân viên", "Nhiệm vụ", "Từ", "Đến"]}
+            rows={saved.map((row) => [
+              STAFF_POSITION_LABEL[row.position],
+              state.staff.find((member) => member.phone === row.staffPhone)
+                ?.name ?? row.staffPhone,
+              row.task,
+              row.from,
+              row.to,
+            ])}
+          />
+        ) : null}
+      </>
+    );
+  }
 
   return (
     <StaffingEditor
@@ -168,13 +180,6 @@ function StaffingEditor({
   );
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   const isProposal = saved.length === 0;
-
-  const staffOptions = state.staff
-    .filter((member) => member.active)
-    .map((member) => ({
-      value: member.phone,
-      label: `${member.name}, ${STAFF_POSITION_LABEL[member.position]}`,
-    }));
 
   const update = (index: number, patch: Partial<DraftRow>) =>
     setDraft(draft.map((row, i) => (i === index ? { ...row, ...patch } : row)));
@@ -263,6 +268,9 @@ function StaffingEditor({
             const profile = state.staff.find(
               (member) => member.phone === row.staffPhone
             );
+            const wrongPosition =
+              profile != null && profile.position !== row.position;
+            const positionError = `staff-position-error-${index}`;
             return (
               <li key={index} className="staffing-plan-row">
                 <Select
@@ -279,16 +287,28 @@ function StaffingEditor({
                 <div className="l-stack min-w-0 gap-0.5">
                   <Select
                     aria-label={`Dòng ${index + 1} nhân viên`}
-                    options={staffOptions}
+                    options={state.staff
+                      .filter(
+                        (member) =>
+                          member.phone === row.staffPhone ||
+                          (member.active && member.position === row.position)
+                      )
+                      .map((member) => ({
+                        value: member.phone,
+                        label: `${member.name}, ${STAFF_POSITION_LABEL[member.position]}`,
+                      }))}
                     placeholder="Chưa có người, chọn"
+                    aria-invalid={wrongPosition}
+                    aria-describedby={wrongPosition ? positionError : undefined}
                     value={row.staffPhone}
                     onValueChange={(phone) =>
                       update(index, { staffPhone: phone })
                     }
                   />
-                  {profile && profile.position !== row.position ? (
-                    <small className="text-soft">
-                      Hồ sơ ghi vị trí {STAFF_POSITION_LABEL[profile.position]}
+                  {wrongPosition ? (
+                    <small id={positionError} className="field-error">
+                      Chọn nhân viên đúng vị trí{" "}
+                      {STAFF_POSITION_LABEL[row.position]}.
                     </small>
                   ) : null}
                 </div>

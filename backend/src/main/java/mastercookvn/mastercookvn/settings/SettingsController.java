@@ -29,6 +29,14 @@ public class SettingsController {
 	}
 
 
+	@GetMapping("/operational-policy")
+	@Operation(operationId = "operationalPolicy", summary = "Get effective staffing and equipment count settings")
+	@ApiAccess(value = {HR_MANAGER, STOREKEEPER}, rules = "UC-NS-02; UC-KHO-07; BR12; BR13")
+	public OperationalPolicyView operationalPolicy() {
+		return service.operationalPolicy();
+	}
+
+
 	@GetMapping("/business-settings")
 	@Operation(summary = "Get business and pricing settings")
 	@ApiAccess(value = BRANCH_MANAGER, rules = "UC-DM-07; TS01–TS29")

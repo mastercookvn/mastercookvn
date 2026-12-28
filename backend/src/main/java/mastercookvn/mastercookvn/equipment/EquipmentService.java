@@ -3,6 +3,7 @@ package mastercookvn.mastercookvn.equipment;
 import static mastercookvn.mastercookvn.equipment.EquipmentDtos.*;
 
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.UUID;
 import mastercookvn.mastercookvn.api.ApiTypes;
 import mastercookvn.mastercookvn.api.ApiTypes.PageQuery;
@@ -102,6 +103,13 @@ public class EquipmentService implements EquipmentOperations {
 	@Transactional(readOnly = true)
 	public IssueView issueDetail(UUID mealId) {
 		return issues.issueDetail(mealId);
+	}
+
+
+	@Override
+	@Transactional(readOnly = true)
+	public Map<UUID, Integer> issuePlan(UUID mealId) {
+		return issues.issuePlan(mealId);
 	}
 
 

@@ -39,6 +39,19 @@ public class SettingsService implements SettingsOperations {
 
 
 	@Transactional(readOnly = true)
+	public OperationalPolicyView operationalPolicy() {
+		if (!ApiRoles.allows(SecurityContextHolder.getContext().getAuthentication(),
+				new Role[]{Role.HR_MANAGER, Role.STOREKEEPER})) {
+			throw new AccessDeniedException("Bạn không có quyền xem tham số vận hành bữa.");
+		}
+		var input = currentSnapshot().values();
+		return new OperationalPolicyView(input.staffArrivalBeforeHours(), input.maximumWorkingHoursPerDay(),
+				input.minimumRestHoursBetweenShifts(), input.setupTablesPerServer(), input.servingTablesPerCook(),
+				input.minimumCooks(), input.driversPerTenTables(), input.compensationExemptLossRate());
+	}
+
+
+	@Transactional(readOnly = true)
 	public BusinessSettingsView settings() {
 		requireManager();
 		return currentSnapshot();

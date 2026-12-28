@@ -1,5 +1,6 @@
 // UC-NS-02 roster checks shown while editing; the API enforces them again on save.
-import type { StaffPosition } from "@/constants/staffing";
+import { STAFF_POSITION_LABEL, type StaffPosition } from "@/constants/staffing";
+import { MEAL_STATUS } from "@/constants/statuses";
 import type { DemoState } from "@/lib/demoStore";
 
 import { staffWindow } from "./capacity";
@@ -24,6 +25,9 @@ export function assignmentErrors(
 ): string[] {
   const meal = state.meals.find((item) => item.id === mealId);
   if (!meal) return ["Không tìm thấy bữa."];
+  if (meal.status !== MEAL_STATUS.Confirmed) {
+    return ["Chỉ phân công cho bữa đã xác nhận."];
+  }
   const settings = state.businessSettings.values;
   const latestStart = staffWindow(meal, settings).startsAt;
   const others = state.staffAssignments.filter(
@@ -39,6 +43,12 @@ export function assignmentErrors(
     }
     if (!member.active) {
       errors.push(`${label}: ${member.name} đã ngưng làm.`);
+      return;
+    }
+    if (member.position !== row.position) {
+      errors.push(
+        `${label}: ${member.name} không đúng vị trí ${STAFF_POSITION_LABEL[row.position]}.`
+      );
       return;
     }
     if (!isBefore(row.startsAt, row.endsAt)) {

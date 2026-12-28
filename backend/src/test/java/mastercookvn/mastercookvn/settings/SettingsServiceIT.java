@@ -105,6 +105,21 @@ class SettingsServiceIT {
 
 
 	@Test
+	void staffReadTheEffectiveOperationalValues() {
+		service.update(input().toBuilder().staffArrivalBeforeHours(5).maximumWorkingHoursPerDay(10)
+				.minimumRestHoursBetweenShifts(9).setupTablesPerServer(4)
+				.compensationExemptLossRate(new BigDecimal("0.03")).build());
+		authenticate("HR_MANAGER");
+		assertThat(service.operationalPolicy().staffArrivalBeforeHours()).isEqualTo(5);
+		assertThat(service.operationalPolicy().maximumWorkingHoursPerDay()).isEqualTo(10);
+		assertThat(service.operationalPolicy().minimumRestHoursBetweenShifts()).isEqualTo(9);
+		assertThat(service.operationalPolicy().setupTablesPerServer()).isEqualTo(4);
+		authenticate("STOREKEEPER");
+		assertThat(service.operationalPolicy().compensationExemptLossRate()).isEqualByComparingTo("0.03");
+	}
+
+
+	@Test
 	void nonManagerCannotUpdate() {
 		authenticate("CONSULTANT");
 		assertThatThrownBy(() -> service.update(input())).isInstanceOf(AccessDeniedException.class);

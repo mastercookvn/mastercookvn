@@ -1,6 +1,5 @@
 "use client";
 
-import type { StaffPosition } from "@/constants/staffing";
 import { MEAL_STATUS } from "@/constants/statuses";
 import {
   confirmEquipmentIssue,
@@ -14,6 +13,10 @@ import {
   updateStaffAssignment,
 } from "@/lib/api/staffing";
 import { readDemoState } from "@/lib/demoStore";
+import {
+  assignmentErrors,
+  type AssignmentInput,
+} from "@/lib/backend/assignments";
 
 import { mutate, once } from "./mutate";
 
@@ -36,19 +39,11 @@ export const advanceMealProgress = (mealId: string) =>
 /** Saves the draft issue, then confirms it so stock moves. */
 export const issueMealEquipment = (
   mealId: string,
-  lines: { equipmentName: string; quantity: number }[]
+  lines: { equipmentTypeId: string; quantity: number }[]
 ) =>
   mutate(async () => {
-    const { equipment } = readDemoState();
     const draft = await saveEquipmentIssueDraft(mealId, {
-      lines: lines
-        .filter((line) => line.quantity > 0)
-        .map((line) => ({
-          equipmentTypeId:
-            equipment.find((item) => item.name === line.equipmentName)?.id ??
-            "",
-          quantity: line.quantity,
-        })),
+      lines: lines.filter((line) => line.quantity > 0),
     });
     const issueId = draft.id ?? "";
     await once("issue", issueId, (key) => confirmEquipmentIssue(issueId, key));
@@ -91,18 +86,12 @@ export const confirmMealCount = (
   });
 
 /** The API edits one assignment at a time: match the draft against what is saved. */
-export const saveMealAssignments = (
-  mealId: string,
-  rows: {
-    staffPhone: string;
-    position: StaffPosition;
-    task: string;
-    startsAt: string;
-    endsAt: string;
-  }[]
-) =>
+export const saveMealAssignments = (mealId: string, rows: AssignmentInput[]) =>
   mutate(async () => {
-    const { staff, staffAssignments } = readDemoState();
+    const state = readDemoState();
+    const [error] = assignmentErrors(state, mealId, rows);
+    if (error) throw new Error(error);
+    const { staff, staffAssignments } = state;
     const saved = staffAssignments.filter((item) => item.mealId === mealId);
     const kept = new Set<string>();
     const changes = rows.map((row) => {

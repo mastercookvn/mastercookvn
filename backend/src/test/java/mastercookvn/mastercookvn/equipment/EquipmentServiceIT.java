@@ -118,7 +118,10 @@ class EquipmentServiceIT {
 		EquipmentTypeView bowl = createType("ITEQ Chén", 0);
 		setStock(bowl.id(), 20, 20, 0, 0);
 		UUID mealId = insertMeal("PREPARING", "ACTIVE");
+		assertThat(equipment.issuePlan(mealId)).isEmpty();
 		insertReservation(mealId, bowl.id(), 10);
+		assertThat(equipment.issuePlan(mealId)).containsOnlyKeys(bowl.id()).containsEntry(bowl.id(), 10);
+		assertThatThrownBy(() -> equipment.issueDetail(mealId)).isInstanceOf(EquipmentIssueNotFoundException.class);
 		insert("insert into meal_compensation_prices (meal_id, equipment_type_id, name_snapshot, unit_price_snapshot) values (?1, ?2, 'Chén', 15000)",
 				mealId, bowl.id());
 

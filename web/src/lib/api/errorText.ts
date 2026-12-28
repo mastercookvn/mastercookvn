@@ -25,6 +25,7 @@ const AREA_LABEL: Record<string, string> = {
   meals: "Bữa tiệc",
   "menu-sets": "Set menu",
   "online-payment-requests": "Thanh toán",
+  "operational-policy": "Tham số vận hành bữa",
   orders: "Đơn đặt tiệc",
   "price-proposal-batches": "Đề xuất giá",
   "price-proposal-lines": "Đề xuất giá",
@@ -43,6 +44,9 @@ export function errorArea(url: string): string | undefined {
   const [segment, ...rest] = url.split("/api/v1/")[1]?.split(/[/?]/) ?? [];
   if (segment === "orders" && rest.includes("acceptance")) {
     return ISSUANCE_AREA;
+  }
+  if (segment === "meals" && rest.includes("equipment-issue-plan")) {
+    return "Số dụng cụ đã giữ";
   }
   return segment ? AREA_LABEL[segment] : undefined;
 }

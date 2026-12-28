@@ -3,6 +3,7 @@ package mastercookvn.mastercookvn.equipment;
 import static mastercookvn.mastercookvn.equipment.EquipmentDtos.*;
 
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.UUID;
 import mastercookvn.mastercookvn.api.ApiTypes.*;
 
@@ -35,6 +36,9 @@ public interface EquipmentOperations {
 
 
 	IssueView issueDetail(UUID mealId);
+
+
+	Map<UUID, Integer> issuePlan(UUID mealId);
 
 
 	IssueView cancelDraft(UUID issueId, UUID idempotencyKey);

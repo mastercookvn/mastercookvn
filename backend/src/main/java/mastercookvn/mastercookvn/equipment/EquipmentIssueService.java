@@ -4,6 +4,7 @@ import static mastercookvn.mastercookvn.equipment.EquipmentDtos.*;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.Map;
 import java.util.UUID;
 import mastercookvn.mastercookvn.api.ApiTypes;
 import mastercookvn.mastercookvn.api.ApiTypes.PageQuery;
@@ -49,6 +50,11 @@ public class EquipmentIssueService {
 
 	IssueView issueDetail(UUID mealId) {
 		return records.view(records.findByMeal(mealId).orElseThrow(EquipmentIssueNotFoundException::new));
+	}
+
+
+	Map<UUID, Integer> issuePlan(UUID mealId) {
+		return drafts.issuePlan(mealId);
 	}
 
 

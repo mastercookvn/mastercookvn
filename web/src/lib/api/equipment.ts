@@ -82,6 +82,12 @@ export const getMealEquipmentIssue = (mealId: string) =>
     path: `/meals/${mealId}/equipment-issue`,
   });
 
+export const getMealEquipmentIssuePlan = (mealId: string) =>
+  apiRequest<ResultOf<"issuePlan">>({
+    method: HTTP_METHOD.Get,
+    path: `/meals/${mealId}/equipment-issue-plan`,
+  });
+
 export const saveEquipmentIssueDraft = (
   mealId: string,
   body: BodyOf<"draft">

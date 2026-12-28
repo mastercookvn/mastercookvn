@@ -3,6 +3,7 @@ package mastercookvn.mastercookvn.equipment;
 import static mastercookvn.mastercookvn.equipment.EquipmentDtos.*;
 
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.UUID;
 import mastercookvn.mastercookvn.api.ApiTypes.*;
 import mastercookvn.mastercookvn.application.NotImplementedException;
@@ -69,6 +70,12 @@ public class ReviewEquipmentOperations implements EquipmentOperations {
 
 	@Override
 	public IssueView issueDetail(UUID mealId) {
+		throw new NotImplementedException();
+	}
+
+
+	@Override
+	public Map<UUID, Integer> issuePlan(UUID mealId) {
 		throw new NotImplementedException();
 	}
 

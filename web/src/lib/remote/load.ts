@@ -1,5 +1,6 @@
 // Fills the in-memory store from Spring. Every record on screen comes from here.
 import { ROLE, type Role } from "@/constants/roles";
+import { DEFAULT_BUSINESS_SETTINGS } from "@/constants/settings";
 import {
   CONTRACT_STATUS,
   MEAL_SETTLEMENT_STATUS,
@@ -36,7 +37,11 @@ import { fetchAllPages, MAX_PAGE_SIZE } from "@/lib/api/pages";
 import { listTransactions } from "@/lib/api/payments";
 import { getMealReview } from "@/lib/api/reporting";
 import type { components } from "@/lib/api/schema";
-import { getBookingPolicy, getBusinessSettings } from "@/lib/api/settings";
+import {
+  getBookingPolicy,
+  getBusinessSettings,
+  getOperationalPolicy,
+} from "@/lib/api/settings";
 import { instantOf } from "@/lib/backend/rules";
 import type { MediaKey } from "@/lib/media";
 import type {
@@ -48,7 +53,7 @@ import type {
   MealPrice,
   Order,
 } from "@/lib/backend/types";
-import { readDemoState, type DemoState } from "@/lib/demoStore";
+import type { DemoState } from "@/lib/demoStore";
 import type { Session } from "@/lib/session";
 
 type Schemas = components["schemas"];
@@ -657,10 +662,13 @@ async function loadOperations(roles: readonly Role[]) {
             };
           }),
           counter: "",
-          note: (count.lines ?? [])
-            .map((line) => line.reason)
-            .filter(Boolean)
-            .join("; "),
+          note: [
+            ...new Set(
+              (count.lines ?? [])
+                .map((line) => line.reason?.trim())
+                .filter(Boolean)
+            ),
+          ].join("; "),
           photos: [],
           confirmedAt: at(count.countedAt),
         });
@@ -675,8 +683,10 @@ async function loadOperations(roles: readonly Role[]) {
         status: issue.status ?? "DRAFT",
         lines: (issue.lines ?? []).map((line) => ({
           id: line.id ?? "",
+          equipmentTypeId: line.equipmentTypeId,
           equipmentName: line.nameSnapshot ?? "",
           quantity: line.quantity ?? line.plannedQuantity ?? 0,
+          compensationUnitPriceSnapshot: line.compensationUnitPriceSnapshot,
         })),
         issuedAt: atOrNull(issue.issuedAt),
         issuedBy: null,
@@ -691,22 +701,32 @@ export async function loadRemoteState(
 ): Promise<Partial<DemoState>> {
   const staff = session?.kind === "staff";
   const roles = session?.kind === "staff" ? session.roles : [];
-  const [catalogOnly, policy, settings] = await Promise.all([
+  const manager = roles.includes(ROLE.BranchManager);
+  const needsOperationalPolicy =
+    !manager &&
+    (roles.includes(ROLE.HrManager) || roles.includes(ROLE.Storekeeper));
+  const [catalogOnly, policy, settings, operationalPolicy] = await Promise.all([
     loadCatalog(staff),
     getBookingPolicy(),
     // The public policy leaves out internal values such as the target food cost.
-    roles.includes(ROLE.BranchManager) ? getBusinessSettings() : undefined,
+    manager ? getBusinessSettings() : undefined,
+    needsOperationalPolicy ? getOperationalPolicy() : undefined,
   ]);
   // Seats per table is a fixed rule of the specification, not a setting.
   const rules = Object.fromEntries(
     Object.entries(policy).filter(([key]) => key !== "standardSeatsPerTable")
   );
-  const { businessSettings } = readDemoState();
   const catalog = {
     ...catalogOnly,
     businessSettings: {
-      ...businessSettings,
-      values: { ...businessSettings.values, ...rules, ...settings?.values },
+      effectiveAt: settings?.effectiveAt ?? null,
+      updatedBy: null,
+      values: {
+        ...DEFAULT_BUSINESS_SETTINGS,
+        ...rules,
+        ...operationalPolicy,
+        ...settings?.values,
+      },
     },
   };
   if (!session) return catalog;
@@ -715,7 +735,7 @@ export async function loadRemoteState(
     loadBooking(roles, !staff),
     staff ? loadOperations(roles) : undefined,
   ]);
-  const recipes = staff ? await loadRecipes(catalog.dishes) : {};
+  const recipes = manager ? await loadRecipes(catalog.dishes) : {};
   const phoneOf = new Map(
     people.staff.map((member) => [member.id, member.phone])
   );

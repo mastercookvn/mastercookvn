@@ -21,9 +21,8 @@ import {
   formatInstant,
 } from "@/lib/backend/rules";
 import { countReportOf, issueOf } from "@/lib/backend/selectors";
-import type { CountLine, EquipmentIssue, Meal } from "@/lib/backend/types";
-import type { DemoState } from "@/lib/demoStore";
-import { formatMoney, formatPercent } from "@/lib/format";
+import type { CountLine, Meal } from "@/lib/backend/types";
+import { formatMoney } from "@/lib/format";
 
 import { useOperationMeal } from "../../lib/operationMeals";
 import { MealStageNotice } from "../MealStageNotice";
@@ -36,26 +35,6 @@ const EDITABLE: { key: EditableKey; label: string }[] = [
   { key: "lost", label: "Mất" },
   { key: "customerLiable", label: "Khách chịu" },
 ];
-
-/** Counting starts from "everything came back good"; staff only types the exceptions. */
-const blankLines = (
-  state: DemoState,
-  meal: Meal,
-  issue: EquipmentIssue
-): CountLine[] =>
-  issue.lines.map((line) => ({
-    equipmentName: line.equipmentName,
-    issued: line.quantity,
-    good: line.quantity,
-    damaged: 0,
-    lost: 0,
-    customerLiable: 0,
-    compensationPrice:
-      meal.compensationPrices[line.equipmentName] ??
-      state.equipment.find((item) => item.name === line.equipmentName)
-        ?.compensation ??
-      0,
-  }));
 
 function CountTable({
   lines,
@@ -174,13 +153,27 @@ export function CountPanel({ id }: { id: string }) {
       <MealStageNotice message="Biên bản kiểm đếm mở sau khi kết thúc phục vụ, cho bữa đã xuất dụng cụ." />
     );
   }
-  return (
-    <CountForm
-      key={meal.id}
-      meal={meal}
-      initial={blankLines(state, meal, issue)}
-    />
-  );
+  const lines: CountLine[] = [];
+  for (const line of issue.lines) {
+    if (line.compensationUnitPriceSnapshot == null) {
+      return (
+        <Alert tone="error">
+          Chưa có giá bồi thường đã chốt cho {line.equipmentName}. Chưa thể xác
+          nhận biên bản.
+        </Alert>
+      );
+    }
+    lines.push({
+      equipmentName: line.equipmentName,
+      issued: line.quantity,
+      good: line.quantity,
+      damaged: 0,
+      lost: 0,
+      customerLiable: 0,
+      compensationPrice: line.compensationUnitPriceSnapshot,
+    });
+  }
+  return <CountForm key={meal.id} meal={meal} initial={lines} />;
 }
 
 function CountForm({ meal, initial }: { meal: Meal; initial: CountLine[] }) {
@@ -188,6 +181,10 @@ function CountForm({ meal, initial }: { meal: Meal; initial: CountLine[] }) {
   const [lines, setLines] = useState(initial);
   const [note, setNote] = useState("");
   const settings = useBusinessSettings();
+  const exemptLossRate = settings.compensationExemptLossRate.toLocaleString(
+    "vi-VN",
+    { style: "percent", maximumFractionDigits: 6 }
+  );
   const problems = lines.filter(
     (line) => countLineProblem(line, settings) !== null
   );
@@ -224,9 +221,8 @@ function CountForm({ meal, initial }: { meal: Meal; initial: CountLine[] }) {
         }
       />
       <p className="text-small text-soft">
-        Hư và mất không quá{" "}
-        {formatPercent(settings.compensationExemptLossRate, 0)} số xuất thì
-        khách không phải bồi thường. Hư do nhân viên ghi khách chịu bằng 0.
+        Hư và mất không quá {exemptLossRate} số xuất thì khách không phải bồi
+        thường. Hư do nhân viên ghi khách chịu bằng 0.
       </p>
 
       <section className="card l-stack">

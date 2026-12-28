@@ -233,8 +233,10 @@ export type EquipmentReservation = {
 
 export type EquipmentIssueLine = {
   id?: string;
+  equipmentTypeId?: string;
   equipmentName: string;
   quantity: number;
+  compensationUnitPriceSnapshot?: number;
 };
 
 export type EquipmentIssue = {

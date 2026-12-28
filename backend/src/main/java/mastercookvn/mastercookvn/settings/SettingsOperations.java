@@ -12,6 +12,9 @@ public interface SettingsOperations {
 	BookingPolicyView policy();
 
 
+	OperationalPolicyView operationalPolicy();
+
+
 	BusinessSettingsView settings();
 
 

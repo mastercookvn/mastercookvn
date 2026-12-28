@@ -58,11 +58,17 @@ public class EquipmentStock {
 	Map<UUID, Integer> plannedQuantities(UUID mealId) {
 		List<EquipmentReservation> planned = reservations.findByMealIdAndStatusNot(mealId,
 				EquipmentReservationStatus.RELEASED);
+		return planned.stream().collect(Collectors.groupingBy(reservation -> reservation.getEquipmentType().getId(),
+				Collectors.summingInt(EquipmentReservation::getQuantity)));
+	}
+
+
+	Map<UUID, Integer> requirePlannedQuantities(UUID mealId) {
+		var planned = plannedQuantities(mealId);
 		if (planned.isEmpty()) {
 			throw new MealEquipmentNotReservedException();
 		}
-		return planned.stream().collect(Collectors.groupingBy(reservation -> reservation.getEquipmentType().getId(),
-				Collectors.summingInt(EquipmentReservation::getQuantity)));
+		return planned;
 	}
 
 

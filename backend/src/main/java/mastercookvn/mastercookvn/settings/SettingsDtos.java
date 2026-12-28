@@ -59,4 +59,8 @@ public final class SettingsDtos {
 			BigDecimal referenceRadiusKm, int temporaryHoldHours, int quotationValidityDays,
 			BigDecimal holidaySurchargeRate, BigDecimal tetSurchargeRate) {
 	}
+	public record OperationalPolicyView(int staffArrivalBeforeHours, int maximumWorkingHoursPerDay,
+			int minimumRestHoursBetweenShifts, int setupTablesPerServer, int servingTablesPerCook, int minimumCooks,
+			int driversPerTenTables, BigDecimal compensationExemptLossRate) {
+	}
 }

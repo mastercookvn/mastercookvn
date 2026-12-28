@@ -3,6 +3,7 @@ package mastercookvn.mastercookvn.equipment;
 import static mastercookvn.mastercookvn.equipment.EquipmentDtos.*;
 
 import java.util.HashSet;
+import java.util.Map;
 import java.util.UUID;
 import mastercookvn.mastercookvn.booking.MealRepository;
 import mastercookvn.mastercookvn.persistence.DomainTypes.EquipmentIssueStatus;
@@ -40,7 +41,7 @@ public class EquipmentIssueDrafts {
 			throw new EquipmentIssueNotDraftException();
 		}
 		var typeIds = distinctTypes(input);
-		var planned = stock.plannedQuantities(mealId);
+		var planned = stock.requirePlannedQuantities(mealId);
 		var types = stock.findTypes(typeIds);
 		if (existing.isEmpty()) {
 			issue.setCode("XDC-%06d".formatted(records.nextCodeNumber()));
@@ -56,6 +57,14 @@ public class EquipmentIssueDrafts {
 		var view = records.view(issue);
 		audit.record(view, "DRAFT");
 		return view;
+	}
+
+
+	Map<UUID, Integer> issuePlan(UUID mealId) {
+		if (meals.findById(mealId).isEmpty()) {
+			throw new EquipmentMealNotFoundException();
+		}
+		return stock.plannedQuantities(mealId);
 	}
 
 

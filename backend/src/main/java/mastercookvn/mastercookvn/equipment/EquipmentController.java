@@ -1,6 +1,7 @@
 package mastercookvn.mastercookvn.equipment;
 
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.UUID;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -113,6 +114,14 @@ public class EquipmentController {
 	@ApiAccess(value = {STOREKEEPER, ACCOUNTANT}, rules = "UC-KHO-06; BR13")
 	public IssueView issueDetail(@PathVariable UUID mealId) {
 		return service.issueDetail(mealId);
+	}
+
+
+	@GetMapping("/meals/{mealId}/equipment-issue-plan")
+	@Operation(operationId = "issuePlan", summary = "Get reserved quantities for a meal's equipment issue", description = "Returns quantities keyed by equipment type ID, including manual quantities, before an issue exists. Returns an empty map for a meal without reservations.")
+	@ApiAccess(value = STOREKEEPER, rules = "UC-KHO-06; BR07; BR13")
+	public Map<UUID, Integer> issuePlan(@PathVariable UUID mealId) {
+		return service.issuePlan(mealId);
 	}
 
 

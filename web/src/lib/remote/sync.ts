@@ -32,6 +32,7 @@ const EMPTY_RECORDS = {
   reviews: [],
   staff: [],
   ingredients: [],
+  recipes: {},
   equipment: [],
 } satisfies Partial<DemoState>;
 

@@ -9,6 +9,12 @@ export const getBookingPolicy = () =>
     path: "/booking-policy",
   });
 
+export const getOperationalPolicy = () =>
+  apiRequest<ResultOf<"operationalPolicy">>({
+    method: HTTP_METHOD.Get,
+    path: "/operational-policy",
+  });
+
 export const getBusinessSettings = () =>
   apiRequest<ResultOf<"settings">>({
     method: HTTP_METHOD.Get,

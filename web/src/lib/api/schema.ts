@@ -1924,6 +1924,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/operational-policy": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get effective staffing and equipment count settings
+     * @description **Planned access:** BRANCH_MANAGER, STOREKEEPER, HR_MANAGER.
+     */
+    get: operations["operationalPolicy"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/online-payment-requests/{requestId}": {
     parameters: {
       query?: never;
@@ -2002,6 +2022,28 @@ export interface paths {
      *     **Planned access:** CUSTOMER, BRANCH_MANAGER, CONSULTANT, ACCOUNTANT. Customers may only access their own records.
      */
     get: operations["settlement"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/meals/{mealId}/equipment-issue-plan": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get reserved quantities for a meal's equipment issue
+     * @description Returns quantities keyed by equipment type ID, including manual quantities, before an issue exists. Returns an empty map for a meal without reservations.
+     *
+     *     **Planned access:** BRANCH_MANAGER, STOREKEEPER.
+     */
+    get: operations["issuePlan"];
     put?: never;
     post?: never;
     delete?: never;
@@ -4096,6 +4138,23 @@ export interface components {
       /** Format: int32 */
       totalPages?: number;
       hasNext?: boolean;
+    };
+    OperationalPolicyView: {
+      /** Format: int32 */
+      staffArrivalBeforeHours?: number;
+      /** Format: int32 */
+      maximumWorkingHoursPerDay?: number;
+      /** Format: int32 */
+      minimumRestHoursBetweenShifts?: number;
+      /** Format: int32 */
+      setupTablesPerServer?: number;
+      /** Format: int32 */
+      servingTablesPerCook?: number;
+      /** Format: int32 */
+      minimumCooks?: number;
+      /** Format: int32 */
+      driversPerTenTables?: number;
+      compensationExemptLossRate?: number;
     };
     PageResponseMenuSetView: {
       items?: components["schemas"]["MenuSetView"][];
@@ -14027,6 +14086,89 @@ export interface operations {
       };
     };
   };
+  operationalPolicy: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": components["schemas"]["OperationalPolicyView"];
+        };
+      };
+      /** @description Invalid input, format, or business setting */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Authentication required (planned) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Insufficient permissions or record ownership (planned) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Record not found (planned) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description State, resource, or duplicate transaction conflict (planned) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Unexpected server failure; internal diagnostics are not exposed */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Business operation not implemented (actual response) */
+      501: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+    };
+  };
   onlineStatus: {
     parameters: {
       query?: never;
@@ -14308,6 +14450,93 @@ export interface operations {
         };
         content: {
           "*/*": components["schemas"]["SettlementView"];
+        };
+      };
+      /** @description Invalid input, format, or business setting */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Authentication required (planned) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Insufficient permissions or record ownership (planned) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Record not found (planned) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description State, resource, or duplicate transaction conflict (planned) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Unexpected server failure; internal diagnostics are not exposed */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+      /** @description Business operation not implemented (actual response) */
+      501: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ApiProblem"];
+        };
+      };
+    };
+  };
+  issuePlan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        mealId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "*/*": {
+            [key: string]: number;
+          };
         };
       };
       /** @description Invalid input, format, or business setting */

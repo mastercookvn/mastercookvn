@@ -24,6 +24,11 @@ public class ReviewSettingsOperations implements SettingsOperations {
 	}
 
 
+	public OperationalPolicyView operationalPolicy() {
+		throw new NotImplementedException();
+	}
+
+
 	public BusinessSettingsView settings() {
 		throw new NotImplementedException();
 	}

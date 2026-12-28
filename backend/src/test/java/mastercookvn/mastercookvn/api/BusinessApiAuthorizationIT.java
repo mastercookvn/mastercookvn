@@ -93,6 +93,22 @@ class BusinessApiAuthorizationIT {
 
 
 	@Test
+	void operationPolicyDoesNotExposeManagerSettings() throws Exception {
+		String policy = "/api/v1/operational-policy";
+		var hr = signIn(Role.HR_MANAGER);
+		var storekeeper = signIn(Role.STOREKEEPER);
+		mvc.perform(bearer(get(policy), hr)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.staffArrivalBeforeHours").isNumber())
+				.andExpect(jsonPath("$.targetFoodCost").doesNotExist());
+		mvc.perform(bearer(get(policy), storekeeper)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.compensationExemptLossRate").isNumber())
+				.andExpect(jsonPath("$.maximumFailedLoginAttempts").doesNotExist());
+		mvc.perform(bearer(get("/api/v1/business-settings"), hr)).andExpect(status().isForbidden());
+		mvc.perform(bearer(get(policy), signIn(Role.CONSULTANT))).andExpect(status().isForbidden());
+	}
+
+
+	@Test
 	void twoManagerRemovalsPreserveOneActiveManager() throws Exception {
 		LoginTokens first = signIn(Role.BRANCH_MANAGER);
 		LoginTokens second = signIn(Role.BRANCH_MANAGER);
