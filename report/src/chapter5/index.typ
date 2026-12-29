@@ -7,8 +7,10 @@ hình dữ liệu và xây dựng giao diện cho khách hàng và nhân viên. 
 phục vụ trên trang khách đã đọc dữ liệu từ API; luồng đặt tiệc và hợp đồng còn
 đang tích hợp với máy chủ.
 
+- *Link Website*: #link("https://mastercookvn.kevinnitro.id.vn")[`https://mastercookvn.kevinnitro.id.vn`].
 - *Mã nguồn:* #link("https://github.com/mastercookvn/mastercookvn")[`https://github.com/mastercookvn/mastercookvn`].
 - *Play list video demo*: #link("https://www.youtube.com/playlist?list=PL8g7r9x0k1y6nY5X3J4zFq2vZ5Q9K8lWj")[`https://www.youtube.com/playlist?list=PL8g7r9x0k1y6nY5X3J4zFq2vZ5Q9K8lWj`].
+- *Link Docs*: #link("https://mastercookvn.github.io/mastercookvn")[`https://mastercookvn.github.io/mastercookvn`].
 
 == Ưu khuyết điểm
 
