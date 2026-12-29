@@ -43,7 +43,7 @@ jobs:
       - name: Upload PDF report
         uses: actions/upload-artifact@v7
         with:
-          path: report/build/mastercookvn.pdf
+          path: report/build/15-23520161-23521049-24520688-24521432-24521574.pdf
           archive: false
           if-no-files-found: error
       - name: Create Release
@@ -56,6 +56,6 @@ jobs:
           prerelease: false
           generate_release_notes: true
           files: |
-            report/build/mastercookvn.pdf
+            report/build/15-23520161-23521049-24520688-24521432-24521574.pdf
             report/build/index.html
           fail_on_unmatched_files: true

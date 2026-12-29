@@ -1,5 +1,7 @@
 #import "./lib/metadata.typ": project-metadata
 
+#let contact = project-metadata.students.find(student => "phone" in student)
+
 #heading(numbering: none, outlined: false)[Lời cảm ơn]
 
 Chúng em xin chân thành cảm ơn #project-metadata.supervisor-name, giảng viên
@@ -14,6 +16,9 @@ kiến thức và tạo điều kiện học tập để chúng em vận dụng 
 Do kiến thức và kinh nghiệm còn hạn chế, báo cáo và hệ thống khó tránh khỏi
 thiếu sót. Nhóm mong nhận được những ý kiến đóng góp của quý thầy cô để tiếp tục
 hoàn thiện đề tài.
+
+Nếu cần trao đổi thêm về đề tài, quý thầy cô có thể liên hệ với bạn
+#contact.name qua số điện thoại #contact.phone.
 
 #v(1em)
 
