@@ -172,3 +172,7 @@ từ thông tin đề tài.
   ),
   caption: [Phân công công việc theo mã sinh viên],
 )
+
+Cần liên hệ bổ sung thông tin, vui lòng liên hệ #(
+  project-metadata.students.at(0).name
+) qua số điện thoại #project-metadata.students.at(0).phone.

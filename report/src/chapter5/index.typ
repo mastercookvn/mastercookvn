@@ -5,16 +5,10 @@
 Nhóm đã xây dựng đặc tả cho quy trình từ đặt tiệc đến quyết toán, thiết kế mô
 hình dữ liệu và xây dựng giao diện cho khách hàng và nhân viên. Danh mục món
 phục vụ trên trang khách đã đọc dữ liệu từ API; luồng đặt tiệc và hợp đồng còn
-đang tích hợp với máy chủ. … Bổ sung kết quả kiểm thử và các chức năng đã hoàn
-thành khi chốt báo cáo.
+đang tích hợp với máy chủ.
 
-- *Mã nguồn:* #link(
-    "https://github.com/mastercookvn/mastercookvn",
-  )[`https://github.com/mastercookvn/mastercookvn`].
-- *Video trình diễn:* … Bổ sung đường dẫn và mở quyền xem để giảng viên truy cập
-  được; thời lượng trình bày không giới hạn.
-- *Sinh viên phụ trách mã nguồn và video:* Họ tên …; mã số sinh viên …; thư điện
-  tử hoặc số điện thoại …
+- *Mã nguồn:* #link("https://github.com/mastercookvn/mastercookvn")[`https://github.com/mastercookvn/mastercookvn`].
+- *Play list video demo*: #link("https://www.youtube.com/playlist?list=PL8g7r9x0k1y6nY5X3J4zFq2vZ5Q9K8lWj")[`https://www.youtube.com/playlist?list=PL8g7r9x0k1y6nY5X3J4zFq2vZ5Q9K8lWj`].
 
 == Ưu khuyết điểm
 
@@ -52,6 +46,13 @@ thành khi chốt báo cáo.
 - *Một số công việc vẫn thủ công:* Nhân viên nhập khoảng cách, đánh giá địa điểm
   và liên hệ với các bên ngoài hệ thống. Nguyên liệu được đối chiếu theo kỳ,
   không theo dõi chi phí tiêu thụ thực tế cho từng bữa.
+- *Hạn chế trong hỗ trợ tác nghiệp và phân tích:* Giao diện quản lý chưa hỗ trợ
+  đầy đủ việc sắp xếp, lọc danh sách đơn theo các tiêu chí phù hợp với nhu cầu
+  của nhân sự. Khả năng theo dõi biến động giá món ăn và phân tích mức độ được
+  lựa chọn của từng món còn hạn chế.
+- *Chưa hỗ trợ tổng hợp nguyên liệu theo bữa:* Giao diện chưa cung cấp bảng tổng
+  hợp nhu cầu nguyên liệu dự kiến theo thực đơn và quy mô từng bữa, gây khó khăn
+  cho bộ phận bếp khi chuẩn bị mua sắm và chế biến.
 
 == Hướng phát triển
 
@@ -68,3 +69,10 @@ thành khi chốt báo cáo.
 - Hoàn thiện sao lưu, phục hồi dữ liệu và tệp; theo dõi hệ thống trong quá trình
   vận hành. Trên cơ sở phản hồi thực tế, xem xét mở rộng báo cáo hoặc hỗ trợ
   xuất dữ liệu, sau khi xác định lại nhu cầu và phạm vi.
+- Cải thiện giao diện tác nghiệp bằng cách bổ sung khả năng sắp xếp, lọc đơn
+  theo các trường thông tin phù hợp; đồng thời phát triển báo cáo phân tích biến
+  động giá và mức độ được lựa chọn của các món ăn, hỗ trợ công tác quản lý thực
+  đơn.
+- Xây dựng giao diện tổng hợp lượng nguyên liệu dự kiến cho từng bữa dựa trên
+  định lượng món và quy mô phục vụ, hỗ trợ bộ phận bếp lập kế hoạch mua sắm và
+  chế biến.

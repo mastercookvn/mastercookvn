@@ -13,7 +13,7 @@
   faculty: "KHOA CÔNG NGHỆ PHẦN MỀM",
   supervisor-name: "ThS. Huỳnh Hồ Thị Mộng Trinh",
   students: (
-    (name: "Trần Nguyễn Thái Bình", id: "23520161"),
+    (name: "Trần Nguyễn Thái Bình", id: "23520161", phone: "0814161568"),
     (name: "Nguyễn Thái Gia Nguyễn", id: "23521049"),
     (name: "Ninh Đức Quang Huy", id: "24520688"),
     (name: "Lê Hoàng Quân", id: "24521432"),
